@@ -34,6 +34,8 @@ assert.equal((objectives.match(/title: "/g) ?? []).length, 7, "Expected exactly 
 assert.ok(checkpoint.includes("data.hasGeneratorFuse === undefined"), "Existing version-1 saves must remain valid.");
 assert.equal(manifest.display, "standalone", "PWA display mode must remain standalone.");
 assert.ok(manifest.icons?.some((icon) => icon.src === "/nightfall-icon.svg"), "PWA icon is missing.");
+assert.ok(serviceWorker.includes('CACHE_NAME = CACHE_PREFIX + "v2"'), "Offline cache version was not advanced.");
+assert.ok(serviceWorker.includes("async function precacheAppShell") && serviceWorker.includes("html.matchAll"), "Built JS/CSS entrypoints must be pre-cached during install.");
 assert.ok(serviceWorker.includes("skipWaiting") && serviceWorker.includes("clients.claim"), "Service worker lifecycle is incomplete.");
 assert.ok(accessibility.includes("prefers-reduced-motion") && accessibility.includes("highContrast"), "Accessibility preferences are incomplete.");
 assert.equal(packageJson.scripts["verify:content"], "node scripts/verify-content.mjs", "Content verification script is not registered.");
@@ -42,5 +44,6 @@ for (let sprint = 8; sprint <= 15; sprint += 1) {
   const path = `docs/SPRINT-${String(sprint).padStart(2, "0")}.md`;
   read(path);
 }
+read("docs/RELEASE-CHECKLIST.md");
 
 console.log("NIGHTFALL content verification passed.");
