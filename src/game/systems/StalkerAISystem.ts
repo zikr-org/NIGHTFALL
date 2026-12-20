@@ -25,7 +25,6 @@ export class StalkerAISystem {
   private stunnedRemaining = 0;
   private started = false;
   private animationTime = 0;
-  private readonly patrolSpeed = 1.7;
 
   constructor(
     private readonly player: pc.Entity,
