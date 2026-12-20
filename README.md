@@ -3,8 +3,9 @@
 Web-first 3D survival horror vertical slice built with PlayCanvas and TypeScript.
 
 ## Current status
-- Sprint 01 foundation and hospital graybox: complete.
-- Sprint 02 core exploration loop: implemented on `sprint-02-core-gameplay`; awaiting CI and browser QA.
+- Sprint 01 foundation and hospital graybox: complete and merged.
+- Sprint 02 core exploration loop: implemented, CI-verified and merged into `main`.
+- Manual visual and device playtesting remains open.
 
 ## Requirements
 - Node.js 20.19+ or 22.12+
@@ -28,15 +29,15 @@ npm run build
 - Mouse: rotate camera
 - E: pick up the highlighted item
 - F: toggle the flashlight after collecting it
-- Touch devices: use the on-screen interaction and flashlight buttons
+- Touch UI: interact and flashlight buttons
 
-## Gameplay loop in Sprint 02
+## Sprint 02 gameplay loop
 1. Find and collect the flashlight in the main corridor.
 2. Toggle the beam with F.
 3. Search the nurses' station for the utility key.
 4. Collect the battery in the ward to restore flashlight charge.
 
-The player, pickups and environment are still graybox placeholders. Enemy AI, locked doors, puzzles, combat, final character assets and multiplayer are not implemented yet.
+The player, pickups and environment are still graybox placeholders. Enemy AI, locked doors, puzzles, combat, final character assets, and multiplayer are not implemented yet.
 
 See:
 - `docs/GDD.md`
