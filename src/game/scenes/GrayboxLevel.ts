@@ -11,6 +11,7 @@ export interface GrayboxScene {
   securityDoor: pc.Entity;
   securityDoorCollider: BoxCollider;
   stalker: pc.Entity;
+  horrorLight: pc.Entity;
   switches: Record<PowerSwitchId, pc.Entity>;
 }
 
@@ -468,6 +469,24 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
     { id: "security-door", entity: securityDoor, prompt: "USE THE SECURITY GATE", radius: 1.05, kind: "interactive" }
   );
 
+  const horrorLight = new pc.Entity("Horror_FlickerLight");
+  horrorLight.addComponent("light", {
+    type: "point",
+    color: new pc.Color(0.62, 0.76, 0.88),
+    intensity: 0.92,
+    range: 8.5,
+    castShadows: false
+  });
+  horrorLight.setLocalPosition(0, 2.82, -10.25);
+  app.root.addChild(horrorLight);
+  addBox(
+    app,
+    "Horror_FlickerFixture",
+    new pc.Vec3(0, 3.22, -10.25),
+    new pc.Vec3(0.72, 0.07, 0.28),
+    glow(new pc.Color(0.18, 0.34, 0.45))
+  );
+
   const stalker = new pc.Entity("TheStalker");
   stalker.addComponent("render", {
     type: "capsule",
@@ -514,5 +533,5 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   ambient.setEulerAngles(42, 25, 0);
   app.root.addChild(ambient);
 
-  return { player, camera, colliders, pickups, securityDoor, securityDoorCollider, stalker, switches };
+  return { player, camera, colliders, pickups, securityDoor, securityDoorCollider, stalker, horrorLight, switches };
 }

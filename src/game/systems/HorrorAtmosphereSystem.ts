@@ -1,0 +1,57 @@
+import * as pc from "playcanvas";
+import type { StalkerState } from "./StalkerAISystem";
+
+/** Subtle practical-light flicker and restrained threat vignette for the hospital corridor. */
+export class HorrorAtmosphereSystem {
+  private readonly vignette = document.querySelector<HTMLElement>("#horror-vignette");
+  private readonly reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  private readonly baseIntensity: number;
+  private flickerRemaining = 0;
+  private flickerPhase = 0;
+  private nextAmbientFlicker = 9;
+
+  constructor(private readonly flickerLight: pc.Entity) {
+    this.baseIntensity = flickerLight.light?.intensity ?? 0.9;
+  }
+
+  triggerFlicker(duration = 0.85): void {
+    if (this.reducedMotion) return;
+    this.flickerRemaining = Math.max(this.flickerRemaining, duration);
+    this.flickerPhase = 0;
+  }
+
+  update(dt: number, state: StalkerState, playerHidden: boolean): void {
+    const light = this.flickerLight.light;
+    if (!light) return;
+
+    if (!this.reducedMotion) {
+      if (this.flickerRemaining > 0) {
+        this.flickerRemaining = Math.max(0, this.flickerRemaining - dt);
+        this.flickerPhase += dt;
+        const slot = Math.floor(this.flickerPhase * 13) % 6;
+        const values = [0.12, 0.72, 0.04, 0.92, 0.18, 0.65];
+        light.intensity = this.baseIntensity * values[slot];
+      } else {
+        this.nextAmbientFlicker -= dt;
+        if (this.nextAmbientFlicker <= 0) {
+          this.triggerFlicker(0.34);
+          this.nextAmbientFlicker = 12 + Math.random() * 16;
+        } else {
+          light.intensity = this.baseIntensity;
+        }
+      }
+    } else {
+      light.intensity = this.baseIntensity;
+    }
+
+    if (this.vignette) {
+      const opacity = state === "chase" ? 0.26 : playerHidden ? 0.17 : 0.055;
+      this.vignette.style.opacity = String(opacity);
+    }
+  }
+
+  destroy(): void {
+    if (this.flickerLight.light) this.flickerLight.light.intensity = this.baseIntensity;
+    if (this.vignette) this.vignette.style.opacity = "0";
+  }
+}

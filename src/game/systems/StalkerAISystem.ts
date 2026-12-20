@@ -3,6 +3,7 @@ import { resolveMovement, raycastBoxes, type BoxCollider } from "./Collision";
 
 export type StalkerState = "dormant" | "patrol" | "investigate" | "chase" | "search" | "stunned";
 export interface StalkerAwareness { playerHidden: boolean; playerRunning: boolean; flashlightOn: boolean; }
+export type StalkerAudioEvent = "chase" | "investigate" | "search" | "stunned" | "attack-windup" | "attack";
 
 /** Patrol, investigation, chase, search and short defensive-stun states for the first enemy. */
 export class StalkerAISystem {
@@ -25,7 +26,8 @@ export class StalkerAISystem {
     private readonly player: pc.Entity,
     private readonly stalker: pc.Entity,
     private readonly colliders: BoxCollider[],
-    private readonly onAttack: (damage: number) => void
+    private readonly onAttack: (damage: number) => void,
+    private readonly onAudioEvent: (event: StalkerAudioEvent) => void = () => undefined
   ) {
     this.stalker.enabled = false;
     this.refreshState();
@@ -120,12 +122,14 @@ export class StalkerAISystem {
         if (this.attackWindupRemaining > 0) {
           this.attackWindupRemaining = Math.max(0, this.attackWindupRemaining - dt);
           if (this.attackWindupRemaining <= 0 && attackDistance <= 1.85) {
+            this.onAudioEvent("attack");
             this.onAttack(18);
             this.attackCooldownRemaining = 1.8;
             this.setThreat("THE STALKER STRIKES — GET AWAY!");
           }
         } else if (this.attackCooldownRemaining <= 0) {
           this.attackWindupRemaining = 0.55;
+          this.onAudioEvent("attack-windup");
           this.setThreat("THE STALKER IS WINDING UP — BREAK CONTACT!");
         }
       } else {
@@ -203,6 +207,9 @@ export class StalkerAISystem {
     if (this.state === state) return;
     this.state = state;
     this.refreshState();
+    if (state === "chase" || state === "investigate" || state === "search" || state === "stunned") {
+      this.onAudioEvent(state);
+    }
   }
 
   private refreshState(): void {
