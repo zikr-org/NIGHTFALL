@@ -1,6 +1,6 @@
 # Sprint 05 — Combat & Survival
 
-**Status:** Implemented on branch sprint-05-combat-survival. Automated CI verification is pending on the pull request.
+**Status:** Complete, CI-verified and merged into `main` on 2026-12-20.
 
 ## Scope delivered
 
@@ -32,7 +32,8 @@
 
 ## Validation
 
-- TypeScript typecheck and production build: pending GitHub Actions on this branch.
+- `npm ci`, `npm run typecheck` and `npm run build`: passed on [GitHub Actions run 57](https://github.com/zikr-org/NIGHTFALL/actions/runs/50636879747).
+- [Pull Request #5](https://github.com/zikr-org/NIGHTFALL/pull/5) merged successfully. Merge commit: `8929e9d8708aaff57716165c0dde787082ed418b`.
 - Manual desktop, mobile and gameplay balance playtest: not performed in this environment.
 - Visuals and effects are intentionally graybox/prototype quality; the flash is represented by a temporary Stalker stagger rather than a final VFX/audio treatment.
 

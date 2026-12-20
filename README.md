@@ -7,7 +7,7 @@ Web-first 3D survival horror vertical slice built with PlayCanvas and TypeScript
 - Sprint 02 flashlight, battery, pickups and inventory: complete.
 - Sprint 03 security gate, circuit puzzle and first Stalker chase: complete.
 - Sprint 04 stealth, hiding, Stalker awareness states and player health: complete.
-- Sprint 05 defensive flash burst, medical pickup and telegraphed Stalker attacks: implemented; CI verification pending.
+- Sprint 05 defensive flash burst, medical pickup and telegraphed Stalker attacks: complete, CI-verified and merged into `main`.
 
 ## Requirements
 - Node.js 20.19+ or 22.12+
@@ -46,6 +46,8 @@ npm run build
 8. Avoid the Stalker's telegraphed close-range strike; at zero health the run ends and can be restarted.
 
 The flash burst has two charges and only affects a nearby Stalker with a clear line of sight. The medical kit restores up to 40 health, capped at 100. The Stalker's 18-damage attack now has a 0.55-second wind-up and a recovery cooldown; moving out of range before impact avoids the hit. All props remain graybox placeholders. The Stalker still uses simplified direct steering and AABB collision rather than a navigation mesh. Final art, audio, saves, multiplayer and full mobile movement/look controls are not implemented.
+
+Sprint 05 validation: [GitHub Actions run 57](https://github.com/zikr-org/NIGHTFALL/actions/runs/50636879747). The PR is [#5](https://github.com/zikr-org/NIGHTFALL/pull/5).
 
 See:
 - docs/GDD.md
