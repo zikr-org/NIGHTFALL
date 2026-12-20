@@ -16,6 +16,7 @@ const manifest = JSON.parse(read("public/manifest.webmanifest"));
 const serviceWorker = read("public/sw.js");
 const accessibility = read("src/game/systems/AccessibilitySettingsSystem.ts");
 const packageJson = JSON.parse(read("package.json"));
+const characterRig = read("src/game/systems/CharacterRigSystem.ts");
 
 for (const id of [
   "application-canvas", "story-note", "story-note-title", "story-note-body",
@@ -48,12 +49,19 @@ for (const asset of builtAssets) {
 }
 
 assert.ok(accessibility.includes("prefers-reduced-motion") && accessibility.includes("highContrast"), "Accessibility preferences are incomplete.");
+assert.ok(level.includes("createProceduralCharacter") && game.includes("characterRigs.update"), "Procedural characters are not integrated into the game loop.");
+assert.ok(characterRig.includes('"player" | "stalker"') && characterRig.includes("dataset.reducedMotion"), "Character rig archetypes or reduced-motion handling are missing.");
 assert.equal(packageJson.scripts["verify:content"], "node scripts/verify-content.mjs", "Content verification script is not registered.");
 
 for (let sprint = 8; sprint <= 15; sprint += 1) {
   const path = `docs/SPRINT-${String(sprint).padStart(2, "0")}.md`;
   read(path);
 }
+for (const path of [
+  "docs/SPRINT-16.md", "docs/CHARACTER-BIBLE.md", "docs/ENEMY-CREATURE-DESIGN.md",
+  "docs/ANIMATION-SYSTEM.md", "docs/AI-BEHAVIOR.md", "docs/ASSET-LICENSES.md",
+  "docs/CHARACTER-DEVELOPMENT-REPORT.md"
+]) read(path);
 read("docs/RELEASE-CHECKLIST.md");
 
 console.log("NIGHTFALL content verification passed.");

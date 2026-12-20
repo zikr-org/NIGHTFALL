@@ -1,5 +1,6 @@
 import * as pc from "playcanvas";
 import { BoxCollider, boxCollider } from "../systems/Collision";
+import { createProceduralCharacter, type ProceduralCharacterRig } from "../systems/CharacterRigSystem";
 import type { PickupId, PickupTarget } from "../systems/InteractionSystem";
 import type { PowerSwitchId } from "../systems/SecurityPuzzleSystem";
 
@@ -11,6 +12,8 @@ export interface GrayboxScene {
   securityDoor: pc.Entity;
   securityDoorCollider: BoxCollider;
   stalker: pc.Entity;
+  playerRig: ProceduralCharacterRig;
+  stalkerRig: ProceduralCharacterRig;
   horrorLight: pc.Entity;
   switches: Record<PowerSwitchId, pc.Entity>;
 }
@@ -202,7 +205,6 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   const desk = material(new pc.Color(0.24, 0.2, 0.16), 0.8);
   const sign = glow(new pc.Color(0.18, 0.62, 0.42));
   const ceilingPanel = glow(new pc.Color(0.72, 0.8, 0.9));
-  const playerMat = material(new pc.Color(0.34, 0.4, 0.44), 0.8);
 
   const corridorWallX = CORRIDOR_HALF_WIDTH + WALL_THICKNESS / 2;
   const outerWallX = corridorWallX + 6.8 + WALL_THICKNESS / 2;
@@ -566,29 +568,16 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   );
 
   const stalker = new pc.Entity("TheStalker");
-  stalker.addComponent("render", {
-    type: "capsule",
-    material: material(new pc.Color(0.025, 0.018, 0.025), 0.95)
-  });
   stalker.setLocalScale(0.9, 1.1, 0.9);
   stalker.setLocalPosition(0, 0.95, -21.2);
   app.root.addChild(stalker);
-
-  const eyeMaterial = glow(new pc.Color(1, 0.025, 0.008));
-  for (const x of [-0.17, 0.17]) {
-    const eye = new pc.Entity("Stalker_Eye");
-    eye.addComponent("render", { type: "sphere", material: eyeMaterial });
-    eye.setLocalScale(0.09, 0.07, 0.06);
-    eye.setLocalPosition(x, 0.22, -0.4);
-    stalker.addChild(eye);
-  }
+  const stalkerRig = createProceduralCharacter(stalker, "stalker");
   stalker.enabled = false;
 
   const player = new pc.Entity("Player");
-  player.addComponent("render", { type: "capsule", material: playerMat });
-  player.setLocalScale(0.8, 0.9, 0.8);
   player.setLocalPosition(0, 0.9, 11.5);
   app.root.addChild(player);
+  const playerRig = createProceduralCharacter(player, "player");
 
   const camera = new pc.Entity("ThirdPersonCamera");
   camera.addComponent("camera", {
@@ -611,5 +600,5 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   ambient.setEulerAngles(42, 25, 0);
   app.root.addChild(ambient);
 
-  return { player, camera, colliders, pickups, securityDoor, securityDoorCollider, stalker, horrorLight, switches };
+  return { player, camera, colliders, pickups, securityDoor, securityDoorCollider, stalker, playerRig, stalkerRig, horrorLight, switches };
 }

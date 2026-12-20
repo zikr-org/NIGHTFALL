@@ -17,6 +17,7 @@ import { SoundscapeSystem } from "./systems/SoundscapeSystem";
 import { HorrorAtmosphereSystem } from "./systems/HorrorAtmosphereSystem";
 import { AccessibilitySettingsSystem } from "./systems/AccessibilitySettingsSystem";
 import { PerformanceMonitorSystem } from "./systems/PerformanceMonitorSystem";
+import { CharacterRigSystem } from "./systems/CharacterRigSystem";
 
 export interface NightfallGame { destroy(): void; }
 
@@ -42,6 +43,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   const performance = new PerformanceMonitorSystem();
   const player = level.player;
   const camera = level.camera;
+  const characterRigs = new CharacterRigSystem(level.playerRig, level.stalkerRig);
   const followCamera = new ThirdPersonCamera(app, camera, player, level.colliders);
   const controller = new PlayerController(app, player, () => followCamera.getYaw(), level.colliders);
   const flashlight = new FlashlightSystem(app, camera);
@@ -283,6 +285,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
         playerRunning: controller.isRunning,
         flashlightOn: flashlight.isOn
       });
+      characterRigs.update(dt, controller.isMoving, controller.isRunning, stalkerAI.currentState);
     }
   });
   app.start();
