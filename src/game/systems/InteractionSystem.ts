@@ -16,7 +16,12 @@ export type PickupId =
   | "power-green"
   | "security-door"
   | "hide-wardrobe"
-  | "hide-under-bed";
+  | "hide-under-bed"
+  | "generator-fuse"
+  | "generator-console"
+  | "checkpoint-undercroft"
+  | "patient-note"
+  | "incident-report";
 
 export type InteractionKind = "pickup" | "interactive";
 export interface PickupTarget {

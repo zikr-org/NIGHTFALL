@@ -10,6 +10,8 @@ export interface CheckpointState {
   collectedPickupIds: string[];
   powerRestored: boolean;
   doorOpen: boolean;
+  hasGeneratorFuse?: boolean;
+  substationOnline?: boolean;
 }
 
 export interface CheckpointRecord extends CheckpointState {
@@ -60,7 +62,9 @@ export class CheckpointSystem {
       flashCharges: Math.max(0, Math.min(2, Math.floor(state.flashCharges))),
       collectedPickupIds: [...new Set(state.collectedPickupIds)],
       powerRestored: state.powerRestored,
-      doorOpen: state.doorOpen
+      doorOpen: state.doorOpen,
+      hasGeneratorFuse: state.hasGeneratorFuse ?? false,
+      substationOnline: state.substationOnline ?? false
     };
 
     try {
@@ -110,14 +114,17 @@ export class CheckpointSystem {
       Array.isArray(data.collectedPickupIds) &&
       data.collectedPickupIds.every((item) => typeof item === "string") &&
       typeof data.powerRestored === "boolean" &&
-      typeof data.doorOpen === "boolean";
+      typeof data.doorOpen === "boolean" &&
+      (data.hasGeneratorFuse === undefined || typeof data.hasGeneratorFuse === "boolean") &&
+      (data.substationOnline === undefined || typeof data.substationOnline === "boolean");
   }
 
   private formatCheckpoint(id: string): string {
     const labels: Record<string, string> = {
       "checkpoint-start": "NURSES' WARD",
       "checkpoint-security": "SECURITY HALL",
-      "checkpoint-service": "SERVICE PASSAGE"
+      "checkpoint-service": "SERVICE PASSAGE",
+      "checkpoint-undercroft": "GENERATOR ROOM"
     };
     return labels[id] ?? "HOSPITAL";
   }

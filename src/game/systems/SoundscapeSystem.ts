@@ -20,6 +20,7 @@ export class SoundscapeSystem {
   private buttonUnlockPending = false;
   private ambientEventRemaining = 22;
   private footstepRemaining = 0;
+  private playerFootstepRemaining = 0;
   private readonly status = document.querySelector<HTMLElement>("#audio-status");
   private readonly button = document.querySelector<HTMLButtonElement>("#audio-action");
 
@@ -123,8 +124,18 @@ export class SoundscapeSystem {
     }
   }
 
-  update(dt: number, state: StalkerState, playerHidden: boolean): void {
+  update(dt: number, state: StalkerState, playerHidden: boolean, playerRunning = false): void {
     this.setMuffled(playerHidden);
+
+    if (playerRunning && !playerHidden) {
+      this.playerFootstepRemaining -= dt;
+      if (this.playerFootstepRemaining <= 0) {
+        this.playCue("footstep");
+        this.playerFootstepRemaining = 0.42;
+      }
+    } else {
+      this.playerFootstepRemaining = 0;
+    }
 
     if (state === "chase" && !playerHidden) {
       this.footstepRemaining -= dt;
@@ -136,6 +147,9 @@ export class SoundscapeSystem {
       this.footstepRemaining = 0;
     }
 
+    if (this.ambience && this.context) {
+      this.ambience.gain.setTargetAtTime(state === "chase" ? 0.17 : playerHidden ? 0.12 : 0.28, this.context.currentTime, 0.3);
+    }
     if (state === "chase" || playerHidden) return;
     this.ambientEventRemaining -= dt;
     if (this.ambientEventRemaining <= 0) {
