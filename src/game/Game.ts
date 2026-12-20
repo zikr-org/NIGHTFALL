@@ -2,9 +2,12 @@ import * as pc from "playcanvas";
 import { GAME_CONFIG } from "./config";
 import { createGrayboxLevel } from "./scenes/GrayboxLevel";
 import { FlashlightSystem } from "./systems/FlashlightSystem";
+import { HidingSystem } from "./systems/HidingSystem";
 import { InteractionSystem } from "./systems/InteractionSystem";
 import { PlayerController } from "./systems/PlayerController";
+import { PlayerHealthSystem } from "./systems/PlayerHealthSystem";
 import { SecurityPuzzleSystem } from "./systems/SecurityPuzzleSystem";
+import { StalkerAISystem } from "./systems/StalkerAISystem";
 import { ThirdPersonCamera } from "./systems/ThirdPersonCamera";
 
 export interface NightfallGame {
@@ -37,6 +40,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   const followCamera = new ThirdPersonCamera(app, camera, player, level.colliders);
   const controller = new PlayerController(app, player, () => followCamera.getYaw(), level.colliders);
   const flashlight = new FlashlightSystem(app, camera);
+  const health = new PlayerHealthSystem();
   const progress = { hasUtilityKey: false, batteriesCollected: 0 };
 
   const objectiveElement = document.querySelector<HTMLElement>("#objective");
@@ -44,11 +48,16 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   const puzzleHintElement = document.querySelector<HTMLElement>("#puzzle-hint");
 
   let securityPuzzle: SecurityPuzzleSystem | null = null;
+  let hiding: HidingSystem;
 
   const refreshProgressHud = (): void => {
     if (objectiveElement) {
-      if (securityPuzzle?.doorOpen) {
-        objectiveElement.textContent = "OBJECTIVE: ESCAPE THE STALKER — KEEP RUNNING";
+      if (health.isDead) {
+        objectiveElement.textContent = "OBJECTIVE: YOU DID NOT SURVIVE";
+      } else if (hiding?.isHidden) {
+        objectiveElement.textContent = "OBJECTIVE: STAY QUIET UNTIL THE STALKER LEAVES";
+      } else if (securityPuzzle?.doorOpen) {
+        objectiveElement.textContent = "OBJECTIVE: ESCAPE THE STALKER — USE COVER";
       } else if (securityPuzzle?.powerRestored) {
         objectiveElement.textContent = "OBJECTIVE: OPEN THE SECURITY GATE";
       } else if (progress.hasUtilityKey) {
@@ -71,19 +80,34 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     }
   };
 
-  securityPuzzle = new SecurityPuzzleSystem(
+  const stalkerAI = new StalkerAISystem(
     player,
+    level.stalker,
+    level.colliders,
+    (damage) => {
+      if (health.takeDamage(damage)) refreshProgressHud();
+    }
+  );
+
+  securityPuzzle = new SecurityPuzzleSystem(
     level.securityDoor,
     level.securityDoorCollider,
     level.colliders,
-    level.stalker,
     level.switches,
+    () => stalkerAI.start(),
     refreshProgressHud
   );
 
+  hiding = new HidingSystem(app, player, flashlight, refreshProgressHud);
+
   const interactions = new InteractionSystem(app, camera, player, level.pickups, (target) => {
     if (target.kind === "interactive") {
-      securityPuzzle?.interact(target.id, progress.hasUtilityKey);
+      if (target.id === "hide-wardrobe" || target.id === "hide-under-bed") {
+        hiding.toggle(target);
+      } else {
+        securityPuzzle?.interact(target.id, progress.hasUtilityKey);
+      }
+      refreshProgressHud();
       return;
     }
 
@@ -107,11 +131,21 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   refreshProgressHud();
 
   app.on("update", (dt: number) => {
-    controller.update(dt);
-    followCamera.update(dt);
-    flashlight.update(dt);
-    interactions.update();
-    securityPuzzle?.update(dt);
+    health.update(dt);
+
+    if (!health.isDead) {
+      if (!hiding.isHidden) controller.update(dt);
+      followCamera.update(dt);
+      flashlight.update(dt);
+      interactions.update();
+      hiding.update();
+      securityPuzzle?.update(dt);
+      stalkerAI.update(dt, {
+        playerHidden: hiding.isHidden,
+        playerRunning: controller.isRunning,
+        flashlightOn: flashlight.isOn
+      });
+    }
   });
 
   app.start();
@@ -124,8 +158,11 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
         camera,
         followCamera,
         flashlight,
+        health,
+        hiding,
         interactions,
         securityPuzzle,
+        stalkerAI,
         colliders: level.colliders,
         pickups: level.pickups,
         progress
@@ -136,8 +173,11 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   return {
     destroy() {
       interactions.destroy();
+      hiding.destroy();
       flashlight.destroy();
+      health.destroy();
       securityPuzzle?.destroy();
+      stalkerAI.destroy();
       app.destroy();
     }
   };
