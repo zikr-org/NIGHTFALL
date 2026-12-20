@@ -37,7 +37,7 @@ export class ObjectiveSystem {
       state.escaped
     ];
     const done = completed.filter(Boolean).length;
-    const next = STEPS.find((step, index) => !completed[index]);
+    const next = STEPS.find((_, index) => !completed[index]);
 
     if (this.activeElement) {
       this.activeElement.textContent = next ? "OBJECTIVE: " + next.title.toUpperCase() : "OBJECTIVE: HOSPITAL ESCAPED";
