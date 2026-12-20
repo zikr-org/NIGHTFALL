@@ -345,6 +345,42 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
     )
   ];
 
+  // Concealment props and interaction anchors for stealth.
+  addBox(
+    app,
+    "Hide_Wardrobe",
+    new pc.Vec3(-7.55, 1.1, -0.45),
+    new pc.Vec3(0.9, 2.2, 0.82),
+    trim,
+    colliders
+  );
+  pickups.push(
+    addPickup(
+      app,
+      "HideSpot_Wardrobe",
+      "hide-wardrobe",
+      new pc.Vec3(-6.42, 0.9, -0.45),
+      new pc.Vec3(0.18, 0.18, 0.18),
+      glow(new pc.Color(0.16, 0.58, 0.62)),
+      new pc.Color(0.12, 0.65, 0.72),
+      "HIDE IN THE WARDROBE",
+      0.62,
+      "interactive"
+    ),
+    addPickup(
+      app,
+      "HideSpot_UnderBed",
+      "hide-under-bed",
+      new pc.Vec3(-7.02, 0.28, 7.4),
+      new pc.Vec3(0.18, 0.12, 0.18),
+      glow(new pc.Color(0.16, 0.58, 0.62)),
+      new pc.Color(0.12, 0.65, 0.72),
+      "HIDE UNDER THE BED",
+      0.62,
+      "interactive"
+    )
+  );
+
   // Wall-mounted circuit panel in the corridor before the security gate.
   addBox(
     app,

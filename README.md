@@ -5,7 +5,8 @@ Web-first 3D survival horror vertical slice built with PlayCanvas and TypeScript
 ## Current status
 - Sprint 01 foundation and hospital graybox: complete.
 - Sprint 02 flashlight, battery, pickups and inventory: complete.
-- Sprint 03 security gate, circuit puzzle and first Stalker chase: implemented, CI-verified and merged into `main`.
+- Sprint 03 security gate, circuit puzzle and first Stalker chase: complete.
+- Sprint 04 stealth, hiding, Stalker awareness states and player health: implemented on `sprint-04-stealth-survival`; awaiting CI and browser QA.
 
 ## Requirements
 - Node.js 20.19+ or 22.12+
@@ -25,21 +26,24 @@ npm run build
 
 ## Controls
 - WASD: move
-- Shift: sprint
+- Shift: sprint (the Stalker can hear sustained running nearby)
 - Mouse: rotate camera
-- E: collect or use a highlighted object
+- E: collect or interact with a highlighted object
 - F: toggle the flashlight after collecting it
-- Touch UI: interact and flashlight buttons
+- Q: leave a hiding spot
+- Q: leave a hiding spot
+- Touch UI: interact, flashlight and exit-hiding buttons
 
 ## Current hospital gameplay
 1. Find and collect the flashlight.
 2. Search the nurses' station for the utility key.
-3. Approach the security gate and circuit panel.
-4. Activate the switches in BLUE → RED → GREEN order.
-5. Use the gate control to raise the security door.
-6. Escape the first Stalker by sprinting down the service passage.
+3. Activate the circuit switches BLUE → RED → GREEN.
+4. Open the security gate.
+5. Avoid the Stalker using line-of-sight breaks and sound discipline.
+6. Hide in the wardrobe or under the bed; the flashlight is suppressed while hidden.
+7. Take damage if the Stalker catches you; at zero health the run ends and can be restarted.
 
-The player, pickups, gate and enemy are still graybox placeholders. The Stalker chase is a non-lethal prototype; manual browser and device QA remains open. Enemy attacks, player damage, hiding, combat, save points, final art and multiplayer are not implemented yet.
+The player, pickups, hiding props, gate and enemy are graybox placeholders. The Stalker uses a lightweight patrol / investigate / chase / search state model with simplified pathing. Hiding does not yet have animations or contextual cover occlusion; attacks are contact-range damage. Final art, audio, saves, combat, multiplayer and full mobile movement/look controls are not implemented.
 
 See:
 - `docs/GDD.md`
@@ -47,3 +51,4 @@ See:
 - `docs/SPRINT-01.md`
 - `docs/SPRINT-02.md`
 - `docs/SPRINT-03.md`
+- `docs/SPRINT-04.md`

@@ -13,6 +13,7 @@ export class FlashlightSystem {
 
   private owned = false;
   private active = false;
+  private suppressed = false;
   private charge = 0;
   private lastStatus = "";
 
@@ -73,7 +74,17 @@ export class FlashlightSystem {
     this.refreshHud();
   }
 
+  setSuppressed(suppressed: boolean): void {
+    this.suppressed = suppressed;
+    if (suppressed) {
+      this.active = false;
+      this.beam.enabled = false;
+    }
+    this.refreshHud();
+  }
+
   toggle(): void {
+    if (this.suppressed) return;
     if (!this.owned || this.charge <= 0) {
       this.active = false;
       this.beam.enabled = false;
@@ -119,7 +130,7 @@ export class FlashlightSystem {
     }
 
     if (this.toggleButton) {
-      this.toggleButton.disabled = !this.owned || this.charge <= 0;
+      this.toggleButton.disabled = !this.owned || this.charge <= 0 || this.suppressed;
       this.toggleButton.textContent = this.active ? "LIGHT OFF" : "LIGHT ON";
       this.toggleButton.setAttribute("aria-pressed", String(this.active));
     }

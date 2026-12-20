@@ -1,0 +1,212 @@
+import * as pc from "playcanvas";
+import { resolveMovement, raycastBoxes, type BoxCollider } from "./Collision";
+
+export type StalkerState = "dormant" | "patrol" | "investigate" | "chase" | "search";
+
+export interface StalkerAwareness {
+  playerHidden: boolean;
+  playerRunning: boolean;
+  flashlightOn: boolean;
+}
+
+/**
+ * Lightweight stealth AI for the vertical slice:
+ * patrol -> investigate/chase -> search last known position -> patrol.
+ * Sight is blocked by the same axis-aligned level colliders used by movement.
+ */
+export class StalkerAISystem {
+  private state: StalkerState = "dormant";
+  private readonly status = document.querySelector<HTMLElement>("#enemy-state");
+  private readonly threat = document.querySelector<HTMLElement>("#threat-warning");
+  private readonly lastKnown = new pc.Vec3(0, 0.95, -15.8);
+  private readonly waypoints = [
+    new pc.Vec3(0, 0.95, -20.7),
+    new pc.Vec3(1.05, 0.95, -18.3),
+    new pc.Vec3(-0.9, 0.95, -18.7)
+  ];
+
+  private waypointIndex = 0;
+  private searchRemaining = 0;
+  private lostSightRemaining = 0;
+  private attackRemaining = 0;
+  private started = false;
+
+  constructor(
+    private readonly player: pc.Entity,
+    private readonly stalker: pc.Entity,
+    private readonly colliders: BoxCollider[],
+    private readonly onAttack: (damage: number) => void
+  ) {
+    this.stalker.enabled = false;
+    this.refreshState();
+  }
+
+  get currentState(): StalkerState {
+    return this.state;
+  }
+
+  start(): void {
+    if (this.started) return;
+    this.started = true;
+    this.stalker.enabled = true;
+    this.setState("patrol");
+    this.setThreat("FOOTSTEPS ECHO BEYOND THE GATE");
+  }
+
+  update(dt: number, awareness: StalkerAwareness): void {
+    if (!this.started || this.state === "dormant") return;
+    this.attackRemaining = Math.max(0, this.attackRemaining - dt);
+
+    if (awareness.playerHidden) {
+      if (this.state === "chase" || this.state === "investigate") {
+        this.searchRemaining = 5.5;
+        this.lostSightRemaining = 0;
+        this.setState("search");
+        this.setThreat("THE STALKER IS SEARCHING — STAY HIDDEN");
+      }
+      this.updateSearch(dt);
+      return;
+    }
+
+    const enemyPosition = this.stalker.getPosition();
+    const playerPosition = this.player.getPosition();
+    const distance = enemyPosition.distance(playerPosition);
+    const canSee = distance <= (awareness.flashlightOn ? 15 : 9.5) && this.hasLineOfSight();
+    const canHear = awareness.playerRunning && distance <= 13;
+
+    if (canSee) {
+      this.lastKnown.copy(playerPosition);
+      this.lostSightRemaining = 0;
+      if (this.state !== "chase") {
+        this.setState("chase");
+        this.setThreat("THE STALKER HAS SEEN YOU — RUN!");
+      }
+    } else if (canHear) {
+      this.lastKnown.copy(playerPosition);
+      this.lostSightRemaining = 0;
+      if (this.state !== "chase" && this.state !== "investigate") {
+        this.setState("investigate");
+        this.setThreat("THE STALKER HEARD YOU — IT IS INVESTIGATING");
+      }
+    }
+
+    if (this.state === "chase") {
+      if (!canSee && !canHear) {
+        this.lostSightRemaining += dt;
+      }
+      this.moveToward(this.lastKnown, 3.7, dt);
+
+      if (distance < 1.55 && this.attackRemaining <= 0) {
+        this.attackRemaining = 1.35;
+        this.onAttack(18);
+        this.setThreat("THE STALKER STRIKES — GET AWAY!");
+      }
+
+      if (this.lostSightRemaining > 3.2) {
+        this.searchRemaining = 5;
+        this.setState("search");
+        this.setThreat("YOU LOST IT… BUT IT IS STILL NEAR");
+      }
+      return;
+    }
+
+    if (this.state === "investigate") {
+      this.moveToward(this.lastKnown, 3.1, dt);
+      if (this.stalker.getPosition().distance(this.lastKnown) < 1.1) {
+        this.searchRemaining = 3.5;
+        this.setState("search");
+      }
+      return;
+    }
+
+    if (this.state === "search") {
+      this.updateSearch(dt);
+      return;
+    }
+
+    this.updatePatrol(dt);
+  }
+
+  destroy(): void {
+    if (this.status) this.status.textContent = "";
+    if (this.threat) {
+      this.threat.hidden = true;
+      this.threat.textContent = "";
+    }
+  }
+
+  private updatePatrol(dt: number): void {
+    const target = this.waypoints[this.waypointIndex];
+    this.moveToward(target, 1.7, dt);
+    if (this.stalker.getPosition().distance(target) < 0.65) {
+      this.waypointIndex = (this.waypointIndex + 1) % this.waypoints.length;
+    }
+  }
+
+  private updateSearch(dt: number): void {
+    if (this.searchRemaining > 0) {
+      this.searchRemaining = Math.max(0, this.searchRemaining - dt);
+      this.moveToward(this.lastKnown, 2.1, dt);
+    } else {
+      this.setState("patrol");
+      this.setThreat("THE STALKER HAS RETURNED TO PATROL");
+    }
+  }
+
+  private moveToward(target: pc.Vec3, speed: number, dt: number): void {
+    const position = this.stalker.getPosition().clone();
+    const direction = target.clone().sub(position);
+    direction.y = 0;
+    const distance = direction.length();
+
+    if (distance < 0.08) return;
+    direction.normalize().mulScalar(Math.min(speed * dt, distance));
+    resolveMovement(
+      position,
+      direction,
+      0.32,
+      position.y - 0.9,
+      position.y + 0.9,
+      this.colliders
+    );
+    this.stalker.setPosition(position);
+    this.stalker.lookAt(target.x, position.y, target.z);
+  }
+
+  private hasLineOfSight(): boolean {
+    const origin = this.stalker.getPosition().clone();
+    origin.y += 0.62;
+    const target = this.player.getPosition().clone();
+    target.y += 0.75;
+    const direction = target.clone().sub(origin);
+    const distance = direction.length();
+    if (distance < 0.001) return true;
+    direction.normalize();
+    return raycastBoxes(origin, direction, distance, this.colliders) === null;
+  }
+
+  private setState(state: StalkerState): void {
+    if (this.state === state) return;
+    this.state = state;
+    this.refreshState();
+  }
+
+  private refreshState(): void {
+    if (this.status) {
+      const labels: Record<StalkerState, string> = {
+        dormant: "THREAT: DORMANT",
+        patrol: "THREAT: PATROLLING",
+        investigate: "THREAT: INVESTIGATING",
+        chase: "THREAT: CHASING",
+        search: "THREAT: SEARCHING"
+      };
+      this.status.textContent = labels[this.state];
+    }
+  }
+
+  private setThreat(message: string): void {
+    if (!this.threat) return;
+    this.threat.hidden = false;
+    this.threat.textContent = message;
+  }
+}

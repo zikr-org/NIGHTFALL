@@ -7,7 +7,9 @@ export type PickupId =
   | "power-blue"
   | "power-red"
   | "power-green"
-  | "security-door";
+  | "security-door"
+  | "hide-wardrobe"
+  | "hide-under-bed";
 
 export type InteractionKind = "pickup" | "interactive";
 
