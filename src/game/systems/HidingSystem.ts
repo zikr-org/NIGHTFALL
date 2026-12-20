@@ -1,5 +1,5 @@
 import * as pc from "playcanvas";
-import type { PickupId, PickupTarget } from "./InteractionSystem";
+import type { PickupTarget } from "./InteractionSystem";
 import { FlashlightSystem } from "./FlashlightSystem";
 
 export type HidingSpotId = "hide-wardrobe" | "hide-under-bed";
