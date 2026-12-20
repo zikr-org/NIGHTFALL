@@ -41,6 +41,8 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   const progress = { hasUtilityKey: false, batteriesCollected: 0 };
 
   const objectives = new ObjectiveSystem();
+  const inventorySummary = document.querySelector<HTMLElement>("#inventory-status");
+  const puzzleHint = document.querySelector<HTMLElement>("#puzzle-hint");
   let inventory: InventorySystem | null = null;
   let checkpoints: CheckpointSystem | null = null;
   let securityPuzzle: SecurityPuzzleSystem | null = null;
@@ -58,6 +60,15 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       escaped
     });
 
+    if (inventorySummary) {
+      const lightState = flashlight.hasFlashlight ? "FLASHLIGHT: CARRIED" : "FLASHLIGHT: —";
+      const keyState = progress.hasUtilityKey ? "UTILITY KEY: FOUND" : "UTILITY KEY: —";
+      inventorySummary.textContent = "INVENTORY: " + lightState + "  ·  " + keyState +
+        "  ·  BATTERIES: " + progress.batteriesCollected + "  ·  FLASH BURSTS: " + (defense?.charges ?? 0);
+    }
+    if (puzzleHint) {
+      puzzleHint.hidden = !progress.hasUtilityKey || Boolean(securityPuzzle?.powerRestored);
+    }
     inventory?.refresh();
   };
 

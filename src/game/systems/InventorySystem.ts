@@ -27,6 +27,7 @@ export class InventorySystem {
 
   update(): void {
     if (this.keyboard?.wasPressed(pc.KEY_I)) this.toggle();
+    else if (this.open) this.refresh();
   }
 
   refresh(): void {
