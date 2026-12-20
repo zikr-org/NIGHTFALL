@@ -36,7 +36,17 @@
         <div id="enemy-state">THREAT: DORMANT</div>
         <div id="defense-status">FLASH BURST: NOT FOUND</div>
         <div id="save-status">CHECKPOINT: NO SAVE YET</div>
+        <div id="undercroft-status" aria-live="polite">SUBSTATION: OFFLINE</div>
       </section>
+
+      <aside id="story-note" aria-labelledby="story-note-title" hidden>
+        <div class="story-note-panel">
+          <p class="story-note-kicker">NIGHTFALL // RECOVERED DOCUMENT</p>
+          <h2 id="story-note-title">RECOVERED NOTE</h2>
+          <p id="story-note-body"></p>
+          <button id="story-note-close" type="button">CLOSE DOCUMENT</button>
+        </div>
+      </aside>
 
       <aside id="inventory-panel" aria-label="Player inventory" hidden>
         <div class="inventory-heading">CARRIED ITEMS <span>PRESS I TO CLOSE</span></div>
