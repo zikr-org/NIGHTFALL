@@ -6,6 +6,53 @@ body { color: #e7e9ec; font-family: Inter, ui-sans-serif, system-ui, sans-serif;
 .brand { font-size: 14px; letter-spacing: .28em; font-weight: 800; }
 .brand span { margin-left: 10px; color: #a2aab3; font-size: 9px; letter-spacing: .16em; }
 #status { margin-top: 12px; color: #b7c1c9; font-size: 10px; letter-spacing: .18em; }
-.controls { position: fixed; left: 22px; bottom: 18px; color: #a2aab3; font-size: 9px; letter-spacing: .12em; }
-#crosshair { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); color: #d9e0e6; opacity: .55; font-size: 18px; pointer-events: none; }
-@media (max-width: 700px) { #hud { inset: 14px; } .controls { left: 14px; bottom: 12px; font-size: 8px; } }
+#objective, #inventory-status, #flashlight-status {
+  margin-top: 8px;
+  width: fit-content;
+  color: #d8e0e6;
+  font-size: 10px;
+  letter-spacing: .13em;
+  line-height: 1.5;
+}
+#objective { color: #d9c28c; }
+#inventory-status { color: #aeb9c1; }
+#flashlight-status { color: #b9d7e5; }
+.controls { position: fixed; left: 22px; bottom: 18px; color: #a2aab3; font-size: 9px; letter-spacing: .12em; text-shadow: 0 2px 12px #000; }
+#crosshair { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); color: #d9e0e6; opacity: .65; font-size: 18px; pointer-events: none; }
+#interaction-prompt {
+  position: fixed;
+  left: 50%;
+  bottom: 58px;
+  transform: translateX(-50%);
+  padding: 10px 14px;
+  border: 1px solid rgba(220, 230, 238, .24);
+  border-radius: 4px;
+  background: rgba(7, 10, 14, .78);
+  color: #f0e6c9;
+  font-size: 10px;
+  letter-spacing: .13em;
+  text-align: center;
+  pointer-events: none;
+  white-space: nowrap;
+  text-shadow: 0 1px 8px #000;
+}
+[hidden] { display: none !important; }
+#touch-controls { display: none; }
+#touch-controls button {
+  min-width: 92px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid rgba(220, 230, 238, .3);
+  border-radius: 5px;
+  background: rgba(8, 12, 17, .78);
+  color: #e7e9ec;
+  font: 700 10px/1 ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: .12em;
+}
+#touch-controls button:disabled { opacity: .4; }
+@media (max-width: 700px), (pointer: coarse) {
+  #hud { inset: 14px; }
+  .controls { left: 14px; right: 14px; bottom: 12px; font-size: 8px; line-height: 1.6; }
+  #interaction-prompt { bottom: 84px; max-width: calc(100% - 24px); font-size: 9px; }
+  #touch-controls { position: fixed; right: 14px; bottom: 48px; z-index: 4; display: flex; gap: 8px; }
+}
