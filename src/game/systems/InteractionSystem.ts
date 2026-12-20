@@ -1,19 +1,27 @@
 import * as pc from "playcanvas";
 
-export type PickupId = "flashlight" | "utility-key" | "battery";
+export type PickupId =
+  | "flashlight"
+  | "utility-key"
+  | "battery"
+  | "power-blue"
+  | "power-red"
+  | "power-green"
+  | "security-door";
+
+export type InteractionKind = "pickup" | "interactive";
 
 export interface PickupTarget {
   id: PickupId;
   entity: pc.Entity;
   prompt: string;
-  /** Radius around the camera ray that makes the pickup targetable. */
   radius: number;
+  kind?: InteractionKind;
 }
 
 /**
- * Lightweight third-person interaction targeting.
- * It selects the closest pickup intersected by the camera's center ray and
- * accepts either E on keyboard or the on-screen interaction button.
+ * Third-person center-ray interaction for pickups and reusable world objects.
+ * Pickups are removed after use; interactive objects remain for subsequent steps.
  */
 export class InteractionSystem {
   private readonly keyboard?: pc.Keyboard;
@@ -49,11 +57,13 @@ export class InteractionSystem {
     this.pendingInteraction = false;
 
     if (shouldInteract && this.currentPickup) {
-      const pickup = this.currentPickup;
-      this.collected.add(pickup);
+      const target = this.currentPickup;
+      if ((target.kind ?? "pickup") === "pickup") {
+        this.collected.add(target);
+        target.entity.destroy();
+      }
       this.currentPickup = null;
-      pickup.entity.destroy();
-      this.onPickup(pickup);
+      this.onPickup(target);
       this.refreshPrompt();
     }
   }
@@ -73,23 +83,20 @@ export class InteractionSystem {
     let best: PickupTarget | null = null;
     let bestDistance = Number.POSITIVE_INFINITY;
 
-    for (const pickup of this.pickups) {
-      if (this.collected.has(pickup) || !pickup.entity.enabled) continue;
-
-      const targetPosition = pickup.entity.getPosition();
+    for (const target of this.pickups) {
+      if (this.collected.has(target) || !target.entity.enabled) continue;
+      const targetPosition = target.entity.getPosition();
       if (targetPosition.distance(playerPosition) > 3.25) continue;
+
       const toTarget = targetPosition.clone().sub(origin);
       const distanceAlongRay = toTarget.dot(direction);
-
       if (distanceAlongRay <= 0 || distanceAlongRay > 8 || distanceAlongRay >= bestDistance) {
         continue;
       }
 
       const closestPoint = origin.clone().add(direction.clone().mulScalar(distanceAlongRay));
-      const distanceFromRay = targetPosition.distance(closestPoint);
-
-      if (distanceFromRay <= pickup.radius) {
-        best = pickup;
+      if (targetPosition.distance(closestPoint) <= target.radius) {
+        best = target;
         bestDistance = distanceAlongRay;
       }
     }
@@ -98,10 +105,11 @@ export class InteractionSystem {
   }
 
   private refreshPrompt(): void {
+    const touch = matchMedia("(pointer: coarse)").matches;
     if (this.promptElement) {
       this.promptElement.hidden = !this.currentPickup;
       this.promptElement.textContent = this.currentPickup
-        ? `${this.currentPickup.prompt}  ·  ${matchMedia("(pointer: coarse)").matches ? "TAP INTERACT" : "PRESS E"}`
+        ? `${this.currentPickup.prompt}  ·  ${touch ? "TAP INTERACT" : "PRESS E"}`
         : "";
     }
 
