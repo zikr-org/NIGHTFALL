@@ -1,34 +1,24 @@
 import * as pc from "playcanvas";
 import { resolveMovement, raycastBoxes, type BoxCollider } from "./Collision";
 
-export type StalkerState = "dormant" | "patrol" | "investigate" | "chase" | "search";
+export type StalkerState = "dormant" | "patrol" | "investigate" | "chase" | "search" | "stunned";
+export interface StalkerAwareness { playerHidden: boolean; playerRunning: boolean; flashlightOn: boolean; }
 
-export interface StalkerAwareness {
-  playerHidden: boolean;
-  playerRunning: boolean;
-  flashlightOn: boolean;
-}
-
-/**
- * Lightweight stealth AI for the vertical slice:
- * patrol -> investigate/chase -> search last known position -> patrol.
- * Sight is blocked by the same axis-aligned level colliders used by movement.
- */
+/** Patrol, investigation, chase, search and short defensive-stun states for the first enemy. */
 export class StalkerAISystem {
   private state: StalkerState = "dormant";
   private readonly status = document.querySelector<HTMLElement>("#enemy-state");
   private readonly threat = document.querySelector<HTMLElement>("#threat-warning");
   private readonly lastKnown = new pc.Vec3(0, 0.95, -15.8);
   private readonly waypoints = [
-    new pc.Vec3(0, 0.95, -20.7),
-    new pc.Vec3(1.05, 0.95, -18.3),
-    new pc.Vec3(-0.9, 0.95, -18.7)
+    new pc.Vec3(0, 0.95, -20.7), new pc.Vec3(1.05, 0.95, -18.3), new pc.Vec3(-0.9, 0.95, -18.7)
   ];
-
   private waypointIndex = 0;
   private searchRemaining = 0;
   private lostSightRemaining = 0;
-  private attackRemaining = 0;
+  private attackCooldownRemaining = 0;
+  private attackWindupRemaining = 0;
+  private stunnedRemaining = 0;
   private started = false;
 
   constructor(
@@ -41,9 +31,7 @@ export class StalkerAISystem {
     this.refreshState();
   }
 
-  get currentState(): StalkerState {
-    return this.state;
-  }
+  get currentState(): StalkerState { return this.state; }
 
   start(): void {
     if (this.started) return;
@@ -53,14 +41,48 @@ export class StalkerAISystem {
     this.setThreat("FOOTSTEPS ECHO BEYOND THE GATE");
   }
 
+  /** The flash only affects a nearby Stalker with an unobstructed line of sight. */
+  stunFrom(sourcePosition: pc.Vec3): boolean {
+    if (!this.started || this.state === "dormant" || this.state === "stunned") return false;
+    const origin = sourcePosition.clone();
+    origin.y += 0.75;
+    const target = this.stalker.getPosition().clone();
+    target.y += 0.62;
+    const direction = target.clone().sub(origin);
+    const distance = direction.length();
+    if (distance > 7.5 || distance < 0.001) return false;
+    direction.normalize();
+    if (raycastBoxes(origin, direction, distance, this.colliders) !== null) return false;
+
+    this.stunnedRemaining = 3;
+    this.attackWindupRemaining = 0;
+    this.lostSightRemaining = 0;
+    this.stalker.setLocalScale(0.9, 0.58, 0.9);
+    this.setState("stunned");
+    this.setThreat("FLASH BURST! THE STALKER IS STUNNED — MOVE!");
+    return true;
+  }
+
   update(dt: number, awareness: StalkerAwareness): void {
     if (!this.started || this.state === "dormant") return;
-    this.attackRemaining = Math.max(0, this.attackRemaining - dt);
+    this.attackCooldownRemaining = Math.max(0, this.attackCooldownRemaining - dt);
+
+    if (this.state === "stunned") {
+      this.stunnedRemaining = Math.max(0, this.stunnedRemaining - dt);
+      if (this.stunnedRemaining <= 0) {
+        this.stalker.setLocalScale(0.9, 1.1, 0.9);
+        this.searchRemaining = 2.6;
+        this.setState("search");
+        this.setThreat("THE STALKER IS RECOVERING — USE THE DISTANCE");
+      }
+      return;
+    }
 
     if (awareness.playerHidden) {
       if (this.state === "chase" || this.state === "investigate") {
         this.searchRemaining = 5.5;
         this.lostSightRemaining = 0;
+        this.attackWindupRemaining = 0;
         this.setState("search");
         this.setThreat("THE STALKER IS SEARCHING — STAY HIDDEN");
       }
@@ -91,19 +113,27 @@ export class StalkerAISystem {
     }
 
     if (this.state === "chase") {
-      if (!canSee && !canHear) {
-        this.lostSightRemaining += dt;
-      }
+      if (!canSee && !canHear) this.lostSightRemaining += dt;
       this.moveToward(this.lastKnown, 3.7, dt);
-
-      if (distance < 1.55 && this.attackRemaining <= 0) {
-        this.attackRemaining = 1.35;
-        this.onAttack(18);
-        this.setThreat("THE STALKER STRIKES — GET AWAY!");
+      const attackDistance = this.stalker.getPosition().distance(this.player.getPosition());
+      if (attackDistance <= 1.6) {
+        if (this.attackWindupRemaining > 0) {
+          this.attackWindupRemaining = Math.max(0, this.attackWindupRemaining - dt);
+          if (this.attackWindupRemaining <= 0 && attackDistance <= 1.85) {
+            this.onAttack(18);
+            this.attackCooldownRemaining = 1.8;
+            this.setThreat("THE STALKER STRIKES — GET AWAY!");
+          }
+        } else if (this.attackCooldownRemaining <= 0) {
+          this.attackWindupRemaining = 0.55;
+          this.setThreat("THE STALKER IS WINDING UP — BREAK CONTACT!");
+        }
+      } else {
+        this.attackWindupRemaining = 0;
       }
-
       if (this.lostSightRemaining > 3.2) {
         this.searchRemaining = 5;
+        this.attackWindupRemaining = 0;
         this.setState("search");
         this.setThreat("YOU LOST IT… BUT IT IS STILL NEAR");
       }
@@ -118,21 +148,13 @@ export class StalkerAISystem {
       }
       return;
     }
-
-    if (this.state === "search") {
-      this.updateSearch(dt);
-      return;
-    }
-
+    if (this.state === "search") { this.updateSearch(dt); return; }
     this.updatePatrol(dt);
   }
 
   destroy(): void {
     if (this.status) this.status.textContent = "";
-    if (this.threat) {
-      this.threat.hidden = true;
-      this.threat.textContent = "";
-    }
+    if (this.threat) { this.threat.hidden = true; this.threat.textContent = ""; }
   }
 
   private updatePatrol(dt: number): void {
@@ -158,17 +180,9 @@ export class StalkerAISystem {
     const direction = target.clone().sub(position);
     direction.y = 0;
     const distance = direction.length();
-
     if (distance < 0.08) return;
     direction.normalize().mulScalar(Math.min(speed * dt, distance));
-    resolveMovement(
-      position,
-      direction,
-      0.32,
-      position.y - 0.9,
-      position.y + 0.9,
-      this.colliders
-    );
+    resolveMovement(position, direction, 0.32, position.y - 0.9, position.y + 0.9, this.colliders);
     this.stalker.setPosition(position);
     this.stalker.lookAt(target.x, position.y, target.z);
   }
@@ -192,16 +206,12 @@ export class StalkerAISystem {
   }
 
   private refreshState(): void {
-    if (this.status) {
-      const labels: Record<StalkerState, string> = {
-        dormant: "THREAT: DORMANT",
-        patrol: "THREAT: PATROLLING",
-        investigate: "THREAT: INVESTIGATING",
-        chase: "THREAT: CHASING",
-        search: "THREAT: SEARCHING"
-      };
-      this.status.textContent = labels[this.state];
-    }
+    if (!this.status) return;
+    const labels: Record<StalkerState, string> = {
+      dormant: "THREAT: DORMANT", patrol: "THREAT: PATROLLING", investigate: "THREAT: INVESTIGATING",
+      chase: "THREAT: CHASING", search: "THREAT: SEARCHING", stunned: "THREAT: STUNNED"
+    };
+    this.status.textContent = labels[this.state];
   }
 
   private setThreat(message: string): void {

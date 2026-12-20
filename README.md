@@ -6,23 +6,24 @@ Web-first 3D survival horror vertical slice built with PlayCanvas and TypeScript
 - Sprint 01 foundation and hospital graybox: complete.
 - Sprint 02 flashlight, battery, pickups and inventory: complete.
 - Sprint 03 security gate, circuit puzzle and first Stalker chase: complete.
-- Sprint 04 stealth, hiding, Stalker awareness states and player health: complete, CI-verified and merged into `main`.
+- Sprint 04 stealth, hiding, Stalker awareness states and player health: complete.
+- Sprint 05 defensive flash burst, medical pickup and telegraphed Stalker attacks: implemented; CI verification pending.
 
 ## Requirements
 - Node.js 20.19+ or 22.12+
 - npm 10+
 
 ## Run
-```bash
+\`\`\`bash
 npm install
 npm run dev
-```
+\`\`\`
 
 ## Validate
-```bash
+\`\`\`bash
 npm run typecheck
 npm run build
-```
+\`\`\`
 
 ## Controls
 - WASD: move
@@ -30,25 +31,23 @@ npm run build
 - Mouse: rotate camera
 - E: collect or interact with a highlighted object
 - F: toggle the flashlight after collecting it
+- R: use one defensive flash burst when the Stalker is within range and visible
 - Q: leave a hiding spot
-- Q: leave a hiding spot
-- Touch UI: interact, flashlight and exit-hiding buttons
+- Touch UI: interact, flashlight, flash burst and exit-hiding buttons
 
 ## Current hospital gameplay
 1. Find and collect the flashlight.
 2. Search the nurses' station for the utility key.
 3. Activate the circuit switches BLUE → RED → GREEN.
-4. Open the security gate.
-5. Avoid the Stalker using line-of-sight breaks and sound discipline.
-6. Hide in the wardrobe or under the bed; the flashlight is suppressed while hidden.
-7. Take damage if the Stalker catches you; at zero health the run ends and can be restarted.
+4. Pick up the flash burst before opening the security gate.
+5. Open the security gate and avoid the Stalker using line-of-sight breaks, sound discipline and a timed defensive flash.
+6. Find the medical kit in the service passage to restore up to 40 health.
+7. Hide in the wardrobe or under the bed; the flashlight is suppressed while hidden.
+8. Avoid the Stalker's telegraphed close-range strike; at zero health the run ends and can be restarted.
 
-The player, pickups, hiding props, gate and enemy are graybox placeholders. The Stalker uses a lightweight patrol / investigate / chase / search state model with simplified pathing. Hiding does not yet have animations or contextual cover occlusion; attacks are contact-range damage. Final art, audio, saves, combat, multiplayer and full mobile movement/look controls are not implemented.
+The flash burst has two charges and only affects a nearby Stalker with a clear line of sight. The medical kit restores up to 40 health, capped at 100. The Stalker's 18-damage attack now has a 0.55-second wind-up and a recovery cooldown; moving out of range before impact avoids the hit. All props remain graybox placeholders. The Stalker still uses simplified direct steering and AABB collision rather than a navigation mesh. Final art, audio, saves, multiplayer and full mobile movement/look controls are not implemented.
 
 See:
-- `docs/GDD.md`
-- `docs/ARCHITECTURE.md`
-- `docs/SPRINT-01.md`
-- `docs/SPRINT-02.md`
-- `docs/SPRINT-03.md`
-- `docs/SPRINT-04.md`
+- docs/GDD.md
+- docs/ARCHITECTURE.md
+- docs/SPRINT-01.md through docs/SPRINT-05.md
