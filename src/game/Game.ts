@@ -48,7 +48,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   const puzzleHintElement = document.querySelector<HTMLElement>("#puzzle-hint");
 
   let securityPuzzle: SecurityPuzzleSystem | null = null;
-  let hiding: HidingSystem;
+  let hiding: HidingSystem | null = null;
 
   const refreshProgressHud = (): void => {
     if (objectiveElement) {
@@ -103,7 +103,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   const interactions = new InteractionSystem(app, camera, player, level.pickups, (target) => {
     if (target.kind === "interactive") {
       if (target.id === "hide-wardrobe" || target.id === "hide-under-bed") {
-        hiding.toggle(target);
+        hiding?.toggle(target);
       } else {
         securityPuzzle?.interact(target.id, progress.hasUtilityKey);
       }
@@ -134,14 +134,14 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     health.update(dt);
 
     if (!health.isDead) {
-      if (!hiding.isHidden) controller.update(dt);
+      if (!hiding?.isHidden) controller.update(dt);
       followCamera.update(dt);
       flashlight.update(dt);
       interactions.update();
-      hiding.update();
+      hiding?.update();
       securityPuzzle?.update(dt);
       stalkerAI.update(dt, {
-        playerHidden: hiding.isHidden,
+        playerHidden: hiding?.isHidden ?? false,
         playerRunning: controller.isRunning,
         flashlightOn: flashlight.isOn
       });
@@ -173,7 +173,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   return {
     destroy() {
       interactions.destroy();
-      hiding.destroy();
+      hiding?.destroy();
       flashlight.destroy();
       health.destroy();
       securityPuzzle?.destroy();
