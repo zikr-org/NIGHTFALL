@@ -6,7 +6,7 @@ body { color: #e7e9ec; font-family: Inter, ui-sans-serif, system-ui, sans-serif;
 .brand { font-size: 14px; letter-spacing: .28em; font-weight: 800; }
 .brand span { margin-left: 10px; color: #a2aab3; font-size: 9px; letter-spacing: .16em; }
 #status { margin-top: 12px; color: #b7c1c9; font-size: 10px; letter-spacing: .18em; }
-#objective, #inventory-status, #flashlight-status {
+#objective, #inventory-status, #flashlight-status, #puzzle-hint, #puzzle-status, #hide-status, #enemy-state {
   margin-top: 8px;
   width: fit-content;
   color: #d8e0e6;
@@ -17,74 +17,54 @@ body { color: #e7e9ec; font-family: Inter, ui-sans-serif, system-ui, sans-serif;
 #objective { color: #d9c28c; }
 #inventory-status { color: #aeb9c1; }
 #flashlight-status { color: #b9d7e5; }
-#puzzle-hint, #puzzle-status {
-  margin-top: 8px;
-  color: #a8c4b2;
-  font-size: 10px;
-  letter-spacing: .13em;
-  line-height: 1.5;
-}
 #puzzle-hint { color: #e1c98b; }
+#puzzle-status { color: #a8c4b2; }
+#hide-status { color: #83cbd0; }
+#enemy-state { color: #d58c84; }
+#survival-status { display: flex; align-items: center; gap: 9px; margin-top: 12px; width: 255px; color: #d8e0e6; font-size: 9px; letter-spacing: .12em; }
+.hud-label { color: #d58c84; font-weight: 800; }
+#health-track { width: 132px; height: 7px; overflow: hidden; border: 1px solid rgba(220,230,238,.28); border-radius: 5px; background: rgba(12,14,17,.8); }
+#health-fill { width: 100%; height: 100%; background: #b84b45; transition: width .18s ease-out; }
+#health-value { color: #d8e0e6; font-variant-numeric: tabular-nums; }
 #threat-warning {
-  position: fixed;
-  top: 27%;
-  left: 50%;
-  transform: translateX(-50%);
-  max-width: calc(100% - 28px);
-  padding: 12px 16px;
-  border: 1px solid rgba(180, 55, 45, .65);
-  border-radius: 4px;
-  background: rgba(38, 7, 9, .86);
-  color: #ffd9d3;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: .16em;
-  text-align: center;
-  text-shadow: 0 2px 12px #000;
-  pointer-events: none;
+  position: fixed; top: 27%; left: 50%; transform: translateX(-50%); max-width: calc(100% - 28px);
+  padding: 12px 16px; border: 1px solid rgba(180, 55, 45, .65); border-radius: 4px;
+  background: rgba(38, 7, 9, .86); color: #ffd9d3; font-size: 11px; font-weight: 800;
+  letter-spacing: .16em; text-align: center; text-shadow: 0 2px 12px #000; pointer-events: none;
   animation: threatPulse 1.4s ease-in-out infinite alternate;
 }
-@keyframes threatPulse {
-  from { opacity: .72; }
-  to { opacity: 1; }
-}
+@keyframes threatPulse { from { opacity: .72; } to { opacity: 1; } }
 .controls { position: fixed; left: 22px; bottom: 18px; color: #a2aab3; font-size: 9px; letter-spacing: .12em; text-shadow: 0 2px 12px #000; }
 #crosshair { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); color: #d9e0e6; opacity: .65; font-size: 18px; pointer-events: none; }
 #interaction-prompt {
-  position: fixed;
-  left: 50%;
-  bottom: 58px;
-  transform: translateX(-50%);
-  padding: 10px 14px;
-  border: 1px solid rgba(220, 230, 238, .24);
-  border-radius: 4px;
-  background: rgba(7, 10, 14, .78);
-  color: #f0e6c9;
-  font-size: 10px;
-  letter-spacing: .13em;
-  text-align: center;
-  pointer-events: none;
-  white-space: nowrap;
-  text-shadow: 0 1px 8px #000;
+  position: fixed; left: 50%; bottom: 58px; transform: translateX(-50%); padding: 10px 14px;
+  border: 1px solid rgba(220, 230, 238, .24); border-radius: 4px; background: rgba(7, 10, 14, .78);
+  color: #f0e6c9; font-size: 10px; letter-spacing: .13em; text-align: center; pointer-events: none;
+  white-space: nowrap; text-shadow: 0 1px 8px #000;
 }
 [hidden] { display: none !important; }
 #touch-controls { display: none; }
-#touch-controls button {
-  min-width: 92px;
-  min-height: 44px;
-  padding: 0 12px;
-  border: 1px solid rgba(220, 230, 238, .3);
-  border-radius: 5px;
-  background: rgba(8, 12, 17, .78);
-  color: #e7e9ec;
-  font: 700 10px/1 ui-sans-serif, system-ui, sans-serif;
-  letter-spacing: .12em;
+#touch-controls button, #restart-game {
+  min-width: 92px; min-height: 44px; padding: 0 12px; border: 1px solid rgba(220, 230, 238, .3);
+  border-radius: 5px; background: rgba(8, 12, 17, .88); color: #e7e9ec;
+  font: 700 10px/1 ui-sans-serif, system-ui, sans-serif; letter-spacing: .12em;
 }
 #touch-controls button:disabled { opacity: .4; }
+#game-over {
+  position: fixed; inset: 0; z-index: 10; display: grid; place-items: center;
+  background: rgba(5, 6, 9, .88); backdrop-filter: blur(5px);
+}
+.game-over-panel { width: min(440px, calc(100% - 32px)); padding: 32px 26px; border: 1px solid rgba(184,75,69,.45); background: rgba(15,12,15,.96); text-align: center; }
+.game-over-kicker { color: #b84b45; font-size: 9px; letter-spacing: .24em; }
+.game-over-panel h1 { margin: 18px 0 12px; font-size: clamp(22px, 5vw, 32px); letter-spacing: .08em; }
+.game-over-panel p { color: #b7c1c9; font-size: 12px; }
+#restart-game { margin-top: 22px; padding: 0 22px; border-color: rgba(184,75,69,.7); cursor: pointer; }
 @media (max-width: 700px), (pointer: coarse) {
   #hud { inset: 14px; }
+  #survival-status { width: 235px; gap: 7px; }
+  #health-track { width: 105px; }
   .controls { left: 14px; right: 14px; bottom: 12px; font-size: 8px; line-height: 1.6; }
   #interaction-prompt { bottom: 84px; max-width: calc(100% - 24px); font-size: 9px; }
   #threat-warning { top: 30%; font-size: 9px; padding: 10px 12px; }
-  #touch-controls { position: fixed; right: 14px; bottom: 48px; z-index: 4; display: flex; gap: 8px; }
+  #touch-controls { position: fixed; right: 14px; bottom: 48px; z-index: 4; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 }
