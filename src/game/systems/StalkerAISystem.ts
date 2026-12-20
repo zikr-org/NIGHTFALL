@@ -12,7 +12,10 @@ export class StalkerAISystem {
   private readonly threat = document.querySelector<HTMLElement>("#threat-warning");
   private readonly lastKnown = new pc.Vec3(0, 0.95, -15.8);
   private readonly waypoints = [
-    new pc.Vec3(0, 0.95, -20.7), new pc.Vec3(1.05, 0.95, -18.3), new pc.Vec3(-0.9, 0.95, -18.7)
+    new pc.Vec3(0, 0.95, -20.7), new pc.Vec3(1.05, 0.95, -18.3),
+    new pc.Vec3(-0.9, 0.95, -18.7), new pc.Vec3(0, 0.95, -25.5),
+    new pc.Vec3(1.2, 0.95, -31.2), new pc.Vec3(-0.8, 0.95, -35.2),
+    new pc.Vec3(1.1, 0.95, -42.3), new pc.Vec3(0, 0.95, -45.1)
   ];
   private waypointIndex = 0;
   private searchRemaining = 0;
@@ -21,6 +24,8 @@ export class StalkerAISystem {
   private attackWindupRemaining = 0;
   private stunnedRemaining = 0;
   private started = false;
+  private animationTime = 0;
+  private readonly patrolSpeed = 1.7;
 
   constructor(
     private readonly player: pc.Entity,
@@ -70,6 +75,7 @@ export class StalkerAISystem {
     this.attackCooldownRemaining = Math.max(0, this.attackCooldownRemaining - dt);
 
     if (this.state === "stunned") {
+      this.animateStunned(dt);
       this.stunnedRemaining = Math.max(0, this.stunnedRemaining - dt);
       if (this.stunnedRemaining <= 0) {
         this.stalker.setLocalScale(0.9, 1.1, 0.9);
@@ -96,7 +102,7 @@ export class StalkerAISystem {
     const playerPosition = this.player.getPosition();
     const distance = enemyPosition.distance(playerPosition);
     const canSee = distance <= (awareness.flashlightOn ? 15 : 9.5) && this.hasLineOfSight();
-    const canHear = awareness.playerRunning && distance <= 13;
+    const canHear = distance <= (awareness.playerRunning ? 13 : awareness.flashlightOn ? 5.5 : 0);
 
     if (canSee) {
       this.lastKnown.copy(playerPosition);
@@ -172,7 +178,11 @@ export class StalkerAISystem {
   private updateSearch(dt: number): void {
     if (this.searchRemaining > 0) {
       this.searchRemaining = Math.max(0, this.searchRemaining - dt);
-      this.moveToward(this.lastKnown, 2.1, dt);
+      this.animationTime += dt * 1.4;
+      const sweep = this.lastKnown.clone();
+      sweep.x += Math.sin(this.animationTime) * 1.05;
+      sweep.z += Math.cos(this.animationTime * 0.8) * 0.9;
+      this.moveToward(sweep, 2.1, dt);
     } else {
       this.setState("patrol");
       this.setThreat("THE STALKER HAS RETURNED TO PATROL");
@@ -189,6 +199,25 @@ export class StalkerAISystem {
     resolveMovement(position, direction, 0.32, position.y - 0.9, position.y + 0.9, this.colliders);
     this.stalker.setPosition(position);
     this.stalker.lookAt(target.x, position.y, target.z);
+    this.animateStride(dt, speed);
+  }
+
+  /** Procedural body motion keeps the graybox enemy readable without an external rig. */
+  private animateStride(dt: number, speed: number): void {
+    if (document.documentElement.dataset.reducedMotion === "true") return;
+    this.animationTime += dt * (speed > 3 ? 9.5 : 4.2);
+    const position = this.stalker.getPosition().clone();
+    position.y = 0.95 + Math.abs(Math.sin(this.animationTime)) * (speed > 3 ? 0.085 : 0.035);
+    this.stalker.setPosition(position);
+    const angles = this.stalker.getEulerAngles().clone();
+    this.stalker.setEulerAngles(angles.x, angles.y, Math.sin(this.animationTime * 0.5) * (speed > 3 ? 5 : 2));
+  }
+
+  private animateStunned(dt: number): void {
+    if (document.documentElement.dataset.reducedMotion === "true") return;
+    this.animationTime += dt * 3;
+    const angles = this.stalker.getEulerAngles().clone();
+    this.stalker.setEulerAngles(angles.x, angles.y, Math.sin(this.animationTime) * 2.5);
   }
 
   private hasLineOfSight(): boolean {
