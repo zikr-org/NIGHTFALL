@@ -2,6 +2,7 @@ import * as pc from "playcanvas";
 import { BoxCollider, boxCollider } from "../systems/Collision";
 import type { PickupId, PickupTarget } from "../systems/InteractionSystem";
 import type { PowerSwitchId } from "../systems/SecurityPuzzleSystem";
+import { applyHospitalArtPass } from "./EnvironmentArtPass";
 
 export interface GrayboxScene {
   player: pc.Entity;
@@ -532,6 +533,8 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   });
   ambient.setEulerAngles(42, 25, 0);
   app.root.addChild(ambient);
+
+  applyHospitalArtPass(app);
 
   return { player, camera, colliders, pickups, securityDoor, securityDoorCollider, stalker, horrorLight, switches };
 }
