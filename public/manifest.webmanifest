@@ -1,0 +1,19 @@
+{
+  "name": "NIGHTFALL — Hospital Survival Horror",
+  "short_name": "NIGHTFALL",
+  "description": "A browser-based third-person survival horror experience.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#080a0d",
+  "theme_color": "#080a0d",
+  "orientation": "landscape",
+  "icons": [
+    {
+      "src": "/nightfall-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
