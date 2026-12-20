@@ -4,7 +4,9 @@ import type { StalkerState } from "./StalkerAISystem";
 /** Subtle practical-light flicker and restrained threat vignette for the hospital corridor. */
 export class HorrorAtmosphereSystem {
   private readonly vignette = document.querySelector<HTMLElement>("#horror-vignette");
-  private readonly reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  private get reducedMotion(): boolean {
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.reducedMotion === "true";
+  }
   private readonly baseIntensity: number;
   private flickerRemaining = 0;
   private flickerPhase = 0;
