@@ -22,7 +22,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
 
   app.setCanvasFillMode(pc.FILLMODE_FILL_WINDOW);
   app.setCanvasResolution(pc.RESOLUTION_AUTO);
-  app.scene.ambientLight = new pc.Color(0.12, 0.14, 0.18);
+  app.scene.ambientLight = new pc.Color(0.18, 0.2, 0.24);
   app.scene.fog.type = pc.FOG_LINEAR;
   app.scene.fog.color = new pc.Color(0.018, 0.025, 0.035);
   app.scene.fog.start = GAME_CONFIG.fogStart;
@@ -32,8 +32,8 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   const player = level.player;
   const camera = level.camera;
 
-  const controller = new PlayerController(app, player);
-  const followCamera = new ThirdPersonCamera(app, camera, player);
+  const followCamera = new ThirdPersonCamera(app, camera, player, level.colliders);
+  const controller = new PlayerController(app, player, () => followCamera.getYaw(), level.colliders);
 
   app.on("update", (dt: number) => {
     controller.update(dt);
@@ -41,6 +41,10 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   });
 
   app.start();
+
+  if (import.meta.env.DEV) {
+    Object.assign(window, { __nightfall: { app, player, camera, followCamera, colliders: level.colliders } });
+  }
 
   return {
     destroy() {

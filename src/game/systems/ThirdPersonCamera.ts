@@ -1,16 +1,20 @@
 import * as pc from "playcanvas";
 import { GAME_CONFIG } from "../config";
+import { BoxCollider, raycastBoxes } from "./Collision";
 
 export class ThirdPersonCamera {
   private yaw = 0;
   private pitch = -0.12;
   private readonly target = new pc.Vec3();
   private readonly desired = new pc.Vec3();
+  private readonly smoothed = new pc.Vec3();
+  private readonly offset = new pc.Vec3();
 
   constructor(
     app: pc.Application,
     private readonly camera: pc.Entity,
-    private readonly player: pc.Entity
+    private readonly player: pc.Entity,
+    private readonly colliders: BoxCollider[]
   ) {
     app.mouse?.on(pc.EVENT_MOUSEMOVE, (event: pc.MouseEvent) => {
       if (document.pointerLockElement !== app.graphicsDevice.canvas) return;
@@ -23,9 +27,14 @@ export class ThirdPersonCamera {
     });
   }
 
+  /** Horizontal orbit angle, used by the player controller to move relative to the view. */
+  getYaw(): number {
+    return this.yaw;
+  }
+
   update(dt: number): void {
     const p = this.player.getPosition();
-    this.target.set(p.x, p.y + 1.15, p.z);
+    this.target.set(p.x, p.y + 0.8, p.z);
     const distance = GAME_CONFIG.cameraDistance;
     const horizontal = Math.cos(this.pitch) * distance;
 
@@ -37,11 +46,29 @@ export class ThirdPersonCamera {
 
     const alpha = 1 - Math.exp(-8 * dt);
     const current = this.camera.getPosition();
-    this.camera.setPosition(
+    this.smoothed.set(
       current.x + (this.desired.x - current.x) * alpha,
       current.y + (this.desired.y - current.y) * alpha,
       current.z + (this.desired.z - current.z) * alpha
     );
+
+    this.keepOutOfGeometry(this.smoothed);
+    this.camera.setPosition(this.smoothed);
     this.camera.lookAt(this.target);
+  }
+
+  /** Pulls the camera toward the player when a wall sits between them. */
+  private keepOutOfGeometry(position: pc.Vec3): void {
+    this.offset.sub2(position, this.target);
+    const length = this.offset.length();
+    if (length < 1e-4) return;
+
+    this.offset.mulScalar(1 / length);
+    const hit = raycastBoxes(this.target, this.offset, length, this.colliders);
+    if (hit === null) return;
+
+    // Geometry always wins over the comfort distance: better a close camera than one inside a wall.
+    const allowed = Math.max(GAME_CONFIG.cameraMinDistance, Math.min(length, hit - 0.25));
+    position.copy(this.target).add(this.offset.mulScalar(allowed));
   }
 }

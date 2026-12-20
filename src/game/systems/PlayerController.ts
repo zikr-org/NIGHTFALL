@@ -1,10 +1,17 @@
 import * as pc from "playcanvas";
 import { GAME_CONFIG } from "../config";
+import { BoxCollider, resolveMovement } from "./Collision";
 
 export class PlayerController {
   private readonly keyboard: pc.Keyboard;
+  private readonly move = new pc.Vec3();
 
-  constructor(app: pc.Application, private readonly player: pc.Entity) {
+  constructor(
+    app: pc.Application,
+    private readonly player: pc.Entity,
+    private readonly cameraYaw: () => number,
+    private readonly colliders: BoxCollider[]
+  ) {
     this.keyboard = app.keyboard!;
     app.mouse?.on(pc.EVENT_MOUSEDOWN, () => {
       if (document.pointerLockElement !== app.graphicsDevice.canvas) {
@@ -16,18 +23,30 @@ export class PlayerController {
   update(dt: number): void {
     const forward = (this.keyboard.isPressed(pc.KEY_W) ? 1 : 0) - (this.keyboard.isPressed(pc.KEY_S) ? 1 : 0);
     const strafe = (this.keyboard.isPressed(pc.KEY_D) ? 1 : 0) - (this.keyboard.isPressed(pc.KEY_A) ? 1 : 0);
+    if (forward === 0 && strafe === 0) return;
+
     const running = this.keyboard.isPressed(pc.KEY_SHIFT);
     const speed = GAME_CONFIG.playerSpeed * (running ? GAME_CONFIG.sprintMultiplier : 1);
+    const yaw = this.cameraYaw();
+    const sin = Math.sin(yaw);
+    const cos = Math.cos(yaw);
 
-    const direction = new pc.Vec3(strafe, 0, -forward);
-    if (direction.lengthSq() > 0) {
-      direction.normalize().scale(speed * dt);
-      this.player.translate(direction);
-      this.player.lookAt(
-        this.player.getPosition().x + strafe,
-        this.player.getPosition().y,
-        this.player.getPosition().z - forward
-      );
-    }
+    // The camera orbits at yaw behind the player, so forward is the direction away from it.
+    this.move.set(-sin * forward + cos * strafe, 0, -cos * forward - sin * strafe);
+    this.move.normalize().mulScalar(speed * dt);
+
+    const position = this.player.getPosition();
+    const halfHeight = GAME_CONFIG.playerHeight * 0.5;
+    resolveMovement(
+      position,
+      this.move,
+      GAME_CONFIG.playerRadius,
+      position.y - halfHeight,
+      position.y + halfHeight,
+      this.colliders
+    );
+    this.player.setPosition(position);
+
+    this.player.lookAt(position.x + this.move.x, position.y, position.z + this.move.z);
   }
 }

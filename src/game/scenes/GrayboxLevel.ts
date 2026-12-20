@@ -1,8 +1,23 @@
 import * as pc from "playcanvas";
+import { BoxCollider, boxCollider } from "../systems/Collision";
 
 export interface GrayboxScene {
   player: pc.Entity;
   camera: pc.Entity;
+  colliders: BoxCollider[];
+}
+
+const WALL_THICKNESS = 0.3;
+const WALL_HEIGHT = 3.4;
+const DOOR_HEIGHT = 2.4;
+const DOOR_WIDTH = 1.8;
+const CORRIDOR_HALF_WIDTH = 1.9;
+const ROOM_END = 15;
+const WARD_CENTERS = [-10, 0, 10];
+
+interface Doorway {
+  center: number;
+  width: number;
 }
 
 function material(color: pc.Color, roughness = 1): pc.StandardMaterial {
@@ -13,40 +28,229 @@ function material(color: pc.Color, roughness = 1): pc.StandardMaterial {
   return mat;
 }
 
+function glow(color: pc.Color): pc.StandardMaterial {
+  const mat = new pc.StandardMaterial();
+  mat.diffuse = new pc.Color(0.02, 0.02, 0.02);
+  mat.emissive = color;
+  mat.update();
+  return mat;
+}
+
 function addBox(
   app: pc.Application,
   name: string,
   position: pc.Vec3,
   scale: pc.Vec3,
-  mat: pc.StandardMaterial
+  mat: pc.StandardMaterial,
+  colliders?: BoxCollider[]
 ): pc.Entity {
   const entity = new pc.Entity(name);
   entity.addComponent("render", { type: "box", material: mat });
   entity.setLocalPosition(position);
   entity.setLocalScale(scale);
   app.root.addChild(entity);
+  if (colliders) colliders.push(boxCollider(position, scale));
   return entity;
 }
 
+/** A wall running along Z at a fixed x, broken by doorways with a lintel above each one. */
+function addWallAlongZ(
+  app: pc.Application,
+  name: string,
+  x: number,
+  from: number,
+  to: number,
+  doorways: Doorway[],
+  mat: pc.StandardMaterial,
+  colliders: BoxCollider[]
+): void {
+  const edges: number[] = [from];
+  for (const door of doorways) {
+    edges.push(door.center - door.width / 2, door.center + door.width / 2);
+  }
+  edges.push(to);
+
+  for (let i = 0; i < edges.length; i += 2) {
+    const start = edges[i];
+    const end = edges[i + 1];
+    const length = end - start;
+    if (length < 0.05) continue;
+    addBox(
+      app,
+      `${name}_panel_${i}`,
+      new pc.Vec3(x, WALL_HEIGHT / 2, (start + end) / 2),
+      new pc.Vec3(WALL_THICKNESS, WALL_HEIGHT, length),
+      mat,
+      colliders
+    );
+  }
+
+  const lintel = WALL_HEIGHT - DOOR_HEIGHT;
+  for (const door of doorways) {
+    if (lintel < 0.05) continue;
+    addBox(
+      app,
+      `${name}_lintel_${door.center}`,
+      new pc.Vec3(x, DOOR_HEIGHT + lintel / 2, door.center),
+      new pc.Vec3(WALL_THICKNESS, lintel, door.width),
+      mat,
+      colliders
+    );
+  }
+}
+
+/** A solid wall running along X at a fixed z. */
+function addWallAlongX(
+  app: pc.Application,
+  name: string,
+  z: number,
+  from: number,
+  to: number,
+  mat: pc.StandardMaterial,
+  colliders: BoxCollider[]
+): void {
+  addBox(
+    app,
+    name,
+    new pc.Vec3((from + to) / 2, WALL_HEIGHT / 2, z),
+    new pc.Vec3(to - from, WALL_HEIGHT, WALL_THICKNESS),
+    mat,
+    colliders
+  );
+}
+
+function addBed(
+  app: pc.Application,
+  name: string,
+  x: number,
+  z: number,
+  frame: pc.StandardMaterial,
+  linen: pc.StandardMaterial,
+  colliders: BoxCollider[]
+): void {
+  addBox(app, `${name}_frame`, new pc.Vec3(x, 0.25, z), new pc.Vec3(1, 0.5, 2.1), frame, colliders);
+  addBox(app, `${name}_linen`, new pc.Vec3(x, 0.57, z), new pc.Vec3(0.94, 0.14, 1.95), linen);
+}
+
+function addCeilingLight(
+  app: pc.Application,
+  name: string,
+  x: number,
+  z: number,
+  panel: pc.StandardMaterial
+): void {
+  addBox(app, `${name}_panel`, new pc.Vec3(x, WALL_HEIGHT - 0.05, z), new pc.Vec3(0.9, 0.05, 0.25), panel);
+
+  const light = new pc.Entity(name);
+  light.addComponent("light", {
+    type: "point",
+    color: new pc.Color(0.82, 0.9, 1),
+    intensity: 1.1,
+    range: 13,
+    castShadows: false
+  });
+  light.setLocalPosition(x, WALL_HEIGHT - 0.4, z);
+  app.root.addChild(light);
+}
+
 export function createGrayboxLevel(app: pc.Application): GrayboxScene {
+  const colliders: BoxCollider[] = [];
+
   const concrete = material(new pc.Color(0.16, 0.18, 0.19));
-  const wall = material(new pc.Color(0.095, 0.11, 0.12));
-  const playerMat = material(new pc.Color(0.24, 0.31, 0.34), 0.8);
+  const corridorFloor = material(new pc.Color(0.21, 0.22, 0.23));
+  const wall = material(new pc.Color(0.34, 0.36, 0.34));
+  const trim = material(new pc.Color(0.15, 0.19, 0.19));
+  const frame = material(new pc.Color(0.28, 0.31, 0.33), 0.6);
+  const linen = material(new pc.Color(0.52, 0.52, 0.48));
+  const desk = material(new pc.Color(0.24, 0.2, 0.16), 0.8);
+  const sign = glow(new pc.Color(0.18, 0.62, 0.42));
+  const ceilingPanel = glow(new pc.Color(0.72, 0.8, 0.9));
+  const playerMat = material(new pc.Color(0.34, 0.4, 0.44), 0.8);
 
-  addBox(app, "Floor_Main", new pc.Vec3(0, -0.15, 0), new pc.Vec3(18, 0.3, 26), concrete);
-  addBox(app, "Wall_Left", new pc.Vec3(-9, 2, 0), new pc.Vec3(0.35, 4, 26), wall);
-  addBox(app, "Wall_Right", new pc.Vec3(9, 2, 0), new pc.Vec3(0.35, 4, 26), wall);
-  addBox(app, "Wall_Back", new pc.Vec3(0, 2, -13), new pc.Vec3(18, 4, 0.35), wall);
-  addBox(app, "Wall_Front", new pc.Vec3(0, 2, 13), new pc.Vec3(18, 4, 0.35), wall);
+  const corridorWallX = CORRIDOR_HALF_WIDTH + WALL_THICKNESS / 2;
+  const outerWallX = corridorWallX + 6.8 + WALL_THICKNESS / 2;
 
-  // Blockout partitions establish a first corridor and side rooms.
-  addBox(app, "Partition_A", new pc.Vec3(-3.4, 1.5, -3), new pc.Vec3(0.25, 3, 8), wall);
-  addBox(app, "Partition_B", new pc.Vec3(3.4, 1.5, 3), new pc.Vec3(0.25, 3, 8), wall);
-  addBox(app, "Room_Block", new pc.Vec3(0, 1.5, -8), new pc.Vec3(5, 3, 0.25), wall);
+  // Floor and corridor inlay.
+  addBox(app, "Floor_Main", new pc.Vec3(0, -0.15, 0), new pc.Vec3(outerWallX * 2 + 0.3, 0.3, ROOM_END * 2 + 0.3), concrete);
+  addBox(app, "Floor_Corridor", new pc.Vec3(0, 0.005, 0), new pc.Vec3(CORRIDOR_HALF_WIDTH * 2, 0.02, ROOM_END * 2), corridorFloor);
+
+  // Corridor walls: three wards open off the left side, two off the right.
+  addWallAlongZ(
+    app,
+    "Wall_CorridorLeft",
+    -corridorWallX,
+    -ROOM_END,
+    ROOM_END,
+    WARD_CENTERS.map((center) => ({ center, width: DOOR_WIDTH })),
+    wall,
+    colliders
+  );
+  addWallAlongZ(
+    app,
+    "Wall_CorridorRight",
+    corridorWallX,
+    -ROOM_END,
+    ROOM_END,
+    [-10, 0].map((center) => ({ center, width: DOOR_WIDTH })),
+    wall,
+    colliders
+  );
+
+  // Outer shell.
+  addWallAlongZ(app, "Wall_OuterLeft", -outerWallX, -ROOM_END, ROOM_END, [], wall, colliders);
+  addWallAlongZ(app, "Wall_OuterRight", outerWallX, -ROOM_END, ROOM_END, [], wall, colliders);
+  addWallAlongX(app, "Wall_EndBack", -ROOM_END - WALL_THICKNESS / 2, -outerWallX - 0.15, outerWallX + 0.15, wall, colliders);
+  addWallAlongX(app, "Wall_EndFront", ROOM_END + WALL_THICKNESS / 2, -outerWallX - 0.15, outerWallX + 0.15, wall, colliders);
+
+  // Ward dividers.
+  for (const z of [-5, 5]) {
+    addWallAlongX(app, `Wall_DividerLeft_${z}`, z, -outerWallX, -corridorWallX, wall, colliders);
+    addWallAlongX(app, `Wall_DividerRight_${z}`, z, corridorWallX, outerWallX, wall, colliders);
+  }
+
+  // Wards: two beds against the outer wall of each one.
+  for (const center of WARD_CENTERS) {
+    addBed(app, `Bed_LeftBack_${center}`, -outerWallX + 0.9, center - 2.6, frame, linen, colliders);
+    addBed(app, `Bed_LeftFront_${center}`, -outerWallX + 0.9, center + 2.6, frame, linen, colliders);
+    addBed(app, `Bed_RightBack_${center}`, outerWallX - 0.9, center - 2.6, frame, linen, colliders);
+    addBed(app, `Bed_RightFront_${center}`, outerWallX - 0.9, center + 2.6, frame, linen, colliders);
+  }
+
+  // Nurses' station in the right middle ward.
+  addBox(app, "Station_Desk", new pc.Vec3(5.2, 0.55, 0), new pc.Vec3(2.6, 1.1, 1), desk, colliders);
+  addBox(app, "Station_Counter", new pc.Vec3(5.2, 0.9, 1.9), new pc.Vec3(2.6, 1.8, 0.45), desk, colliders);
+  addBox(app, "Station_Cabinet", new pc.Vec3(3.6, 1.1, 2.9), new pc.Vec3(1.2, 2.2, 0.5), trim, colliders);
+
+  // Corridor clutter: a gurney to walk around and a supply trolley.
+  addBox(app, "Gurney", new pc.Vec3(-0.85, 0.4, 6.5), new pc.Vec3(0.95, 0.8, 1.9), frame, colliders);
+  addBox(app, "Trolley", new pc.Vec3(0.9, 0.45, -6.2), new pc.Vec3(0.7, 0.9, 0.7), trim, colliders);
+
+  // Signage above each doorway and lights down the corridor.
+  for (const center of WARD_CENTERS) {
+    addBox(app, `Sign_Left_${center}`, new pc.Vec3(-CORRIDOR_HALF_WIDTH + 0.03, 2.62, center), new pc.Vec3(0.06, 0.22, 0.8), sign);
+  }
+  for (const center of [-10, 0]) {
+    addBox(app, `Sign_Right_${center}`, new pc.Vec3(CORRIDOR_HALF_WIDTH - 0.03, 2.62, center), new pc.Vec3(0.06, 0.22, 0.8), sign);
+  }
+  for (const z of [-9, 0, 9]) {
+    addCeilingLight(app, `CeilingLight_${z}`, 0, z, ceilingPanel);
+  }
+
+  // Wards carry a fixture each; the two middle ones are actually lit.
+  for (const center of WARD_CENTERS) {
+    if (center === 0) {
+      addCeilingLight(app, "WardLight_Left", -5.5, 0, ceilingPanel);
+      addCeilingLight(app, "WardLight_Right", 5.5, 0, ceilingPanel);
+      continue;
+    }
+    addBox(app, `WardPanel_Left_${center}`, new pc.Vec3(-5.5, WALL_HEIGHT - 0.05, center), new pc.Vec3(1.2, 0.05, 0.3), ceilingPanel);
+    addBox(app, `WardPanel_Right_${center}`, new pc.Vec3(5.5, WALL_HEIGHT - 0.05, center), new pc.Vec3(1.2, 0.05, 0.3), ceilingPanel);
+  }
 
   const player = new pc.Entity("Player");
   player.addComponent("render", { type: "capsule", material: playerMat });
-  player.setLocalPosition(0, 1, 8);
+  player.setLocalScale(0.8, 0.9, 0.8);
+  player.setLocalPosition(0, 0.9, 11.5);
   app.root.addChild(player);
 
   const camera = new pc.Entity("ThirdPersonCamera");
@@ -64,22 +268,11 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   ambient.addComponent("light", {
     type: "directional",
     color: new pc.Color(0.42, 0.48, 0.58),
-    intensity: 0.22,
+    intensity: 0.18,
     castShadows: false
   });
   ambient.setEulerAngles(42, 25, 0);
   app.root.addChild(ambient);
 
-  const practical = new pc.Entity("FlickeringPractical");
-  practical.addComponent("light", {
-    type: "point",
-    color: new pc.Color(1, 0.68, 0.38),
-    intensity: 1.8,
-    range: 9,
-    castShadows: false
-  });
-  practical.setLocalPosition(0, 3.1, -4);
-  app.root.addChild(practical);
-
-  return { player, camera };
+  return { player, camera, colliders };
 }
