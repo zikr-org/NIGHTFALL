@@ -89,7 +89,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       default: break;
     }
     refreshProgressHud();
-  });
+  }, level.colliders);
 
   refreshProgressHud();
   app.on("update", (dt: number) => {
