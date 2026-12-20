@@ -6,7 +6,7 @@ Web-first 3D survival horror vertical slice built with PlayCanvas and TypeScript
 - Sprint 01 foundation and hospital graybox: complete.
 - Sprint 02 flashlight, battery, pickups and inventory: complete.
 - Sprint 03 security gate, circuit puzzle and first Stalker chase: complete.
-- Sprint 04 stealth, hiding, Stalker awareness states and player health: implemented on `sprint-04-stealth-survival`; awaiting CI and browser QA.
+- Sprint 04 stealth, hiding, Stalker awareness states and player health: complete, CI-verified and merged into `main`.
 
 ## Requirements
 - Node.js 20.19+ or 22.12+
