@@ -31,6 +31,7 @@ npm run build
 - E: collect or interact with a highlighted object
 - F: toggle the flashlight after collecting it
 - Q: leave a hiding spot
+- Q: leave a hiding spot
 - Touch UI: interact, flashlight and exit-hiding buttons
 
 ## Current hospital gameplay
