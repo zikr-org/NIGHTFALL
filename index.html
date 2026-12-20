@@ -5,17 +5,29 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#080a0d" />
     <meta name="description" content="NIGHTFALL — a cinematic web survival horror experience." />
-    <title>NIGHTFALL | Prototype 01</title>
+    <title>NIGHTFALL | Hospital Vertical Slice</title>
   </head>
   <body>
     <main id="game-shell">
       <canvas id="application-canvas" aria-label="NIGHTFALL 3D game viewport"></canvas>
+
       <section id="hud" aria-live="polite">
-        <div class="brand">NIGHTFALL <span>PROTOTYPE 01</span></div>
+        <div class="brand">NIGHTFALL <span>HOSPITAL VERTICAL SLICE</span></div>
         <div id="status">INITIALIZING ENVIRONMENT…</div>
-        <div class="controls">WASD MOVE · SHIFT RUN · MOUSE LOOK · ESC RELEASE POINTER</div>
+        <div id="objective">OBJECTIVE: FIND THE FLASHLIGHT</div>
+        <div id="inventory-status">INVENTORY: EMPTY</div>
+        <div id="flashlight-status">FLASHLIGHT: NOT FOUND</div>
       </section>
+
       <div id="crosshair" aria-hidden="true">+</div>
+      <div id="interaction-prompt" role="status" aria-live="polite" hidden></div>
+
+      <nav id="touch-controls" aria-label="Touch game controls">
+        <button id="interact-action" type="button" disabled>NO TARGET</button>
+        <button id="flashlight-action" type="button" disabled>LIGHT ON</button>
+      </nav>
+
+      <div class="controls">WASD MOVE · SHIFT RUN · MOUSE LOOK · E INTERACT · F FLASHLIGHT · ESC RELEASE POINTER</div>
     </main>
     <script type="module" src="/src/main.ts"></script>
   </body>

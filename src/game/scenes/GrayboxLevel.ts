@@ -1,10 +1,12 @@
 import * as pc from "playcanvas";
 import { BoxCollider, boxCollider } from "../systems/Collision";
+import type { PickupId, PickupTarget } from "../systems/InteractionSystem";
 
 export interface GrayboxScene {
   player: pc.Entity;
   camera: pc.Entity;
   colliders: BoxCollider[];
+  pickups: PickupTarget[];
 }
 
 const WALL_THICKNESS = 0.3;
@@ -153,6 +155,34 @@ function addCeilingLight(
   app.root.addChild(light);
 }
 
+
+function addPickup(
+  app: pc.Application,
+  name: string,
+  id: PickupId,
+  position: pc.Vec3,
+  scale: pc.Vec3,
+  mat: pc.StandardMaterial,
+  lightColor: pc.Color,
+  prompt: string,
+  radius = 1.05
+): PickupTarget {
+  const entity = new pc.Entity(name);
+  entity.addComponent("render", { type: "box", material: mat });
+  entity.setLocalPosition(position);
+  entity.setLocalScale(scale);
+  entity.setLocalEulerAngles(16, 28, 12);
+  entity.addComponent("light", {
+    type: "point",
+    color: lightColor,
+    intensity: 0.45,
+    range: 2.6,
+    castShadows: false
+  });
+  app.root.addChild(entity);
+  return { id, entity, prompt, radius };
+}
+
 export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   const colliders: BoxCollider[] = [];
 
@@ -247,6 +277,41 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
     addBox(app, `WardPanel_Right_${center}`, new pc.Vec3(5.5, WALL_HEIGHT - 0.05, center), new pc.Vec3(1.2, 0.05, 0.3), ceilingPanel);
   }
 
+  const pickups: PickupTarget[] = [
+    addPickup(
+      app,
+      "Pickup_Flashlight",
+      "flashlight",
+      new pc.Vec3(0.65, 0.48, 9.1),
+      new pc.Vec3(0.62, 0.16, 0.18),
+      glow(new pc.Color(0.9, 0.68, 0.24)),
+      new pc.Color(1, 0.62, 0.22),
+      "PICK UP THE FLASHLIGHT"
+    ),
+    addPickup(
+      app,
+      "Pickup_UtilityKey",
+      "utility-key",
+      new pc.Vec3(5.1, 1.22, -0.2),
+      new pc.Vec3(0.34, 0.08, 0.1),
+      glow(new pc.Color(0.95, 0.78, 0.3)),
+      new pc.Color(1, 0.78, 0.28),
+      "TAKE THE UTILITY KEY",
+      1.25
+    ),
+    addPickup(
+      app,
+      "Pickup_Battery",
+      "battery",
+      new pc.Vec3(-5.4, 0.82, -0.25),
+      new pc.Vec3(0.2, 0.34, 0.16),
+      glow(new pc.Color(0.25, 0.72, 0.82)),
+      new pc.Color(0.22, 0.72, 1),
+      "COLLECT BATTERY CELL",
+      1.2
+    )
+  ];
+
   const player = new pc.Entity("Player");
   player.addComponent("render", { type: "capsule", material: playerMat });
   player.setLocalScale(0.8, 0.9, 0.8);
@@ -274,5 +339,5 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   ambient.setEulerAngles(42, 25, 0);
   app.root.addChild(ambient);
 
-  return { player, camera, colliders };
+  return { player, camera, colliders, pickups };
 }

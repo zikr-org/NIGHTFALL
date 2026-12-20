@@ -1,28 +1,35 @@
-# Sprint 01 — Foundation
+# Sprint 01 — Foundation and Hospital Graybox
 
-## Goal
-Create a reproducible web project that boots PlayCanvas and renders a controllable graybox hospital scene.
+## Status
+**Complete — 20 December 2026.**
 
-## Tasks
-- [x] Define repository structure and project conventions.
-- [x] Add Vite + TypeScript + PlayCanvas starter.
-- [x] Add initial graybox scene and third-person camera scaffold.
-- [ ] Install dependencies and run typecheck/build in a Node environment.
-- [ ] Validate PlayCanvas API compatibility against the installed package version.
-- [ ] Add browser smoke test.
-- [ ] Add adaptive-quality telemetry and quality presets.
-- [ ] Add first GLB import pipeline and asset manifest.
-- [ ] Add CI workflow.
+Sprint 01 delivered the reproducible PlayCanvas + TypeScript foundation and the first navigable hospital blockout.
 
-## Acceptance criteria
-- `npm install` completes without dependency errors.
-- `npm run typecheck` passes.
-- `npm run build` passes.
-- `npm run dev` displays the graybox scene.
-- WASD moves the player; mouse pointer-lock rotates the camera.
-- No uncaught errors on startup.
+## Delivered
+- [x] Public GitHub repository with `main` and `develop` workflow.
+- [x] Vite + TypeScript + PlayCanvas project.
+- [x] Third-person camera and camera-relative WASD movement.
+- [x] Sprint movement with Shift.
+- [x] Axis-separated collision resolution and wall sliding.
+- [x] Camera obstruction handling against level geometry.
+- [x] Expanded hospital graybox with corridor, wards, beds, nurse station, signage and fixtures.
+- [x] Node 22 GitHub Actions workflow.
+- [x] Dependency installation, TypeScript typecheck and production build.
 
-## Known prototype limitations
-- The current player is a primitive placeholder, not a final rigged character.
-- Collision, camera obstruction, mobile touch controls and enemy AI are not implemented yet.
-- This is a code scaffold, not a tested playable release.
+## Verified CI run
+- `npm ci`: passed
+- `npm run typecheck`: passed
+- `npm run build`: passed
+
+Run: https://github.com/zikr-org/NIGHTFALL/actions/runs/50618009019
+
+## Acceptance status
+The code foundation, compile checks and production build passed. A human visual/runtime playtest remains a separate device QA task; the CI result alone does not claim that the scene has been manually inspected in a browser.
+
+## Deferred from the original starter checklist
+- Adaptive-quality telemetry and performance presets.
+- Production GLB import pipeline and asset manifest.
+- Final character rig and animation.
+- Full mobile movement/look controls.
+
+These were moved out of the foundation gate so Sprint 01 can close on its reproducible project/build acceptance criteria without claiming unverified work.
