@@ -1,3 +1,4 @@
+import type * as pc from "playcanvas";
 import type { BoxCollider } from "./Collision";
 import type { PickupId } from "./InteractionSystem";
 
@@ -16,10 +17,10 @@ export class SecurityPuzzleSystem {
   private _powerRestored = false;
 
   constructor(
-    private readonly door: import("playcanvas").Entity,
+    private readonly door: pc.Entity,
     private readonly doorCollider: BoxCollider,
     private readonly colliders: BoxCollider[],
-    private readonly switches: Record<PowerSwitchId, import("playcanvas").Entity>,
+    private readonly switches: Record<PowerSwitchId, pc.Entity>,
     private readonly onGateOpened: () => void,
     private readonly onStateChanged: () => void
   ) {
