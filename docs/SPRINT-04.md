@@ -1,5 +1,8 @@
 # Sprint 04 — Stealth, Hiding and Player Survival
 
+## Status
+**Implemented, CI-verified and merged into `main` — 20 December 2026.**
+
 ## Goal
 Add a first stealth-survival loop after the security gate: the Stalker reacts to sight and sound, the player can hide in cover, and enemy contact can damage the player.
 
@@ -22,9 +25,11 @@ Add a first stealth-survival loop after the security gate: the Stalker reacts to
 - [x] Zero health displays a game-over overlay with a restart action.
 
 ## Validation
-- [ ] GitHub Actions dependency install: `npm ci`.
-- [ ] GitHub Actions TypeScript check: `npm run typecheck`.
-- [ ] GitHub Actions production build: `npm run build`.
+- [x] GitHub Actions dependency install: `npm ci`.
+- [x] GitHub Actions TypeScript check: `npm run typecheck`.
+- [x] GitHub Actions production build: `npm run build`.
+
+Verified run: https://github.com/zikr-org/NIGHTFALL/actions/runs/50636182346
 - [ ] Manual browser playtest: enter and exit both hiding spots.
 - [ ] Manual browser playtest: verify line-of-sight breaks and sound investigation.
 - [ ] Manual browser playtest: verify damage cooldown, death screen and restart.
