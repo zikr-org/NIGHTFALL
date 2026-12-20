@@ -60,7 +60,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     }
   };
 
-  const interactions = new InteractionSystem(app, camera, level.pickups, (pickup) => {
+  const interactions = new InteractionSystem(app, camera, player, level.pickups, (pickup) => {
     switch (pickup.id) {
       case "flashlight":
         flashlight.acquire();
