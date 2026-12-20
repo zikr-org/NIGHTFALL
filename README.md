@@ -14,16 +14,16 @@ Web-first 3D survival horror vertical slice built with PlayCanvas and TypeScript
 - npm 10+
 
 ## Run
-\`\`\`bash
+```bash
 npm install
 npm run dev
-\`\`\`
+```
 
 ## Validate
-\`\`\`bash
+```bash
 npm run typecheck
 npm run build
-\`\`\`
+```
 
 ## Controls
 - WASD: move

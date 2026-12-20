@@ -342,7 +342,7 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
       new pc.Color(0.22, 0.72, 1),
       "COLLECT BATTERY CELL",
       1.2
-    )
+    ),
     addPickup(
       app,
       "Pickup_FlashBurst",
