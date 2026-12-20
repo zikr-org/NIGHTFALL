@@ -1,12 +1,17 @@
 import * as pc from "playcanvas";
 import { BoxCollider, boxCollider } from "../systems/Collision";
 import type { PickupId, PickupTarget } from "../systems/InteractionSystem";
+import type { PowerSwitchId } from "../systems/SecurityPuzzleSystem";
 
 export interface GrayboxScene {
   player: pc.Entity;
   camera: pc.Entity;
   colliders: BoxCollider[];
   pickups: PickupTarget[];
+  securityDoor: pc.Entity;
+  securityDoorCollider: BoxCollider;
+  stalker: pc.Entity;
+  switches: Record<PowerSwitchId, pc.Entity>;
 }
 
 const WALL_THICKNESS = 0.3;
@@ -165,7 +170,8 @@ function addPickup(
   mat: pc.StandardMaterial,
   lightColor: pc.Color,
   prompt: string,
-  radius = 1.05
+  radius = 1.05,
+  kind: "pickup" | "interactive" = "pickup"
 ): PickupTarget {
   const entity = new pc.Entity(name);
   entity.addComponent("render", { type: "box", material: mat });
@@ -180,7 +186,7 @@ function addPickup(
     castShadows: false
   });
   app.root.addChild(entity);
-  return { id, entity, prompt, radius };
+  return { id, entity, prompt, radius, kind };
 }
 
 export function createGrayboxLevel(app: pc.Application): GrayboxScene {
@@ -229,8 +235,35 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   // Outer shell.
   addWallAlongZ(app, "Wall_OuterLeft", -outerWallX, -ROOM_END, ROOM_END, [], wall, colliders);
   addWallAlongZ(app, "Wall_OuterRight", outerWallX, -ROOM_END, ROOM_END, [], wall, colliders);
-  addWallAlongX(app, "Wall_EndBack", -ROOM_END - WALL_THICKNESS / 2, -outerWallX - 0.15, outerWallX + 0.15, wall, colliders);
+  // Security exit: split the back wall around a powered sliding gate.
+  const backWallZ = -ROOM_END - WALL_THICKNESS / 2;
+  addWallAlongX(app, "Wall_EndBack_Left", backWallZ, -outerWallX - 0.15, -1.05, wall, colliders);
+  addWallAlongX(app, "Wall_EndBack_Right", backWallZ, 1.05, outerWallX + 0.15, wall, colliders);
+  addBox(
+    app,
+    "SecurityGate_Lintel",
+    new pc.Vec3(0, 3.1, backWallZ),
+    new pc.Vec3(2.1, 0.6, WALL_THICKNESS),
+    wall,
+    colliders
+  );
   addWallAlongX(app, "Wall_EndFront", ROOM_END + WALL_THICKNESS / 2, -outerWallX - 0.15, outerWallX + 0.15, wall, colliders);
+
+  // Narrow service passage beyond the gate, kept dark for the first enemy reveal.
+  addBox(app, "ServicePassage_Floor", new pc.Vec3(0, -0.15, -19.1), new pc.Vec3(4.2, 0.3, 8.2), concrete);
+  addWallAlongZ(app, "ServicePassage_Left", -2.1, -23.2, -15.3, [], wall, colliders);
+  addWallAlongZ(app, "ServicePassage_Right", 2.1, -23.2, -15.3, [], wall, colliders);
+  addWallAlongX(app, "ServicePassage_End", -23.2, -2.1, 2.1, wall, colliders);
+
+  const securityDoor = addBox(
+    app,
+    "SecurityGate_DoorLeaf",
+    new pc.Vec3(0, 1.2, backWallZ + 0.18),
+    new pc.Vec3(1.85, 2.4, 0.22),
+    material(new pc.Color(0.12, 0.16, 0.18), 0.45),
+    colliders
+  );
+  const securityDoorCollider = colliders[colliders.length - 1];
 
   // Ward dividers.
   for (const z of [-5, 5]) {
@@ -312,6 +345,62 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
     )
   ];
 
+  // Wall-mounted circuit panel in the corridor before the security gate.
+  addBox(
+    app,
+    "CircuitPanel_Board",
+    new pc.Vec3(0, 1.42, -12.42),
+    new pc.Vec3(2.45, 1.55, 0.16),
+    trim
+  );
+
+  const switches: Record<PowerSwitchId, pc.Entity> = {
+    "power-blue": addPickup(
+      app, "CircuitSwitch_Blue", "power-blue",
+      new pc.Vec3(-0.72, 1.42, -12.3), new pc.Vec3(0.2, 0.2, 0.12),
+      glow(new pc.Color(0.1, 0.52, 0.95)), new pc.Color(0.12, 0.48, 1),
+      "ACTIVATE BLUE CIRCUIT", 0.42, "interactive"
+    ).entity,
+    "power-red": addPickup(
+      app, "CircuitSwitch_Red", "power-red",
+      new pc.Vec3(0, 1.42, -12.3), new pc.Vec3(0.2, 0.2, 0.12),
+      glow(new pc.Color(0.92, 0.16, 0.12)), new pc.Color(1, 0.12, 0.08),
+      "ACTIVATE RED CIRCUIT", 0.42, "interactive"
+    ).entity,
+    "power-green": addPickup(
+      app, "CircuitSwitch_Green", "power-green",
+      new pc.Vec3(0.72, 1.42, -12.3), new pc.Vec3(0.2, 0.2, 0.12),
+      glow(new pc.Color(0.16, 0.86, 0.42)), new pc.Color(0.12, 1, 0.35),
+      "ACTIVATE GREEN CIRCUIT", 0.42, "interactive"
+    ).entity
+  };
+
+  pickups.push(
+    { id: "power-blue", entity: switches["power-blue"], prompt: "ACTIVATE BLUE CIRCUIT", radius: 0.42, kind: "interactive" },
+    { id: "power-red", entity: switches["power-red"], prompt: "ACTIVATE RED CIRCUIT", radius: 0.42, kind: "interactive" },
+    { id: "power-green", entity: switches["power-green"], prompt: "ACTIVATE GREEN CIRCUIT", radius: 0.42, kind: "interactive" },
+    { id: "security-door", entity: securityDoor, prompt: "USE THE SECURITY GATE", radius: 1.05, kind: "interactive" }
+  );
+
+  const stalker = new pc.Entity("TheStalker");
+  stalker.addComponent("render", {
+    type: "capsule",
+    material: material(new pc.Color(0.025, 0.018, 0.025), 0.95)
+  });
+  stalker.setLocalScale(0.9, 1.1, 0.9);
+  stalker.setLocalPosition(0, 0.95, -21.2);
+  app.root.addChild(stalker);
+
+  const eyeMaterial = glow(new pc.Color(1, 0.025, 0.008));
+  for (const x of [-0.17, 0.17]) {
+    const eye = new pc.Entity("Stalker_Eye");
+    eye.addComponent("render", { type: "sphere", material: eyeMaterial });
+    eye.setLocalScale(0.09, 0.07, 0.06);
+    eye.setLocalPosition(x, 0.22, -0.4);
+    stalker.addChild(eye);
+  }
+  stalker.enabled = false;
+
   const player = new pc.Entity("Player");
   player.addComponent("render", { type: "capsule", material: playerMat });
   player.setLocalScale(0.8, 0.9, 0.8);
@@ -339,5 +428,5 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   ambient.setEulerAngles(42, 25, 0);
   app.root.addChild(ambient);
 
-  return { player, camera, colliders, pickups };
+  return { player, camera, colliders, pickups, securityDoor, securityDoorCollider, stalker, switches };
 }
