@@ -42,6 +42,15 @@ export class PlayerHealthSystem {
     return restored;
   }
 
+  /** Restores a checkpoint health value and clears the death state for a fresh attempt. */
+  restoreHealth(value: number): void {
+    if (!Number.isFinite(value)) return;
+    this.health = Math.max(1, Math.min(100, Math.round(value)));
+    this.dead = false;
+    this.invulnerabilityRemaining = 0;
+    this.refreshHud();
+  }
+
   update(dt: number): void {
     this.invulnerabilityRemaining = Math.max(0, this.invulnerabilityRemaining - dt);
   }

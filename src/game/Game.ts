@@ -10,6 +10,9 @@ import { SecurityPuzzleSystem } from "./systems/SecurityPuzzleSystem";
 import { StalkerAISystem } from "./systems/StalkerAISystem";
 import { ThirdPersonCamera } from "./systems/ThirdPersonCamera";
 import { DefenseSystem } from "./systems/DefenseSystem";
+import { CheckpointSystem } from "./systems/CheckpointSystem";
+import { InventorySystem } from "./systems/InventorySystem";
+import { ObjectiveSystem } from "./systems/ObjectiveSystem";
 
 export interface NightfallGame { destroy(): void; }
 
@@ -36,69 +39,151 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   const flashlight = new FlashlightSystem(app, camera);
   const health = new PlayerHealthSystem();
   const progress = { hasUtilityKey: false, batteriesCollected: 0 };
-  const objectiveElement = document.querySelector<HTMLElement>("#objective");
-  const inventoryElement = document.querySelector<HTMLElement>("#inventory-status");
-  const puzzleHintElement = document.querySelector<HTMLElement>("#puzzle-hint");
 
+  const objectives = new ObjectiveSystem();
+  let inventory: InventorySystem | null = null;
+  let checkpoints: CheckpointSystem | null = null;
   let securityPuzzle: SecurityPuzzleSystem | null = null;
   let hiding: HidingSystem | null = null;
   let defense: DefenseSystem | null = null;
+  let interactions: InteractionSystem | null = null;
+  let escaped = false;
 
   const refreshProgressHud = (): void => {
-    if (objectiveElement) {
-      if (health.isDead) objectiveElement.textContent = "OBJECTIVE: YOU DID NOT SURVIVE";
-      else if (hiding?.isHidden) objectiveElement.textContent = "OBJECTIVE: STAY QUIET UNTIL THE STALKER LEAVES";
-      else if (securityPuzzle?.doorOpen) objectiveElement.textContent = "OBJECTIVE: ESCAPE THE STALKER — USE COVER";
-      else if (securityPuzzle?.powerRestored) objectiveElement.textContent = "OBJECTIVE: OPEN THE SECURITY GATE";
-      else if (progress.hasUtilityKey) objectiveElement.textContent = "OBJECTIVE: RESTORE POWER AT THE SECURITY PANEL";
-      else if (flashlight.hasFlashlight) objectiveElement.textContent = "OBJECTIVE: SEARCH THE NURSES' STATION FOR THE KEY";
-      else objectiveElement.textContent = "OBJECTIVE: FIND THE FLASHLIGHT";
-    }
-    if (inventoryElement) {
-      const keyState = progress.hasUtilityKey ? "UTILITY KEY: FOUND" : "UTILITY KEY: —";
-      const lightState = flashlight.hasFlashlight ? "FLASHLIGHT: CARRIED" : "FLASHLIGHT: —";
-      inventoryElement.textContent = "INVENTORY: " + lightState + "  ·  " + keyState +
-        "  ·  BATTERIES: " + progress.batteriesCollected + "  ·  FLASH BURSTS: " + (defense?.charges ?? 0);
-    }
-    if (puzzleHintElement) puzzleHintElement.hidden = !progress.hasUtilityKey || Boolean(securityPuzzle?.powerRestored);
+    objectives.update({
+      flashlightFound: flashlight.hasFlashlight,
+      utilityKeyFound: progress.hasUtilityKey,
+      powerRestored: securityPuzzle?.powerRestored ?? false,
+      gateOpen: securityPuzzle?.doorOpen ?? false,
+      escaped
+    });
+
+    inventory?.refresh();
   };
 
   const stalkerAI = new StalkerAISystem(player, level.stalker, level.colliders, (damage) => {
     if (health.takeDamage(damage)) refreshProgressHud();
   });
   defense = new DefenseSystem(app, () => stalkerAI.stunFrom(player.getPosition()));
+
   securityPuzzle = new SecurityPuzzleSystem(
-    level.securityDoor, level.securityDoorCollider, level.colliders, level.switches,
-    () => stalkerAI.start(), refreshProgressHud
+    level.securityDoor,
+    level.securityDoorCollider,
+    level.colliders,
+    level.switches,
+    () => stalkerAI.start(),
+    refreshProgressHud
   );
   hiding = new HidingSystem(app, player, flashlight, refreshProgressHud);
 
-  const interactions = new InteractionSystem(app, camera, player, level.pickups, (target) => {
+  interactions = new InteractionSystem(app, camera, player, level.pickups, (target) => {
     if (target.kind === "interactive") {
-      if (target.id === "hide-wardrobe" || target.id === "hide-under-bed") hiding?.toggle(target);
-      else securityPuzzle?.interact(target.id, progress.hasUtilityKey);
+      if (target.id === "hide-wardrobe" || target.id === "hide-under-bed") {
+        hiding?.toggle(target);
+      } else if (
+        target.id === "checkpoint-start" ||
+        target.id === "checkpoint-security" ||
+        target.id === "checkpoint-service"
+      ) {
+        const saved = checkpoints?.save(target.id, {
+          health: health.currentHealth,
+          hasUtilityKey: progress.hasUtilityKey,
+          batteriesCollected: progress.batteriesCollected,
+          flashlightOwned: flashlight.hasFlashlight,
+          flashlightCharge: flashlight.batteryPercent,
+          flashCharges: defense?.charges ?? 0,
+          collectedPickupIds: interactions?.getCollectedPickupIds() ?? [],
+          powerRestored: securityPuzzle?.powerRestored ?? false,
+          doorOpen: securityPuzzle?.doorOpen ?? false
+        });
+        if (!saved) {
+          const warning = document.querySelector<HTMLElement>("#threat-warning");
+          if (warning) {
+            warning.hidden = false;
+            warning.textContent = "CHECKPOINT SAVE FAILED — KEEP MOVING CAREFULLY";
+          }
+        }
+      } else if (target.id === "hospital-exit") {
+        if (securityPuzzle?.doorOpen) {
+          escaped = true;
+          refreshProgressHud();
+        } else {
+          const warning = document.querySelector<HTMLElement>("#threat-warning");
+          if (warning) {
+            warning.hidden = false;
+            warning.textContent = "EXIT SEALED — OPEN THE SECURITY GATE FIRST";
+          }
+        }
+      } else {
+        securityPuzzle?.interact(target.id, progress.hasUtilityKey);
+      }
       refreshProgressHud();
       return;
     }
+
     switch (target.id) {
-      case "flashlight": flashlight.acquire(); break;
-      case "utility-key": progress.hasUtilityKey = true; break;
-      case "battery": progress.batteriesCollected += 1; flashlight.addCharge(32); break;
-      case "flare": defense?.addCharges(2); break;
-      case "medkit": health.heal(40); break;
-      default: break;
+      case "flashlight":
+        flashlight.acquire();
+        break;
+      case "utility-key":
+        progress.hasUtilityKey = true;
+        break;
+      case "battery":
+        progress.batteriesCollected += 1;
+        flashlight.addCharge(32);
+        break;
+      case "flare":
+        defense?.addCharges(2);
+        break;
+      case "medkit":
+        health.heal(40);
+        break;
+      default:
+        break;
     }
     refreshProgressHud();
   }, level.colliders);
 
+  inventory = new InventorySystem(app, () => ({
+    hasFlashlight: flashlight.hasFlashlight,
+    flashlightCharge: flashlight.batteryPercent,
+    hasUtilityKey: progress.hasUtilityKey,
+    batteriesCollected: progress.batteriesCollected,
+    flashCharges: defense?.charges ?? 0,
+    health: health.currentHealth
+  }));
+
+  checkpoints = new CheckpointSystem(player);
+  const savedRun = checkpoints.load();
+  if (savedRun) {
+    checkpoints.restorePlayer(savedRun);
+    progress.hasUtilityKey = savedRun.hasUtilityKey;
+    progress.batteriesCollected = savedRun.batteriesCollected;
+    health.restoreHealth(savedRun.health);
+    flashlight.restoreState(savedRun.flashlightOwned, savedRun.flashlightCharge);
+    defense.restoreCharges(savedRun.flashCharges);
+    interactions.restoreCollectedPickupIds(savedRun.collectedPickupIds);
+    securityPuzzle.restoreProgress(savedRun.powerRestored, savedRun.doorOpen);
+  }
+
   refreshProgressHud();
+
+  const newRunButton = document.querySelector<HTMLButtonElement>("#new-run");
+  const handleNewRun = (): void => {
+    checkpoints?.clear();
+    window.location.reload();
+  };
+  newRunButton?.addEventListener("click", handleNewRun);
+
   app.on("update", (dt: number) => {
+    inventory?.update();
     health.update(dt);
-    if (!health.isDead) {
+
+    if (!health.isDead && !objectives.isComplete) {
       if (!hiding?.isHidden) controller.update(dt);
       followCamera.update(dt);
       flashlight.update(dt);
-      if (!hiding?.isHidden) interactions.update();
+      if (!hiding?.isHidden) interactions?.update();
       hiding?.update();
       defense?.update(dt, hiding?.isHidden ?? false);
       securityPuzzle?.update(dt);
@@ -113,13 +198,21 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
 
   if (import.meta.env.DEV) {
     Object.assign(window, {
-      __nightfall: { app, player, camera, followCamera, flashlight, health, hiding, defense, interactions,
-        securityPuzzle, stalkerAI, colliders: level.colliders, pickups: level.pickups, progress }
+      __nightfall: {
+        app, player, camera, followCamera, flashlight, health, hiding, defense, interactions,
+        securityPuzzle, stalkerAI, checkpoints, inventory, objectives,
+        colliders: level.colliders, pickups: level.pickups, progress
+      }
     });
   }
+
   return {
     destroy() {
-      interactions.destroy();
+      newRunButton?.removeEventListener("click", handleNewRun);
+      interactions?.destroy();
+      inventory?.destroy();
+      checkpoints?.destroy();
+      objectives.destroy();
       hiding?.destroy();
       defense?.destroy();
       flashlight.destroy();

@@ -35,6 +35,29 @@ export class SecurityPuzzleSystem {
     return this._doorOpen;
   }
 
+  /** Rehydrates solved puzzle/gate state from a saved checkpoint. */
+  restoreProgress(powerRestored: boolean, doorOpen: boolean): void {
+    this.sequenceIndex = powerRestored || doorOpen ? ROUTING_SEQUENCE.length : 0;
+    this._powerRestored = powerRestored || doorOpen;
+    this._doorOpen = doorOpen;
+    this.openingDoor = false;
+    for (const id of SWITCH_ORDER) this.setSwitchVisual(id, this._powerRestored);
+    if (doorOpen) {
+      const position = this.door.getPosition().clone();
+      position.y = 3.8;
+      this.door.setPosition(position);
+      const colliderIndex = this.colliders.indexOf(this.doorCollider);
+      if (colliderIndex >= 0) this.colliders.splice(colliderIndex, 1);
+      this.setStatus("CHECKPOINT RESTORED — GATE OPEN");
+      this.onGateOpened();
+    } else if (this._powerRestored) {
+      this.setStatus("CHECKPOINT RESTORED — POWER ONLINE");
+    } else {
+      this.setStatus("SECURITY CIRCUIT OFFLINE");
+    }
+    this.onStateChanged();
+  }
+
   interact(id: PickupId, hasUtilityKey: boolean): void {
     if (id === "security-door") {
       this.tryOpenDoor(hasUtilityKey);

@@ -15,6 +15,8 @@
         <div class="brand">NIGHTFALL <span>HOSPITAL VERTICAL SLICE</span></div>
         <div id="status">INITIALIZING ENVIRONMENT…</div>
         <div id="objective">OBJECTIVE: FIND THE FLASHLIGHT</div>
+        <div id="objective-count">OBJECTIVES: 0 / 5</div>
+        <div id="objective-progress" aria-label="Objective checklist">[ ] Find the flashlight</div>
         <div id="inventory-status">INVENTORY: EMPTY</div>
         <div id="flashlight-status">FLASHLIGHT: NOT FOUND</div>
         <div id="puzzle-hint" hidden>CIRCUIT ROUTE: BLUE → RED → GREEN</div>
@@ -30,7 +32,13 @@
         <div id="hide-status">HIDE: FIND A WARDROBE OR BED</div>
         <div id="enemy-state">THREAT: DORMANT</div>
         <div id="defense-status">FLASH BURST: NOT FOUND</div>
+        <div id="save-status">CHECKPOINT: NO SAVE YET</div>
       </section>
+
+      <aside id="inventory-panel" aria-label="Player inventory" hidden>
+        <div class="inventory-heading">CARRIED ITEMS <span>PRESS I TO CLOSE</span></div>
+        <pre id="inventory-items"></pre>
+      </aside>
 
       <div id="crosshair" aria-hidden="true">+</div>
       <div id="interaction-prompt" role="status" aria-live="polite" hidden></div>
@@ -40,10 +48,20 @@
         <button id="interact-action" type="button" disabled>NO TARGET</button>
         <button id="flashlight-action" type="button" disabled>LIGHT ON</button>
         <button id="defense-action" type="button" disabled>NO FLARE</button>
+        <button id="inventory-action" type="button" aria-expanded="false">INVENTORY</button>
         <button id="hide-action" type="button" hidden>EXIT HIDING</button>
       </nav>
 
-      <div class="controls">WASD MOVE · SHIFT RUN · MOUSE LOOK · E INTERACT · F FLASHLIGHT · R FLASH BURST · Q EXIT HIDING · ESC RELEASE POINTER</div>
+      <div class="controls">WASD MOVE · SHIFT RUN · MOUSE LOOK · E INTERACT · F FLASHLIGHT · R FLASH BURST · I INVENTORY · Q EXIT HIDING · ESC RELEASE POINTER</div>
+
+      <section id="victory" role="alertdialog" aria-modal="true" aria-labelledby="victory-title" hidden>
+        <div class="game-over-panel victory-panel">
+          <p class="game-over-kicker">NIGHTFALL // HOSPITAL</p>
+          <h1 id="victory-title">YOU ESCAPED</h1>
+          <p>The emergency exit opens. The hospital falls silent behind you.</p>
+          <button id="new-run" type="button">START A NEW RUN</button>
+        </div>
+      </section>
 
       <section id="game-over" role="alertdialog" aria-modal="true" aria-labelledby="game-over-title" hidden>
         <div class="game-over-panel">
