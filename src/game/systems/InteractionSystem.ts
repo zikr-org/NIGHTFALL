@@ -31,6 +31,7 @@ export class InteractionSystem {
   constructor(
     app: pc.Application,
     private readonly camera: pc.Entity,
+    private readonly player: pc.Entity,
     private readonly pickups: PickupTarget[],
     private readonly onPickup: (pickup: PickupTarget) => void
   ) {
@@ -67,6 +68,7 @@ export class InteractionSystem {
 
   private findTarget(): PickupTarget | null {
     const origin = this.camera.getPosition();
+    const playerPosition = this.player.getPosition();
     const direction = this.camera.forward.clone().normalize();
     let best: PickupTarget | null = null;
     let bestDistance = Number.POSITIVE_INFINITY;
@@ -75,10 +77,11 @@ export class InteractionSystem {
       if (this.collected.has(pickup) || !pickup.entity.enabled) continue;
 
       const targetPosition = pickup.entity.getPosition();
+      if (targetPosition.distance(playerPosition) > 3.25) continue;
       const toTarget = targetPosition.clone().sub(origin);
       const distanceAlongRay = toTarget.dot(direction);
 
-      if (distanceAlongRay <= 0 || distanceAlongRay > 4.5 || distanceAlongRay >= bestDistance) {
+      if (distanceAlongRay <= 0 || distanceAlongRay > 8 || distanceAlongRay >= bestDistance) {
         continue;
       }
 
@@ -98,7 +101,7 @@ export class InteractionSystem {
     if (this.promptElement) {
       this.promptElement.hidden = !this.currentPickup;
       this.promptElement.textContent = this.currentPickup
-        ? `${this.currentPickup.prompt}  ·  PRESS E`
+        ? `${this.currentPickup.prompt}  ·  ${matchMedia("(pointer: coarse)").matches ? "TAP INTERACT" : "PRESS E"}`
         : "";
     }
 
