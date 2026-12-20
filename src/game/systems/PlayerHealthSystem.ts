@@ -5,6 +5,7 @@ export class PlayerHealthSystem {
 
   private readonly fill = document.querySelector<HTMLElement>("#health-fill");
   private readonly value = document.querySelector<HTMLElement>("#health-value");
+  private readonly track = document.querySelector<HTMLElement>("#health-track");
   private readonly gameOver = document.querySelector<HTMLElement>("#game-over");
   private readonly restartButton = document.querySelector<HTMLButtonElement>("#restart-game");
 
@@ -58,6 +59,7 @@ export class PlayerHealthSystem {
   private refreshHud(): void {
     if (this.fill) this.fill.style.width = `${this.health}%`;
     if (this.value) this.value.textContent = `${this.health} / 100`;
+    if (this.track) this.track.setAttribute("aria-valuenow", String(this.health));
     if (this.gameOver) this.gameOver.hidden = !this.dead;
   }
 }
