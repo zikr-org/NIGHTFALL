@@ -342,6 +342,28 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
       new pc.Color(0.22, 0.72, 1),
       "COLLECT BATTERY CELL",
       1.2
+    ),
+    addPickup(
+      app,
+      "Pickup_FlashBurst",
+      "flare",
+      new pc.Vec3(1.15, 0.48, -9.4),
+      new pc.Vec3(0.28, 0.28, 0.28),
+      glow(new pc.Color(0.3, 0.8, 1)),
+      new pc.Color(0.25, 0.78, 1),
+      "PICK UP FLASH BURST (2 CHARGES)",
+      1.1
+    ),
+    addPickup(
+      app,
+      "Pickup_Medkit",
+      "medkit",
+      new pc.Vec3(-1.4, 0.48, -17.15),
+      new pc.Vec3(0.34, 0.26, 0.28),
+      glow(new pc.Color(0.9, 0.2, 0.16)),
+      new pc.Color(1, 0.18, 0.12),
+      "TAKE MEDICAL KIT (+40 HEALTH)",
+      1.1
     )
   ];
 
