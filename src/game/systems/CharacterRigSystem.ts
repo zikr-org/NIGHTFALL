@@ -48,9 +48,9 @@ function limb(
   const pivot = new pc.Entity(`${name}_pivot`);
   pivot.setLocalPosition(x, y, 0);
   root.addChild(pivot);
-  const length = isArm ? 0.53 : 0.68;
+  const length = isArm ? 0.53 : 0.4;
   addPart(pivot, `${name}_upper`, "capsule", upper, new pc.Vec3(0, -length * 0.4, 0),
-    new pc.Vec3(isArm ? 0.17 : 0.23, isArm ? 0.55 : 0.68, isArm ? 0.17 : 0.22));
+    new pc.Vec3(isArm ? 0.17 : 0.23, isArm ? 0.55 : 0.4, isArm ? 0.17 : 0.22));
   addPart(pivot, `${name}_joint`, "sphere", lower, new pc.Vec3(0, -length * 0.83, 0),
     new pc.Vec3(isArm ? 0.16 : 0.22, isArm ? 0.17 : 0.2, isArm ? 0.16 : 0.21));
   if (!isArm) {
@@ -73,47 +73,47 @@ export function createProceduralCharacter(root: pc.Entity, archetype: "player" |
 
   if (player) {
     addPart(root, "Player_Jacket", "capsule", cloth, new pc.Vec3(0, 0.02, 0), new pc.Vec3(0.57, 0.76, 0.38));
-    addPart(root, "Player_Shirt", "box", trim, new pc.Vec3(0, 0.09, 0.205), new pc.Vec3(0.13, 0.48, 0.035));
+    addPart(root, "Player_Shirt", "box", trim, new pc.Vec3(0, 0.09, -0.205), new pc.Vec3(0.13, 0.48, 0.035));
     addPart(root, "Player_Belt", "box", clothDark, new pc.Vec3(0, -0.39, 0), new pc.Vec3(0.48, 0.09, 0.35));
   } else {
-    addPart(root, "Stalker_Torn_Gown", "capsule", cloth, new pc.Vec3(0, 0.13, 0), new pc.Vec3(0.53, 1.02, 0.37));
+    addPart(root, "Stalker_Torn_Gown", "capsule", cloth, new pc.Vec3(0, 0.13, 0), new pc.Vec3(0.53, 0.76, 0.37));
     addPart(root, "Stalker_Shoulder_Shroud", "box", clothDark, new pc.Vec3(0, 0.52, -0.015), new pc.Vec3(0.78, 0.18, 0.44));
-    addPart(root, "Stalker_Chest_Seam", "box", trim, new pc.Vec3(0, 0.15, 0.2), new pc.Vec3(0.11, 0.58, 0.035));
+    addPart(root, "Stalker_Chest_Seam", "box", trim, new pc.Vec3(0, 0.15, -0.2), new pc.Vec3(0.11, 0.58, 0.035));
   }
 
   const head = new pc.Entity(player ? "Player_Head_Pivot" : "Stalker_Head_Pivot");
   head.setLocalPosition(0, player ? 0.58 : 0.83, 0);
   root.addChild(head);
   addPart(head, player ? "Player_Face" : "Stalker_Mask", "sphere", faceMaterial,
-    new pc.Vec3(0, 0.08, 0.045), new pc.Vec3(player ? 0.29 : 0.3, player ? 0.34 : 0.36, 0.28));
+    new pc.Vec3(0, 0.08, -0.045), new pc.Vec3(player ? 0.29 : 0.3, player ? 0.34 : 0.36, 0.28));
   if (player) {
     addPart(head, "Player_Hair", "sphere", clothDark, new pc.Vec3(0, 0.24, -0.025), new pc.Vec3(0.3, 0.2, 0.29));
     addPart(head, "Player_Collar", "box", trim, new pc.Vec3(0, -0.19, 0.01), new pc.Vec3(0.32, 0.09, 0.3));
   } else {
-    addPart(head, "Stalker_Forehead_Shadow", "box", clothDark, new pc.Vec3(0, 0.23, 0.075), new pc.Vec3(0.38, 0.13, 0.32));
+    addPart(head, "Stalker_Forehead_Shadow", "box", clothDark, new pc.Vec3(0, 0.23, -0.075), new pc.Vec3(0.38, 0.13, 0.32));
   }
 
   const eyes: pc.Entity[] = [];
   for (const x of [-0.105, 0.105]) {
     const eye = addPart(head, player ? "Player_Eye" : "Stalker_Eye", "sphere", player ? clothDark : eyeMaterial,
-      new pc.Vec3(x, 0.115, 0.292), new pc.Vec3(0.065, 0.034, 0.025));
+      new pc.Vec3(x, 0.115, -0.292), new pc.Vec3(0.065, 0.034, 0.025));
     eyes.push(eye);
   }
   if (player) {
-    addPart(head, "Player_Nose", "box", faceMaterial, new pc.Vec3(0, 0.045, 0.31), new pc.Vec3(0.055, 0.1, 0.07));
+    addPart(head, "Player_Nose", "box", faceMaterial, new pc.Vec3(0, 0.045, -0.31), new pc.Vec3(0.055, 0.1, 0.07));
   }
 
   const leftArm = limb(root, player ? "Player_Left_Arm" : "Stalker_Left_Arm", -0.34, 0.43, cloth, skin, true);
   const rightArm = limb(root, player ? "Player_Right_Arm" : "Stalker_Right_Arm", 0.34, 0.43, cloth, skin, true);
-  const leftLeg = limb(root, player ? "Player_Left_Leg" : "Stalker_Left_Leg", -0.16, -0.38, clothDark, trim, false);
-  const rightLeg = limb(root, player ? "Player_Right_Leg" : "Stalker_Right_Leg", 0.16, -0.38, clothDark, trim, false);
+  const leftLeg = limb(root, player ? "Player_Left_Leg" : "Stalker_Left_Leg", -0.16, -0.25, clothDark, trim, false);
+  const rightLeg = limb(root, player ? "Player_Right_Leg" : "Stalker_Right_Leg", 0.16, -0.25, clothDark, trim, false);
   if (!player) {
     addPart(root, "Stalker_Left_Torn_Cuff", "box", trim, new pc.Vec3(-0.37, -0.1, 0), new pc.Vec3(0.2, 0.15, 0.25));
     addPart(root, "Stalker_Right_Torn_Cuff", "box", trim, new pc.Vec3(0.37, 0.05, 0), new pc.Vec3(0.2, 0.16, 0.25));
   }
 
   // The threat cue is deliberately restrained while patrolling; the AI enables it only in chase.
-  for (const eye of eyes) eye.enabled = !player && false;
+  for (const eye of eyes) eye.enabled = false;
   return { root, head, leftArm, rightArm, leftLeg, rightLeg, eyes };
 }
 
@@ -125,9 +125,11 @@ export class CharacterRigSystem {
 
   update(dt: number, playerMoving: boolean, playerRunning: boolean, state: StalkerState): void {
     this.elapsed += dt;
+    this.stalkerRig.root.enabled = state !== "dormant";
     if (document.documentElement.dataset.reducedMotion === "true") {
       this.resetMotion(this.playerRig);
       this.resetMotion(this.stalkerRig);
+      this.stalkerRig.eyes.forEach((eye) => { eye.enabled = state === "chase"; });
       return;
     }
 
@@ -136,8 +138,6 @@ export class CharacterRigSystem {
     this.setStride(this.playerRig, playerStride, playerStride * 0.84);
     this.playerRig.head.setLocalEulerAngles(Math.sin(this.elapsed * 1.1) * 1.2, Math.sin(this.elapsed * 0.7) * 1.8, 0);
 
-    const active = state !== "dormant";
-    this.stalkerRig.root.enabled = active;
     const chasing = state === "chase";
     const searching = state === "search" || state === "investigate";
     const stunned = state === "stunned";

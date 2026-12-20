@@ -295,6 +295,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       __nightfall: {
         app, player, camera, followCamera, flashlight, health, hiding, defense, interactions,
         securityPuzzle, stalkerAI, checkpoints, inventory, objectives, soundscape, atmosphere, accessibility, performance,
+        characterRigs, playerRig: level.playerRig, stalkerRig: level.stalkerRig,
         colliders: level.colliders, pickups: level.pickups, progress
       }
     });

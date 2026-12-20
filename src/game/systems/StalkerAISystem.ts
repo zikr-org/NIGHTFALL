@@ -64,6 +64,9 @@ export class StalkerAISystem {
     this.attackWindupRemaining = 0;
     this.lostSightRemaining = 0;
     this.stalker.setLocalScale(0.9, 0.58, 0.9);
+    const crouchedPosition = this.stalker.getPosition().clone();
+    crouchedPosition.y = 0.45;
+    this.stalker.setPosition(crouchedPosition);
     this.setState("stunned");
     this.setThreat("FLASH BURST! THE STALKER IS STUNNED — MOVE!");
     return true;
@@ -78,6 +81,9 @@ export class StalkerAISystem {
       this.stunnedRemaining = Math.max(0, this.stunnedRemaining - dt);
       if (this.stunnedRemaining <= 0) {
         this.stalker.setLocalScale(0.9, 1.1, 0.9);
+        const recoveredPosition = this.stalker.getPosition().clone();
+        recoveredPosition.y = 0.95;
+        this.stalker.setPosition(recoveredPosition);
         this.searchRemaining = 2.6;
         this.setState("search");
         this.setThreat("THE STALKER IS RECOVERING — USE THE DISTANCE");
