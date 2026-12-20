@@ -36,3 +36,6 @@ jobs:
 
       - name: Production build
         run: npm run build
+
+      - name: Verify gameplay content and release assets
+        run: npm run verify:content
