@@ -2,6 +2,10 @@
 
 Web-first 3D survival horror vertical slice built with PlayCanvas and TypeScript.
 
+## Current status
+- Sprint 01 foundation and hospital graybox: complete.
+- Sprint 02 core exploration loop: implemented on `sprint-02-core-gameplay`; awaiting CI and browser QA.
+
 ## Requirements
 - Node.js 20.19+ or 22.12+
 - npm 10+
@@ -18,10 +22,24 @@ npm run typecheck
 npm run build
 ```
 
-## Current status
-Sprint 01 scaffold. The initial scene is a graybox environment with a primitive player and a third-person camera scaffold. It is not yet a complete playable vertical slice.
+## Controls
+- WASD: move
+- Shift: sprint
+- Mouse: rotate camera
+- E: pick up the highlighted item
+- F: toggle the flashlight after collecting it
+- Touch devices: use the on-screen interaction and flashlight buttons
+
+## Gameplay loop in Sprint 02
+1. Find and collect the flashlight in the main corridor.
+2. Toggle the beam with F.
+3. Search the nurses' station for the utility key.
+4. Collect the battery in the ward to restore flashlight charge.
+
+The player, pickups and environment are still graybox placeholders. Enemy AI, locked doors, puzzles, combat, final character assets and multiplayer are not implemented yet.
 
 See:
 - `docs/GDD.md`
 - `docs/ARCHITECTURE.md`
 - `docs/SPRINT-01.md`
+- `docs/SPRINT-02.md`
