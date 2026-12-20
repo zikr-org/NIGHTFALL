@@ -44,8 +44,11 @@ export class SoundscapeSystem {
 
     this.enabled = !this.enabled;
     this.refreshUi();
-    if (this.enabled) void this.unlock();
-    else if (this.master && this.context) {
+    if (this.enabled && this.unlocked && this.master && this.context) {
+      this.master.gain.setTargetAtTime(0.62, this.context.currentTime, 0.08);
+    } else if (this.enabled) {
+      void this.unlock();
+    } else if (this.master && this.context) {
       this.master.gain.setTargetAtTime(0, this.context.currentTime, 0.08);
     }
   };
