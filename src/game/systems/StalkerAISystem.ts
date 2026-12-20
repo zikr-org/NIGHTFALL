@@ -74,12 +74,19 @@ export class StalkerAISystem {
     const canSee = distance <= (awareness.flashlightOn ? 15 : 9.5) && this.hasLineOfSight();
     const canHear = awareness.playerRunning && distance <= 13;
 
-    if (canSee || canHear) {
+    if (canSee) {
       this.lastKnown.copy(playerPosition);
       this.lostSightRemaining = 0;
       if (this.state !== "chase") {
         this.setState("chase");
-        this.setThreat(canSee ? "THE STALKER HAS SEEN YOU — RUN!" : "THE STALKER HEARD YOU RUNNING!");
+        this.setThreat("THE STALKER HAS SEEN YOU — RUN!");
+      }
+    } else if (canHear) {
+      this.lastKnown.copy(playerPosition);
+      this.lostSightRemaining = 0;
+      if (this.state !== "chase" && this.state !== "investigate") {
+        this.setState("investigate");
+        this.setThreat("THE STALKER HEARD YOU — IT IS INVESTIGATING");
       }
     }
 
