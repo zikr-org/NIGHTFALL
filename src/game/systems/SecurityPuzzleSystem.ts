@@ -1,5 +1,4 @@
-import * as pc from "playcanvas";
-import { resolveMovement, type BoxCollider } from "./Collision";
+import type { BoxCollider } from "./Collision";
 import type { PickupId } from "./InteractionSystem";
 
 export type PowerSwitchId = "power-blue" | "power-red" | "power-green";
@@ -7,11 +6,7 @@ export type PowerSwitchId = "power-blue" | "power-red" | "power-green";
 const ROUTING_SEQUENCE: PowerSwitchId[] = ["power-blue", "power-red", "power-green"];
 const SWITCH_ORDER: PowerSwitchId[] = ["power-blue", "power-red", "power-green"];
 
-/**
- * Controls the hospital's security gate, a three-step circuit puzzle, and the
- * first scripted Stalker pursuit. The enemy is deliberately non-lethal in this
- * sprint: this is a chase prototype, not the final damage/combat system.
- */
+/** Controls the three-step power-routing puzzle and the sliding security gate. */
 export class SecurityPuzzleSystem {
   private readonly statusElement = document.querySelector<HTMLElement>("#puzzle-status");
   private readonly threatElement = document.querySelector<HTMLElement>("#threat-warning");
@@ -19,19 +14,15 @@ export class SecurityPuzzleSystem {
   private openingDoor = false;
   private _doorOpen = false;
   private _powerRestored = false;
-  private announcedApproach = false;
-  private announcedClose = false;
 
   constructor(
-    private readonly player: pc.Entity,
-    private readonly door: pc.Entity,
+    private readonly door: import("playcanvas").Entity,
     private readonly doorCollider: BoxCollider,
     private readonly colliders: BoxCollider[],
-    private readonly stalker: pc.Entity,
-    private readonly switches: Record<PowerSwitchId, pc.Entity>,
+    private readonly switches: Record<PowerSwitchId, import("playcanvas").Entity>,
+    private readonly onGateOpened: () => void,
     private readonly onStateChanged: () => void
   ) {
-    this.stalker.enabled = false;
     this.setStatus("SECURITY CIRCUIT OFFLINE");
   }
 
@@ -85,33 +76,27 @@ export class SecurityPuzzleSystem {
   }
 
   update(dt: number): void {
-    if (this.openingDoor && !this._doorOpen) {
-      const position = this.door.getPosition().clone();
-      position.y = Math.min(3.8, position.y + dt * 2.4);
-      this.door.setPosition(position);
+    if (!this.openingDoor || this._doorOpen) return;
 
-      // Remove the leaf collider only when its bottom edge has cleared the player.
-      if (position.y >= 3.05) {
-        const colliderIndex = this.colliders.indexOf(this.doorCollider);
-        if (colliderIndex >= 0) this.colliders.splice(colliderIndex, 1);
-        this._doorOpen = true;
-        this.openingDoor = false;
-        this.stalker.enabled = true;
-        this.setThreat("A SHAPE MOVES BEYOND THE GATE — RUN!");
-        this.setStatus("GATE OPEN — SOMETHING IS COMING");
-        this.onStateChanged();
-      }
-    }
+    const position = this.door.getPosition().clone();
+    position.y = Math.min(3.8, position.y + dt * 2.4);
+    this.door.setPosition(position);
 
-    if (this._doorOpen && this.stalker.enabled) {
-      this.updateStalker(dt);
+    // Remove the leaf collider only when the door has visually cleared the passage.
+    if (position.y >= 3.05) {
+      const colliderIndex = this.colliders.indexOf(this.doorCollider);
+      if (colliderIndex >= 0) this.colliders.splice(colliderIndex, 1);
+      this._doorOpen = true;
+      this.openingDoor = false;
+      this.setThreat("A SHAPE MOVES BEYOND THE GATE — RUN!");
+      this.setStatus("GATE OPEN — SOMETHING IS COMING");
+      this.onGateOpened();
+      this.onStateChanged();
     }
   }
 
   destroy(): void {
-    if (this.statusElement) {
-      this.statusElement.textContent = "";
-    }
+    if (this.statusElement) this.statusElement.textContent = "";
     if (this.threatElement) {
       this.threatElement.hidden = true;
       this.threatElement.textContent = "";
@@ -137,40 +122,6 @@ export class SecurityPuzzleSystem {
     this.openingDoor = true;
     this.setStatus("ACCESS GRANTED — GATE OPENING");
     this.setThreat("THE LOCK RELEASES WITH A HEAVY CLUNK…");
-  }
-
-  private updateStalker(dt: number): void {
-    const enemyPosition = this.stalker.getPosition().clone();
-    const playerPosition = this.player.getPosition();
-    const direction = new pc.Vec3(
-      playerPosition.x - enemyPosition.x,
-      0,
-      playerPosition.z - enemyPosition.z
-    );
-    const distance = direction.length();
-
-    if (distance > 1.25) {
-      direction.normalize().mulScalar(3.55 * dt);
-      resolveMovement(
-        enemyPosition,
-        direction,
-        0.32,
-        enemyPosition.y - 0.9,
-        enemyPosition.y + 0.9,
-        this.colliders
-      );
-      this.stalker.setPosition(enemyPosition);
-      this.stalker.lookAt(playerPosition.x, enemyPosition.y, playerPosition.z);
-    }
-
-    if (distance < 6 && !this.announcedApproach) {
-      this.announcedApproach = true;
-      this.setThreat("THE STALKER IS CLOSE — KEEP MOVING!");
-    }
-    if (distance < 2.6 && !this.announcedClose) {
-      this.announcedClose = true;
-      this.setThreat("IT'S RIGHT BEHIND YOU — RUN!");
-    }
   }
 
   private isPowerSwitch(id: PickupId): id is PowerSwitchId {
