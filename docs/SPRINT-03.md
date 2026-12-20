@@ -1,5 +1,8 @@
 # Sprint 03 — Security Gate, Circuit Puzzle and First Stalker
 
+## Status
+**Implemented, CI-verified and merged into `main` — 20 December 2026.**
+
 ## Goal
 Extend the hospital exploration loop with a locked security exit, a readable power-routing puzzle, and the first scripted enemy reveal and pursuit.
 
@@ -18,9 +21,11 @@ Extend the hospital exploration loop with a locked security exit, a readable pow
 - [x] Reusable world interactions continue to use E / the touch interact button.
 
 ## Validation
-- [ ] GitHub Actions: `npm ci`.
-- [ ] GitHub Actions: `npm run typecheck`.
-- [ ] GitHub Actions: `npm run build`.
+- [x] GitHub Actions dependency install: `npm ci`.
+- [x] GitHub Actions TypeScript check: `npm run typecheck`.
+- [x] GitHub Actions production build: `npm run build`.
+
+Verified run: https://github.com/zikr-org/NIGHTFALL/actions/runs/50623207445
 - [ ] Manual browser playtest: collect key, solve sequence and raise the gate.
 - [ ] Manual browser playtest: confirm Stalker pathing through the gate and service passage.
 - [ ] Device QA: check lighting and interaction prompt at mobile viewport sizes.
