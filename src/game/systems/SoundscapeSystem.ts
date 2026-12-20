@@ -241,6 +241,10 @@ export class SoundscapeSystem {
     noiseGain.connect(ambience);
     noise.start();
     this.noiseFilter = filter;
+    if (this.hiddenMuffle) {
+      ambience.gain.value = 0.12;
+      filter.frequency.value = 115;
+    }
   }
 
   private setMuffled(hidden: boolean): void {

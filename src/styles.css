@@ -106,3 +106,6 @@ body { color: #e7e9ec; font-family: Inter, ui-sans-serif, system-ui, sans-serif;
 }
 
 #crosshair { z-index: 3; }
+
+#interaction-prompt, .controls { z-index: 3; }
+#threat-warning { z-index: 4; }
