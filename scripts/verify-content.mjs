@@ -16,6 +16,8 @@ const manifest = JSON.parse(read("public/manifest.webmanifest"));
 const serviceWorker = read("public/sw.js");
 const accessibility = read("src/game/systems/AccessibilitySettingsSystem.ts");
 const packageJson = JSON.parse(read("package.json"));
+const characterRig = read("src/game/systems/CharacterRigSystem.ts");
+const stalkerAi = read("src/game/systems/StalkerAISystem.ts");
 
 for (const id of [
   "application-canvas", "story-note", "story-note-title", "story-note-body",
@@ -48,12 +50,38 @@ for (const asset of builtAssets) {
 }
 
 assert.ok(accessibility.includes("prefers-reduced-motion") && accessibility.includes("highContrast"), "Accessibility preferences are incomplete.");
+assert.ok(level.includes("createProceduralCharacter") && game.includes("characterRigs.update"), "Procedural characters are not integrated into the game loop.");
+assert.ok(characterRig.includes('"player" | "stalker"') && characterRig.includes("dataset.reducedMotion"), "Character rig archetypes or reduced-motion handling are missing.");
+assert.match(characterRig, /const length = isArm \? 0\.53 : 0\.4/, "Character leg geometry must keep boots at floor height.");
+assert.match(characterRig, /Player_Left_Leg.*-0\.25/);
+assert.match(characterRig, /Stalker_Left_Leg.*-0\.25/);
+assert.match(characterRig, /new pc\.Vec3\(x, 0\.115, -0\.292\)/, "Facial details must face local -Z, the PlayCanvas lookAt direction.");
+assert.match(characterRig, /eye\.enabled = state === "chase"/, "The Stalker chase cue must remain visible when motion is reduced.");
+assert.match(characterRig, /this\.stalkerRig\.root\.enabled = state !== "dormant"/, "Reduced Motion must not hide an active Stalker.");
+assert.match(stalkerAi, /crouchedPosition\.y = 0\.45/);
+assert.match(stalkerAi, /recoveredPosition\.y = 0\.95/);
+const bootClearance = (rootY, rootScaleY, pivotY, angleDegrees) => {
+  const radians = angleDegrees * Math.PI / 180;
+  const cos = Math.cos(radians);
+  const sin = Math.abs(Math.sin(radians));
+  const centerY = -0.4 * cos - 0.09 * sin;
+  const halfHeight = 0.08 * cos + 0.21 * sin;
+  return rootY + rootScaleY * (pivotY + centerY - halfHeight);
+};
+assert.ok(bootClearance(0.9, 1, -0.25, 0.62 * 48) > 0, "Player boots must clear the floor throughout a run stride.");
+assert.ok(bootClearance(0.95, 1.1, -0.25, 0.76 * 48) > 0, "Stalker boots must clear the floor throughout a chase stride.");
+assert.ok(bootClearance(0.45, 0.58, -0.25, 0.05 * 48) > 0, "Stalker boots must remain grounded while stunned.");
 assert.equal(packageJson.scripts["verify:content"], "node scripts/verify-content.mjs", "Content verification script is not registered.");
 
 for (let sprint = 8; sprint <= 15; sprint += 1) {
   const path = `docs/SPRINT-${String(sprint).padStart(2, "0")}.md`;
   read(path);
 }
+for (const path of [
+  "docs/SPRINT-16.md", "docs/CHARACTER-BIBLE.md", "docs/ENEMY-CREATURE-DESIGN.md",
+  "docs/ANIMATION-SYSTEM.md", "docs/AI-BEHAVIOR.md", "docs/ASSET-LICENSES.md",
+  "docs/CHARACTER-DEVELOPMENT-REPORT.md"
+]) read(path);
 read("docs/RELEASE-CHECKLIST.md");
 
 console.log("NIGHTFALL content verification passed.");

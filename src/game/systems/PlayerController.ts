@@ -6,6 +6,11 @@ export class PlayerController {
   private readonly keyboard: pc.Keyboard;
   private readonly move = new pc.Vec3();
   private running = false;
+  private moving = false;
+
+  get isMoving(): boolean {
+    return this.moving;
+  }
 
   get isRunning(): boolean {
     return this.running;
@@ -28,7 +33,8 @@ export class PlayerController {
   update(dt: number): void {
     const forward = (this.keyboard.isPressed(pc.KEY_W) ? 1 : 0) - (this.keyboard.isPressed(pc.KEY_S) ? 1 : 0);
     const strafe = (this.keyboard.isPressed(pc.KEY_D) ? 1 : 0) - (this.keyboard.isPressed(pc.KEY_A) ? 1 : 0);
-    this.running = (forward !== 0 || strafe !== 0) && this.keyboard.isPressed(pc.KEY_SHIFT);
+    this.moving = forward !== 0 || strafe !== 0;
+    this.running = this.moving && this.keyboard.isPressed(pc.KEY_SHIFT);
     if (forward === 0 && strafe === 0) return;
 
     const speed = GAME_CONFIG.playerSpeed * (this.running ? GAME_CONFIG.sprintMultiplier : 1);
