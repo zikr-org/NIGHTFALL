@@ -104,3 +104,5 @@ body { color: #e7e9ec; font-family: Inter, ui-sans-serif, system-ui, sans-serif;
   #inventory-panel { top: 165px; left: 14px; right: auto; width: min(280px, calc(100% - 28px)); }
   #objective-progress { max-width: min(260px, calc(100vw - 28px)); }
 }
+
+#crosshair { z-index: 3; }

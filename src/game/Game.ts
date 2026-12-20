@@ -13,6 +13,8 @@ import { DefenseSystem } from "./systems/DefenseSystem";
 import { CheckpointSystem } from "./systems/CheckpointSystem";
 import { InventorySystem } from "./systems/InventorySystem";
 import { ObjectiveSystem } from "./systems/ObjectiveSystem";
+import { SoundscapeSystem } from "./systems/SoundscapeSystem";
+import { HorrorAtmosphereSystem } from "./systems/HorrorAtmosphereSystem";
 
 export interface NightfallGame { destroy(): void; }
 
@@ -32,6 +34,8 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   app.scene.fog.end = GAME_CONFIG.fogEnd;
 
   const level = createGrayboxLevel(app);
+  const soundscape = new SoundscapeSystem();
+  const atmosphere = new HorrorAtmosphereSystem(level.horrorLight);
   const player = level.player;
   const camera = level.camera;
   const followCamera = new ThirdPersonCamera(app, camera, player, level.colliders);
@@ -72,9 +76,24 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     inventory?.refresh();
   };
 
-  const stalkerAI = new StalkerAISystem(player, level.stalker, level.colliders, (damage) => {
-    if (health.takeDamage(damage)) refreshProgressHud();
-  });
+  const stalkerAI = new StalkerAISystem(
+    player,
+    level.stalker,
+    level.colliders,
+    (damage) => {
+      if (health.takeDamage(damage)) {
+        soundscape.playCue("damage");
+        atmosphere.triggerFlicker(0.75);
+        refreshProgressHud();
+      }
+    },
+    (event) => {
+      soundscape.playCue(event);
+      if (event === "chase" || event === "stunned" || event === "attack-windup" || event === "attack") {
+        atmosphere.triggerFlicker(event === "attack" ? 0.45 : 1.1);
+      }
+    }
+  );
   defense = new DefenseSystem(app, () => stalkerAI.stunFrom(player.getPosition()));
 
   securityPuzzle = new SecurityPuzzleSystem(
@@ -82,7 +101,11 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     level.securityDoorCollider,
     level.colliders,
     level.switches,
-    () => stalkerAI.start(),
+    () => {
+      soundscape.playCue("gate");
+      atmosphere.triggerFlicker(1.6);
+      stalkerAI.start();
+    },
     refreshProgressHud
   );
   hiding = new HidingSystem(app, player, flashlight, refreshProgressHud);
@@ -117,6 +140,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       } else if (target.id === "hospital-exit") {
         if (securityPuzzle?.doorOpen) {
           escaped = true;
+          soundscape.playCue("escape");
           refreshProgressHud();
         } else {
           const warning = document.querySelector<HTMLElement>("#threat-warning");
@@ -132,6 +156,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       return;
     }
 
+    soundscape.playCue("pickup");
     switch (target.id) {
       case "flashlight":
         flashlight.acquire();
@@ -189,6 +214,9 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   app.on("update", (dt: number) => {
     inventory?.update();
     health.update(dt);
+    const playerHidden = hiding?.isHidden ?? false;
+    soundscape.update(dt, stalkerAI.currentState, playerHidden);
+    atmosphere.update(dt, stalkerAI.currentState, playerHidden);
 
     if (!health.isDead && !objectives.isComplete) {
       if (!hiding?.isHidden) controller.update(dt);
@@ -211,7 +239,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     Object.assign(window, {
       __nightfall: {
         app, player, camera, followCamera, flashlight, health, hiding, defense, interactions,
-        securityPuzzle, stalkerAI, checkpoints, inventory, objectives,
+        securityPuzzle, stalkerAI, checkpoints, inventory, objectives, soundscape, atmosphere,
         colliders: level.colliders, pickups: level.pickups, progress
       }
     });
@@ -224,6 +252,8 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       inventory?.destroy();
       checkpoints?.destroy();
       objectives.destroy();
+      soundscape.destroy();
+      atmosphere.destroy();
       hiding?.destroy();
       defense?.destroy();
       flashlight.destroy();
