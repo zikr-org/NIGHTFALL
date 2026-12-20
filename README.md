@@ -53,7 +53,7 @@ The flash burst has two charges and only affects a nearby Stalker with a clear l
 
 Sprint 05 validation: [GitHub Actions run 57](https://github.com/zikr-org/NIGHTFALL/actions/runs/50636879747). The PR is [#5](https://github.com/zikr-org/NIGHTFALL/pull/5).
 
-Sprint 06 validation: [GitHub Actions run 61](https://github.com/zikr-org/NIGHTFALL/actions/runs/50643358322). The PR is [#7](https://github.com/zikr-org/NIGHTFALL/pull/7).
+Sprint 06 validation: [GitHub Actions run 72](https://github.com/zikr-org/NIGHTFALL/actions/runs/50643358322). The PR is [#7](https://github.com/zikr-org/NIGHTFALL/pull/7).
 
 See:
 - docs/GDD.md

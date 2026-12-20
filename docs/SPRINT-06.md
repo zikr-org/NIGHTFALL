@@ -39,7 +39,7 @@
 
 ## Validation
 
-- `npm ci`, `npm run typecheck` and `npm run build`: passed on [GitHub Actions run 61](https://github.com/zikr-org/NIGHTFALL/actions/runs/50643358322).
+- `npm ci`, `npm run typecheck` and `npm run build`: passed on [GitHub Actions run 72](https://github.com/zikr-org/NIGHTFALL/actions/runs/50643358322).
 - [Pull Request #7](https://github.com/zikr-org/NIGHTFALL/pull/7) merged successfully. Merge commit: `e971a954a19ee8eb916316f9626fe7ac7573502b`.
 - Manual browser storage, desktop, mobile and gameplay playtesting: not performed in this environment.
 
