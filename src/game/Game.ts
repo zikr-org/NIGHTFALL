@@ -137,7 +137,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       if (!hiding?.isHidden) controller.update(dt);
       followCamera.update(dt);
       flashlight.update(dt);
-      interactions.update();
+      if (!hiding?.isHidden) interactions.update();
       hiding?.update();
       securityPuzzle?.update(dt);
       stalkerAI.update(dt, {
