@@ -1,5 +1,8 @@
 # Sprint 02 — Core Exploration Loop
 
+## Status
+**Implemented and merged into `main` — 20 December 2026.**
+
 ## Goal
 Turn the hospital graybox into a first playable exploration loop: find a flashlight, use it to inspect the hospital, collect a utility key, and replenish the flashlight with a battery pickup.
 
@@ -14,12 +17,17 @@ Turn the hospital graybox into a first playable exploration loop: find a flashli
 - [x] On-screen interaction and flashlight controls for touch devices.
 - [x] Interaction prompt appears only when a pickup is targetable.
 
-## Validation
-- [x] GitHub Actions runs `npm ci`.
-- [x] GitHub Actions runs `npm run typecheck`.
-- [x] GitHub Actions runs `npm run build`.
+## Verified CI
+- [x] GitHub Actions dependency install: `npm ci`.
+- [x] TypeScript check: `npm run typecheck`.
+- [x] Production build: `npm run build`.
+
+Run: https://github.com/zikr-org/NIGHTFALL/actions/runs/50618696893
+
+## Remaining QA
 - [ ] Manual browser playtest: confirm pickup targeting from keyboard/mouse and touch.
 - [ ] Visual tuning: verify flashlight cone, range and lighting performance on mobile and desktop.
+- [ ] Full mobile movement and camera-look controls (not included in this sprint).
 
 ## Acceptance criteria
 1. The game starts with the objective `FIND THE FLASHLIGHT`.
@@ -29,7 +37,7 @@ Turn the hospital graybox into a first playable exploration loop: find a flashli
 5. The battery pickup increases charge without exceeding 100%.
 6. The utility key can be collected and the HUD records it.
 7. The center-screen prompt clears when no pickup is targeted or after collection.
-8. Typecheck and production build remain green.
+8. Typecheck and production build pass in CI.
 
 ## Controls
 - WASD: move
