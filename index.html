@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#080a0d" />
+    <meta name="description" content="NIGHTFALL — a cinematic web survival horror experience." />
+    <title>NIGHTFALL | Prototype 01</title>
+  </head>
+  <body>
+    <main id="game-shell">
+      <canvas id="application-canvas" aria-label="NIGHTFALL 3D game viewport"></canvas>
+      <section id="hud" aria-live="polite">
+        <div class="brand">NIGHTFALL <span>PROTOTYPE 01</span></div>
+        <div id="status">INITIALIZING ENVIRONMENT…</div>
+        <div class="controls">WASD MOVE · SHIFT RUN · MOUSE LOOK · ESC RELEASE POINTER</div>
+      </section>
+      <div id="crosshair" aria-hidden="true">+</div>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
