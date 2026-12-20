@@ -5,7 +5,7 @@ Web-first 3D survival horror vertical slice built with PlayCanvas and TypeScript
 ## Current status
 - Sprint 01 foundation and hospital graybox: complete.
 - Sprint 02 flashlight, battery, pickups and inventory: complete.
-- Sprint 03 security gate, circuit puzzle and first Stalker chase: implemented on `sprint-03-security-puzzle`; awaiting CI and browser QA.
+- Sprint 03 security gate, circuit puzzle and first Stalker chase: implemented, CI-verified and merged into `main`.
 
 ## Requirements
 - Node.js 20.19+ or 22.12+
@@ -39,7 +39,7 @@ npm run build
 5. Use the gate control to raise the security door.
 6. Escape the first Stalker by sprinting down the service passage.
 
-The player, pickups, gate and enemy are still graybox placeholders. The Stalker chase is a non-lethal prototype. Enemy attacks, player damage, hiding, combat, save points, final art and multiplayer are not implemented yet.
+The player, pickups, gate and enemy are still graybox placeholders. The Stalker chase is a non-lethal prototype; manual browser and device QA remains open. Enemy attacks, player damage, hiding, combat, save points, final art and multiplayer are not implemented yet.
 
 See:
 - `docs/GDD.md`
