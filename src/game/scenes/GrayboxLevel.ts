@@ -1,5 +1,6 @@
 import * as pc from "playcanvas";
 import { BoxCollider, boxCollider } from "../systems/Collision";
+import { createProceduralCharacter, type ProceduralCharacterRig } from "../systems/CharacterRigSystem";
 import type { PickupId, PickupTarget } from "../systems/InteractionSystem";
 import type { PowerSwitchId } from "../systems/SecurityPuzzleSystem";
 
@@ -11,6 +12,8 @@ export interface GrayboxScene {
   securityDoor: pc.Entity;
   securityDoorCollider: BoxCollider;
   stalker: pc.Entity;
+  playerRig: ProceduralCharacterRig;
+  stalkerRig: ProceduralCharacterRig;
   horrorLight: pc.Entity;
   switches: Record<PowerSwitchId, pc.Entity>;
 }
@@ -202,7 +205,6 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   const desk = material(new pc.Color(0.24, 0.2, 0.16), 0.8);
   const sign = glow(new pc.Color(0.18, 0.62, 0.42));
   const ceilingPanel = glow(new pc.Color(0.72, 0.8, 0.9));
-  const playerMat = material(new pc.Color(0.34, 0.4, 0.44), 0.8);
 
   const corridorWallX = CORRIDOR_HALF_WIDTH + WALL_THICKNESS / 2;
   const outerWallX = corridorWallX + 6.8 + WALL_THICKNESS / 2;
@@ -254,7 +256,33 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   addBox(app, "ServicePassage_Floor", new pc.Vec3(0, -0.15, -19.1), new pc.Vec3(4.2, 0.3, 8.2), concrete);
   addWallAlongZ(app, "ServicePassage_Left", -2.1, -23.2, -15.3, [], wall, colliders);
   addWallAlongZ(app, "ServicePassage_Right", 2.1, -23.2, -15.3, [], wall, colliders);
-  addWallAlongX(app, "ServicePassage_End", -23.2, -2.1, 2.1, wall, colliders);
+  // The former end wall is now an open, lintelled threshold into the undercroft.
+  addWallAlongX(app, "ServicePassage_End_Left", -23.2, -2.1, -0.98, wall, colliders);
+  addWallAlongX(app, "ServicePassage_End_Right", -23.2, 0.98, 2.1, wall, colliders);
+  addBox(app, "ServicePassage_End_Lintel", new pc.Vec3(0, 3.0, -23.2), new pc.Vec3(1.96, 0.8, WALL_THICKNESS), wall, colliders);
+
+  // Undercroft access corridor and generator chamber — the second playable area.
+  addBox(app, "Undercroft_Corridor_Floor", new pc.Vec3(0, -0.15, -30.55), new pc.Vec3(4.2, 0.3, 14.7), concrete);
+  addWallAlongZ(app, "Undercroft_Corridor_Left", -2.1, -37.9, -23.2, [], wall, colliders);
+  addWallAlongZ(app, "Undercroft_Corridor_Right", 2.1, -37.9, -23.2, [], wall, colliders);
+  addBox(app, "Generator_Room_Floor", new pc.Vec3(0, -0.15, -43.25), new pc.Vec3(10.2, 0.3, 11.0), concrete);
+  addWallAlongZ(app, "Generator_Room_Left", -5.1, -48.8, -37.7, [], wall, colliders);
+  addWallAlongZ(app, "Generator_Room_Right", 5.1, -48.8, -37.7, [], wall, colliders);
+  addWallAlongX(app, "Generator_Room_End", -48.8, -5.1, 5.1, wall, colliders);
+
+  const generatorMetal = material(new pc.Color(0.12, 0.15, 0.17), 0.55);
+  const generatorAccent = glow(new pc.Color(0.12, 0.5, 0.34));
+  for (const x of [-3.25, 3.25]) {
+    addBox(app, `Generator_Cabinet_${x}`, new pc.Vec3(x, 1.05, -43.0), new pc.Vec3(1.25, 2.1, 2.2), generatorMetal, colliders);
+    addBox(app, `Generator_Status_${x}`, new pc.Vec3(x, 1.55, -41.86), new pc.Vec3(0.62, 0.18, 0.05), generatorAccent);
+  }
+  addBox(app, "Generator_Control_Desk", new pc.Vec3(0, 0.65, -38.65), new pc.Vec3(2.2, 1.3, 0.75), desk, colliders);
+  addBox(app, "Undercroft_CableTray", new pc.Vec3(0, 3.05, -31), new pc.Vec3(0.24, 0.18, 12.5), trim);
+  addBox(app, "Undercroft_WarningStripe_Left", new pc.Vec3(-1.84, 0.025, -31), new pc.Vec3(0.08, 0.025, 12.2), glow(new pc.Color(0.82, 0.48, 0.12)));
+  addBox(app, "Undercroft_WarningStripe_Right", new pc.Vec3(1.84, 0.025, -31), new pc.Vec3(0.08, 0.025, 12.2), glow(new pc.Color(0.82, 0.48, 0.12)));
+  addCeilingLight(app, "Undercroft_Light_One", 0, -27, ceilingPanel);
+  addCeilingLight(app, "Undercroft_Light_Two", 0, -34, ceilingPanel);
+  addCeilingLight(app, "Generator_Room_Light", 0, -43, ceilingPanel);
 
   const securityDoor = addBox(
     app,
@@ -288,6 +316,24 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   // Corridor clutter: a gurney to walk around and a supply trolley.
   addBox(app, "Gurney", new pc.Vec3(-0.85, 0.4, 6.5), new pc.Vec3(0.95, 0.8, 1.9), frame, colliders);
   addBox(app, "Trolley", new pc.Vec3(0.9, 0.45, -6.2), new pc.Vec3(0.7, 0.9, 0.7), trim, colliders);
+
+  // Sprint 08: hospital visual pass — wall rails, conduits, bed details and workstation clutter.
+  const rail = material(new pc.Color(0.24, 0.29, 0.31), 0.45);
+  const porcelain = material(new pc.Color(0.62, 0.65, 0.62), 0.38);
+  const monitor = glow(new pc.Color(0.08, 0.42, 0.5));
+  addBox(app, "Corridor_Handrail_Left", new pc.Vec3(-corridorWallX + 0.2, 0.92, 0), new pc.Vec3(0.12, 0.1, 28), rail);
+  addBox(app, "Corridor_Handrail_Right", new pc.Vec3(corridorWallX - 0.2, 0.92, 0), new pc.Vec3(0.12, 0.1, 28), rail);
+  addBox(app, "Corridor_Ceiling_Conduit", new pc.Vec3(-1.35, 3.08, 0), new pc.Vec3(0.1, 0.1, 29), rail);
+  addBox(app, "Nurse_Monitor", new pc.Vec3(5.2, 1.72, 0.15), new pc.Vec3(0.72, 0.52, 0.12), monitor);
+  addBox(app, "Nurse_Keyboard", new pc.Vec3(5.2, 1.17, 0.32), new pc.Vec3(0.52, 0.04, 0.25), porcelain);
+  addBox(app, "Nurse_Stool_Seat", new pc.Vec3(4.95, 0.52, 1.25), new pc.Vec3(0.62, 0.12, 0.62), rail, colliders);
+  addBox(app, "Ward_Curtain_Rail", new pc.Vec3(-5.2, 2.65, 0.15), new pc.Vec3(0.08, 0.08, 3.8), rail);
+  addBox(app, "Ward_Curtain_Left", new pc.Vec3(-5.2, 1.55, 1.45), new pc.Vec3(0.07, 2.15, 1.1), material(new pc.Color(0.24, 0.32, 0.34), 0.95));
+  addBox(app, "Ward_Curtain_Right", new pc.Vec3(-5.2, 1.55, -1.15), new pc.Vec3(0.07, 2.15, 1.1), material(new pc.Color(0.2, 0.28, 0.3), 0.95));
+  for (const z of [-10, 0, 10]) {
+    addBox(app, `Wall_Pipe_Vertical_${z}`, new pc.Vec3(-corridorWallX - 0.06, 1.6, z + 2.0), new pc.Vec3(0.11, 3.0, 0.11), rail);
+    addBox(app, `Wall_Utility_Panel_${z}`, new pc.Vec3(corridorWallX - 0.04, 1.48, z - 2.0), new pc.Vec3(0.08, 0.62, 0.48), porcelain);
+  }
 
   // Signage above each doorway and lights down the corridor.
   for (const center of WARD_CENTERS) {
@@ -368,7 +414,41 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
     )
   ];
 
-  // Optional manual checkpoints and the final service-passage exit.
+  // Undercroft pickups, a fuse gate and readable environmental story fragments.
+  pickups.push(
+    addPickup(
+      app, "Pickup_GeneratorFuse", "generator-fuse",
+      new pc.Vec3(-3.6, 0.62, -41.15), new pc.Vec3(0.34, 0.12, 0.16),
+      glow(new pc.Color(0.8, 0.64, 0.22)), new pc.Color(1, 0.68, 0.18),
+      "COLLECT SUBSTATION FUSE", 1.25
+    ),
+    addPickup(
+      app, "Generator_Console", "generator-console",
+      new pc.Vec3(0.25, 1.35, -38.6), new pc.Vec3(0.18, 0.4, 0.12),
+      glow(new pc.Color(0.15, 0.78, 0.42)), new pc.Color(0.1, 1, 0.42),
+      "ROUTE POWER TO THE EMERGENCY GRID", 1.25, "interactive"
+    ),
+    addPickup(
+      app, "Checkpoint_Undercroft", "checkpoint-undercroft",
+      new pc.Vec3(3.65, 0.48, -45.25), new pc.Vec3(0.34, 0.45, 0.12),
+      glow(new pc.Color(0.12, 0.72, 0.48)), new pc.Color(0.12, 1, 0.58),
+      "SAVE CHECKPOINT — GENERATOR ROOM", 1.2, "interactive"
+    ),
+    addPickup(
+      app, "Story_PatientNote", "patient-note",
+      new pc.Vec3(-5.25, 0.48, -11.2), new pc.Vec3(0.22, 0.035, 0.3),
+      material(new pc.Color(0.7, 0.65, 0.48)), new pc.Color(0.72, 0.58, 0.28),
+      "READ PATIENT NOTE", 1.0
+    ),
+    addPickup(
+      app, "Story_IncidentReport", "incident-report",
+      new pc.Vec3(4.65, 1.25, -41.55), new pc.Vec3(0.26, 0.035, 0.32),
+      material(new pc.Color(0.7, 0.65, 0.48)), new pc.Color(0.72, 0.58, 0.28),
+      "READ INCIDENT REPORT", 1.0
+    )
+  );
+
+  // Optional manual checkpoints and the final undercroft emergency exit.
   pickups.push(
     addPickup(
       app, "Checkpoint_Start", "checkpoint-start",
@@ -390,9 +470,9 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
     ),
     addPickup(
       app, "Hospital_ExitSwitch", "hospital-exit",
-      new pc.Vec3(0, 0.5, -22.35), new pc.Vec3(0.28, 0.56, 0.12),
+      new pc.Vec3(0, 0.5, -47.45), new pc.Vec3(0.28, 0.56, 0.12),
       glow(new pc.Color(0.82, 0.2, 0.12)), new pc.Color(1, 0.18, 0.08),
-      "ACTIVATE EMERGENCY EXIT", 1.25, "interactive"
+      "ACTIVATE SUBSTATION EMERGENCY EXIT", 1.25, "interactive"
     )
   );
 
@@ -488,29 +568,16 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   );
 
   const stalker = new pc.Entity("TheStalker");
-  stalker.addComponent("render", {
-    type: "capsule",
-    material: material(new pc.Color(0.025, 0.018, 0.025), 0.95)
-  });
   stalker.setLocalScale(0.9, 1.1, 0.9);
   stalker.setLocalPosition(0, 0.95, -21.2);
   app.root.addChild(stalker);
-
-  const eyeMaterial = glow(new pc.Color(1, 0.025, 0.008));
-  for (const x of [-0.17, 0.17]) {
-    const eye = new pc.Entity("Stalker_Eye");
-    eye.addComponent("render", { type: "sphere", material: eyeMaterial });
-    eye.setLocalScale(0.09, 0.07, 0.06);
-    eye.setLocalPosition(x, 0.22, -0.4);
-    stalker.addChild(eye);
-  }
+  const stalkerRig = createProceduralCharacter(stalker, "stalker");
   stalker.enabled = false;
 
   const player = new pc.Entity("Player");
-  player.addComponent("render", { type: "capsule", material: playerMat });
-  player.setLocalScale(0.8, 0.9, 0.8);
   player.setLocalPosition(0, 0.9, 11.5);
   app.root.addChild(player);
+  const playerRig = createProceduralCharacter(player, "player");
 
   const camera = new pc.Entity("ThirdPersonCamera");
   camera.addComponent("camera", {
@@ -533,5 +600,5 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   ambient.setEulerAngles(42, 25, 0);
   app.root.addChild(ambient);
 
-  return { player, camera, colliders, pickups, securityDoor, securityDoorCollider, stalker, horrorLight, switches };
+  return { player, camera, colliders, pickups, securityDoor, securityDoorCollider, stalker, playerRig, stalkerRig, horrorLight, switches };
 }

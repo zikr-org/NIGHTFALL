@@ -16,7 +16,12 @@ export type PickupId =
   | "power-green"
   | "security-door"
   | "hide-wardrobe"
-  | "hide-under-bed";
+  | "hide-under-bed"
+  | "generator-fuse"
+  | "generator-console"
+  | "checkpoint-undercroft"
+  | "patient-note"
+  | "incident-report";
 
 export type InteractionKind = "pickup" | "interactive";
 export interface PickupTarget {
@@ -28,11 +33,13 @@ export interface PickupTarget {
 }
 
 /**
- * How far from the centre of the screen a target may project and still count as
- * "under the reticle", as a fraction of screen height. The third-person camera keeps the
- * player on the reticle, so the band covers the interaction area around and just below it.
+ * How far off the view axis a target may sit and still count as "under the reticle", in
+ * degrees. A pure screen band made close targets lose to distant ones that happened to
+ * project nearer the crosshair, so aim and proximity are scored together below.
  */
-const RETICLE_BAND = 0.25;
+const MAX_ANGLE_DEGREES = 60;
+/** Metres of distance that count the same as one degree of aim error when ranking targets. */
+const ANGLE_WEIGHT = 0.012;
 /** How far a target may be from the player and still be reachable. */
 const REACH = 3.25;
 /** A target must sit at least this far in front of the player, not between camera and player. */
@@ -46,8 +53,6 @@ export class InteractionSystem {
   private readonly promptElement = document.querySelector<HTMLElement>("#interaction-prompt");
   private readonly interactButton = document.querySelector<HTMLButtonElement>("#interact-action");
   private readonly collected = new Set<PickupTarget>();
-  private readonly device: pc.GraphicsDevice;
-  private readonly screen = new pc.Vec3();
   private currentPickup: PickupTarget | null = null;
   private pendingInteraction = false;
   private readonly handleInteract = (): void => { this.pendingInteraction = true; };
@@ -60,7 +65,6 @@ export class InteractionSystem {
     private readonly onPickup: (pickup: PickupTarget) => void,
     private readonly colliders: BoxCollider[] = []
   ) {
-    this.device = app.graphicsDevice;
     this.keyboard = app.keyboard ?? undefined;
     this.interactButton?.addEventListener("click", this.handleInteract);
     this.refreshPrompt();
@@ -109,23 +113,19 @@ export class InteractionSystem {
     const cameraComponent = this.camera.camera;
     if (!cameraComponent) return null;
 
-    const width = this.device.width;
-    const height = this.device.height;
-    const centreX = width * 0.5;
-    const centreY = height * 0.5;
-    const band = height * RETICLE_BAND;
     const origin = this.camera.getPosition();
     const forward = this.camera.forward.clone().normalize();
     const playerPosition = this.player.getPosition();
     const playerAlong = playerPosition.clone().sub(origin).dot(forward);
     let best: PickupTarget | null = null;
-    let bestOffset = Number.POSITIVE_INFINITY;
+    let bestScore = Number.POSITIVE_INFINITY;
 
     for (const target of this.pickups) {
       if (this.collected.has(target) || !target.entity.enabled) continue;
 
       const targetPosition = target.entity.getPosition();
-      if (targetPosition.distance(playerPosition) > REACH) continue;
+      const playerDistance = targetPosition.distance(playerPosition);
+      if (playerDistance > REACH) continue;
 
       const toTarget = targetPosition.clone().sub(origin);
       const distance = toTarget.length();
@@ -136,9 +136,13 @@ export class InteractionSystem {
       // already walked past would otherwise project near the reticle.
       if (toTarget.dot(forward) < playerAlong - FRONT_MARGIN) continue;
 
-      cameraComponent.worldToScreen(targetPosition, this.screen, width, height);
-      const offset = Math.hypot(this.screen.x - centreX, this.screen.y - centreY);
-      if (offset > band || offset >= bestOffset) continue;
+      // Rank by "how close, then how well aimed": a target at your feet beats one further
+      // down the corridor that merely happens to sit nearer the crosshair.
+      const alignment = Math.min(1, Math.max(-1, direction.dot(forward)));
+      const angleDegrees = Math.acos(alignment) * (180 / Math.PI);
+      if (angleDegrees > MAX_ANGLE_DEGREES) continue;
+      const score = playerDistance + angleDegrees * ANGLE_WEIGHT;
+      if (score >= bestScore) continue;
 
       // Nothing solid may sit between the camera and the target. The margin keeps a target's
       // own collider (the gate leaf, a wardrobe) from occluding itself.
@@ -146,7 +150,7 @@ export class InteractionSystem {
       if (blocker !== null) continue;
 
       best = target;
-      bestOffset = offset;
+      bestScore = score;
     }
 
     return best;

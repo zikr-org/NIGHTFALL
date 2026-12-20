@@ -1,6 +1,14 @@
 import { createGame } from "./game/Game";
 import "./styles.css";
 
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    void navigator.serviceWorker.register("/sw.js").catch((error: unknown) => {
+      console.warn("NIGHTFALL: offline support could not be enabled.", error);
+    });
+  }, { once: true });
+}
+
 const canvas = document.querySelector<HTMLCanvasElement>("#application-canvas");
 const status = document.querySelector<HTMLElement>("#status");
 

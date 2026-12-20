@@ -15,6 +15,9 @@ import { InventorySystem } from "./systems/InventorySystem";
 import { ObjectiveSystem } from "./systems/ObjectiveSystem";
 import { SoundscapeSystem } from "./systems/SoundscapeSystem";
 import { HorrorAtmosphereSystem } from "./systems/HorrorAtmosphereSystem";
+import { AccessibilitySettingsSystem } from "./systems/AccessibilitySettingsSystem";
+import { PerformanceMonitorSystem } from "./systems/PerformanceMonitorSystem";
+import { CharacterRigSystem } from "./systems/CharacterRigSystem";
 
 export interface NightfallGame { destroy(): void; }
 
@@ -36,17 +39,21 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   const level = createGrayboxLevel(app);
   const soundscape = new SoundscapeSystem();
   const atmosphere = new HorrorAtmosphereSystem(level.horrorLight);
+  const accessibility = new AccessibilitySettingsSystem();
+  const performance = new PerformanceMonitorSystem();
   const player = level.player;
   const camera = level.camera;
+  const characterRigs = new CharacterRigSystem(level.playerRig, level.stalkerRig);
   const followCamera = new ThirdPersonCamera(app, camera, player, level.colliders);
   const controller = new PlayerController(app, player, () => followCamera.getYaw(), level.colliders);
   const flashlight = new FlashlightSystem(app, camera);
   const health = new PlayerHealthSystem();
-  const progress = { hasUtilityKey: false, batteriesCollected: 0 };
+  const progress = { hasUtilityKey: false, batteriesCollected: 0, hasGeneratorFuse: false, substationOnline: false };
 
   const objectives = new ObjectiveSystem();
   const inventorySummary = document.querySelector<HTMLElement>("#inventory-status");
   const puzzleHint = document.querySelector<HTMLElement>("#puzzle-hint");
+  const undercroftStatus = document.querySelector<HTMLElement>("#undercroft-status");
   let inventory: InventorySystem | null = null;
   let checkpoints: CheckpointSystem | null = null;
   let securityPuzzle: SecurityPuzzleSystem | null = null;
@@ -55,23 +62,41 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   let interactions: InteractionSystem | null = null;
   let escaped = false;
 
+  const storyPanel = document.querySelector<HTMLElement>("#story-note");
+  const storyTitle = document.querySelector<HTMLElement>("#story-note-title");
+  const storyBody = document.querySelector<HTMLElement>("#story-note-body");
+  const closeStoryButton = document.querySelector<HTMLButtonElement>("#story-note-close");
+  const closeStory = (): void => { if (storyPanel) storyPanel.hidden = true; };
+  const showStoryNote = (title: string, body: string): void => {
+    if (storyTitle) storyTitle.textContent = title;
+    if (storyBody) storyBody.textContent = body;
+    if (storyPanel) storyPanel.hidden = false;
+  };
+  closeStoryButton?.addEventListener("click", closeStory);
+
   const refreshProgressHud = (): void => {
     objectives.update({
       flashlightFound: flashlight.hasFlashlight,
       utilityKeyFound: progress.hasUtilityKey,
       powerRestored: securityPuzzle?.powerRestored ?? false,
       gateOpen: securityPuzzle?.doorOpen ?? false,
+      generatorFuseFound: progress.hasGeneratorFuse,
+      substationOnline: progress.substationOnline,
       escaped
     });
 
     if (inventorySummary) {
       const lightState = flashlight.hasFlashlight ? "FLASHLIGHT: CARRIED" : "FLASHLIGHT: —";
       const keyState = progress.hasUtilityKey ? "UTILITY KEY: FOUND" : "UTILITY KEY: —";
+      const fuseState = progress.hasGeneratorFuse ? "SUBSTATION FUSE: FOUND" : "SUBSTATION FUSE: —";
       inventorySummary.textContent = "INVENTORY: " + lightState + "  ·  " + keyState +
-        "  ·  BATTERIES: " + progress.batteriesCollected + "  ·  FLASH BURSTS: " + (defense?.charges ?? 0);
+        "  ·  " + fuseState + "  ·  BATTERIES: " + progress.batteriesCollected + "  ·  FLASH BURSTS: " + (defense?.charges ?? 0);
     }
     if (puzzleHint) {
       puzzleHint.hidden = !progress.hasUtilityKey || Boolean(securityPuzzle?.powerRestored);
+    }
+    if (undercroftStatus) {
+      undercroftStatus.textContent = progress.substationOnline ? "SUBSTATION: ONLINE" : progress.hasGeneratorFuse ? "SUBSTATION: FUSE READY" : "SUBSTATION: OFFLINE";
     }
     inventory?.refresh();
   };
@@ -117,7 +142,8 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       } else if (
         target.id === "checkpoint-start" ||
         target.id === "checkpoint-security" ||
-        target.id === "checkpoint-service"
+        target.id === "checkpoint-service" ||
+        target.id === "checkpoint-undercroft"
       ) {
         const saved = checkpoints?.save(target.id, {
           health: health.currentHealth,
@@ -128,7 +154,9 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
           flashCharges: defense?.charges ?? 0,
           collectedPickupIds: interactions?.getCollectedPickupIds() ?? [],
           powerRestored: securityPuzzle?.powerRestored ?? false,
-          doorOpen: securityPuzzle?.doorOpen ?? false
+          doorOpen: securityPuzzle?.doorOpen ?? false,
+          hasGeneratorFuse: progress.hasGeneratorFuse,
+          substationOnline: progress.substationOnline
         });
         if (!saved) {
           const warning = document.querySelector<HTMLElement>("#threat-warning");
@@ -137,8 +165,22 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
             warning.textContent = "CHECKPOINT SAVE FAILED — KEEP MOVING CAREFULLY";
           }
         }
+      } else if (target.id === "generator-console") {
+        if (!securityPuzzle?.doorOpen) {
+          const warning = document.querySelector<HTMLElement>("#threat-warning");
+          if (warning) { warning.hidden = false; warning.textContent = "SUBSTATION SEALED — OPEN THE SECURITY GATE FIRST"; }
+        } else if (!progress.hasGeneratorFuse) {
+          const warning = document.querySelector<HTMLElement>("#threat-warning");
+          if (warning) { warning.hidden = false; warning.textContent = "FUSE MISSING — SEARCH THE GENERATOR ROOM"; }
+        } else {
+          progress.substationOnline = true;
+          soundscape.playCue("gate");
+          atmosphere.triggerFlicker(1.8);
+          const warning = document.querySelector<HTMLElement>("#threat-warning");
+          if (warning) { warning.hidden = false; warning.textContent = "SUBSTATION ONLINE — THE EMERGENCY EXIT IS POWERED"; }
+        }
       } else if (target.id === "hospital-exit") {
-        if (securityPuzzle?.doorOpen) {
+        if (progress.substationOnline) {
           escaped = true;
           soundscape.playCue("escape");
           refreshProgressHud();
@@ -146,7 +188,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
           const warning = document.querySelector<HTMLElement>("#threat-warning");
           if (warning) {
             warning.hidden = false;
-            warning.textContent = "EXIT SEALED — OPEN THE SECURITY GATE FIRST";
+            warning.textContent = "EXIT OFFLINE — RESTORE THE SUBSTATION POWER FIRST";
           }
         }
       } else {
@@ -174,6 +216,15 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       case "medkit":
         health.heal(40);
         break;
+      case "generator-fuse":
+        progress.hasGeneratorFuse = true;
+        break;
+      case "patient-note":
+        showStoryNote("PATIENT NOTE // WARD C", "They moved the night patients downstairs after the lights began answering back. The staff say it is a wiring fault. I can hear the generator stopping whenever it speaks.");
+        break;
+      case "incident-report":
+        showStoryNote("INCIDENT REPORT // SUBSTATION", "Power failure was not caused by the storm. The main breaker was deliberately opened from the lower plant. Staff access is restricted until the emergency grid is restored.");
+        break;
       default:
         break;
     }
@@ -195,6 +246,8 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     checkpoints.restorePlayer(savedRun);
     progress.hasUtilityKey = savedRun.hasUtilityKey;
     progress.batteriesCollected = savedRun.batteriesCollected;
+    progress.hasGeneratorFuse = savedRun.hasGeneratorFuse ?? false;
+    progress.substationOnline = savedRun.substationOnline ?? false;
     health.restoreHealth(savedRun.health);
     flashlight.restoreState(savedRun.flashlightOwned, savedRun.flashlightCharge);
     defense.restoreCharges(savedRun.flashCharges);
@@ -215,7 +268,8 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     inventory?.update();
     health.update(dt);
     const playerHidden = hiding?.isHidden ?? false;
-    soundscape.update(dt, stalkerAI.currentState, playerHidden);
+    soundscape.update(dt, stalkerAI.currentState, playerHidden, controller.isRunning);
+    performance.update(dt);
     atmosphere.update(dt, stalkerAI.currentState, playerHidden);
 
     if (!health.isDead && !objectives.isComplete) {
@@ -231,6 +285,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
         playerRunning: controller.isRunning,
         flashlightOn: flashlight.isOn
       });
+      characterRigs.update(dt, controller.isMoving, controller.isRunning, stalkerAI.currentState);
     }
   });
   app.start();
@@ -239,7 +294,8 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     Object.assign(window, {
       __nightfall: {
         app, player, camera, followCamera, flashlight, health, hiding, defense, interactions,
-        securityPuzzle, stalkerAI, checkpoints, inventory, objectives, soundscape, atmosphere,
+        securityPuzzle, stalkerAI, checkpoints, inventory, objectives, soundscape, atmosphere, accessibility, performance,
+        characterRigs, playerRig: level.playerRig, stalkerRig: level.stalkerRig,
         colliders: level.colliders, pickups: level.pickups, progress
       }
     });
@@ -248,10 +304,13 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   return {
     destroy() {
       newRunButton?.removeEventListener("click", handleNewRun);
+      closeStoryButton?.removeEventListener("click", closeStory);
       interactions?.destroy();
       inventory?.destroy();
       checkpoints?.destroy();
       objectives.destroy();
+      accessibility.destroy();
+      performance.destroy();
       soundscape.destroy();
       atmosphere.destroy();
       hiding?.destroy();

@@ -3,6 +3,8 @@ export interface ObjectiveState {
   utilityKeyFound: boolean;
   powerRestored: boolean;
   gateOpen: boolean;
+  generatorFuseFound: boolean;
+  substationOnline: boolean;
   escaped: boolean;
 }
 
@@ -16,7 +18,9 @@ const STEPS: ObjectiveStep[] = [
   { id: "key", title: "Search the nurses' station for the utility key" },
   { id: "power", title: "Restore power — BLUE, RED, GREEN" },
   { id: "gate", title: "Open the security gate" },
-  { id: "escape", title: "Reach the service passage exit" }
+  { id: "fuse", title: "Find the substation fuse" },
+  { id: "substation", title: "Restore power in the generator room" },
+  { id: "escape", title: "Activate the emergency exit" }
 ];
 
 /** Derives the active objective and checklist from authoritative gameplay state. */
@@ -34,6 +38,8 @@ export class ObjectiveSystem {
       state.utilityKeyFound,
       state.powerRestored,
       state.gateOpen,
+      state.generatorFuseFound,
+      state.substationOnline,
       state.escaped
     ];
     const done = completed.filter(Boolean).length;

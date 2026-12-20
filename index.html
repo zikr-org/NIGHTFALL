@@ -4,6 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#080a0d" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <meta name="description" content="NIGHTFALL — a cinematic web survival horror experience." />
     <title>NIGHTFALL | Hospital Vertical Slice</title>
   </head>
@@ -11,14 +13,21 @@
     <main id="game-shell">
       <canvas id="application-canvas" aria-label="NIGHTFALL 3D game viewport"></canvas>
       <button id="audio-action" type="button" aria-pressed="true">SOUND: TAP TO ENABLE</button>
+      <button id="settings-action" type="button" aria-expanded="false" aria-controls="settings-panel">ACCESSIBILITY</button>
+      <aside id="settings-panel" aria-label="Accessibility settings" hidden>
+        <h2>ACCESSIBILITY</h2>
+        <label><input id="setting-reduced-motion" type="checkbox" /> REDUCED MOTION</label>
+        <label><input id="setting-high-contrast" type="checkbox" /> HIGH CONTRAST HUD</label>
+        <p>Settings are saved on this device.</p>
+      </aside>
       <div id="audio-status" role="status">AUDIO: READY</div>
       <div id="horror-vignette" aria-hidden="true"></div>
 
       <section id="hud" aria-live="polite">
-        <div class="brand">NIGHTFALL <span>HOSPITAL VERTICAL SLICE</span></div>
+        <div class="brand">NIGHTFALL <span>HOSPITAL // UNDERCROFT</span></div>
         <div id="status">INITIALIZING ENVIRONMENT…</div>
         <div id="objective">OBJECTIVE: FIND THE FLASHLIGHT</div>
-        <div id="objective-count">OBJECTIVES: 0 / 5</div>
+        <div id="objective-count">OBJECTIVES: 0 / 7</div>
         <div id="objective-progress" aria-label="Objective checklist">[ ] Find the flashlight</div>
         <div id="inventory-status">INVENTORY: EMPTY</div>
         <div id="flashlight-status">FLASHLIGHT: NOT FOUND</div>
@@ -36,7 +45,18 @@
         <div id="enemy-state">THREAT: DORMANT</div>
         <div id="defense-status">FLASH BURST: NOT FOUND</div>
         <div id="save-status">CHECKPOINT: NO SAVE YET</div>
+        <div id="undercroft-status" aria-live="polite">SUBSTATION: OFFLINE</div>
+        <div id="performance-status" aria-live="off">PERFORMANCE: MEASURING…</div>
       </section>
+
+      <aside id="story-note" aria-labelledby="story-note-title" hidden>
+        <div class="story-note-panel">
+          <p class="story-note-kicker">NIGHTFALL // RECOVERED DOCUMENT</p>
+          <h2 id="story-note-title">RECOVERED NOTE</h2>
+          <p id="story-note-body"></p>
+          <button id="story-note-close" type="button">CLOSE DOCUMENT</button>
+        </div>
+      </aside>
 
       <aside id="inventory-panel" aria-label="Player inventory" hidden>
         <div class="inventory-heading">CARRIED ITEMS <span>PRESS I TO CLOSE</span></div>
@@ -55,7 +75,7 @@
         <button id="hide-action" type="button" hidden>EXIT HIDING</button>
       </nav>
 
-      <div class="controls">WASD MOVE · SHIFT RUN · MOUSE LOOK · E INTERACT · F FLASHLIGHT · R FLASH BURST · I INVENTORY · Q EXIT HIDING · ESC RELEASE POINTER</div>
+      <div class="controls">WASD MOVE · SHIFT RUN · MOUSE LOOK · E INTERACT · F FLASHLIGHT · R FLASH BURST · I INVENTORY · Q EXIT HIDING · ACCESSIBILITY · ESC RELEASE POINTER</div>
 
       <section id="victory" role="alertdialog" aria-modal="true" aria-labelledby="victory-title" hidden>
         <div class="game-over-panel victory-panel">
