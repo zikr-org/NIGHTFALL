@@ -15,6 +15,8 @@ import { InventorySystem } from "./systems/InventorySystem";
 import { ObjectiveSystem } from "./systems/ObjectiveSystem";
 import { SoundscapeSystem } from "./systems/SoundscapeSystem";
 import { HorrorAtmosphereSystem } from "./systems/HorrorAtmosphereSystem";
+import { AccessibilitySettingsSystem } from "./systems/AccessibilitySettingsSystem";
+import { PerformanceMonitorSystem } from "./systems/PerformanceMonitorSystem";
 
 export interface NightfallGame { destroy(): void; }
 
@@ -36,6 +38,8 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   const level = createGrayboxLevel(app);
   const soundscape = new SoundscapeSystem();
   const atmosphere = new HorrorAtmosphereSystem(level.horrorLight);
+  const accessibility = new AccessibilitySettingsSystem();
+  const performance = new PerformanceMonitorSystem();
   const player = level.player;
   const camera = level.camera;
   const followCamera = new ThirdPersonCamera(app, camera, player, level.colliders);
@@ -47,6 +51,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   const objectives = new ObjectiveSystem();
   const inventorySummary = document.querySelector<HTMLElement>("#inventory-status");
   const puzzleHint = document.querySelector<HTMLElement>("#puzzle-hint");
+  const undercroftStatus = document.querySelector<HTMLElement>("#undercroft-status");
   let inventory: InventorySystem | null = null;
   let checkpoints: CheckpointSystem | null = null;
   let securityPuzzle: SecurityPuzzleSystem | null = null;
@@ -87,6 +92,9 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     }
     if (puzzleHint) {
       puzzleHint.hidden = !progress.hasUtilityKey || Boolean(securityPuzzle?.powerRestored);
+    }
+    if (undercroftStatus) {
+      undercroftStatus.textContent = progress.substationOnline ? "SUBSTATION: ONLINE" : progress.hasGeneratorFuse ? "SUBSTATION: FUSE READY" : "SUBSTATION: OFFLINE";
     }
     inventory?.refresh();
   };
@@ -258,7 +266,8 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     inventory?.update();
     health.update(dt);
     const playerHidden = hiding?.isHidden ?? false;
-    soundscape.update(dt, stalkerAI.currentState, playerHidden);
+    soundscape.update(dt, stalkerAI.currentState, playerHidden, controller.isRunning);
+    performance.update(dt);
     atmosphere.update(dt, stalkerAI.currentState, playerHidden);
 
     if (!health.isDead && !objectives.isComplete) {
@@ -282,7 +291,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     Object.assign(window, {
       __nightfall: {
         app, player, camera, followCamera, flashlight, health, hiding, defense, interactions,
-        securityPuzzle, stalkerAI, checkpoints, inventory, objectives, soundscape, atmosphere,
+        securityPuzzle, stalkerAI, checkpoints, inventory, objectives, soundscape, atmosphere, accessibility, performance,
         colliders: level.colliders, pickups: level.pickups, progress
       }
     });
@@ -296,6 +305,8 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       inventory?.destroy();
       checkpoints?.destroy();
       objectives.destroy();
+      accessibility.destroy();
+      performance.destroy();
       soundscape.destroy();
       atmosphere.destroy();
       hiding?.destroy();
