@@ -1,6 +1,6 @@
 # Sprint 07 — Audio, Atmosphere & Horror Events
 
-**Status:** Implemented on branch sprint-07-audio-atmosphere-horror. Automated CI verification is pending.
+**Status:** Complete, CI-verified and merged into `main` on 2026-12-20.
 
 ## Scope delivered
 
@@ -11,7 +11,7 @@
 - Add a visible sound toggle. Audio starts only after a player gesture so browser autoplay rules are respected.
 - Add a practical point light near the security corridor which flickers during threat events and occasionally between encounters.
 - Add a restrained threat vignette which intensifies during a chase or while hiding.
-- Respect \`prefers-reduced-motion\` by disabling the flicker effect.
+- Respect `prefers-reduced-motion` by disabling the flicker effect.
 
 ## Controls
 
@@ -31,7 +31,8 @@ The soundscape is generated at runtime with oscillators, gain envelopes, filters
 
 ## Validation
 
-- TypeScript typecheck and production build: pending GitHub Actions on the pull request.
+- `npm ci`, `npm run typecheck` and `npm run build`: passed on [GitHub Actions run 83](https://github.com/zikr-org/NIGHTFALL/actions/runs/50653991006).
+- [Pull Request #8](https://github.com/zikr-org/NIGHTFALL/pull/8) merged successfully. Merge commit: `a77ab558f4b23cdf22b541c9c72ad6bd65ce8f17`.
 - Manual browser audio, headphones, volume-balance, desktop and mobile playtesting: not performed in this environment.
 
 ## Known limitations

@@ -9,7 +9,7 @@ Web-first 3D survival horror vertical slice built with PlayCanvas and TypeScript
 - Sprint 04 stealth, hiding, Stalker awareness states and player health: complete.
 - Sprint 05 defensive flash burst, medical pickup and telegraphed Stalker attacks: complete, CI-verified and merged into `main`.
 - Sprint 06 inventory, objective checklist and local checkpoints: complete, CI-verified and merged into `main`.
-- Sprint 07 procedural audio, threat cues, ambient light flicker and horror atmosphere: implemented; CI verification pending.
+- Sprint 07 procedural audio, threat cues, ambient light flicker and horror atmosphere: complete, CI-verified and merged into `main`.
 
 ## Requirements
 - Node.js 20.19+ or 22.12+
@@ -56,6 +56,8 @@ The flash burst has two charges and only affects a nearby Stalker with a clear l
 Sprint 05 validation: [GitHub Actions run 57](https://github.com/zikr-org/NIGHTFALL/actions/runs/50636879747). The PR is [#5](https://github.com/zikr-org/NIGHTFALL/pull/5).
 
 Sprint 06 validation: [GitHub Actions run 72](https://github.com/zikr-org/NIGHTFALL/actions/runs/50643358322). The PR is [#7](https://github.com/zikr-org/NIGHTFALL/pull/7).
+
+Sprint 07 validation: [GitHub Actions run 83](https://github.com/zikr-org/NIGHTFALL/actions/runs/50653991006). The PR is [#8](https://github.com/zikr-org/NIGHTFALL/pull/8).
 
 See:
 - docs/GDD.md
