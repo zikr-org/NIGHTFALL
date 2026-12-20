@@ -4,6 +4,7 @@ import { createGrayboxLevel } from "./scenes/GrayboxLevel";
 import { FlashlightSystem } from "./systems/FlashlightSystem";
 import { InteractionSystem } from "./systems/InteractionSystem";
 import { PlayerController } from "./systems/PlayerController";
+import { SecurityPuzzleSystem } from "./systems/SecurityPuzzleSystem";
 import { ThirdPersonCamera } from "./systems/ThirdPersonCamera";
 
 export interface NightfallGame {
@@ -33,7 +34,6 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   const level = createGrayboxLevel(app);
   const player = level.player;
   const camera = level.camera;
-
   const followCamera = new ThirdPersonCamera(app, camera, player, level.colliders);
   const controller = new PlayerController(app, player, () => followCamera.getYaw(), level.colliders);
   const flashlight = new FlashlightSystem(app, camera);
@@ -41,11 +41,18 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
 
   const objectiveElement = document.querySelector<HTMLElement>("#objective");
   const inventoryElement = document.querySelector<HTMLElement>("#inventory-status");
+  const puzzleHintElement = document.querySelector<HTMLElement>("#puzzle-hint");
+
+  let securityPuzzle: SecurityPuzzleSystem | null = null;
 
   const refreshProgressHud = (): void => {
     if (objectiveElement) {
-      if (progress.hasUtilityKey) {
-        objectiveElement.textContent = "OBJECTIVE: UTILITY KEY ACQUIRED — EXPLORE THE WARD";
+      if (securityPuzzle?.doorOpen) {
+        objectiveElement.textContent = "OBJECTIVE: ESCAPE THE STALKER — KEEP RUNNING";
+      } else if (securityPuzzle?.powerRestored) {
+        objectiveElement.textContent = "OBJECTIVE: OPEN THE SECURITY GATE";
+      } else if (progress.hasUtilityKey) {
+        objectiveElement.textContent = "OBJECTIVE: RESTORE POWER AT THE SECURITY PANEL";
       } else if (flashlight.hasFlashlight) {
         objectiveElement.textContent = "OBJECTIVE: SEARCH THE NURSES' STATION FOR THE KEY";
       } else {
@@ -58,10 +65,29 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       const lightState = flashlight.hasFlashlight ? "FLASHLIGHT: CARRIED" : "FLASHLIGHT: —";
       inventoryElement.textContent = `INVENTORY: ${lightState}  ·  ${keyState}  ·  BATTERIES: ${progress.batteriesCollected}`;
     }
+
+    if (puzzleHintElement) {
+      puzzleHintElement.hidden = !progress.hasUtilityKey || Boolean(securityPuzzle?.powerRestored);
+    }
   };
 
-  const interactions = new InteractionSystem(app, camera, player, level.pickups, (pickup) => {
-    switch (pickup.id) {
+  securityPuzzle = new SecurityPuzzleSystem(
+    player,
+    level.securityDoor,
+    level.securityDoorCollider,
+    level.colliders,
+    level.stalker,
+    level.switches,
+    refreshProgressHud
+  );
+
+  const interactions = new InteractionSystem(app, camera, player, level.pickups, (target) => {
+    if (target.kind === "interactive") {
+      securityPuzzle?.interact(target.id, progress.hasUtilityKey);
+      return;
+    }
+
+    switch (target.id) {
       case "flashlight":
         flashlight.acquire();
         break;
@@ -71,6 +97,8 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       case "battery":
         progress.batteriesCollected += 1;
         flashlight.addCharge(32);
+        break;
+      default:
         break;
     }
     refreshProgressHud();
@@ -83,6 +111,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     followCamera.update(dt);
     flashlight.update(dt);
     interactions.update();
+    securityPuzzle?.update(dt);
   });
 
   app.start();
@@ -96,6 +125,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
         followCamera,
         flashlight,
         interactions,
+        securityPuzzle,
         colliders: level.colliders,
         pickups: level.pickups,
         progress
@@ -107,6 +137,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     destroy() {
       interactions.destroy();
       flashlight.destroy();
+      securityPuzzle?.destroy();
       app.destroy();
     }
   };
