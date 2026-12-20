@@ -2,7 +2,7 @@ name: NIGHTFALL CI
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main, develop, "sprint-*"]
   pull_request:
     branches: [main]
   workflow_dispatch:
