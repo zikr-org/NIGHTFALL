@@ -25,6 +25,11 @@ export class DefenseSystem {
     this.refreshHud();
   }
 
+  restoreCharges(amount: number): void {
+    this.chargesRemaining = Number.isFinite(amount) ? Math.max(0, Math.min(2, Math.floor(amount))) : 0;
+    this.refreshHud();
+  }
+
   update(dt: number, disabled = false): void {
     this.cooldownRemaining = Math.max(0, this.cooldownRemaining - dt);
     const pressed = this.keyboard?.wasPressed(pc.KEY_R) ?? false;

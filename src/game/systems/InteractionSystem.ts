@@ -7,6 +7,10 @@ export type PickupId =
   | "battery"
   | "flare"
   | "medkit"
+  | "checkpoint-start"
+  | "checkpoint-security"
+  | "checkpoint-service"
+  | "hospital-exit"
   | "power-blue"
   | "power-red"
   | "power-green"
@@ -59,6 +63,22 @@ export class InteractionSystem {
     this.device = app.graphicsDevice;
     this.keyboard = app.keyboard ?? undefined;
     this.interactButton?.addEventListener("click", this.handleInteract);
+    this.refreshPrompt();
+  }
+
+  getCollectedPickupIds(): string[] {
+    return [...new Set([...this.collected].map((target) => target.id))];
+  }
+
+  restoreCollectedPickupIds(ids: readonly string[]): void {
+    const restored = new Set(ids);
+    for (const target of this.pickups) {
+      if ((target.kind ?? "pickup") === "pickup" && restored.has(target.id)) {
+        this.collected.add(target);
+        target.entity.destroy();
+      }
+    }
+    this.currentPickup = null;
     this.refreshPrompt();
   }
 

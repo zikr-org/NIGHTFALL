@@ -367,6 +367,34 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
     )
   ];
 
+  // Optional manual checkpoints and the final service-passage exit.
+  pickups.push(
+    addPickup(
+      app, "Checkpoint_Start", "checkpoint-start",
+      new pc.Vec3(0, 0.48, 4.8), new pc.Vec3(0.34, 0.45, 0.12),
+      glow(new pc.Color(0.12, 0.72, 0.48)), new pc.Color(0.12, 1, 0.58),
+      "SAVE CHECKPOINT — NURSES' WARD", 1.2, "interactive"
+    ),
+    addPickup(
+      app, "Checkpoint_Security", "checkpoint-security",
+      new pc.Vec3(0, 0.48, -10.1), new pc.Vec3(0.34, 0.45, 0.12),
+      glow(new pc.Color(0.12, 0.72, 0.48)), new pc.Color(0.12, 1, 0.58),
+      "SAVE CHECKPOINT — SECURITY HALL", 1.2, "interactive"
+    ),
+    addPickup(
+      app, "Checkpoint_Service", "checkpoint-service",
+      new pc.Vec3(0.82, 0.48, -17.6), new pc.Vec3(0.34, 0.45, 0.12),
+      glow(new pc.Color(0.12, 0.72, 0.48)), new pc.Color(0.12, 1, 0.58),
+      "SAVE CHECKPOINT — SERVICE PASSAGE", 1.2, "interactive"
+    ),
+    addPickup(
+      app, "Hospital_ExitSwitch", "hospital-exit",
+      new pc.Vec3(0, 0.5, -22.35), new pc.Vec3(0.28, 0.56, 0.12),
+      glow(new pc.Color(0.82, 0.2, 0.12)), new pc.Color(1, 0.18, 0.08),
+      "ACTIVATE EMERGENCY EXIT", 1.25, "interactive"
+    )
+  );
+
   // Concealment props and interaction anchors for stealth.
   addBox(
     app,

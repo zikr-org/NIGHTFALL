@@ -66,6 +66,15 @@ export class FlashlightSystem {
     return true;
   }
 
+  /** Restores flashlight ownership and charge from a checkpoint without turning it on. */
+  restoreState(owned: boolean, charge: number): void {
+    this.owned = owned;
+    this.charge = owned && Number.isFinite(charge) ? Math.max(0, Math.min(100, charge)) : 0;
+    this.active = false;
+    this.beam.enabled = false;
+    this.refreshHud();
+  }
+
   /** Adds battery charge after clamping to the 100% capacity. */
   addCharge(amount: number): void {
     if (!this.owned || !Number.isFinite(amount) || amount <= 0) return;
