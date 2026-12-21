@@ -6,7 +6,7 @@ Web-first third-person survival-horror vertical slice built with PlayCanvas, Typ
 
 - `main` is the stable production line.
 - `integration/playable` contains the combined visual, touch, creature and Arabic narrative prototype.
-- `release/integration-stabilization-2026-12-21` is the stabilization candidate. Its current verified head passed CI run #235 and its Vercel preview reached READY; it is **not production-approved** until manual QA and asset/licensing gates pass.
+- `release/integration-stabilization-2026-12-21` is the stabilization candidate. Current branch head `9030debb2ad8eb1da0d0cb529a14abc2b2fd168b` passed GitHub Actions run #325; runtime code commit `a3f06b03d8b30601bcf18c7b23bbc559badf3c1e` has a Vercel preview at READY. Later commits only update docs/QA; Vercel's build-rate limit blocked a fresh docs-only deployment. The candidate is **not production-approved** until manual QA and asset/licensing gates pass.
 - A successful build, green CI run or Vercel `READY` state is not a substitute for desktop, touch, audio and offline playtesting.
 
 ## What is in the integration candidate
@@ -16,13 +16,13 @@ Web-first third-person survival-horror vertical slice built with PlayCanvas, Typ
 - Keyboard/mouse plus dynamic touch stick and independent camera drag.
 - Flashlight, batteries, utility key, BLUE → RED → GREEN power puzzle, flash burst, hiding, health, inventory and checkpoints.
 - Stalker pursuit AI with line-of-sight checks, attack wind-up and cover re-check at impact.
-- Five roaming creatures managed by a separate zone-leashed director: Crawler, Presence, Nurse, Patient and Warden. The Nurse now has a first running/flashlight-stimulus investigation prototype; the remaining creature AI is still shared-loop prototype behavior.
+- Five roaming creatures managed by a separate zone-leashed director: Crawler, Presence, Nurse, Patient and Warden. Current specialized prototypes: Nurse last-known investigation with timeout; Crawler direct-flashlight-beam recoil; Patient gaze-based stillness; Warden telegraphed charge at last-known position followed by recovery; Presence drone-based audio identity. These are bounded prototypes, not final balanced encounters.
 - Six code-generated GLB character models with named animation clips and a primitive fallback if a model fails to load.
 - Hospital surface textures, environmental dressing, lighting pass and Arabic font asset.
 - Arabic HUD/story-note direction and the automatic survivor-voice/dhikr prototype.
 - Reduced Motion, High Contrast, performance telemetry and installable/offline app shell.
 
-The creature director is an initial readable gameplay loop, not a claim of fully independent advanced AI for every creature. Its current loop is presence → notice → hunt → scare → retreat.
+The creature director is an initial readable gameplay loop, not a claim of fully independent advanced AI for every creature. Some threats now have creature-specific phases, but no full navigation mesh, bespoke environmental boss routes or production-balanced damage system is complete. See `docs/AI-BEHAVIOR.md` and `docs/SPRINT-20.md`.
 
 ## Requirements
 
@@ -88,4 +88,4 @@ The protagonist remains unnamed. The Stalker's origin is deliberately unresolved
 - Vercel remains the hosting target; Cloudflare is not added as a duplicate CDN without a measured need.
 - No third-party voice recordings are included. The repository has no root LICENSE file; do not claim project-wide redistribution permission until a license is approved and committed.
 
-Performance work to date: the HTML entry is 1.78 KB minified, the Game module 94.78 KB, and PlayCanvas is isolated in a 2,185.98 KB vendor chunk (564.82 KB gzip); the total engine payload remains large and still needs physical-device profiling. See [docs/SPRINT-17.md](docs/SPRINT-17.md), [docs/SPRINT-18.md](docs/SPRINT-18.md), [docs/SPRINT-19.md](docs/SPRINT-19.md), [docs/SPRINT-20.md](docs/SPRINT-20.md) and [docs/ROADMAP-17-22.md](docs/ROADMAP-17-22.md) for delivery and outstanding gates.\n\nSee [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/CHARACTER-BIBLE.md](docs/CHARACTER-BIBLE.md), [docs/ENEMY-CREATURE-DESIGN.md](docs/ENEMY-CREATURE-DESIGN.md), [docs/AI-BEHAVIOR.md](docs/AI-BEHAVIOR.md), [docs/ANIMATION-SYSTEM.md](docs/ANIMATION-SYSTEM.md), [docs/ASSET-LICENSES.md](docs/ASSET-LICENSES.md), [docs/STORY-BIBLE.md](docs/STORY-BIBLE.md), and [docs/RELEASE-CHECKLIST.md](docs/RELEASE-CHECKLIST.md).
+Performance work to date: the HTML entry is 1.78 KB minified, the Game module 94.78 KB, and PlayCanvas is isolated in a 2,185.98 KB vendor chunk (564.82 KB gzip); the total engine payload remains large and still needs physical-device profiling. CI run #325 passed TypeScript, production build and content verification. Preview: https://nightfall-as76hpzjz-zikr1.vercel.app. See [docs/SPRINT-17.md](docs/SPRINT-17.md), [docs/SPRINT-18.md](docs/SPRINT-18.md), [docs/SPRINT-19.md](docs/SPRINT-19.md), [docs/SPRINT-20.md](docs/SPRINT-20.md) and [docs/ROADMAP-17-22.md](docs/ROADMAP-17-22.md) for delivery and outstanding gates.\n\nSee [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/CHARACTER-BIBLE.md](docs/CHARACTER-BIBLE.md), [docs/ENEMY-CREATURE-DESIGN.md](docs/ENEMY-CREATURE-DESIGN.md), [docs/AI-BEHAVIOR.md](docs/AI-BEHAVIOR.md), [docs/ANIMATION-SYSTEM.md](docs/ANIMATION-SYSTEM.md), [docs/ASSET-LICENSES.md](docs/ASSET-LICENSES.md), [docs/STORY-BIBLE.md](docs/STORY-BIBLE.md), and [docs/RELEASE-CHECKLIST.md](docs/RELEASE-CHECKLIST.md).
