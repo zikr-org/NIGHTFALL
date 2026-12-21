@@ -7,6 +7,9 @@ export class PlayerController {
   private readonly move = new pc.Vec3();
   private running = false;
   private moving = false;
+  private touchForward = 0;
+  private touchStrafe = 0;
+  private touchRunning = false;
 
   get isMoving(): boolean {
     return this.moving;
@@ -14,6 +17,13 @@ export class PlayerController {
 
   get isRunning(): boolean {
     return this.running;
+  }
+
+  /** Movement pushed in from the touch stick, in the same axes as the keyboard. */
+  setTouchInput(forward: number, strafe: number, running: boolean): void {
+    this.touchForward = forward;
+    this.touchStrafe = strafe;
+    this.touchRunning = running;
   }
 
   constructor(
@@ -31,13 +41,16 @@ export class PlayerController {
   }
 
   update(dt: number): void {
-    const forward = (this.keyboard.isPressed(pc.KEY_W) ? 1 : 0) - (this.keyboard.isPressed(pc.KEY_S) ? 1 : 0);
-    const strafe = (this.keyboard.isPressed(pc.KEY_D) ? 1 : 0) - (this.keyboard.isPressed(pc.KEY_A) ? 1 : 0);
-    this.moving = forward !== 0 || strafe !== 0;
-    this.running = this.moving && this.keyboard.isPressed(pc.KEY_SHIFT);
-    if (forward === 0 && strafe === 0) return;
+    const keyForward = (this.keyboard.isPressed(pc.KEY_W) ? 1 : 0) - (this.keyboard.isPressed(pc.KEY_S) ? 1 : 0);
+    const keyStrafe = (this.keyboard.isPressed(pc.KEY_D) ? 1 : 0) - (this.keyboard.isPressed(pc.KEY_A) ? 1 : 0);
+    const forward = Math.max(-1, Math.min(1, keyForward + this.touchForward));
+    const strafe = Math.max(-1, Math.min(1, keyStrafe + this.touchStrafe));
+    const magnitude = Math.min(1, Math.hypot(forward, strafe));
+    this.moving = magnitude > 0.01;
+    this.running = this.moving && (this.keyboard.isPressed(pc.KEY_SHIFT) || this.touchRunning);
+    if (!this.moving) return;
 
-    const speed = GAME_CONFIG.playerSpeed * (this.running ? GAME_CONFIG.sprintMultiplier : 1);
+    const speed = GAME_CONFIG.playerSpeed * (this.running ? GAME_CONFIG.sprintMultiplier : 1) * magnitude;
     const yaw = this.cameraYaw();
     const sin = Math.sin(yaw);
     const cos = Math.cos(yaw);

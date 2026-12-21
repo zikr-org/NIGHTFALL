@@ -18,13 +18,17 @@ export class ThirdPersonCamera {
   ) {
     app.mouse?.on(pc.EVENT_MOUSEMOVE, (event: pc.MouseEvent) => {
       if (document.pointerLockElement !== app.graphicsDevice.canvas) return;
-      this.yaw -= event.dx * GAME_CONFIG.cameraSensitivity;
-      this.pitch = pc.math.clamp(
-        this.pitch - event.dy * GAME_CONFIG.cameraSensitivity,
-        -0.55,
-        0.35
-      );
+      this.applyLook(event.dx * GAME_CONFIG.cameraSensitivity, event.dy * GAME_CONFIG.cameraSensitivity);
     });
+  }
+
+  /**
+   * Applies a look delta in radians. Mouse look and the touch look surface both come
+   * through here so the two input paths cannot drift apart.
+   */
+  applyLook(deltaYaw: number, deltaPitch: number): void {
+    this.yaw -= deltaYaw;
+    this.pitch = pc.math.clamp(this.pitch - deltaPitch, -0.55, 0.35);
   }
 
   /** Horizontal orbit angle, used by the player controller to move relative to the view. */

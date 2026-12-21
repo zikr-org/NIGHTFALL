@@ -18,6 +18,7 @@ import { HorrorAtmosphereSystem } from "./systems/HorrorAtmosphereSystem";
 import { AccessibilitySettingsSystem } from "./systems/AccessibilitySettingsSystem";
 import { PerformanceMonitorSystem } from "./systems/PerformanceMonitorSystem";
 import { CharacterRigSystem } from "./systems/CharacterRigSystem";
+import { TouchControlsSystem } from "./systems/TouchControlsSystem";
 
 export interface NightfallGame { destroy(): void; }
 
@@ -46,6 +47,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   const characterRigs = new CharacterRigSystem(level.playerRig, level.stalkerRig);
   const followCamera = new ThirdPersonCamera(app, camera, player, level.colliders);
   const controller = new PlayerController(app, player, () => followCamera.getYaw(), level.colliders);
+  const touchControls = new TouchControlsSystem(followCamera);
   const flashlight = new FlashlightSystem(app, camera);
   const health = new PlayerHealthSystem();
   const progress = { hasUtilityKey: false, batteriesCollected: 0, hasGeneratorFuse: false, substationOnline: false };
@@ -273,6 +275,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     atmosphere.update(dt, stalkerAI.currentState, playerHidden);
 
     if (!health.isDead && !objectives.isComplete) {
+      controller.setTouchInput(touchControls.moveForward, touchControls.moveStrafe, touchControls.isRunning);
       if (!hiding?.isHidden) controller.update(dt);
       followCamera.update(dt);
       flashlight.update(dt);
@@ -295,7 +298,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       __nightfall: {
         app, player, camera, followCamera, flashlight, health, hiding, defense, interactions,
         securityPuzzle, stalkerAI, checkpoints, inventory, objectives, soundscape, atmosphere, accessibility, performance,
-        characterRigs, playerRig: level.playerRig, stalkerRig: level.stalkerRig,
+        characterRigs, playerRig: level.playerRig, stalkerRig: level.stalkerRig, touchControls,
         colliders: level.colliders, pickups: level.pickups, progress
       }
     });
@@ -306,6 +309,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       newRunButton?.removeEventListener("click", handleNewRun);
       closeStoryButton?.removeEventListener("click", closeStory);
       interactions?.destroy();
+      touchControls.destroy();
       inventory?.destroy();
       checkpoints?.destroy();
       objectives.destroy();
