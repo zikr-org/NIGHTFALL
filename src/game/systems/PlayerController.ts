@@ -1,15 +1,26 @@
 import * as pc from "playcanvas";
 import { GAME_CONFIG } from "../config";
-import { BoxCollider, resolveMovement } from "./Collision";
+import { BoxCollider, depenetrate, resolveMovement } from "./Collision";
+import { MoveInput, MoveState, createMoveState, stepMovement } from "./MovementModel";
+import type { TouchControls } from "./TouchControls";
 
+/**
+ * Camera-relative third-person movement.
+ *
+ * The keyboard is digital, the touch stick is analog, and both feed the same movement
+ * model in MovementModel.ts: the character accelerates, sheds speed, and turns at a
+ * limited rate, so a run reads as a decision rather than a speed toggle.
+ */
 export class PlayerController {
   private readonly keyboard: pc.Keyboard;
-  private readonly move = new pc.Vec3();
-  private running = false;
+  private readonly state: MoveState = createMoveState();
+  private readonly input: MoveInput = { forward: 0, strafe: 0, sprint: false };
   private moving = false;
-  private touchForward = 0;
-  private touchStrafe = 0;
-  private touchRunning = false;
+  private running = false;
+  private speedValue = 0;
+  private sprintAmountValue = 0;
+  private readonly position = new pc.Vec3();
+  private readonly delta = new pc.Vec3();
 
   get isMoving(): boolean {
     return this.moving;
@@ -19,58 +30,89 @@ export class PlayerController {
     return this.running;
   }
 
-  /** Movement pushed in from the touch stick, in the same axes as the keyboard. */
-  setTouchInput(forward: number, strafe: number, running: boolean): void {
-    this.touchForward = forward;
-    this.touchStrafe = strafe;
-    this.touchRunning = running;
+  /** Intended horizontal speed in m/s. */
+  get speed(): number {
+    return this.speedValue;
+  }
+
+  /** 0 = walking, 1 = full sprint. Drives the camera and the audio mix. */
+  get sprintAmount(): number {
+    return this.sprintAmountValue;
   }
 
   constructor(
     app: pc.Application,
     private readonly player: pc.Entity,
     private readonly cameraYaw: () => number,
-    private readonly colliders: BoxCollider[]
+    private readonly colliders: BoxCollider[],
+    private readonly touch?: TouchControls
   ) {
     this.keyboard = app.keyboard!;
     app.mouse?.on(pc.EVENT_MOUSEDOWN, () => {
+      if (this.touch?.isActive) return;
       if (document.pointerLockElement !== app.graphicsDevice.canvas) {
         app.graphicsDevice.canvas.requestPointerLock?.();
       }
     });
+
+    // A restored checkpoint can place the player inside furniture after a save format change.
+    this.position.copy(this.player.getPosition());
+    depenetrate(
+      this.position,
+      GAME_CONFIG.playerRadius,
+      this.position.y - GAME_CONFIG.playerHeight * 0.5,
+      this.position.y + GAME_CONFIG.playerHeight * 0.5,
+      this.colliders
+    );
+    this.player.setPosition(this.position);
+  }
+
+  /** Stops the character where it stands, for hiding or death. */
+  halt(): void {
+    this.state.vx = 0;
+    this.state.vz = 0;
+    this.state.sprintBlend = 0;
+    this.speedValue = 0;
+    this.sprintAmountValue = 0;
+    this.moving = false;
+    this.running = false;
+    this.input.forward = 0;
+    this.input.strafe = 0;
+    this.input.sprint = false;
   }
 
   update(dt: number): void {
-    const keyForward = (this.keyboard.isPressed(pc.KEY_W) ? 1 : 0) - (this.keyboard.isPressed(pc.KEY_S) ? 1 : 0);
-    const keyStrafe = (this.keyboard.isPressed(pc.KEY_D) ? 1 : 0) - (this.keyboard.isPressed(pc.KEY_A) ? 1 : 0);
-    const forward = Math.max(-1, Math.min(1, keyForward + this.touchForward));
-    const strafe = Math.max(-1, Math.min(1, keyStrafe + this.touchStrafe));
-    const magnitude = Math.min(1, Math.hypot(forward, strafe));
-    this.moving = magnitude > 0.01;
-    this.running = this.moving && (this.keyboard.isPressed(pc.KEY_SHIFT) || this.touchRunning);
-    if (!this.moving) return;
+    const keyboardForward = (this.keyboard.isPressed(pc.KEY_W) ? 1 : 0) - (this.keyboard.isPressed(pc.KEY_S) ? 1 : 0);
+    const keyboardStrafe = (this.keyboard.isPressed(pc.KEY_D) ? 1 : 0) - (this.keyboard.isPressed(pc.KEY_A) ? 1 : 0);
+    const stick = this.touch?.moveInput;
+    const shift = this.keyboard.isPressed(pc.KEY_SHIFT);
 
-    const speed = GAME_CONFIG.playerSpeed * (this.running ? GAME_CONFIG.sprintMultiplier : 1) * magnitude;
-    const yaw = this.cameraYaw();
-    const sin = Math.sin(yaw);
-    const cos = Math.cos(yaw);
+    this.input.forward = clamp(keyboardForward + (stick?.forward ?? 0), -1, 1);
+    this.input.strafe = clamp(keyboardStrafe + (stick?.strafe ?? 0), -1, 1);
+    this.input.sprint = shift || (stick?.sprint ?? false);
 
-    // The camera orbits at yaw behind the player, so forward is the direction away from it.
-    this.move.set(-sin * forward + cos * strafe, 0, -cos * forward - sin * strafe);
-    this.move.normalize().mulScalar(speed * dt);
+    const step = stepMovement(this.state, this.input, dt, this.cameraYaw());
+    this.speedValue = step.speed;
+    this.sprintAmountValue = step.sprintAmount;
+    this.moving = step.moving;
+    this.running = step.running;
 
     const position = this.player.getPosition();
     const halfHeight = GAME_CONFIG.playerHeight * 0.5;
+    this.delta.set(step.dx, 0, step.dz);
     resolveMovement(
       position,
-      this.move,
+      this.delta,
       GAME_CONFIG.playerRadius,
       position.y - halfHeight,
       position.y + halfHeight,
       this.colliders
     );
     this.player.setPosition(position);
-
-    this.player.lookAt(position.x + this.move.x, position.y, position.z + this.move.z);
+    this.player.setEulerAngles(0, (this.state.facing * 180) / Math.PI, 0);
   }
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return value < min ? min : value > max ? max : value;
 }

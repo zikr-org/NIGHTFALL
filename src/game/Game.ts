@@ -20,10 +20,10 @@ import { AccessibilitySettingsSystem } from "./systems/AccessibilitySettingsSyst
 import { HudSystem } from "./systems/HudSystem";
 import { PerformanceMonitorSystem } from "./systems/PerformanceMonitorSystem";
 import { CharacterRigSystem } from "./systems/CharacterRigSystem";
-import { TouchControlsSystem } from "./systems/TouchControlsSystem";
 import { applyHospitalLook, loadHospitalTextures } from "./HospitalLook";
 import { dressHospital } from "./HospitalDressing";
 import { lightHospital } from "./HospitalLighting";
+import { TouchControls } from "./systems/TouchControls";
 
 export interface NightfallGame { destroy(): void; }
 
@@ -53,9 +53,9 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   const player = level.player;
   const camera = level.camera;
   const characterRigs = new CharacterRigSystem(level.playerRig, level.stalkerRig);
-  const followCamera = new ThirdPersonCamera(app, camera, player, level.colliders);
-  const controller = new PlayerController(app, player, () => followCamera.getYaw(), level.colliders);
-  const touchControls = new TouchControlsSystem(followCamera);
+  const touch = new TouchControls();
+  const followCamera = new ThirdPersonCamera(app, camera, player, level.colliders, touch);
+  const controller = new PlayerController(app, player, () => followCamera.getYaw(), level.colliders, touch);
   const flashlight = new FlashlightSystem(app, camera);
   const health = new PlayerHealthSystem();
   const dhikr = new DhikrSystem({
@@ -318,9 +318,9 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     atmosphere.update(dt, stalkerState, playerHidden, dhikr.fearLevel);
 
     if (!health.isDead && !objectives.isComplete) {
-      controller.setTouchInput(touchControls.moveForward, touchControls.moveStrafe, touchControls.isRunning);
       if (!hiding?.isHidden) controller.update(dt);
-      followCamera.update(dt);
+      else controller.halt();
+      followCamera.update(dt, controller.sprintAmount);
       flashlight.update(dt);
       if (!hiding?.isHidden) interactions?.update();
       hiding?.update();
@@ -345,9 +345,9 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   if (import.meta.env.DEV) {
     Object.assign(window, {
       __nightfall: {
-        app, player, camera, followCamera, flashlight, health, hiding, defense, interactions,
+        app, player, camera, followCamera, controller, touch, flashlight, health, hiding, defense, interactions,
         securityPuzzle, stalkerAI, checkpoints, inventory, objectives, soundscape, atmosphere, accessibility, performance,
-        characterRigs, playerRig: level.playerRig, stalkerRig: level.stalkerRig, touchControls, dhikr, hud,
+        characterRigs, playerRig: level.playerRig, stalkerRig: level.stalkerRig, dhikr, hud,
         colliders: level.colliders, pickups: level.pickups, progress,
         /** Dev-only: advance the simulation without waiting on the software renderer. */
         step: (dt = 1 / 60, steps = 1) => { for (let i = 0; i < steps; i += 1) updateGame(dt); }      }
@@ -359,7 +359,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       newRunButton?.removeEventListener("click", handleNewRun);
       closeStoryButton?.removeEventListener("click", closeStory);
       interactions?.destroy();
-      touchControls.destroy();
+      touch.destroy();
       lighting.destroy();
       inventory?.destroy();
       checkpoints?.destroy();
@@ -376,6 +376,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       health.destroy();
       securityPuzzle?.destroy();
       stalkerAI.destroy();
+      touch.destroy();
       app.destroy();
     }
   };

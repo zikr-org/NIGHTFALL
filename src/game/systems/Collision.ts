@@ -6,6 +6,16 @@ export interface BoxCollider {
   max: pc.Vec3;
 }
 
+/** What the resolver had to discard to keep the player out of geometry. */
+export interface MoveResolution {
+  /** True when the X component of the requested step was mostly discarded. */
+  blockedX: boolean;
+  /** True when the Z component of the requested step was mostly discarded. */
+  blockedZ: boolean;
+  /** Distance actually travelled this call. */
+  travelled: number;
+}
+
 const AXES = ["x", "y", "z"] as const;
 
 export function boxCollider(center: pc.Vec3, scale: pc.Vec3): BoxCollider {
@@ -18,6 +28,14 @@ export function boxCollider(center: pc.Vec3, scale: pc.Vec3): BoxCollider {
   };
 }
 
+/**
+ * Contact skin, in square metres of squared distance. A player pressed flush against a wall
+ * sits at exactly radius distance, where floating point can land a hair inside and block
+ * the movement *along* the wall as well as into it. Allowing a sub-millimetre overlap keeps
+ * wall slides working without letting the player pass through anything.
+ */
+const CONTACT_SKIN = 1e-4;
+
 /** True when an upright cylinder at (x, z) overlaps the collider on every axis. */
 function blocks(
   colliders: BoxCollider[],
@@ -27,13 +45,14 @@ function blocks(
   feetY: number,
   headY: number
 ): boolean {
+  const limit = radius * radius - CONTACT_SKIN;
   for (const collider of colliders) {
     if (collider.max.y <= feetY || collider.min.y >= headY) continue;
     const nearestX = pc.math.clamp(x, collider.min.x, collider.max.x);
     const nearestZ = pc.math.clamp(z, collider.min.z, collider.max.z);
     const dx = x - nearestX;
     const dz = z - nearestZ;
-    if (dx * dx + dz * dz < radius * radius) return true;
+    if (dx * dx + dz * dz < limit) return true;
   }
   return false;
 }
@@ -44,6 +63,9 @@ const MAX_STEP = 0.1;
 /**
  * Moves the position by delta, one horizontal axis at a time, so the player slides along
  * a wall instead of walking through it. The vertical position is left untouched.
+ *
+ * The remaining axis keeps its full step, which is what makes a wall slide feel like
+ * sliding rather than sticking: clearing a corner resumes movement on the same frame.
  */
 export function resolveMovement(
   position: pc.Vec3,
@@ -51,12 +73,15 @@ export function resolveMovement(
   radius: number,
   feetY: number,
   headY: number,
-  colliders: BoxCollider[]
+  colliders: BoxCollider[],
+  resolution?: MoveResolution
 ): pc.Vec3 {
   const distance = Math.hypot(delta.x, delta.z);
   const steps = Math.max(1, Math.ceil(distance / MAX_STEP));
   const stepX = delta.x / steps;
   const stepZ = delta.z / steps;
+  const startX = position.x;
+  const startZ = position.z;
 
   for (let step = 0; step < steps; step++) {
     const nextX = position.x + stepX;
@@ -66,7 +91,63 @@ export function resolveMovement(
     if (!blocks(colliders, position.x, nextZ, radius, feetY, headY)) position.z = nextZ;
   }
 
+  if (resolution) {
+    const movedX = Math.abs(position.x - startX);
+    const movedZ = Math.abs(position.z - startZ);
+    resolution.blockedX = Math.abs(delta.x) > 1e-4 && movedX < Math.abs(delta.x) * 0.5;
+    resolution.blockedZ = Math.abs(delta.z) > 1e-4 && movedZ < Math.abs(delta.z) * 0.5;
+    resolution.travelled = Math.hypot(position.x - startX, position.z - startZ);
+  }
+
   return position;
+}
+
+/**
+ * Pushes a cylinder out of any collider it already overlaps, along the shallowest axis.
+ * Used once on spawn or checkpoint restore so a bad save cannot trap the player in a wall.
+ */
+export function depenetrate(
+  position: pc.Vec3,
+  radius: number,
+  feetY: number,
+  headY: number,
+  colliders: BoxCollider[]
+): boolean {
+  let pushed = false;
+  for (let pass = 0; pass < 4; pass++) {
+    let resolved = true;
+    for (const collider of colliders) {
+      if (collider.max.y <= feetY || collider.min.y >= headY) continue;
+      const nearestX = pc.math.clamp(position.x, collider.min.x, collider.max.x);
+      const nearestZ = pc.math.clamp(position.z, collider.min.z, collider.max.z);
+      const dx = position.x - nearestX;
+      const dz = position.z - nearestZ;
+      const overlapSq = radius * radius - CONTACT_SKIN - (dx * dx + dz * dz);
+      if (overlapSq <= 0) continue;
+
+      resolved = false;
+      pushed = true;
+      const overlap = Math.sqrt(overlapSq);
+      if (Math.abs(dx) < 1e-5 && Math.abs(dz) < 1e-5) {
+        // Centre inside the box: leave by the closest face.
+        const left = position.x - collider.min.x;
+        const right = collider.max.x - position.x;
+        const back = position.z - collider.min.z;
+        const front = collider.max.z - position.z;
+        const smallest = Math.min(left, right, back, front);
+        if (smallest === left) position.x = collider.min.x - radius;
+        else if (smallest === right) position.x = collider.max.x + radius;
+        else if (smallest === back) position.z = collider.min.z - radius;
+        else position.z = collider.max.z + radius;
+      } else if (Math.abs(dx) >= Math.abs(dz)) {
+        position.x += Math.sign(dx) * (overlap + 1e-3);
+      } else {
+        position.z += Math.sign(dz) * (overlap + 1e-3);
+      }
+    }
+    if (resolved) break;
+  }
+  return pushed;
 }
 
 /**
