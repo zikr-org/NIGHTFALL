@@ -80,6 +80,7 @@ assert.match(characterRig, /Stalker_Left_Leg.*-0\.25/);
 assert.match(characterRig, /new pc\.Vec3\(x, 0\.115, -0\.292\)/, "Facial details must face local -Z, the PlayCanvas lookAt direction.");
 assert.match(monsterModel, /eye\.enabled = motion === "hunt" \|\| motion === "scare"/, "The Stalker chase cue must remain, now that the antagonist renders the generated model through MonsterModelSystem.");
 assert.ok(monsterModel.includes("this.groundModel(model, definition)"), "Monster GLBs must be grounded at load time.");
+assert.ok(game.includes("stalkerModel?.update(dt)"), "The separately mounted Stalker model must run animated grounding updates too.");
 assert.ok(monsterModel.includes("entry.groundingElapsed < 0.18"), "Animated grounding must run on a throttled cadence.");
 assert.ok(monsterModel.includes("const penetration = -minWorldY"), "Animated grounding must measure the current posed geometry.");
 assert.ok(monsterModel.includes("penetration <= 0.012 || penetration > 0.25"), "Animated grounding must keep its dead zone and severe-rig guard.");

@@ -363,6 +363,8 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       });
       characterRigs.update(dt, controller.isMoving, controller.isRunning);
       stalkerModel?.setMotion("stalker", STALKER_MOTION[stalkerAI.currentState]);
+      // Keep the separately mounted Stalker model grounded during its own animated clips.
+      stalkerModel?.update(dt);
       monsters?.update(dt, {
         playerHidden: hiding?.isHidden ?? false,
         playerRunning: controller.isRunning,
