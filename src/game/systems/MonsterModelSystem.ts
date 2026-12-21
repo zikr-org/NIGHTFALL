@@ -1,7 +1,7 @@
 import * as pc from "playcanvas";
 import type { MonsterDefinition } from "./MonsterRoster";
 
-export type MonsterMotion = "idle" | "move" | "hunt" | "scare";
+export type MonsterMotion = "idle" | "move" | "hunt" | "scare" | "search" | "stun" | "attack" | "death";
 
 interface LoadedMonster {
   anim: pc.AnimComponent;
@@ -16,6 +16,19 @@ interface LoadedMonster {
 }
 
 const reducedMotion = (): boolean => document.documentElement.dataset.reducedMotion === "true";
+
+const normalizeClipName = (name: string): string => name.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+const MOTION_CLIP_ALIASES: Record<MonsterMotion, string[]> = {
+  idle: ["idle", "stalker_idle"],
+  move: ["walk", "move", "stalker_walk"],
+  hunt: ["chase", "run", "hunt", "stalker_run"],
+  scare: ["scare", "stalker_attack", "attack"],
+  search: ["search", "stalker_search", "walk"],
+  stun: ["stun", "stalker_stun", "idle"],
+  attack: ["stalker_attack", "attack", "scare"],
+  death: ["stalker_death", "death"]
+};
 
 /**
  * Loads a generated monster GLB onto its entity and drives the clips by name.
@@ -286,7 +299,14 @@ export class MonsterModelSystem {
    * the creature decides it has seen you, and then it has two points of light.
    */
   private buildEyes(model: pc.Entity, definition: MonsterDefinition): pc.Entity[] {
-    const head = model.findByName("head");
+    // The adapted NIGHTFALL asset contains its own chase-only eye mesh under the head bone.
+    // Reuse it instead of creating a second pair of procedural eyes.
+    const authoredEyes = model.findByName("Stalker_Chase_Eyes") as pc.Entity | null;
+    if (authoredEyes) {
+      authoredEyes.enabled = false;
+      return [authoredEyes];
+    }
+    const head = model.findByName("head") ?? model.findByName("Stalker_Head");
     if (!head) return [];
     const material = new pc.StandardMaterial();
     material.diffuse = new pc.Color(0.02, 0.02, 0.02);
@@ -329,15 +349,18 @@ export class MonsterModelSystem {
     const wanted = motion === "hunt" ? gait.huntClip
       : motion === "move" ? gait.moveClip
         : motion === "scare" ? gait.scareClip
-          : gait.idleClip;
-    const clipName = entry.clips.includes(wanted) ? wanted : entry.clips[0];
+          : motion === "idle" ? gait.idleClip
+            : motion;
+    const candidates = [wanted, ...MOTION_CLIP_ALIASES[motion]].map(normalizeClipName);
+    const clipName = entry.clips.find((name) => candidates.includes(normalizeClipName(name)))
+      ?? entry.clips[0];
     if (!clipName) return;
     // Reduced Motion calms the animation instead of removing it: the creature still
     // moves, it just stops being busy about it.
     const calm = reducedMotion() ? 0.22 : 1;
     const rate = (motion === "idle" ? 1 : speed) * calm;
     entry.anim.speed = rate;
-    for (const eye of entry.eyes) eye.enabled = motion === "hunt" || motion === "scare";
+    for (const eye of entry.eyes) eye.enabled = motion === "hunt" || motion === "scare" || motion === "attack";
     const layer = entry.anim.baseLayer;
     if (!layer) return;
     if (layer.activeState === clipName) return;
