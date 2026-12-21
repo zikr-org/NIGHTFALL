@@ -464,7 +464,7 @@ body { color: var(--ink); font-family: Inter, ui-sans-serif, system-ui, sans-ser
 }
 .story-note-kicker { color: #ad9a6b; font-size: 8px; letter-spacing: .2em; }
 .story-note-panel h2 { margin: 14px 0; color: #e0d5b7; font-size: 17px; letter-spacing: .1em; }
-#story-note-body { color: #b8b7ad; font: 12px/1.8 Georgia, serif; }
+#story-note-body { color: #b8b7ad; font: 12px/1.8 Georgia, serif; white-space: pre-line; }
 #story-note-close {
   margin-top: 18px;
   min-height: 38px;
