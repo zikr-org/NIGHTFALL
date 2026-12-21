@@ -7,6 +7,7 @@ const read = (path) => {
 };
 
 const html = read("index.html");
+const styles = read("src/styles.css");
 const builtHtml = read("dist/index.html");
 const game = read("src/game/Game.ts");
 const level = read("src/game/scenes/GrayboxLevel.ts");
@@ -29,6 +30,8 @@ const playerController = read("src/game/systems/PlayerController.ts");
 const touchControls = read("src/game/systems/TouchControls.ts");
 const touchStyles = read("src/game/systems/touch-controls.css");
 
+assert.ok(styles.includes("#story-note-body") && styles.includes("white-space: pre-line"), "Found story documents must preserve authored line breaks.");
+
 for (const id of [
   "application-canvas", "story-note", "story-note-title", "story-note-body",
   "story-note-close", "settings-action", "settings-panel",
@@ -41,6 +44,8 @@ for (const id of [
 for (const id of ["fear-track", "fear-fill", "fear-value", "voice-line", "voice-text", "voice-mode", "voice-status"]) {
   assert.ok(html.includes(`id="${id}"`), `Missing voice/fear HUD element: ${id}`);
 }
+
+assert.ok(game.includes('case "night-shift-log"') && game.includes("سجل الوردية الليلية"), "The new story pickup must open its authored Arabic document.");
 
 for (const id of ["generator-fuse", "generator-console", "checkpoint-undercroft", "patient-note", "incident-report", "night-shift-log"]) {
   assert.ok(level.includes(`"${id}"`), `Missing gameplay target: ${id}`);
