@@ -24,29 +24,27 @@
 ## Integration stabilization candidate — NOT production
 
 - Candidate branch: release/integration-stabilization-2026-12-21.
-- Base at integration review: integration/playable, then 21 commits ahead of main and 0 commits behind. The release branch now contains the integrated candidate plus stabilization commits.
-- Draft integration PR: https://github.com/zikr-org/NIGHTFALL/pull/24 (base main). It is intentionally not merged.
-- Verified candidate head: e658de22eb56905f6c811341b881bf6704f1b987.
-- GitHub Actions run #235 / run ID 50793142460: success for npm ci, TypeScript typecheck, Vite production build and verify:content.
-- Vercel preview: dpl_FT3cLQhEe4CLLcYnNTrJ1yLFoUhY, READY.
-- Preview URL: https://nightfall-1ji3ft9r4-zikr1.vercel.app.
-- The candidate combines hospital dressing/lighting, Arabic HUD/font, dynamic touch controls, movement/breath model, six generated GLB creatures, MonsterDirector/MonsterVoices, the survivor-voice/dhikr placeholder and the Night Shift Log story pickup.
-- Candidate-only fixes include single TouchControls disposal, hiding-aware roaming creature behavior, touch/HUD z-index correction, service-worker cache v3, Arabic font precache and extended content verification.
+- Base at integration review: integration/playable, then 21 commits ahead of main and 0 commits behind.
+- Candidate branch comparison against main: **67 commits ahead, 0 behind**; main remains the merge base and has not been changed by this work.
+- Draft integration PR: https://github.com/zikr-org/NIGHTFALL/pull/24.
+- Latest verified candidate head: 47a4286bf973e1500e5ed2e04529226dcddeee8a.
+- GitHub Actions run #240 / run ID 50793577770: **success** for npm ci, TypeScript typecheck, Vite production build and verify:content.
+- Vercel preview deployment: dpl_DM8bHPkhTGK2djXBY97Ro1nTSJDM, **READY**.
+- Preview URL: https://nightfall-ss66yim53-zikr1.vercel.app.
+- Candidate work combines hospital dressing/lighting, Arabic HUD/font, dynamic touch controls, movement/breath model, six generated GLB creatures, MonsterDirector/MonsterVoices, survivor-voice/dhikr placeholder and the Night Shift Log story pickup.
+- Stabilization fixes include single TouchControls disposal, hiding-aware roaming creature behavior, touch/HUD z-index correction, service-worker cache v3, Arabic font precache and extended content verification.
 - CI/READY evidence is not a manual QA certificate. No physical-device testing or hands-on route completion is claimed.
-- A comment in HospitalLook.ts claims the bundled PBR textures are CC0 ambientCG assets, but exact source asset IDs/pages are absent from the current asset register. This provenance gate remains open.
-- The Arabic font's exact upstream source/license record is not yet in the repository.
+- Exact source asset IDs/pages for the bundled PBR textures are absent from the asset register. The Arabic font's upstream license notice also remains unverified.
 - There is no root LICENSE file. Do not imply project-wide redistribution permission until the owner approves and commits a license.
 
 ## Build and performance risks
 
 - The last production main JS chunk was approximately 2,246.71 kB uncompressed (582.62 kB gzip).
 - The integration candidate build reports approximately 2,307.57 kB minified (602.36 kB gzip). The Vite build succeeds but emits a chunk-size warning.
-- The candidate adds six GLBs, PBR textures and an Arabic font. Transfer size, first-frame time, model load, memory use and mobile frame-time need measurement.
+- Transfer size, first-frame time, model load, memory use and mobile frame-time still need measurement.
 - The PWA service worker precaches the app shell, built JS/CSS and Arabic font. Optional GLB/texture cold-start offline behavior is not guaranteed until tested after an online asset load.
 
 ## Manual QA status — NOT signed off
-
-The existing production promotion was authorized before all hands-on checks were complete. That was a release-risk decision, not manual QA approval. The integration candidate has the same rule: CI and Vercel READY do not close hands-on checks.
 
 Open checks:
 - full desktop gameplay from fresh run to exit;
