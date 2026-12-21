@@ -58,6 +58,14 @@ The director checks distance and line of sight, moves each creature with the sha
 - It advances only while outside the player's view and cannot trigger its scare while directly watched.
 - This is a camera-cone approximation, not eye tracking or a full stealth simulation; reaction windows and escape routes need manual balancing.
 
+**THE WARDEN — telegraphed charge prototype**
+
+- On clear sight inside notice radius, the Warden gives a dedicated warning and holds a 1.5-second telegraph.
+- It then charges toward the player's last-known floor-plane position rather than continuously steering toward the moving player.
+- The charge is time-bounded and remains inside the 9 m zone leash; collision or leash limits can end it early.
+- On reaching the target or timing out, the Warden enters a 1.35-second recovery window before returning to present.
+- Hiding still breaks awareness and forces retreat. This is a readable rush/recovery prototype, not a finished multi-room environmental boss encounter or a bespoke damage system.
+
 **THE PRESENCE — audio identity correction**
 
 - The Presence no longer emits periodic step transients. Its continuous spatial drone and rising tonal notice cue carry its identity.
@@ -77,7 +85,7 @@ These rules are prototypes layered on the bounded shared state machine. They are
 
 - This is still a shared prototype, not five fully independent advanced AI systems.
 - A scare event is not a finished combat/damage encounter for each monster.
-- Warden's multi-phase environmental encounter and Presence's final gameplay role still need dedicated logic. Crawler has light recoil but no duct route; Patient has gaze-based stillness but needs balance and player-escape testing.
+- Warden's larger environmental encounter and Presence's final gameplay role still need dedicated logic. Warden now has a telegraphed charge/recovery loop; Crawler has light recoil but no duct route; Patient has gaze-based stillness but needs balance and player-escape testing.
 - Nurse has the first sound/light-led investigation pass; it is not release-balanced yet.
 - No navmesh or crowd avoidance exists.
 
