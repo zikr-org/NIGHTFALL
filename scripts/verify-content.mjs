@@ -78,9 +78,14 @@ assert.match(characterRig, /const length = isArm \? 0\.53 : 0\.4/, "Character le
 assert.match(characterRig, /Player_Left_Leg.*-0\.25/);
 assert.match(characterRig, /Stalker_Left_Leg.*-0\.25/);
 assert.match(characterRig, /new pc\.Vec3\(x, 0\.115, -0\.292\)/, "Facial details must face local -Z, the PlayCanvas lookAt direction.");
-assert.match(monsterModel, /eye\.enabled = motion === "hunt" \|\| motion === "scare"/, "The Stalker chase cue must remain, now that the antagonist renders the generated model through MonsterModelSystem.");
+assert.match(monsterModel, /eye\.enabled = motion === "hunt" \|\| motion === "scare" \|\| motion === "attack"/, "Stalker eyes must be enabled for hunt/scare/attack only.");
+assert.ok(monsterModel.includes('"stalker_run"') && monsterModel.includes('"stalker_search"') && monsterModel.includes('"stalker_stun"'), "The custom Stalker rig clip aliases are missing.");
+assert.ok(monsterModel.includes('findByName("Stalker_Chase_Eyes")'), "The custom rig's authored chase-eye mesh must be reused.");
 assert.ok(monsterModel.includes("this.groundModel(model, definition)"), "Monster GLBs must be grounded at load time.");
 assert.ok(game.includes("stalkerModel?.update(dt)"), "The separately mounted Stalker model must run animated grounding updates too.");
+assert.ok(game.includes('investigate: "search"') && game.includes('stunned: "stun"'), "The primary Stalker AI states must map to the rig's semantic clips.");
+assert.ok(game.includes('stalkerActionOverride ?? STALKER_MOTION[stalkerAI.currentState]'), "The Stalker attack wind-up must trigger its authored attack animation.");
+assert.ok(roster.includes("VITE_STALKER_MODEL_URL"), "The Stalker rig must support a deploy-time model URL override.");
 assert.ok(monsterModel.includes("entry.groundingElapsed < 0.18"), "Animated grounding must run on a throttled cadence.");
 assert.ok(monsterModel.includes("const penetration = -minWorldY"), "Animated grounding must measure the current posed geometry.");
 assert.ok(monsterModel.includes("penetration <= 0.012 || penetration > 0.25"), "Animated grounding must keep its dead zone and severe-rig guard.");
