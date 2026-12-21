@@ -11,9 +11,11 @@ import { join } from "node:path";
  * Columns: role, in_game_role, model_title, author, author_url, licence, licence_url,
  * source_url, triangles, clips, planned_file, used_for, status, reason.
  *
- * `status` decides what a row is: `in_use` is credited on screen, `removed` is not in the
- * game and must not be credited, only explained. A row with no status column is treated as
- * in_use, which is what the project-generated register uses.
+ * `status` decides what a row is. The register uses five: in_use and in_use_placeholder are
+ * credited (a placeholder is marked as placeholder art), removed and rejected_for_now are
+ * not credited and are explained with their reason, and pending_login is a model we have not
+ * got yet, so it is neither credited nor explained and must not fail the build. A row with no
+ * status column is treated as in_use, which is what the project-generated register uses.
  */
 
 const MODEL_FILE = /\.(glb|gltf|fbx|obj)$/i;
@@ -88,10 +90,27 @@ function readRows(modelsDir) {
   return rows;
 }
 
+/**
+ * The five statuses the register uses.
+ *
+ * credited: the model ships, so it is on the credits screen. A placeholder ships too, but the
+ * panel says it is placeholder art.
+ * explained: not in the game, so it is never credited - only explained, with its reason.
+ * pending_login: a model we have not got, behind a login we cannot pass. It is neither
+ * credited nor explained, and it must not fail the build.
+ */
+export const STATUSES = {
+  in_use: "credited",
+  in_use_placeholder: "credited",
+  pending_login: "pending",
+  rejected_for_now: "explained",
+  removed: "explained"
+};
+
 /** Models that are in the game, and therefore must be credited. */
 export function readRegister(modelsDir) {
   return readRows(modelsDir)
-    .filter((row) => row.status === "in_use")
+    .filter((row) => STATUSES[row.status] === "credited")
     .map((row) => {
       const record = {
         file: row.planned_file || row.file || "",
@@ -106,7 +125,10 @@ export function readRegister(modelsDir) {
         register: row.register,
         group: groupFor(row.author_url, row.source_url),
         noCreditRequired: needsNoCredit(row.licence),
-        projectOwned: isProjectOwned(row.licence)
+        projectOwned: isProjectOwned(row.licence),
+        // Placeholder art ships, so it is credited, but the panel says what it is.
+        placeholder: row.status === "in_use_placeholder",
+        status: row.status
       };
       // The canonical credit line, in the form the register specifies. The panel renders it
       // with links but carries this exact string as the row's accessible name, and the build
@@ -117,12 +139,20 @@ export function readRegister(modelsDir) {
     .filter((record) => record.title);
 }
 
-/** Models that were reviewed and are not in the game. They must not be credited. */
+/**
+ * Models that were reviewed and are not in the game: removed, or rejected for now. They must
+ * not be credited, and their reason is shown so the decision is on the record.
+ */
 export function readNotUsed(modelsDir) {
   return readRows(modelsDir)
-    .filter((row) => row.status === "removed")
-    .map((row) => ({ model: row.model_title, author: row.author, reason: row.reason }))
+    .filter((row) => STATUSES[row.status] === "explained")
+    .map((row) => ({ model: row.model_title, author: row.author, reason: row.reason, status: row.status }))
     .filter((row) => row.model);
+}
+
+/** Rows for models we do not have yet. They are neither credited nor explained. */
+export function readPending(modelsDir) {
+  return readRows(modelsDir).filter((row) => STATUSES[row.status] === "pending");
 }
 
 /** Model files that are actually in the build. */
@@ -138,17 +168,27 @@ export function registerProblems(modelsDir) {
   const models = shippedModels(modelsDir);
   const problems = [];
 
+  // One model file, one row. A role is a category here (many rows share "dressing"), so the
+  // file is the thing that has to be unique.
   const byFile = new Map();
   for (const record of records) {
-    const key = record.file.toLowerCase();
-    if (!key) { problems.push(`Licence row for ${record.title} has no file name.`); continue; }
-    if (byFile.has(key)) problems.push(`Duplicate licence row for ${record.file}.`);
-    byFile.set(key, record);
+    const file = record.file.toLowerCase();
+    if (!file) { problems.push(`Licence row for ${record.title} has no file name.`); continue; }
+    if (byFile.has(file)) problems.push(`Duplicate licence row for ${record.file}.`);
+    byFile.set(file, record);
   }
 
+  // Both registers are read here, so a delivered file never fails because its row lives in a
+  // different CSV from the one someone expected.
   for (const model of models) {
     if (!byFile.has(model.toLowerCase())) {
       problems.push(`Model has no in_use licence row in public/models/licences: ${model}`);
+    }
+  }
+
+  for (const row of readRows(modelsDir)) {
+    if (!STATUSES[row.status]) {
+      problems.push(`Licence row for ${row.model_title || row.planned_file} has an unknown status: ${row.status}`);
     }
   }
 
@@ -163,7 +203,7 @@ export function registerProblems(modelsDir) {
   }
 
   for (const row of notUsed) {
-    if (!row.reason) problems.push(`Removed row for ${row.model} has no reason.`);
+    if (!row.reason) problems.push(`Row marked ${row.status} for ${row.model} has no reason.`);
   }
 
   return { records, notUsed, models, problems };

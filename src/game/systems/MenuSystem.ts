@@ -187,6 +187,12 @@ export class MenuSystem {
     }
 
     row.append(line);
+    if (credit.placeholder) {
+      const note = document.createElement("span");
+      note.className = "credit-reason";
+      note.textContent = "بديل مؤقت — الشكل النهائي لسه جاي.";
+      row.append(note);
+    }
     if (credit.noCreditRequired) {
       const note = document.createElement("span");
       note.className = "credit-reason";
