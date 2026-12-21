@@ -1,35 +1,71 @@
 # NIGHTFALL — Character Bible
 
-## مبادئ الاستمرارية
+## Continuity rules
 
-تجري الأحداث في مستشفى مهجور أُخلي بعد حادث غامض. تُكشف الحقيقة عبر السجلات والملاحظات والبيئة، ولا يثبت هذا الملف أصلًا نهائيًا للـStalker. كل شخصية جديدة مقترحة أدناه تظل عنصرًا سرديًا غير معتمد حتى تُكتب داخل اللعبة وتُختبر.
+The story takes place in an evacuated hospital after an unexplained night incident. The truth is revealed through records, notes, environmental evidence and encounter behavior. The origin of THE STALKER is deliberately unresolved.
 
-## اللاعب — الناجي
+Distinguish **implemented appearance/behavior** from **approved narrative canon**. A model in the repository does not automatically make its biography or chapter role canon.
 
-- **الحضور الحالي:** شخصية لاعب منظور ثالث، تُبنى وقت التشغيل من أجزاء PlayCanvas منخفضة المضلع، وتتحرك حاليًا مع WASD وShift.
-- **الهيئة:** زائر بملابس خارجية داكنة متعبة، قميص بلون قماشي باهت، حزام وحذاء عملي. تجنب تفاصيل وجه مميزة حتى لا تُقيد هوية اللاعب.
-- **الأنيميشن الحالي:** تأرجح إجرائي للأطراف عند الحركة والركض، وحركة رأس خفيفة. لا يوجد rig عظمي أو تسجيل أداء.
-- **القصّة:** لا اسم ولا ماضٍ مثبتان. تظل سجلات المستشفى المصدر الأساسي للحكاية.
+## The Survivor — player character
 
-## THE STALKER — المطارد
+- **Runtime status:** playable third-person character.
+- **Current appearance:** original low-poly PlayCanvas primitives assembled at runtime by CharacterRigSystem. Dark outerwear, muted shirt, belt and practical footwear.
+- **Current animation:** procedural limb swing and subtle head motion driven by movement/run state.
+- **Not yet delivered:** realistic final GLB, authored skeletal rig, motion capture, crouch/crawl/interaction/death clips.
+- **Story:** unnamed, with no confirmed past or reason for being in the hospital. Preserve player projection until a deliberate narrative decision is made.
+- **Voice:** Egyptian Arabic internal monologue and fear-driven muttering prototype. Browser speech synthesis is temporary; it is not a recorded actor performance.
 
-- **الحالة القصصية:** التهديد الرئيسي المثبت في المشروع؛ لا يُحسم أصله.
-- **الهيئة الحالية:** هيئة بشرية طويلة بزي مريض/منشأة ممزق، وجه مطموس، عينان خافتتان لا تتوهجان إلا أثناء المطاردة. نموذج إجرائي أصلي من primitives، وليس نموذجًا نهائيًا ذا تشريح واقعي.
-- **السلوك المنفذ:** دورية، تحقيق، مطاردة، بحث وصعق؛ رؤية محجوبة بالعوائق، انجذاب محدود للركض/المصباح، وهجوم بمهلة تحذير.
-- **نقطة الضعف:** الوميض الدفاعي ضمن النطاق وخط النظر، أو كسر الرؤية والاختباء.
-- **القيود:** توجيه مباشر وتصادم AABB؛ لا navmesh ولا أصوات مكانية ولا animation clips.
+## THE STALKER — primary antagonist
 
-## العاملون والمرضى — حضور قصصي غير تفاعلي
+- **Runtime status:** active primary enemy in the current level.
+- **Appearance:** generated GLB loaded onto the AI-owned Stalker entity; if loading fails, a primitive fallback remains visible.
+- **Animation:** named clips are selected from the generated model; eye cues are separate geometry enabled during hunt/scare.
+- **AI:** dormant → patrol → investigate/chase → search → stunned. Its attack has a wind-up and rechecks line of sight at impact.
+- **Counterplay:** break line of sight, hide, or use a defensive flash when in range and visible.
+- **Limits:** direct steering and AABB collision; no full navmesh or authored cinematic animation. Its origin remains unknown.
 
-تظل شخصيات الطبيب والممرضة وموظف الأمن والمرضى المفقودين مؤشرات قصصية مستقبلية. تُبنى قصصهم عبر التقارير والرسائل والتسجيلات قبل تقديم أي مواجهة. لا يوجد في النسخة الحالية NPC بشري تفاعلي أو موديل بشري منفصل لهم.
+## The roaming creature roster
 
-## مقترحات أعداء التوسعة
+The integration candidate includes five additional GLB-backed creatures managed by MonsterDirector. They share an initial zone-leashed encounter loop; this is a playable prototype, not five fully bespoke advanced AI systems.
 
-هذه أسماء تصميمية من التكليف، وليست حقائق قصصية أو كيانات تعمل داخل اللعبة حاليًا:
+### THE CRAWLER
+- **Silhouette:** low, arm-led crawl with a dragging body.
+- **Signature:** nails on tile followed by a body drag.
+- **Planned counterplay:** light management, height awareness and narrow service routes.
+- **Status:** GLB/model data and prototype presence/notice/hunt/scare/retreat behavior exist in the candidate. The dedicated laundry encounter and full behavior are not yet implemented.
 
-- **THE NURSE:** مراقبة هادئة تستجيب للصوت؛ المقترح أن تعاقب الركض وتسمح بتشتيتها.
-- **THE PATIENT:** هيئة شبه ساكنة تصدر أصواتًا مضللة؛ المقترح أن يدفع اللاعب إلى فحص خط السير.
-- **THE CRAWLER:** تهديد منخفض للمناطق الخدمية؛ المقترح أن يتأثر بالضوء والفتحات الضيقة.
-- **THE WARDEN:** مواجهة متقدمة مؤجلة إلى تقدم قصصي واضح، مع نقاط ضعف بيئية لا تعتمد على إطلاق النار.
+### THE PRESENCE
+- **Silhouette:** upright gliding figure; intentionally little or no footfall.
+- **Signature:** close-frequency tones that beat against one another.
+- **Planned role:** atmospheric threat and spatial uncertainty, rather than another ordinary chase enemy.
+- **Status:** model/data and procedural voice exist in the candidate. Narrative role and final use are not approved.
 
-لم يُنفذ أي من هؤلاء الأربعة في الكود الحالي. لا تُضاف أسماؤهم إلى الأهداف أو الحفظ قبل اعتماد ظهورهم ومناطقهم.
+### THE NURSE
+- **Silhouette:** upright clinical uniform, rigid posture and interrupted step rhythm.
+- **Signature:** paired heel clicks separated by unnaturally long silence.
+- **Planned counterplay:** listen, avoid careless running, and use distractions.
+- **Status:** model/data and generic creature loop exist in the candidate. Dedicated sound-led AI and story encounter remain future work.
+
+### THE PATIENT
+- **Silhouette:** hunched gait and uneven movement.
+- **Signature:** dragging foot and a falling-pitch groan.
+- **Planned counterplay:** verify the route and do not approach every apparently helpless figure.
+- **Status:** model/data and generic creature loop exist in the candidate. The patient-note author is not confirmed to be this creature.
+
+### THE WARDEN
+- **Silhouette:** broad, upright, heavy movement.
+- **Signature:** low thud, chain drag and distorted horn-like tone.
+- **Planned counterplay:** environmental puzzle and multi-phase escape, not shooting.
+- **Status:** model/data and generic creature loop exist in the candidate. A bespoke boss encounter is not implemented.
+
+## Human staff and NPCs
+
+Doctors, nurses, security staff and missing patients currently appear only through environmental documentation and proposed story roles. There is no approved interactive human NPC roster yet. Add NPC models only after their story purpose, scene, animation and interaction requirements are approved.
+
+## Visual continuity
+
+- Keep the player and every enemy in the same material/lighting language.
+- Distinguish creatures at gameplay distances and in flashlight falloff, not only in bright editor lighting.
+- Eyes/emissive cues should be state-driven, not permanently illuminated.
+- Keep the primitive fallback until the target model loads successfully.
+- Do not call the current generated models realistic AAA assets or final art.
