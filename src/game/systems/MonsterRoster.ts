@@ -51,6 +51,8 @@ export interface MonsterDefinition {
   yaw: number;
   /** Uniform scale applied to the generated rig. */
   scale: number;
+  /** Preserve the source PBR materials for an externally supplied high-detail asset. */
+  preserveSourceMaterials?: boolean;
   /** Height of the eyes, used for line-of-sight and audio placement. */
   eyeHeight: number;
   /** Eye position in the head bone's local space: the threat cue, not baked geometry. */
@@ -79,6 +81,7 @@ export const STALKER: MonsterDefinition = {
     signature: "wet bare feet, one dragging behind the other, over a sub-bass breath",
     movement: "long slow stride, shoulders high, head tilted as if listening",
     modelUrl: STALKER_MODEL_URL,
+    preserveSourceMaterials: Boolean(import.meta.env.VITE_STALKER_MODEL_URL?.trim()),
     spawn: { x: 0, z: -21.2 },
     yaw: 0,
     scale: 1,
