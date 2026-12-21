@@ -14,6 +14,7 @@ const status = document.querySelector<HTMLElement>("#status");
 if (!canvas) {
   throw new Error("NIGHTFALL: game canvas was not found.");
 }
+const gameCanvas: HTMLCanvasElement = canvas;
 
 async function bootGame(): Promise<void> {
   if (status) status.textContent = "بيحمّل أنظمة اللعبة…";
@@ -21,7 +22,7 @@ async function bootGame(): Promise<void> {
     // Keep the HTML/CSS intro responsive while PlayCanvas and the complete game scene
     // arrive as a separate module. Game.ts then lazy-loads optional art/creature systems.
     const { createGame } = await import("./game/Game");
-    const game = createGame(canvas);
+    const game = createGame(gameCanvas);
     if (status) status.textContent = "اللعبة جاهزة — دوس عشان تتحكم";
     window.addEventListener("beforeunload", () => game.destroy(), { once: true });
   } catch (error) {
