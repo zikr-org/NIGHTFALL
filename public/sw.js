@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "nightfall-shell-";
-const CACHE_NAME = CACHE_PREFIX + "v3";
+const CACHE_NAME = CACHE_PREFIX + "v4";
 const APP_SHELL = [
   "/",
   "/index.html",
@@ -11,16 +11,14 @@ const APP_SHELL = [
   // not picked up by the built-asset scan below. Without this the first offline run has
   // to fall back to whatever Arabic face the device happens to ship.
   "/fonts/noto-sans-arabic.woff2",
-  // Every wall, floor and prop texture is small and always used, so it is worth holding
-  // up front. Creature models are NOT in this list: they are tens of megabytes each once
-  // real assets replace the procedural ones, and the fetch handler below caches each one
-  // the first time a level loads it.
-  "/textures/concrete-color.jpg",
-  "/textures/concrete-normal.jpg",
-  "/textures/metal-color.jpg",
-  "/textures/metal-normal.jpg",
+  // The four albedo maps are what the first frame needs to stop looking like a greybox, so they
+  // are held up front. The normal, roughness and metalness maps are another 3.7 MB and cache
+  // themselves the first time a level loads them; creature models are not in this list at all
+  // because a real asset is tens of megabytes.
+  "/textures/plaster-color.jpg",
   "/textures/tiles-color.jpg",
-  "/textures/tiles-normal.jpg"
+  "/textures/concrete-color.jpg",
+  "/textures/metal-color.jpg"
 ];
 
 /**

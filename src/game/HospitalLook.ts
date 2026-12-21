@@ -2,27 +2,41 @@ import * as pc from "playcanvas";
 import type { GrayboxScene } from "./scenes/GrayboxLevel";
 
 /**
- * Hospital surface set. Textures are CC0 1.0 from ambientCG (see docs/ASSET-LICENSES.md),
- * downscaled to 512px so the first load stays small.
+ * Hospital surface set.
+ *
+ * Every map here is CC0 1.0 from ambientCG (see docs/ASSET-LICENSES.md): Painted Plaster 017 on
+ * the walls, Tiles 107 on the floors and the corridor, Concrete 034 on the service spaces and
+ * Metal 032 on the trim and door frames. They ship at 1K with their authored normal, roughness
+ * and (for the metal) metalness maps, which is four times the texel density of the 512px set
+ * that preceded them - soft albedo is most of what made the rooms read as untextured.
  */
 export interface HospitalTextures {
+  plasterColor: pc.Texture;
+  plasterNormal: pc.Texture;
+  plasterRough: pc.Texture;
   tilesColor: pc.Texture;
   tilesNormal: pc.Texture;
+  tilesRough: pc.Texture;
   concreteColor: pc.Texture;
   concreteNormal: pc.Texture;
+  concreteRough: pc.Texture;
   metalColor: pc.Texture;
   metalNormal: pc.Texture;
+  metalRough: pc.Texture;
+  metalMetalness: pc.Texture;
 }
 
-/** A surface's full PBR set: albedo, normal, and a roughness map derived from the albedo. */
+/** A surface's full PBR set. */
 interface Surface {
   color: pc.Texture;
   normal: pc.Texture;
+  /** Gloss map, inverted from the authored roughness at load. */
   gloss: pc.Texture | null;
+  metalnessMap?: pc.Texture | null;
   /** Metres per texture repeat, so texel density is the same on every panel of a size. */
   tile: number;
   bumpiness: number;
-  /** Base gloss for texels the gloss map leaves alone. */
+  /** Base gloss, multiplied by the gloss map. */
   glossBase: number;
   metalness: number;
   tint?: pc.Color;
@@ -55,17 +69,15 @@ function loadTexture(app: pc.Application, url: string): Promise<pc.Texture> {
 }
 
 /**
- * Builds a roughness map from an albedo map.
- *
- * The CC0 set ships albedo and normal only, and a single scalar roughness is what makes a wall
- * read as painted cardboard: every texel answers the light the same way. Darker texels in this
- * concrete are the damp, polished ones, so gloss is derived as (1 - luma) shaped by `gamma` and
- * `gain`. It is a derived map, not an authored one, and it is stated as such in the PR.
+ * PlayCanvas multiplies gloss by a gloss map, while every PBR authoring tool stores the inverse:
+ * a roughness map, white where the surface is rough. Inverting here keeps the authored variation
+ * - tile grout rougher than the tile face, cracks rougher than paint - instead of throwing it
+ * away and using one scalar for the whole surface.
  */
-function deriveGlossMap(app: pc.Application, source: pc.Texture, gamma: number, gain: number): pc.Texture | null {
-  const image = source.getSource() as CanvasImageSource | null;
-  const width = source.width;
-  const height = source.height;
+function toGlossMap(app: pc.Application, roughness: pc.Texture): pc.Texture | null {
+  const image = roughness.getSource() as CanvasImageSource | null;
+  const width = roughness.width;
+  const height = roughness.height;
   if (!image || !width || !height) return null;
   const canvas = document.createElement("canvas");
   canvas.width = width;
@@ -76,12 +88,9 @@ function deriveGlossMap(app: pc.Application, source: pc.Texture, gamma: number, 
   const imageData = context.getImageData(0, 0, width, height);
   const pixels = imageData.data;
   for (let i = 0; i < pixels.length; i += 4) {
-    const luma = (0.2126 * pixels[i] + 0.7152 * pixels[i + 1] + 0.0722 * pixels[i + 2]) / 255;
-    const gloss = Math.min(1, Math.max(0, Math.pow(1 - luma, gamma) * gain));
-    const value = Math.round(gloss * 255);
-    pixels[i] = value;
-    pixels[i + 1] = value;
-    pixels[i + 2] = value;
+    pixels[i] = 255 - pixels[i];
+    pixels[i + 1] = 255 - pixels[i + 1];
+    pixels[i + 2] = 255 - pixels[i + 2];
     pixels[i + 3] = 255;
   }
   context.putImageData(imageData, 0, 0);
@@ -102,15 +111,32 @@ function deriveGlossMap(app: pc.Application, source: pc.Texture, gamma: number, 
 /** Loads the hospital surface textures. A missing file leaves the flat material in place. */
 export async function loadHospitalTextures(app: pc.Application): Promise<HospitalTextures | null> {
   try {
-    const [tilesColor, tilesNormal, concreteColor, concreteNormal, metalColor, metalNormal] = await Promise.all([
+    const [
+      plasterColor, plasterNormal, plasterRough,
+      tilesColor, tilesNormal, tilesRough,
+      concreteColor, concreteNormal, concreteRough,
+      metalColor, metalNormal, metalRough, metalMetalness
+    ] = await Promise.all([
+      loadTexture(app, `${TEXTURE_ROOT}/plaster-color.jpg`),
+      loadTexture(app, `${TEXTURE_ROOT}/plaster-normal.jpg`),
+      loadTexture(app, `${TEXTURE_ROOT}/plaster-rough.jpg`),
       loadTexture(app, `${TEXTURE_ROOT}/tiles-color.jpg`),
       loadTexture(app, `${TEXTURE_ROOT}/tiles-normal.jpg`),
+      loadTexture(app, `${TEXTURE_ROOT}/tiles-rough.jpg`),
       loadTexture(app, `${TEXTURE_ROOT}/concrete-color.jpg`),
       loadTexture(app, `${TEXTURE_ROOT}/concrete-normal.jpg`),
+      loadTexture(app, `${TEXTURE_ROOT}/concrete-rough.jpg`),
       loadTexture(app, `${TEXTURE_ROOT}/metal-color.jpg`),
-      loadTexture(app, `${TEXTURE_ROOT}/metal-normal.jpg`)
+      loadTexture(app, `${TEXTURE_ROOT}/metal-normal.jpg`),
+      loadTexture(app, `${TEXTURE_ROOT}/metal-rough.jpg`),
+      loadTexture(app, `${TEXTURE_ROOT}/metal-metalness.jpg`)
     ]);
-    return { tilesColor, tilesNormal, concreteColor, concreteNormal, metalColor, metalNormal };
+    return {
+      plasterColor, plasterNormal, plasterRough,
+      tilesColor, tilesNormal, tilesRough,
+      concreteColor, concreteNormal, concreteRough,
+      metalColor, metalNormal, metalRough, metalMetalness
+    };
   } catch (error) {
     console.warn("Hospital textures unavailable, keeping flat materials", error);
     return null;
@@ -125,14 +151,19 @@ function tilingFor(scale: pc.Vec3, tile: number): [number, number] {
 }
 
 function applySurface(material: pc.StandardMaterial, surface: Surface, tiling: [number, number]): void {
+  const repeat = new pc.Vec2(tiling[0], tiling[1]);
   material.diffuseMap = surface.color;
   material.normalMap = surface.normal;
-  material.diffuseMapTiling = new pc.Vec2(tiling[0], tiling[1]);
-  material.normalMapTiling = new pc.Vec2(tiling[0], tiling[1]);
+  material.diffuseMapTiling = repeat;
+  material.normalMapTiling = repeat;
   if (surface.gloss) {
     material.glossMap = surface.gloss;
     material.glossMapChannel = "r";
-    material.glossMapTiling = new pc.Vec2(tiling[0], tiling[1]);
+    material.glossMapTiling = repeat;
+  }
+  if (surface.metalnessMap) {
+    material.metalnessMap = surface.metalnessMap;
+    material.metalnessMapTiling = repeat;
   }
   material.gloss = surface.glossBase;
   material.bumpiness = surface.bumpiness;
@@ -149,42 +180,47 @@ function applySurface(material: pc.StandardMaterial, surface: Surface, tiling: [
 export function applyHospitalLook(app: pc.Application, level: GrayboxScene, textures: HospitalTextures): void {
   const { wall, floor, concrete, trim } = level.materials;
   const upperWall = (level.materials as { upperWall?: pc.StandardMaterial }).upperWall;
+  const corridorFloor = (level.materials as { corridorFloor?: pc.StandardMaterial }).corridorFloor;
 
   const wallSurface: Surface = {
-    color: textures.concreteColor,
-    normal: textures.concreteNormal,
-    gloss: deriveGlossMap(app, textures.concreteColor, 3.2, 0.42),
+    color: textures.plasterColor,
+    normal: textures.plasterNormal,
+    gloss: toGlossMap(app, textures.plasterRough),
     tile: 2.0,
-    bumpiness: 1.1,
-    glossBase: 0.22,
-    metalness: 0.02
+    bumpiness: 1.0,
+    glossBase: 0.5,
+    metalness: 0.0
   };
   const floorSurface: Surface = {
-    color: textures.concreteColor,
-    normal: textures.concreteNormal,
-    gloss: deriveGlossMap(app, textures.concreteColor, 2.2, 1.15),
+    color: textures.tilesColor,
+    normal: textures.tilesNormal,
+    gloss: toGlossMap(app, textures.tilesRough),
     tile: 2.4,
-    bumpiness: 1.35,
-    glossBase: 0.5,
-    metalness: 0.04
+    bumpiness: 1.1,
+    glossBase: 0.62,
+    metalness: 0.0,
+    // Hospital tile is white; this is the same tile after years of mopping with something
+    // abrasive - dark, slightly green, and only glossy where the traffic has polished it.
+    tint: new pc.Color(0.34, 0.36, 0.33)
   };
   const concreteSurface: Surface = {
     color: textures.concreteColor,
     normal: textures.concreteNormal,
-    gloss: deriveGlossMap(app, textures.concreteColor, 2.8, 0.7),
+    gloss: toGlossMap(app, textures.concreteRough),
     tile: 2.2,
     bumpiness: 1.2,
-    glossBase: 0.34,
-    metalness: 0.02
+    glossBase: 0.9,
+    metalness: 0.0
   };
   const trimSurface: Surface = {
     color: textures.metalColor,
     normal: textures.metalNormal,
-    gloss: deriveGlossMap(app, textures.metalColor, 2.0, 1.1),
+    gloss: toGlossMap(app, textures.metalRough),
+    metalnessMap: textures.metalMetalness,
     tile: 1.1,
     bumpiness: 0.8,
-    glossBase: 0.55,
-    metalness: 0.55
+    glossBase: 1.0,
+    metalness: 1.0
   };
 
   const roles = new Map<pc.StandardMaterial, Surface>([
@@ -193,7 +229,8 @@ export function applyHospitalLook(app: pc.Application, level: GrayboxScene, text
     [concrete, concreteSurface],
     [trim, trimSurface]
   ]);
-  if (upperWall) roles.set(upperWall, { ...wallSurface, tile: 1.8, glossBase: 0.18, bumpiness: 0.9 });
+  if (upperWall) roles.set(upperWall, { ...wallSurface, tile: 1.8, bumpiness: 0.9 });
+  if (corridorFloor) roles.set(corridorFloor, { ...floorSurface, tile: 1.6 });
 
   // A box's UVs are 0..1 per face, so a 20 m wall and a 2 m wall built from the same material
   // end up with wildly different texel densities - that mismatch is a large part of why the
@@ -213,11 +250,10 @@ export function applyHospitalLook(app: pc.Application, level: GrayboxScene, text
     const material = (entity.render!.meshInstances[0].material as pc.StandardMaterial).clone();
     const scale = entity.getLocalScale();
     applySurface(material, surface, tilingFor(scale, surface.tile));
-    entity.render!.meshInstances[0].material = material;
     entity.render!.meshInstances.forEach((instance) => { instance.material = material; });
   }
 
-  // Any surface entity we did not own still gets the shared material, textured at a sane repeat.
+  // Any surface material we did not own still gets textured at a sane repeat.
   for (const [material, surface] of roles) applySurface(material, surface, tilingFor(new pc.Vec3(3, 3, 6), surface.tile));
 
   // The ceiling panels are the light source the eye reads first; push them into bloom range.
