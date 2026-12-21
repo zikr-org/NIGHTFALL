@@ -1,0 +1,85 @@
+# Render budget and what a dropped-in GLB has to fit
+
+Numbers below are measured in this build (PlayCanvas 2.25, WebGL2, 1280x720), not estimated.
+
+## What the scene costs now
+
+| | before this pass (9d9a095) | after |
+| --- | --- | --- |
+| forward draw calls | 184 | 184 |
+| shadow draw calls | 0 | 581 (5 casting practicals) |
+| primitives drawn | 21,812 | 129,066 |
+| materials | 63 | 63 |
+| texture VRAM | 25 MB | 33 MB |
+| shadow atlas | none | 2048 |
+
+Shadow draw calls are depth-only and much cheaper per call than a forward draw, but they are
+still CPU draw calls. The tier caps them: **high 5 casting lights, balanced 3, low 0**. A phone
+starts on balanced and drops to low on its own if frames run long.
+
+Known follow-up: the rooms are static, so their shadow maps do not need re-rendering every
+frame. Freezing the casters and re-rendering only the light the player is standing under would
+take the shadow pass from 581 calls to roughly 120. Not done here because a frozen map keeps a
+moving creature's shadow in the wrong place unless it is refreshed on a timer.
+
+## What a downloaded model may cost
+
+Measured against the engine, not a rule of thumb:
+
+- **Triangles per creature: 150k is the ceiling, 40-80k is comfortable.** The whole level draws
+  129k primitives including shadows today. One 300k-triangle creature is a third of the frame
+  by itself. `MonsterModelSystem` logs every model's triangle count at load and warns above 150k.
+- **Textures: 2K per material set is right, 4K is a waste in this scene.** 2K albedo + normal +
+  roughness/metalness at RGBA is ~5.6 MB per set in VRAM (mipmapped, ~4.2 MB as JPEG on disk).
+  Six creatures at 4K = ~135 MB of texture memory, which is past what a mid-range phone gives a
+  browser tab before the driver starts evicting. The current whole scene is 33 MB.
+- **Draw calls: keep a creature under ~10.** Each separate material on a model is another draw
+  call. A 12-material character with six of them adds 72 draw calls.
+- **Rig:** any skeleton the glTF brings. PlayCanvas plays the clips that are inside the GLB; we
+  do not retarget, so a model must ship its own animations. The loader assigns every clip by
+  name and the AI asks for `idle` / `walk` / `chase` / `scare`; a clip with any other name is
+  still played, but only as the fallback clip, so all states look the same. **Name the clips
+  after the state, or accept one loop for everything.**
+- **Format: GLB with embedded textures and animations.** A `.gltf` + separate `.bin` + texture
+  folder does not survive our loader path (one URL, one asset). FBX and OBJ do not load at all.
+- **Embedded animations work**, but only if the exporter wrote them into the GLB (Blender's
+  "Animation > Export" with NLA strips, Sketchfab's download keeps them). A model with no
+  animation loads as a statue that slides.
+- **Scale and origin:** the model is grounded at load by measuring its lowest posed vertex, so
+  origin placement does not matter. Metres do: a model authored in centimetres arrives 100x too
+  big, and there is no unit conversion in the loader.
+- **PBR maps are kept.** A model with its own albedo/normal/roughness/metalness keeps them; the
+  code only multiplies a night-time tone into the albedo. Models without maps get the old flat
+  treatment.
+
+## What will break
+
+- 4K textures on iOS Safari (tab crash on load, not a slow frame).
+- A GLB over ~50 MB on a phone connection (it loads, eventually, and the player stares at the
+  fallback capsule meanwhile).
+- Draco-compressed GLBs: the loader needs the Draco decoder registered; ours is not, so the
+  model fails to load and the creature falls back to its primitive.
+- Skinned models with more than 4 bone influences per vertex are silently clamped.
+- A creature with no clip named for a state, or no clips at all, will not read as alive.
+
+## The honest ceiling
+
+With a good 40-80k triangle PBR creature, 2K maps, and this lighting/post pass, a browser scene
+can look like a mid-budget horror game running on a laptop: correct materials, real shadows,
+grounded contact, filmic tone. It will not look like a pre-rendered cutscene, and the gap is not
+the code. It is:
+
+1. **No global illumination.** Everything is direct light plus a flat ambient term. Real rooms
+   bounce light off the floor into the ceiling; ours cannot, so corners read darker and flatter
+   than reality.
+2. **One shadow-casting pass per practical**, 1024px, no contact-hardening, no soft area shadows
+   from the ceiling panels. Shadow edges are visible at close range.
+3. **No screen-space reflections.** Wet floors reflect the ceiling as a blurred normal-map
+   highlight, not the room.
+4. **512px source textures.** The CC0 set ships at 512 to keep the first load small; at corridor
+   scale that is soft, and soft albedo is most of what "untextured" means to the eye. A 2K set
+   would fix it and cost ~12 MB of the download.
+
+Those four are the difference between "a good-looking browser game" and "cinematic". The first
+three are engine features we could add (SSR, GI probe, cascaded shadows) at a real frame cost;
+the fourth is a texture download.

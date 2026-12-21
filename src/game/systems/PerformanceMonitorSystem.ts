@@ -6,6 +6,11 @@ export class PerformanceMonitorSystem {
   private slowWindows = 0;
   private lastFps = 0;
 
+  /** Frames per second over the last whole second, read by the render quality governor. */
+  get fps(): number {
+    return this.lastFps;
+  }
+
   update(dt: number): void {
     if (!Number.isFinite(dt) || dt <= 0) return;
     this.elapsed += dt;

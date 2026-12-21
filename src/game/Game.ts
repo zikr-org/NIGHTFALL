@@ -23,6 +23,7 @@ import { CharacterRigSystem } from "./systems/CharacterRigSystem";
 import { applyHospitalLook, loadHospitalTextures } from "./HospitalLook";
 import { dressHospital } from "./HospitalDressing";
 import { lightHospital } from "./HospitalLighting";
+import { CinematicRender } from "./RenderQuality";
 import { TouchControls } from "./systems/TouchControls";
 import { MonsterDirector } from "./systems/MonsterDirector";
 import { MonsterModelSystem, type MonsterMotion } from "./systems/MonsterModelSystem";
@@ -58,6 +59,9 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   const level = createGrayboxLevel(app);
   dressHospital(app, level);
   const lighting = lightHospital(app);
+  // The camera frame and the practicals' shadow and colour grade. Created before the atmosphere
+  // so the flicker light remembers the intensity the grade leaves it at.
+  const render = new CinematicRender(app, level.camera, isMobile);
   const soundscape = new SoundscapeSystem();
   const atmosphere = new HorrorAtmosphereSystem(level.horrorLight);
   const accessibility = new AccessibilitySettingsSystem();
@@ -340,6 +344,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     };
     soundscape.update(dt, stalkerState, playerHidden, controller.isRunning, dhikr.fearLevel, breath);
     performance.update(dt);
+    render.update(dt, performance.fps);
     atmosphere.update(dt, stalkerState, playerHidden, dhikr.fearLevel, breath);
 
     if (!health.isDead && !objectives.isComplete) {
@@ -373,7 +378,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     Object.assign(window, {
       __nightfall: {
         app, player, camera, followCamera, controller, touch, flashlight, health, hiding, defense, interactions,
-        securityPuzzle, stalkerAI, checkpoints, inventory, objectives, soundscape, atmosphere, accessibility, performance,
+        securityPuzzle, stalkerAI, checkpoints, inventory, objectives, soundscape, atmosphere, accessibility, performance, render,
         characterRigs, playerRig: level.playerRig, stalkerModel, dhikr, hud, monsters,
         colliders: level.colliders, pickups: level.pickups, progress,
         /** Dev-only: advance the simulation without waiting on the software renderer. */
@@ -397,6 +402,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       dhikr.destroy();
       soundscape.destroy();
       atmosphere.destroy();
+      render.destroy();
       hiding?.destroy();
       defense?.destroy();
       flashlight.destroy();

@@ -1,0 +1,248 @@
+import * as pc from "playcanvas";
+
+/**
+ * The cinematic render pass.
+ *
+ * Before this existed the game rendered straight to the backbuffer with no post at all: flat
+ * ambient, one 512px shadow map, and emissive panels that could not glow because nothing was
+ * reading values above white. Everything below is the difference between "lit boxes" and a
+ * photographed room:
+ *
+ *  - an HDR camera frame, so the tone mapper and the bloom have headroom to work with;
+ *  - screen space ambient occlusion, which is what stops props reading as pasted on the floor;
+ *  - bloom with a threshold, so only the practicals and the emissive cues bleed, not the walls;
+ *  - ACES tone mapping, a cool grade and a little local contrast for a filmic image;
+ *  - shadow casting on the practicals nearest the player, at a resolution you can actually see.
+ *
+ * The vignette is deliberately left to the DOM: the breath/fear vignette already owns the frame
+ * edges, and a second one in the renderer would fight it.
+ *
+ * Quality is tiered and self-correcting. A phone starts one tier down; if frames run long the
+ * pass drops a tier on its own rather than shipping a slideshow, and it only climbs back once
+ * the frame budget has held for a while.
+ */
+
+export type RenderTier = "high" | "balanced" | "low";
+
+interface TierSettings {
+  ssao: boolean;
+  ssaoSamples: number;
+  bloom: boolean;
+  fringing: boolean;
+  renderScale: number;
+  shadowAtlas: number;
+}
+
+const TIERS: Record<RenderTier, TierSettings> = {
+  high: { ssao: true, ssaoSamples: 12, bloom: true, fringing: true, renderScale: 1, shadowAtlas: 2048 },
+  balanced: { ssao: true, ssaoSamples: 8, bloom: true, fringing: false, renderScale: 0.9, shadowAtlas: 1024 },
+  low: { ssao: false, ssaoSamples: 6, bloom: true, fringing: false, renderScale: 0.8, shadowAtlas: 0 }
+};
+
+/** Lights close enough to the play space to be worth a shadow map, best first. */
+const SHADOW_CASTERS = [
+  "CeilingLight_0",
+  "CeilingLight_-9",
+  "CeilingLight_9",
+  "WardLight_Left",
+  "Generator_Room_Light"
+];
+
+/** Practicals that read as warm sodium rather than cold fluorescent. */
+const WARM_LIGHTS = ["Undercroft_Light_One", "Undercroft_Light_Two", "Generator_Room_Light"];
+
+const AMBIENT = new pc.Color(0.052, 0.062, 0.082);
+const FOG = new pc.Color(0.016, 0.022, 0.03);
+
+export class CinematicRender {
+  readonly frame: pc.CameraFrame;
+  private tier: RenderTier;
+  private slowWindows = 0;
+  private fastWindows = 0;
+  private elapsed = 0;
+  private readonly lightBase = new Map<string, { color: pc.Color; intensity: number; range: number }>();
+
+  constructor(
+    private readonly app: pc.Application,
+    private readonly camera: pc.Entity,
+    private readonly mobile: boolean
+  ) {
+    const component = camera.camera;
+    if (!component) throw new Error("CinematicRender needs a camera component");
+    this.frame = new pc.CameraFrame(app, component);
+    this.tier = mobile ? "balanced" : "high";
+    this.gradeScene();
+    this.addCharacterFill();
+    this.setTier(this.tier);
+  }
+
+  get currentTier(): RenderTier {
+    return this.tier;
+  }
+
+  /** Ambient, fog and the practicals' colour temperature: the contrast the frame is built on. */
+  private gradeScene(): void {
+    const scene = this.app.scene;
+    scene.ambientLight = AMBIENT;
+    scene.fog.color = FOG;
+    scene.exposure = 1.0;
+
+    this.app.root.forEach((node) => {
+      const entity = node as pc.Entity & { light?: pc.LightComponent };
+      const light = entity.light;
+      if (!light) return;
+      if (light.type === "directional") return;
+      const name = entity.name;
+      if (/^(CeilingLight_|WardLight_|Undercroft_Light_|Generator_Room_Light)/.test(name)) {
+        this.lightBase.set(name, { color: light.color.clone(), intensity: light.intensity, range: light.range });
+        if (WARM_LIGHTS.some((prefix) => name.startsWith(prefix))) {
+          // Sodium in the basement, cold fluorescent upstairs: the colour split is what makes
+          // the undercroft feel like a different, older part of the building.
+          light.color = new pc.Color(1, 0.78, 0.52);
+        } else if (name.startsWith("WardLight")) {
+          light.color = new pc.Color(0.88, 0.95, 1);
+        } else {
+          light.color = new pc.Color(0.78, 0.88, 1);
+        }
+        light.falloffMode = pc.LIGHTFALLOFF_INVERSESQUARED;
+      }
+    });
+  }
+
+  /**
+   * A weak light riding the camera.
+   *
+   * With the practicals overhead and behind the player, everything facing the camera fell to
+   * pure black - the survivor read as a hole in the frame rather than a person. This is the
+   * bounce a camera crew would add: short range, no shadows, cool, low enough that it lifts a
+   * silhouette without touching the mood.
+   */
+  private addCharacterFill(): void {
+    const fill = new pc.Entity("Camera_Fill");
+    fill.addComponent("light", {
+      type: "point",
+      color: new pc.Color(0.62, 0.7, 0.86),
+      intensity: 0.42,
+      range: 6,
+      castShadows: false,
+      falloffMode: pc.LIGHTFALLOFF_INVERSESQUARED
+    });
+    fill.setLocalPosition(0, 0.35, 0.4);
+    this.camera.addChild(fill);
+  }
+
+  private setTier(tier: RenderTier): void {
+    this.tier = tier;
+    const settings = TIERS[tier];
+    const frame = this.frame;
+
+    // HDR scene target: the practicals and the panel emissives can exceed white here, which is
+    // exactly what the tone mapper and the bloom need.
+    frame.rendering.toneMapping = pc.TONEMAP_ACES;
+    frame.rendering.samples = tier === "high" ? 4 : 1;
+    frame.rendering.renderTargetScale = settings.renderScale;
+    frame.rendering.sharpness = tier === "high" ? 0.2 : 0.35;
+
+    frame.ssao.type = settings.ssao ? pc.SSAOTYPE_COMBINE : pc.SSAOTYPE_NONE;
+    frame.ssao.samples = settings.ssaoSamples;
+    frame.ssao.radius = 22;
+    frame.ssao.intensity = 0.9;
+    frame.ssao.power = 3.2;
+    frame.ssao.minAngle = 6;
+    frame.ssao.blurEnabled = true;
+    frame.ssao.randomize = true;
+    frame.ssao.scale = 1;
+
+    frame.bloom.enabled = settings.bloom;
+    frame.bloom.intensity = 0.55;
+    frame.bloom.threshold = 0.85;
+    frame.bloom.blurLevel = 8;
+    frame.bloom.highQuality = false;
+
+    frame.grading.enabled = true;
+    frame.grading.brightness = 0.99;
+    frame.grading.contrast = 1.16;
+    frame.grading.saturation = 0.88;
+    frame.grading.tint = new pc.Color(0.95, 0.99, 1.05);
+
+    frame.colorEnhance.enabled = true;
+    frame.colorEnhance.shadows = -0.16;
+    frame.colorEnhance.highlights = 0.06;
+    frame.colorEnhance.midtones = 0.04;
+    frame.colorEnhance.vibrance = -0.1;
+    frame.colorEnhance.dehaze = 0.1;
+
+    frame.fringing.enabled = settings.fringing;
+    frame.fringing.intensity = 0.12;
+
+    // The DOM breath vignette owns the frame edges; a renderer vignette would double it.
+    frame.vignette.enabled = false;
+    frame.taa.enabled = false;
+    frame.dof.enabled = false;
+    frame.volumetricFog.enabled = false;
+
+    this.applyShadows(settings.shadowAtlas);
+    console.info(`[render] tier ${tier}: ssao ${settings.ssao ? settings.ssaoSamples + " taps" : "off"}, ` +
+      `bloom on, scale ${settings.renderScale}, shadow atlas ${settings.shadowAtlas || "off"}`);
+  }
+
+  private applyShadows(atlasResolution: number): void {
+    const atlas = (this.app.renderer as unknown as { lightTextureAtlas?: { shadowAtlasResolution: number } }).lightTextureAtlas;
+    if (atlas) atlas.shadowAtlasResolution = Math.max(512, atlasResolution || 512);
+
+    // Every shadow-casting practical costs a full depth pass over the room: seven of them was
+    // 750 shadow draw calls against 184 for the main pass. The tier decides how many lights are
+    // worth that, nearest first, and the low tier renders none at all.
+    const budget = atlasResolution >= 2048 ? 5 : atlasResolution > 0 ? 3 : 0;
+    this.app.root.forEach((node) => {
+      const entity = node as pc.Entity & { light?: pc.LightComponent };
+      const light = entity.light;
+      if (!light || light.type !== "point") return;
+      const index = SHADOW_CASTERS.indexOf(entity.name);
+      const wanted = index >= 0 && index < budget;
+      if (light.castShadows !== wanted) light.castShadows = wanted;
+      if (!wanted) return;
+      light.shadowResolution = atlasResolution >= 2048 ? 1024 : 512;
+      light.shadowDistance = 13;
+      light.shadowType = pc.SHADOW_PCF5_32F;
+      light.shadowBias = 0.05;
+      light.normalOffsetBias = 0.03;
+    });
+  }
+
+  /**
+   * Feeds the frame budget back into the tier. Two seconds of slow frames drops a tier; a long
+   * stretch of comfortable ones earns one back, but never above the tier the device started on.
+   */
+  update(dt: number, fps: number): void {
+    if (!Number.isFinite(fps) || fps <= 0) return;
+    this.elapsed += dt;
+    if (this.elapsed < 2) return;
+    this.elapsed = 0;
+
+    if (fps < 42) {
+      this.slowWindows += 1;
+      this.fastWindows = 0;
+    } else if (fps > 57) {
+      this.fastWindows += 1;
+      this.slowWindows = 0;
+    } else {
+      this.slowWindows = 0;
+      this.fastWindows = 0;
+    }
+
+    const order: RenderTier[] = this.mobile ? ["balanced", "low"] : ["high", "balanced", "low"];
+    const index = order.indexOf(this.tier);
+    if (this.slowWindows >= 3 && index < order.length - 1) {
+      this.slowWindows = 0;
+      this.setTier(order[index + 1]);
+    } else if (this.fastWindows >= 15 && index > 0) {
+      this.fastWindows = 0;
+      this.setTier(order[index - 1]);
+    }
+  }
+
+  destroy(): void {
+    this.frame.destroy();
+  }
+}

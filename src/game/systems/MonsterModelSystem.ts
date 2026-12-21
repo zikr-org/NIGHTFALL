@@ -17,6 +17,9 @@ interface LoadedMonster {
 
 const reducedMotion = (): boolean => document.documentElement.dataset.reducedMotion === "true";
 
+/** Triangles one creature may spend before it stops being affordable in a browser scene. */
+export const TRIANGLE_BUDGET = 150000;
+
 /**
  * Loads a generated monster GLB onto its entity and drives the clips by name.
  *
@@ -241,6 +244,31 @@ export class MonsterModelSystem {
    * texture (the per-part tones) and the tone control in one place.
    */
   private applyMaterial(model: pc.Entity, container: pc.ContainerResource, definition: MonsterDefinition): void {
+    const instances = this.collectInstances(model);
+
+    // A model dropped in from an asset store arrives with its own PBR set - albedo, normal,
+    // roughness and metalness, often an emissive. Replacing that with a flat tint is what makes
+    // a downloaded creature look worse than the generated one, so the authored materials are
+    // kept and only toned. The generated atlas models below have no authored material and take
+    // the old path.
+    const authored = instances.filter((instance) => {
+      const material = instance.material;
+      return material instanceof pc.StandardMaterial && Boolean(material.diffuseMap || material.normalMap);
+    });
+    if (authored.length > 0) {
+      const tone = 0.95 * definition.tone;
+      for (const instance of authored) {
+        const material = instance.material as pc.StandardMaterial;
+        // In PlayCanvas the diffuse colour multiplies the albedo map: this grades the model
+        // into the hospital's night without throwing a single texel away.
+        material.diffuse = new pc.Color(tone, tone, tone);
+        material.update();
+      }
+      console.info(`[monsters] ${definition.id}: kept the model's own materials on ${authored.length} of ${instances.length} mesh instance(s)`);
+      this.reportModelCost(definition, instances, container);
+      return;
+    }
+
     const material = new pc.StandardMaterial();
     material.name = `${definition.id}_material`;
     material.useMetalness = false;
@@ -253,6 +281,12 @@ export class MonsterModelSystem {
     material.diffuse = new pc.Color(tone, tone, tone);
     material.update();
 
+    for (const instance of instances) instance.material = material;
+    console.info(`[monsters] ${definition.id}: material applied to ${instances.length} mesh instance(s), texture ${texture ? "atlas" : "none"}`);
+    this.reportModelCost(definition, instances, container);
+  }
+
+  private collectInstances(model: pc.Entity): pc.MeshInstance[] {
     const instances: pc.MeshInstance[] = [];
     const collect = (entity: pc.Entity): void => {
       if (entity.render?.meshInstances) instances.push(...entity.render.meshInstances);
@@ -261,8 +295,30 @@ export class MonsterModelSystem {
       }
     };
     collect(model);
-    for (const instance of instances) instance.material = material;
-    console.info(`[monsters] ${definition.id}: material applied to ${instances.length} mesh instance(s), texture ${texture ? "atlas" : "none"}`);
+    return instances;
+  }
+
+  /**
+   * What this model actually costs, logged at load.
+   *
+   * Triangle counts and texture sizes are the two numbers that decide whether a downloaded
+   * creature can live in a browser scene, and neither is visible in the editor. Printing them
+   * at load means a model that is too heavy says so before it is in the build.
+   */
+  private reportModelCost(definition: MonsterDefinition, instances: pc.MeshInstance[], container: pc.ContainerResource): void {
+    let triangles = 0;
+    for (const instance of instances) {
+      const primitives = (instance.mesh as pc.Mesh | undefined)?.primitive ?? [];
+      for (const primitive of primitives) triangles += Math.floor((primitive.count ?? 0) / 3);
+    }
+    const textures = (container.textures ?? []).map((asset) => {
+      const resource = asset.resource as pc.Texture | undefined;
+      return resource ? `${resource.width}x${resource.height}` : "?";
+    });
+    console.info(`[monsters] ${definition.id}: ${instances.length} mesh(es), ${triangles} triangles, textures ${textures.join(", ") || "none"}`);
+    if (triangles > TRIANGLE_BUDGET) {
+      console.warn(`[monsters] ${definition.id}: ${triangles} triangles is over the ${TRIANGLE_BUDGET} budget for this engine; expect frame drops on phones`);
+    }
   }
 
   /**

@@ -55,11 +55,11 @@ class Dresser {
 
 /** Adds the hospital dressing pass and returns how many pieces were placed. */
 export function dressHospital(app: pc.Application, level: GrayboxScene): number {
-  const dado = flat(new pc.Color(0.42, 0.46, 0.47), 0.25);
-  const upperWall = flat(new pc.Color(0.52, 0.55, 0.54), 0.2);
+  const dado = flat(new pc.Color(0.34, 0.38, 0.39), 0.25);
+  const upperWall = flat(new pc.Color(0.44, 0.46, 0.45), 0.2);
   const dadoTrim = flat(new pc.Color(0.1, 0.13, 0.14), 0.35);
-  const ceilingBeam = flat(new pc.Color(0.2, 0.22, 0.23), 0.2);
-  const ceilingPanel = flat(new pc.Color(0.6, 0.65, 0.68), 0.1);
+  const ceilingBeam = flat(new pc.Color(0.16, 0.18, 0.19), 0.2);
+  const ceilingPanel = flat(new pc.Color(0.34, 0.36, 0.37), 0.1);
   const frame = flat(new pc.Color(0.16, 0.2, 0.21), 0.4);
   const metal = flat(new pc.Color(0.32, 0.35, 0.37), 0.55);
   const mattress = flat(new pc.Color(0.55, 0.58, 0.56), 0.1);
