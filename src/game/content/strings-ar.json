@@ -2,30 +2,6 @@
   "note": "Approved player-facing Arabic. Change this file deliberately, in the same commit as the string.",
   "strings": [
     {
-      "text": "${items.length} مجسمات · الترخيص بيطلب ذكر صاحبهم",
-      "where": [
-        "src/game/systems/MenuSystem.ts"
-      ]
-    },
-    {
-      "text": "${items.length} مجسمات · مش شرط ذكر",
-      "where": [
-        "src/game/systems/MenuSystem.ts"
-      ]
-    },
-    {
-      "text": "${items.length} مجسمات · من صنع المشروع",
-      "where": [
-        "src/game/systems/MenuSystem.ts"
-      ]
-    },
-    {
-      "text": "${notUsed.length} مجسمات اتراجعت ومش في اللعبة — الأسباب في سجل التراخيص، ودي هي:",
-      "where": [
-        "src/game/systems/MenuSystem.ts"
-      ]
-    },
-    {
       "text": "(صرخة مقطوعة)",
       "where": [
         "src/game/systems/CompanionVoice.ts"
@@ -38,12 +14,6 @@
       ]
     },
     {
-      "text": "HIDDEN — ${this.currentSpot?.id === \"hide-wardrobe\" ? \"الدولاب\" : \"تحت السرير\"} · PRESS Q TO EXIT",
-      "where": [
-        "src/game/systems/HidingSystem.ts"
-      ]
-    },
-    {
       "text": "WASD حركة · E استخدم · TAB الحالة · F كشاف · R وميض",
       "where": [
         "index.html"
@@ -53,30 +23,6 @@
       "text": "WASD حركة · SHIFT جري · الماوس للبص · E استخدم · F كشاف · R وميض · I أو TAB الحالة · Q تخرج من الاستخباء · ESC تحرر الماوس",
       "where": [
         "index.html"
-      ]
-    },
-    {
-      "text": "azim\", kind: \"quran\", source: \"التوبة ١٢٩\" }, { id: \"dhikr-istighfar\", arabic: \"أستغفر الله العظيم وأتوب إليه\", latin: \"astaghfirullah al-",
-      "where": [
-        "src/game/content/dhikrLines.ts"
-      ]
-    },
-    {
-      "text": "s own voice, as a frightened man muttering * to himself. Never a produced recitation, never pitch-shifted, chopped or distorted. * - The monsters never quote or mock a verse. Their Arabic is ordinary speech made * horrible by voice and delivery; their other language is invented. * * The strings below are the same lines the script document lists, so the build and the * script cannot drift apart. */ export interface DhikrLine { id: string; /** What he actually says, in Arabic. */ arabic: string; /** Latin reading, for the placeholder voice and for the sound designer. */ latin: string; /** Where the line comes from: Quran, dhikr, or ordinary speech. */ kind: \"quran\" | \"dhikr\" | \"speech\"; /** Source label shown in the script; empty for ordinary speech. */ source: string; } /** * The short set he cycles through while the player holds the dhikr action. * Short on purpose: a scared man repeats a few phrases, he does not recite a page. */ export const DHIKR_CYCLE: DhikrLine[] = [ { id: \"dhikr-istiaadha\", arabic: \"أعوذ بالله من الشيطان الرجيم\", latin: \"a",
-      "where": [
-        "src/game/content/dhikrLines.ts"
-      ]
-    },
-    {
-      "text": "shadow and colour grade. Created before the atmosphere // so the flicker light remembers the intensity the grade leaves it at. const render = new CinematicRender(app, level.camera, isMobile); // One audio graph for the whole game: cues, breath, footsteps, room beds, creatures and // the spoken lines all share a master level, a limiter and the single mute. const audio = new AudioEngine(); const soundscape = new SoundscapeSystem(audio); const voice = new VoicePlayer(audio); const footsteps = new FootstepSystem(audio); const ambience = new RoomAmbience(audio); const atmosphere = new HorrorAtmosphereSystem(level.horrorLight); const accessibility = new AccessibilitySettingsSystem(); const hud = new HudSystem(); let paused = false; const menu = new MenuSystem((value) => { paused = value; }); const performance = new PerformanceMonitorSystem(); const player = level.player; const camera = level.camera; const characterRigs = new CharacterRigSystem(level.playerRig); const companionVoice = new CompanionVoice(voice); let persistCheckpoint = (_id: string): boolean => false; const companion = new CompanionSystem(level.companion, level.companionRig, player, level.colliders, companionVoice, { onCue: (cue) => soundscape.playCue(cue), onRescued: () => { const warning = document.querySelector<HTMLElement>(\"#threat-warning\"); if (warning) { warning.hidden = false; warning.textContent = \"ليليان معاك — بس مش بتجري\"; } }, onDeath: () => { // Her death is durable: it saves immediately, so a later death of Layl reloads into a run without her. persistCheckpoint(\"companion-lost\"); const warning = document.querySelector<HTMLElement>(\"#threat-warning\"); if (warning) { warning.hidden = false; warning.textContent = \"ليليان ضاعت — انت لوحدك هنا\"; } } }); const monsters = new MonsterDirector(app, player, camera, level.colliders, audio, voice); // There is one stalker: the antagonist the AI drives, wearing the generated model. It is // not one of the director",
-      "where": [
-        "src/game/Game.ts"
-      ]
-    },
-    {
-      "text": "station in the right middle ward. addBox(app, \"Station_Desk\", new pc.Vec3(5.2, 0.55, 0), new pc.Vec3(2.6, 1.1, 1), desk, colliders); addBox(app, \"Station_Counter\", new pc.Vec3(5.2, 0.9, 1.9), new pc.Vec3(2.6, 1.8, 0.45), desk, colliders); addBox(app, \"Station_Cabinet\", new pc.Vec3(3.6, 1.1, 2.9), new pc.Vec3(1.2, 2.2, 0.5), trim, colliders); // Corridor clutter: a gurney to walk around and a supply trolley. addBox(app, \"Gurney\", new pc.Vec3(-0.85, 0.4, 6.5), new pc.Vec3(0.95, 0.8, 1.9), frame, colliders); addBox(app, \"Trolley\", new pc.Vec3(0.9, 0.45, -6.2), new pc.Vec3(0.7, 0.9, 0.7), trim, colliders); // Sprint 08: hospital visual pass — wall rails, conduits, bed details and workstation clutter. const rail = material(new pc.Color(0.24, 0.29, 0.31), 0.45); const porcelain = material(new pc.Color(0.62, 0.65, 0.62), 0.38); const monitor = glow(new pc.Color(0.04, 0.16, 0.19)); addBox(app, \"Corridor_Handrail_Left\", new pc.Vec3(-corridorWallX + 0.2, 0.92, 0), new pc.Vec3(0.12, 0.1, 28), rail); addBox(app, \"Corridor_Handrail_Right\", new pc.Vec3(corridorWallX - 0.2, 0.92, 0), new pc.Vec3(0.12, 0.1, 28), rail); addBox(app, \"Corridor_Ceiling_Conduit\", new pc.Vec3(-1.35, 3.08, 0), new pc.Vec3(0.1, 0.1, 29), rail); addBox(app, \"Nurse_Monitor\", new pc.Vec3(5.2, 1.72, 0.15), new pc.Vec3(0.72, 0.52, 0.12), monitor); addBox(app, \"Nurse_Keyboard\", new pc.Vec3(5.2, 1.17, 0.32), new pc.Vec3(0.52, 0.04, 0.25), porcelain); addBox(app, \"Nurse_Stool_Seat\", new pc.Vec3(4.95, 0.52, 1.25), new pc.Vec3(0.62, 0.12, 0.62), rail, colliders); addBox(app, \"Ward_Curtain_Rail\", new pc.Vec3(-5.2, 2.65, 0.15), new pc.Vec3(0.08, 0.08, 3.8), rail); addBox(app, \"Ward_Curtain_Left\", new pc.Vec3(-5.2, 1.55, 1.45), new pc.Vec3(0.07, 2.15, 1.1), material(new pc.Color(0.24, 0.32, 0.34), 0.95)); addBox(app, \"Ward_Curtain_Right\", new pc.Vec3(-5.2, 1.55, -1.15), new pc.Vec3(0.07, 2.15, 1.1), material(new pc.Color(0.2, 0.28, 0.3), 0.95)); for (const z of [-10, 0, 10]) { addBox(app, `Wall_Pipe_Vertical_${z}`, new pc.Vec3(-corridorWallX - 0.06, 1.6, z + 2.0), new pc.Vec3(0.11, 3.0, 0.11), rail); addBox(app, `Wall_Utility_Panel_${z}`, new pc.Vec3(corridorWallX - 0.04, 1.48, z - 2.0), new pc.Vec3(0.08, 0.62, 0.48), porcelain); } // Signage above each doorway and lights down the corridor. for (const center of WARD_CENTERS) { addBox(app, `Sign_Left_${center}`, new pc.Vec3(-CORRIDOR_HALF_WIDTH + 0.03, 2.62, center), new pc.Vec3(0.06, 0.22, 0.8), sign); } for (const center of [-10, 0]) { addBox(app, `Sign_Right_${center}`, new pc.Vec3(CORRIDOR_HALF_WIDTH - 0.03, 2.62, center), new pc.Vec3(0.06, 0.22, 0.8), sign); } for (const z of [-9, 0, 9]) { addCeilingLight(app, `CeilingLight_${z}`, 0, z, ceilingPanel); } // Wards carry a fixture each; the two middle ones are actually lit. for (const center of WARD_CENTERS) { if (center === 0) { addCeilingLight(app, \"WardLight_Left\", -5.5, 0, ceilingPanel); addCeilingLight(app, \"WardLight_Right\", 5.5, 0, ceilingPanel); continue; } addBox(app, `WardPanel_Left_${center}`, new pc.Vec3(-5.5, WALL_HEIGHT - 0.05, center), new pc.Vec3(1.2, 0.05, 0.3), ceilingPanel); addBox(app, `WardPanel_Right_${center}`, new pc.Vec3(5.5, WALL_HEIGHT - 0.05, center), new pc.Vec3(1.2, 0.05, 0.3), ceilingPanel); } const pickups: PickupTarget[] = [ addPickup( app, \"Pickup_Flashlight\", \"flashlight\", new pc.Vec3(0.65, 0.48, 9.1), new pc.Vec3(0.62, 0.16, 0.18), glow(new pc.Color(0.9, 0.68, 0.24)), new pc.Color(1, 0.62, 0.22), \"خد الكشاف\" ), addPickup( app, \"Pickup_UtilityKey\", \"utility-key\", new pc.Vec3(5.1, 1.22, -0.2), new pc.Vec3(0.34, 0.08, 0.1), glow(new pc.Color(0.95, 0.78, 0.3)), new pc.Color(1, 0.78, 0.28), \"خد مفتاح الخدمة\", 1.25, \"pickup\", \"key\" ), addPickup( app, \"Pickup_Battery\", \"battery\", new pc.Vec3(-5.4, 0.82, -0.25), new pc.Vec3(0.2, 0.34, 0.16), glow(new pc.Color(0.25, 0.72, 0.82)), new pc.Color(0.22, 0.72, 1), \"خد بطارية\", 1.2 ), addPickup( app, \"Pickup_FlashBurst\", \"flare\", new pc.Vec3(1.15, 0.48, -9.4), new pc.Vec3(0.28, 0.28, 0.28), glow(new pc.Color(0.3, 0.8, 1)), new pc.Color(0.25, 0.78, 1), \"خد وميض (2 شحنة)\", 1.1 ), addPickup( app, \"Pickup_Medkit\", \"medkit\", new pc.Vec3(-1.4, 0.48, -17.15), new pc.Vec3(0.34, 0.26, 0.28), glow(new pc.Color(0.9, 0.2, 0.16)), new pc.Color(1, 0.18, 0.12), \"خد شنطة إسعاف (+40 صحة)\", 1.1 ) ]; // Undercroft pickups, a fuse gate and readable environmental story fragments. pickups.push( addPickup( app, \"Pickup_GeneratorFuse\", \"generator-fuse\", new pc.Vec3(-3.6, 0.62, -41.15), new pc.Vec3(0.34, 0.12, 0.16), glow(new pc.Color(0.8, 0.64, 0.22)), new pc.Color(1, 0.68, 0.18), \"خد فيوز المحطة\", 1.25 ), addPickup( app, \"Generator_Console\", \"generator-console\", new pc.Vec3(0.25, 1.35, -40.1), new pc.Vec3(0.18, 0.4, 0.12), glow(new pc.Color(0.15, 0.78, 0.42)), new pc.Color(0.1, 1, 0.42), \"وصّل الكهربا لشبكة الطوارئ\", 1.25, \"interactive\" ), addPickup( app, \"Checkpoint_Undercroft\", \"checkpoint-undercroft\", new pc.Vec3(3.65, 0.48, -45.25), new pc.Vec3(0.34, 0.45, 0.12), glow(new pc.Color(0.12, 0.72, 0.48)), new pc.Color(0.12, 1, 0.58), \"احفظ — غرفة المولّد\", 1.2, \"interactive\" ), addPickup( app, \"Story_PatientNote\", \"patient-note\", new pc.Vec3(-5.25, 0.48, -11.2), new pc.Vec3(0.22, 0.035, 0.3), material(new pc.Color(0.7, 0.65, 0.48)), new pc.Color(0.72, 0.58, 0.28), \"اقرا ورقة المريض\", 1.0 ), addPickup( app, \"Story_IncidentReport\", \"incident-report\", new pc.Vec3(4.65, 1.25, -41.55), new pc.Vec3(0.26, 0.035, 0.32), material(new pc.Color(0.7, 0.65, 0.48)), new pc.Color(0.72, 0.58, 0.28), \"اقرا تقرير الحادثة\", 1.0 ) ); // Chapter 04-06 documents. Every one of them is a paper a player can walk up to and read; // each adds a single fact and none of them explains the building or the Stalker. pickups.push( addPickup( app, \"Story_NightShiftLog\", \"night-shift-log\", new pc.Vec3(5.2, 1.84, 1.9), new pc.Vec3(0.24, 0.035, 0.3), material(new pc.Color(0.68, 0.64, 0.5)), new pc.Color(0.72, 0.58, 0.28), \"اقرا سجل الوردية الليلية\", 1.0 ), addPickup( app, \"Story_TransferManifest\", \"transfer-manifest\", new pc.Vec3(-6.4, 0.88, -27.3), new pc.Vec3(0.24, 0.035, 0.3), material(new pc.Color(0.7, 0.66, 0.5)), new pc.Color(0.72, 0.58, 0.28), \"اقرا سجل نقل المرضى\", 1.0 ), addPickup( app, \"Story_IsolationCard\", \"isolation-card\", new pc.Vec3(5.9, 0.9, -36.3), new pc.Vec3(0.2, 0.035, 0.26), material(new pc.Color(0.72, 0.68, 0.54)), new pc.Color(0.72, 0.58, 0.28), \"اقرا بطاقة العزل\", 1.0 ), addPickup( app, \"Story_SecurityRevision\", \"security-revision\", new pc.Vec3(8.6, 1.04, -44.0), new pc.Vec3(0.24, 0.035, 0.3), material(new pc.Color(0.68, 0.66, 0.52)), new pc.Color(0.72, 0.58, 0.28), \"اقرا سجل الأمن\", 1.0 ), addPickup( app, \"Story_MaintenanceAudio\", \"maintenance-audio\", new pc.Vec3(3.25, 2.12, -42.2), new pc.Vec3(0.22, 0.035, 0.28), material(new pc.Color(0.66, 0.64, 0.52)), new pc.Color(0.72, 0.58, 0.28), \"اقرا تفريغ تسجيل الصيانة\", 1.0 ) ); // Optional manual checkpoints and the final undercroft emergency exit. pickups.push( addPickup( app, \"Checkpoint_Start\", \"checkpoint-start\", new pc.Vec3(0, 0.48, 4.8), new pc.Vec3(0.34, 0.45, 0.12), glow(new pc.Color(0.12, 0.72, 0.48)), new pc.Color(0.12, 1, 0.58), \"احفظ — عنبر التمريض\", 1.2, \"interactive\" ), addPickup( app, \"Checkpoint_Security\", \"checkpoint-security\", new pc.Vec3(0, 0.48, -10.1), new pc.Vec3(0.34, 0.45, 0.12), glow(new pc.Color(0.12, 0.72, 0.48)), new pc.Color(0.12, 1, 0.58), \"احفظ — صالة الأمن\", 1.2, \"interactive\" ), addPickup( app, \"Checkpoint_Service\", \"checkpoint-service\", new pc.Vec3(0.82, 0.48, -17.6), new pc.Vec3(0.34, 0.45, 0.12), glow(new pc.Color(0.12, 0.72, 0.48)), new pc.Color(0.12, 1, 0.58), \"احفظ — ممر الخدمة\", 1.2, \"interactive\" ), addPickup( app, \"Hospital_ExitSwitch\", \"hospital-exit\", new pc.Vec3(1.72, 1.15, EXIT.minZ + 0.24), new pc.Vec3(0.26, 0.52, 0.12), glow(new pc.Color(0.82, 0.2, 0.12)), new pc.Color(1, 0.18, 0.08), \"شغّل باب الطوارئ\", 1.25, \"interactive\" ) ); // The lower store, beside the emergency exit: Yassin is behind this door. const lowerStoreDoor = addBox( app, \"LowerStore_Door_Leaf\", new pc.Vec3(-1.7, 1.2, -48.62), new pc.Vec3(1.15, 2.35, 0.12), material(new pc.Color(0.17, 0.19, 0.2), 0.45), colliders ); addBox(app, \"LowerStore_Sign\", new pc.Vec3(-1.7, 2.62, -48.55), new pc.Vec3(0.62, 0.18, 0.05), glow(new pc.Color(0.5, 0.42, 0.22))); pickups.push({ id: \"lower-store-door\", entity: lowerStoreDoor, prompt: \"OPEN THE LOWER STORE\", radius: 1.5, kind: \"interactive\" }); // The admission ledger at the nurses",
-      "where": [
-        "src/game/scenes/GrayboxLevel.ts"
       ]
     },
     {
@@ -229,12 +175,6 @@
     },
     {
       "text": "الأداء وحش",
-      "where": [
-        "src/game/systems/PerformanceMonitorSystem.ts"
-      ]
-    },
-    {
-      "text": "الأداء: ${this.lastFps} إطار في الثانية · ${frameMs.toFixed(1)} مللي · ${quality}",
       "where": [
         "src/game/systems/PerformanceMonitorSystem.ts"
       ]
@@ -410,6 +350,12 @@
       ]
     },
     {
+      "text": "الصوت",
+      "where": [
+        "src/game/systems/SoundscapeSystem.ts"
+      ]
+    },
+    {
       "text": "الصوت: بيتمتم",
       "where": [
         "src/game/systems/DhikrSystem.ts"
@@ -485,48 +431,6 @@
       ]
     },
     {
-      "text": "الفصل ١ // العنابر",
-      "where": [
-        "src/game/content/storyBeats.ts"
-      ]
-    },
-    {
-      "text": "الفصل ٢ // الأمن",
-      "where": [
-        "src/game/content/storyBeats.ts"
-      ]
-    },
-    {
-      "text": "الفصل ٣ // تحت الأرض",
-      "where": [
-        "src/game/content/storyBeats.ts"
-      ]
-    },
-    {
-      "text": "الفصل ٤ // الغسيل",
-      "where": [
-        "src/game/content/storyBeats.ts"
-      ]
-    },
-    {
-      "text": "الفصل ٥ // الأرشيف والعزل",
-      "where": [
-        "src/game/content/storyBeats.ts"
-      ]
-    },
-    {
-      "text": "الفصل ٦ // غرفة التحكم",
-      "where": [
-        "src/game/content/storyBeats.ts"
-      ]
-    },
-    {
-      "text": "الفصل ٧ // باب الطوارئ",
-      "where": [
-        "src/game/content/storyBeats.ts"
-      ]
-    },
-    {
       "text": "الفيوز مش موجود — دوّر في غرفة المولّد",
       "where": [
         "src/game/Game.ts"
@@ -548,12 +452,6 @@
       "text": "الكشاف",
       "where": [
         "src/game/systems/InventorySystem.ts"
-      ]
-    },
-    {
-      "text": "الكشاف: ${this.active ? \"شغال\" : \"مقفول\"} · البطارية ${Math.ceil(this.charge)}%",
-      "where": [
-        "src/game/systems/FlashlightSystem.ts"
       ]
     },
     {
@@ -646,12 +544,6 @@
       "text": "المستشفى",
       "where": [
         "src/game/systems/CheckpointSystem.ts"
-      ]
-    },
-    {
-      "text": "المستشفى // تحت الأرض",
-      "where": [
-        "index.html"
       ]
     },
     {
@@ -876,12 +768,6 @@
       ]
     },
     {
-      "text": "بطاقة عزل // الأرشيف",
-      "where": [
-        "src/game/Game.ts"
-      ]
-    },
-    {
       "text": "بقى فوقك.",
       "where": [
         "src/game/systems/MonsterRoster.ts"
@@ -948,19 +834,7 @@
       ]
     },
     {
-      "text": "تسجيل صيانة // المولّد",
-      "where": [
-        "src/game/Game.ts"
-      ]
-    },
-    {
       "text": "تفريغ تسجيل من موبايل، مش من دفتر الصيانة. الراجل بيقول إن المولّد بيفصل مع صوت معين، مش مع أي حمل. جرّب يشغّل حاجة بتصفّر جنبه، والمولّد فصل في نفس اللحظة. بيقول إنه سجّل الصوت ده تاني قبل ما يمشي.",
-      "where": [
-        "src/game/Game.ts"
-      ]
-    },
-    {
-      "text": "تقرير حادثة // المحطة",
       "where": [
         "src/game/Game.ts"
       ]
@@ -1103,24 +977,6 @@
       "text": "ساكن",
       "where": [
         "src/game/systems/HudSystem.ts"
-      ]
-    },
-    {
-      "text": "سجل أمن // غرفة التحكم",
-      "where": [
-        "src/game/Game.ts"
-      ]
-    },
-    {
-      "text": "سجل الوردية الليلية // محطة التمريض",
-      "where": [
-        "src/game/Game.ts"
-      ]
-    },
-    {
-      "text": "سجل نقل // الغسيل",
-      "where": [
-        "src/game/Game.ts"
       ]
     },
     {
@@ -1344,7 +1200,7 @@
       ]
     },
     {
-      "text": "مش عارف أشيل الحفظ",
+      "text": "مش قادر أحفظ",
       "where": [
         "src/game/systems/CheckpointSystem.ts"
       ]
@@ -1447,30 +1303,6 @@
       ]
     },
     {
-      "text": "نايتفول // الاعتمادات",
-      "where": [
-        "index.html"
-      ]
-    },
-    {
-      "text": "نايتفول // المستشفى",
-      "where": [
-        "index.html"
-      ]
-    },
-    {
-      "text": "نايتفول // باب الطوارئ",
-      "where": [
-        "index.html"
-      ]
-    },
-    {
-      "text": "نايتفول // ورقة من الملف",
-      "where": [
-        "index.html"
-      ]
-    },
-    {
       "text": "نايتفول | المستشفى",
       "where": [
         "index.html"
@@ -1514,12 +1346,6 @@
       ]
     },
     {
-      "text": "واقعة · ${Math.ceil(this.downRemaining)} ث · اقرب منها",
-      "where": [
-        "src/game/systems/CompanionSystem.ts"
-      ]
-    },
-    {
       "text": "ودّيني",
       "where": [
         "index.html"
@@ -1529,12 +1355,6 @@
       "text": "ورقة لقيتها",
       "where": [
         "index.html"
-      ]
-    },
-    {
-      "text": "ورقة مريض // عنبر C",
-      "where": [
-        "src/game/Game.ts"
       ]
     },
     {

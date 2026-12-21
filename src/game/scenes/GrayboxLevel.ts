@@ -857,7 +857,7 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   pickups.push({
     id: "lower-store-door",
     entity: lowerStoreDoor,
-    prompt: "OPEN THE LOWER STORE",
+    prompt: "افتح باب المخزن اللي تحت",
     radius: 1.5,
     kind: "interactive"
   });

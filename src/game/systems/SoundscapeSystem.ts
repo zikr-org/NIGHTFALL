@@ -316,8 +316,11 @@ export class SoundscapeSystem {
     const ready = this.engine.isReady;
     const muted = this.engine.isMuted;
     if (this.button) {
-      this.button.textContent = !ready ? "دوس عشان تشغّل الصوت" : muted ? "الصوت: مقفول" : "الصوت: شغال";
+      // Teaching once: before the first tap it says what to do, afterwards it is a small state
+      // word in the corner, not a standing instruction.
+      this.button.textContent = !ready ? "دوس عشان تشغّل الصوت" : muted ? "الصوت: مقفول" : "الصوت";
       this.button.setAttribute("aria-pressed", String(ready && !muted));
+      this.button.classList.toggle("is-settled", ready && !muted);
     }
     // While the button still asks for the tap, the status line stays empty: a "ready" line
     // next to a "tap to enable" bar reads as two things saying different things at once.

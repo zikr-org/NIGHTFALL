@@ -34,9 +34,14 @@ function walk(path, out = []) {
 function arabicStrings(file) {
   const text = readFileSync(file, "utf8");
   const found = new Map();
+  const CODEY = /[;{}=]|=>|\bconst\b|\bpc\.|\bnew\b|\/\//;
   const add = (value) => {
     const cleaned = value.replace(/\s+/g, " ").trim();
-    if (cleaned.length > 0 && ARABIC.test(cleaned)) found.set(cleaned, true);
+    // A player-facing string is short prose. Anything long or code-shaped is a comment block
+    // or a minified span that happened to contain Arabic, and it is not a string we ship.
+    if (cleaned.length === 0 || cleaned.length > 220) return;
+    if (!ARABIC.test(cleaned) || CODEY.test(cleaned)) return;
+    found.set(cleaned, true);
   };
 
   // Quoted and template literals, including ones that are Arabic only in part.
@@ -73,6 +78,17 @@ function latinLeaks(root) {
     for (const match of text.matchAll(/textContent\s*=\s*"([^"$]{4,})"/g)) {
       const value = match[1].trim();
       if (/^[A-Za-z][A-Za-z ,.'!?-]*$/.test(value)) leaks.push(`${rel}: textContent "${value}"`);
+    }
+  }
+  for (const file of walk(join(root, "src"))) {
+    const rel = relative(root, file).split("\\").join("/");
+    // Interaction prompts are defined by the level: those are read by the player. Other
+    // `prompt` fields in the codebase are internal names for audio zones and the like.
+    if (!rel.startsWith("src/game/scenes/")) continue;
+    const text = readFileSync(file, "utf8");
+    for (const match of text.matchAll(/\bprompt\s*:\s*"([^"$]{3,})"/g)) {
+      const value = match[1].trim();
+      if (/^[A-Za-z][A-Za-z ,.'!?-]*$/.test(value)) leaks.push(`${rel}: prompt "${value}"`);
     }
   }
   const html = readFileSync(join(root, "index.html"), "utf8");

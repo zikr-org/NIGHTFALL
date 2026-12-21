@@ -91,7 +91,7 @@ export class CheckpointSystem {
       window.localStorage.removeItem(CheckpointSystem.STORAGE_KEY);
       this.setStatus("الحفظ اتشال");
     } catch {
-      this.setStatus("مش عارف أشيل الحفظ");
+      this.setStatus("مش قادر أحفظ");
     }
   }
 
