@@ -107,13 +107,15 @@ assert.match(soundscape, /utterance\.pitch = 1/, "The placeholder voice must nev
 assert.ok(soundscape.includes("PLACEHOLDER VOICE"), "The placeholder voice must stay labelled in the code.");
 assert.ok(stalkerAi.includes("playerNoise"), "The voice must reach the Stalker's hearing as a subtle noise factor.");
 assert.ok(game.includes("new TouchControls()") && game.includes("touch.destroy()"), "Touch controls must be created and destroyed by the game lifecycle.");
+assert.ok(game.includes('import("./HospitalDressing")') && game.includes('import("./HospitalLook")') && game.includes("loadHospitalEnhancements"), "Hospital art enhancements must load after the base game starts.");
+assert.ok(game.includes("loadCreatureEnhancements") && game.includes("if (destroyed) return"), "Optional systems must respect the game lifecycle and not attach after destroy.");
 assert.ok(playerController.includes("this.touch?.moveInput"), "Touch movement must feed the shared player controller.");
 assert.equal(game.split("touch.destroy();").length - 1, 1, "Touch controls must be destroyed exactly once.");
-assert.ok(game.includes("new MonsterDirector") && game.includes("monsters.update(dt, hiding?.isHidden ?? false)"), "The roaming monster director must receive the current hiding state in the game loop.");
+assert.ok(game.includes('import("./systems/MonsterDirector")') && game.includes("new directorModule.MonsterDirector") && game.includes("monsters?.update(dt, hiding?.isHidden ?? false)"), "Creature systems must be lazy-loaded and receive the current hiding state.");
 assert.ok(monsterModels.includes("instantiateRenderEntity") && monsterModels.includes("buildFallback"), "Monster GLBs must keep a visible fallback while loading.");
 assert.ok(monsterDirector.includes("hasLineOfSight") && monsterDirector.includes("leash"), "Roaming creatures must retain visibility checks and zone leashes.");
 assert.ok(monsterDirector.includes("update(dt: number, playerHidden = false)") && monsterDirector.includes("!playerHidden && this.hasLineOfSight"), "Roaming creatures must not detect hidden players.");
-assert.ok(game.includes("monsters.update(dt, hiding?.isHidden ?? false)"), "The game must pass the current hiding state after interactions into the roaming creature director.");
+assert.ok(game.includes("monsters?.update(dt, hiding?.isHidden ?? false)"), "The game must pass the current hiding state after interactions into the optional roaming creature director.");
 for (const id of ["stalker", "crawler", "presence", "nurse", "patient", "warden"]) {
   assert.ok(monsterRoster.includes(id), `Monster roster is missing ${id}.`);
   assert.ok(existsSync(`public/models/${id}.glb`), `Monster model is missing: public/models/${id}.glb`);
