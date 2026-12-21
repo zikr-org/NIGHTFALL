@@ -153,7 +153,7 @@ for (let sprint = 8; sprint <= 15; sprint += 1) {
   read(path);
 }
 for (const path of [
-  "docs/SPRINT-16.md", "docs/SPRINT-17.md", "docs/SPRINT-18.md", "docs/SPRINT-19.md", "docs/SPRINT-20.md", "docs/CHARACTER-BIBLE.md", "docs/ENEMY-CREATURE-DESIGN.md",
+  "docs/SPRINT-16.md", "docs/SPRINT-17.md", "docs/SPRINT-18.md", "docs/SPRINT-19.md", "docs/SPRINT-20.md", "docs/SPRINT-21.md", "docs/SPRINT-22.md", "docs/CHARACTER-BIBLE.md", "docs/ENEMY-CREATURE-DESIGN.md",
   "docs/ANIMATION-SYSTEM.md", "docs/AI-BEHAVIOR.md", "docs/ASSET-LICENSES.md",
   "docs/CHARACTER-DEVELOPMENT-REPORT.md", "docs/STORY-BIBLE.md", "docs/ROADMAP-17-22.md"
 ]) read(path);
