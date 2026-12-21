@@ -24,6 +24,7 @@ import { VoicePlayer } from "./systems/VoicePlayer";
 import { HorrorAtmosphereSystem } from "./systems/HorrorAtmosphereSystem";
 import { AccessibilitySettingsSystem } from "./systems/AccessibilitySettingsSystem";
 import { HudSystem } from "./systems/HudSystem";
+import { MenuSystem } from "./systems/MenuSystem";
 import { PerformanceMonitorSystem } from "./systems/PerformanceMonitorSystem";
 import { CharacterRigSystem } from "./systems/CharacterRigSystem";
 import { CompanionSystem, type CompanionOrder } from "./systems/CompanionSystem";
@@ -87,6 +88,8 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   const atmosphere = new HorrorAtmosphereSystem(level.horrorLight);
   const accessibility = new AccessibilitySettingsSystem();
   const hud = new HudSystem();
+  let paused = false;
+  const menu = new MenuSystem((value) => { paused = value; });
   const performance = new PerformanceMonitorSystem();
   const player = level.player;
   const camera = level.camera;
@@ -505,6 +508,8 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
 
   const updateGame = (dt: number): void => {
     hud.update();
+    // The pause menu stops the simulation but not the HUD or the renderer.
+    if (paused) return;
     inventory?.update();
     health.update(dt);
     const playerHidden = hiding?.isHidden ?? false;
@@ -692,6 +697,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       chapters.destroy();
       accessibility.destroy();
       hud.destroy();
+      menu.destroy();
       performance.destroy();
       dhikr.destroy();
       voice.stop(0.1);

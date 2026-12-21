@@ -31,6 +31,7 @@
             <div class="brand">نايتفول <span>المستشفى // تحت الأرض</span></div>
             <div id="status">بيحمّل…</div>
             <div class="controls">WASD حركة · E استخدم · TAB الحالة · F كشاف · R وميض</div>
+            <button id="title-credits" type="button">الاعتمادات</button>
           </div>
           <div class="objective-kicker">
             <span class="kicker-label">المهمة</span>
@@ -49,6 +50,7 @@
           <button id="settings-action" type="button" aria-expanded="false" aria-controls="settings-panel" aria-label="إعدادات الوصول">
             <span class="label-full">إعدادات</span><span class="label-short">إعدادات</span>
           </button>
+          <button id="pause-action" type="button" aria-expanded="false" aria-controls="pause-menu" aria-label="وقفة">وقفة</button>
         </div>
 
         <div id="alert-lane">
@@ -155,6 +157,28 @@
           </div>
         </section>
       </aside>
+
+      <section id="pause-menu" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>
+        <div class="menu-card">
+          <p class="menu-kicker">نايتفول // المستشفى</p>
+          <h2 id="pause-title">وقفة</h2>
+          <button id="pause-resume" type="button">كمّل</button>
+          <button id="pause-credits" type="button">الاعتمادات</button>
+          <button id="pause-settings" type="button">إعدادات</button>
+        </div>
+      </section>
+
+      <section id="credits-panel" role="dialog" aria-modal="true" aria-labelledby="credits-title" hidden>
+        <div class="credits-card">
+          <header class="credits-head">
+            <p class="menu-kicker">نايتفول // الاعتمادات</p>
+            <h2 id="credits-title">المجسمات</h2>
+            <p class="credits-note">كل مجسم في اللعبة ليه صاحبه وترخيصه، والاسم اللي تحته لينك بيفتح المصدر. مجسمات الطرف التالت كلها <span class="ltr-token">CC BY 4.0</span>، يعني ذكر صاحب العمل شرط في الترخيص مش زيادة. اللي ترخيصه <span class="ltr-token">CC0</span> بنعرضه برضه، بس من غير ما نطلب ذكر.</p>
+          </header>
+          <ol id="credits-list" aria-live="polite"></ol>
+          <button id="credits-close" type="button">اقفل</button>
+        </div>
+      </section>
 
       <aside id="story-note" aria-labelledby="story-note-title" hidden>
         <div class="story-note-panel">

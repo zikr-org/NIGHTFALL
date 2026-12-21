@@ -1,0 +1,7 @@
+role,in_game_role,model_title,author,author_url,licence,licence_url,source_url,triangles,clips,planned_file,used_for
+"crawler","Monster: CRAWLER","The Crawler (generated)","NIGHTFALL","","Project-owned","","scripts/generate-monsters.mjs","","","crawler.glb","Ceiling crawler built from code in the project."
+"nurse","Monster: NURSE","The Nurse (generated)","NIGHTFALL","","Project-owned","","scripts/generate-monsters.mjs","","","nurse.glb","Corridor patrol built from code in the project."
+"patient","Monster: PATIENT","The Patient (generated)","NIGHTFALL","","Project-owned","","scripts/generate-monsters.mjs","","","patient.glb","Pursuer built from code in the project."
+"presence","Monster: PRESENCE","The Presence (generated)","NIGHTFALL","","Project-owned","","scripts/generate-monsters.mjs","","","presence.glb","Shadow entity built from code in the project."
+"stalker","Monster: STALKER","The Stalker (generated)","NIGHTFALL","","Project-owned","","scripts/generate-stalker-glb.py","","","stalker.glb","Antagonist built from code in the project."
+"warden","Monster: WARDEN","The Warden (generated)","NIGHTFALL","","Project-owned","","scripts/generate-monsters.mjs","","","warden.glb","Intercepting guard built from code in the project."

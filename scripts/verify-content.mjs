@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
+import { needsNoCredit, readNotUsed, registerProblems } from "./licence-register.mjs";
 
 const read = (path) => {
   assert.ok(existsSync(path), `Required file is missing: ${path}`);
@@ -222,5 +223,42 @@ assert.equal((beats.match(/title: "/g) ?? []).length, 8, "Every beat, including 
 assert.ok(!/TODO|FIXME|placeholder line/i.test(beats), "Story text must not ship placeholders.");
 assert.ok(game.includes("chapters.update(dt, playerPosition.x, playerPosition.z)"), "Chapter cards are not driven by the player's position.");
 assert.ok(game.includes("victoryLine.textContent = ENDING_LINE"), "The ending line is not shown on the victory panel.");
+
+// Every model that ships must be credited in the product, not just in the repository.
+// The credits panel is generated from this register at build time, so an unlisted model
+// would also be an uncredited one.
+const { records: licenceRecords, models: modelFiles, problems: licenceProblems } =
+  registerProblems("public/models");
+assert.ok(licenceRecords.length > 0, "The model licence register is empty.");
+assert.deepEqual(licenceProblems, [], `Model licence register problems:\n  ${licenceProblems.join("\n  ")}`);
+for (const record of licenceRecords) {
+  assert.ok(record.title, `Licence row for ${record.file} has no title.`);
+  assert.ok(record.licence, `Licence row for ${record.file} has no licence.`);
+  // CC0 asks for nothing, so a blank author there is not a licensing failure.
+  if (!needsNoCredit(record.licence)) {
+    assert.ok(record.author, `Licence row for ${record.file} has no author.`);
+  }
+}
+for (const model of modelFiles) {
+  assert.ok(
+    licenceRecords.some((record) => record.file.toLowerCase() === model.toLowerCase()),
+    `Model has no licence row: ${model}`
+  );
+}
+
+// The panel is generated at build time; if the bundle does not carry the register, the
+// generation silently failed and nothing on screen credits the authors. Check the exact
+// credit line the register specifies, not just the author's name.
+const builtJs = [...builtHtml.matchAll(/(?:src)\s*=\s*["'](\/assets\/[^"']+\.m?js)["']/gi)].map((m) => m[1]);
+const bundleText = builtJs.map((asset) => readFileSync(`dist${asset}`, "utf8")).join("\n");
+for (const record of licenceRecords.filter((row) => !needsNoCredit(row.licence))) {
+  assert.ok(
+    bundleText.includes(record.line),
+    `Built bundle is missing the credit line for ${record.file}: ${record.line}`
+  );
+}
+for (const dropped of readNotUsed("public/models")) {
+  assert.ok(bundleText.includes(dropped.reason), `Built bundle is missing the reason ${dropped.model} was dropped.`);
+}
 
 console.log("NIGHTFALL content verification passed.");
