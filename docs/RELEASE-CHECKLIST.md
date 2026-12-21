@@ -29,7 +29,7 @@
 - [ ] Collect the fuse; verify generator console rejection before fuse; activate generator and powered exit.
 - [ ] Save at the undercroft checkpoint, reload, and verify position, inventory, gate and substation state restore.
 - [ ] Die after saving and verify restart resumes from the saved checkpoint.
-- [ ] Read and close the Patient Note and Incident Report.
+- [ ] Read and close the Patient Note, Night Shift Log and Substation Incident Report.
 - [ ] Check browser console and network tab for runtime errors, 404 assets and repeated load failures.
 - [ ] Confirm all critical interaction targets remain reachable and visible under final lighting.
 
