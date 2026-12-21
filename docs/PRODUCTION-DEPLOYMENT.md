@@ -25,14 +25,18 @@
 
 - Candidate branch: release/integration-stabilization-2026-12-21.
 - Base at integration review: integration/playable, then 21 commits ahead of main and 0 commits behind.
-- Candidate branch comparison against main: **67 commits ahead, 0 behind**; main remains the merge base and has not been changed by this work.
+- Candidate branch comparison against main: **127 commits ahead, 0 behind**; main remains the merge base and has not been changed by this work.
 - Draft integration PR: https://github.com/zikr-org/NIGHTFALL/pull/24.
-- Latest verified candidate head: 47a4286bf973e1500e5ed2e04529226dcddeee8a.
-- GitHub Actions run #240 / run ID 50793577770: **success** for npm ci, TypeScript typecheck, Vite production build and verify:content.
-- Vercel preview deployment: dpl_DM8bHPkhTGK2djXBY97Ro1nTSJDM, **READY**.
-- Preview URL: https://nightfall-ss66yim53-zikr1.vercel.app.
-- Candidate work combines hospital dressing/lighting, Arabic HUD/font, dynamic touch controls, movement/breath model, six generated GLB creatures, MonsterDirector/MonsterVoices, survivor-voice/dhikr placeholder and the Night Shift Log story pickup.
+- Latest branch head (includes source, QA and documentation): `9030debb2ad8eb1da0d0cb529a14abc2b2fd168b`.
+- GitHub Actions run #325 / run ID `50803310763`: **success** for npm ci, TypeScript typecheck, Vite production build and verify:content.
+- Runtime code commit: `a3f06b03d8b30601bcf18c7b23bbc559badf3c1e`.
+- Vercel preview deployment: `dpl_6jLH22Uhoujh8viPERFg2X6UEdp9`, **READY**.
+- Preview URL: https://nightfall-as76hpzjz-zikr1.vercel.app.
+- Later commits after the runtime code commit update documentation and the release checklist only. Vercel's build-rate limit blocked a fresh docs-only deployment; the READY preview still reflects the latest game code.
+- Candidate work includes hospital dressing/lighting, Arabic HUD/font, dynamic touch controls, movement/breath model, six generated GLB creature prototypes, creature-specific behavior prototypes, survivor-voice/dhikr placeholder and the Night Shift Log story pickup.
 - Stabilization fixes include single TouchControls disposal, hiding-aware roaming creature behavior, touch/HUD z-index correction, service-worker cache v3, Arabic font precache and extended content verification.
+- Specialized creature passes: Nurse last-known investigation with a hard timeout; Crawler recoil inside the active flashlight cone with AABB occlusion; Patient freezes while directly viewed and cannot enter notice while watched; Warden telegraphs for 1.5 seconds, charges the last-known position and recovers for 1.35 seconds; Presence has no footstep transients and keeps its spatial drone identity.
+- Creature rules remain prototypes pending route, fairness and physical gameplay tests. Warden has no full multi-room environmental boss sequence; Presence's final narrative/gameplay role remains unapproved.
 - CI/READY evidence is not a manual QA certificate. No physical-device testing or hands-on route completion is claimed.
 - Exact source asset IDs/pages for the bundled PBR textures are absent from the asset register. The Arabic font's upstream license notice also remains unverified.
 - There is no root LICENSE file. Do not imply project-wide redistribution permission until the owner approves and commits a license.
@@ -40,7 +44,7 @@
 ## Build and performance risks
 
 - The last production main JS chunk was approximately 2,246.71 kB uncompressed (582.62 kB gzip).
-- The integration candidate build reports approximately 2,307.57 kB minified (602.36 kB gzip). The Vite build succeeds but emits a chunk-size warning.
+- The earlier integration candidate build reports approximately 2,307.57 kB minified (602.36 kB gzip). The latest code-splitting pass measured entry 1.78 KB, Game module 94.78 KB and PlayCanvas 2,185.98 KB minified (564.82 KB gzip). The Vite build succeeds but emits a chunk-size warning.
 - Transfer size, first-frame time, model load, memory use and mobile frame-time still need measurement.
 - The PWA service worker precaches the app shell, built JS/CSS and Arabic font. Optional GLB/texture cold-start offline behavior is not guaranteed until tested after an online asset load.
 
@@ -50,7 +54,7 @@ Open checks:
 - full desktop gameplay from fresh run to exit;
 - checkpoint/reload/death recovery;
 - touch movement and camera on an actual phone;
-- Stalker attack fairness and creature encounter counterplay;
+- Stalker attack fairness and creature encounter counterplay (including Nurse timeout, Crawler beam response, Patient gaze response, Warden charge/recovery and Presence audio);
 - model/texture/font loading and visible fallback behavior in a real browser;
 - audio, Arabic voice placeholder behavior and Reduced Motion;
 - PWA install, cache update and airplane-mode reload;
