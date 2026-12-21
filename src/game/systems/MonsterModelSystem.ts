@@ -9,6 +9,10 @@ interface LoadedMonster {
   model: pc.Entity;
   /** Threat cue: two emissive spheres on the head bone, off until the hunt. */
   eyes: pc.Entity[];
+  /** Time accumulated between post-animation floor checks. */
+  groundingElapsed: number;
+  /** Number of bounded corrective adjustments applied to this model. */
+  groundingCorrections: number;
 }
 
 const reducedMotion = (): boolean => document.documentElement.dataset.reducedMotion === "true";
@@ -96,6 +100,8 @@ export class MonsterModelSystem {
       model.setLocalPosition(0, offsetY, 0);
       model.setLocalScale(definition.scale, definition.scale, definition.scale);
       root.addChild(model);
+      // Align the bind pose before the animation component starts playing.
+      this.groundModel(model, definition);
 
       model.addComponent("anim", { activate: true });
       const anim = model.anim as pc.AnimComponent;
@@ -110,13 +116,135 @@ export class MonsterModelSystem {
       if (fallback) fallback.enabled = false;
 
       const eyes = this.buildEyes(model, definition);
-      const entry: LoadedMonster = { anim, clips: names, model, eyes };
+      const entry: LoadedMonster = {
+        anim,
+        clips: names,
+        model,
+        eyes,
+        groundingElapsed: 0,
+        groundingCorrections: 0
+      };
       this.loaded.set(definition.id, entry);
       const wanted = this.pending.get(definition.id) ?? "idle";
       this.pending.delete(definition.id);
       this.playClip(definition, entry, wanted);
       console.info(`[monsters] ${definition.id}: loaded clips ${names.join(", ")}`);
     });
+  }
+
+  /** Lowest point of the model's posed geometry in world space, or Infinity if nothing measures. */
+  private measureMinWorldY(model: pc.Entity): number {
+    const instances: pc.MeshInstance[] = [];
+    const walk = (entity: pc.Entity): void => {
+      if (entity.render?.meshInstances) instances.push(...entity.render.meshInstances);
+      for (const child of entity.children) {
+        if (child instanceof pc.Entity) walk(child);
+      }
+    };
+    walk(model);
+
+    let minWorldY = Infinity;
+    for (const instance of instances) {
+      const skinned = this.skinnedMinWorldY(instance);
+      if (skinned !== null) {
+        minWorldY = Math.min(minWorldY, skinned);
+        continue;
+      }
+      const box = instance.aabb;
+      if (box) minWorldY = Math.min(minWorldY, box.getMin().y);
+    }
+    return minWorldY;
+  }
+
+  /**
+   * Measure the lowest vertex after applying the current bone transforms and inverse bind pose.
+   * The static mesh AABB is a rest-pose bound and can miss a dipping animated foot.
+   */
+  private skinnedMinWorldY(instance: pc.MeshInstance): number | null {
+    const skinInstance = instance.skinInstance;
+    const mesh = instance.mesh;
+    const skin = skinInstance?.skin;
+    if (!skinInstance || !mesh || !skin?.inverseBindPose?.length) return null;
+
+    const vertexBuffer = mesh.vertexBuffer;
+    const format = vertexBuffer?.format;
+    const storage = vertexBuffer?.storage;
+    if (!vertexBuffer || !format || !storage) return null;
+
+    const element = (name: string) => format.elements.find((entry) => entry.name === name);
+    const position = element("POSITION") ?? element("position");
+    const indices = element("BLENDINDICES") ?? element("skinIndex");
+    const weights = element("BLENDWEIGHT") ?? element("skinWeight");
+    if (!position || !indices || !weights) return null;
+
+    const matrices = skinInstance.bones.map((bone, index) => {
+      const matrix = new pc.Mat4();
+      matrix.mul2(bone.getWorldTransform(), skin.inverseBindPose[index]);
+      return matrix.data;
+    });
+    const view = new DataView(storage);
+    const stride = format.size;
+    const indexSize = indices.dataType === pc.TYPE_UINT8 ? 1 : indices.dataType === pc.TYPE_UINT16 ? 2 : 4;
+    const readIndex = (offset: number): number =>
+      indexSize === 1 ? view.getUint8(offset)
+        : indexSize === 2 ? view.getUint16(offset, true)
+          : view.getUint32(offset, true);
+
+    let minY = Infinity;
+    for (let vertex = 0; vertex < vertexBuffer.numVertices; vertex += 1) {
+      const base = vertex * stride;
+      const x = view.getFloat32(base + position.offset, true);
+      const y = view.getFloat32(base + position.offset + 4, true);
+      const z = view.getFloat32(base + position.offset + 8, true);
+      let skinnedY = 0;
+      let totalWeight = 0;
+      for (let slot = 0; slot < 4; slot += 1) {
+        const weight = view.getFloat32(base + weights.offset + slot * 4, true);
+        if (!weight) continue;
+        const boneIndex = readIndex(base + indices.offset + slot * indexSize);
+        const matrix = matrices[boneIndex];
+        if (!matrix) continue;
+        skinnedY += weight * (matrix[1] * x + matrix[5] * y + matrix[9] * z + matrix[13]);
+        totalWeight += weight;
+      }
+      if (!totalWeight) skinnedY = y;
+      if (skinnedY < minY) minY = skinnedY;
+    }
+    return Number.isFinite(minY) ? minY : null;
+  }
+
+  /** Place the loaded model's lowest measured point on the level's y=0 floor. */
+  private groundModel(model: pc.Entity, definition: MonsterDefinition): void {
+    const minWorldY = this.measureMinWorldY(model);
+    if (!Number.isFinite(minWorldY)) return;
+    const correction = -minWorldY;
+    if (Math.abs(correction) < 0.001) return;
+    const position = model.getLocalPosition();
+    model.setLocalPosition(position.x, position.y + correction, position.z);
+    console.info(
+      `[monsters] ${definition.id}: grounded by ${correction.toFixed(3)} m (mesh min y ${minWorldY.toFixed(3)}, ground 0.000)`
+    );
+  }
+
+  /**
+   * Animation can move a foot below the rest-pose floor after spawn. Sample periodically
+   * and correct only meaningful downward penetration; never snap a badly authored rig.
+   */
+  private correctAnimatedGroundPenetration(id: string, entry: LoadedMonster): void {
+    const minWorldY = this.measureMinWorldY(entry.model);
+    if (!Number.isFinite(minWorldY)) return;
+    const penetration = -minWorldY;
+    if (penetration <= 0.012 || penetration > 0.25) return;
+
+    const correction = Math.min(penetration, 0.08);
+    const position = entry.model.getLocalPosition();
+    entry.model.setLocalPosition(position.x, position.y + correction, position.z);
+    entry.groundingCorrections += 1;
+    if (entry.groundingCorrections === 1) {
+      console.info(
+        `[monsters] ${id}: animated floor penetration corrected by ${correction.toFixed(3)} m (measured ${penetration.toFixed(3)} m)`
+      );
+    }
   }
 
   /**
@@ -220,12 +348,19 @@ export class MonsterModelSystem {
     }
   }
 
-  /** Keep every loaded creature's animation rate honest against the clock. */
+  /**
+   * Keep animation speed responsive while checking animated floor contact at a throttled rate.
+   * Five models at ~5 Hz is materially cheaper than scanning every skinned vertex every frame.
+   */
   update(dt: number): void {
-    void dt;
     const calm = reducedMotion() ? 0.22 : 1;
-    for (const entry of this.loaded.values()) {
+    const elapsed = Math.min(Math.max(dt, 0), 0.25);
+    for (const [id, entry] of this.loaded) {
       if (entry.anim.speed === 0) entry.anim.speed = calm;
+      entry.groundingElapsed += elapsed;
+      if (entry.groundingElapsed < 0.18) continue;
+      entry.groundingElapsed = 0;
+      this.correctAnimatedGroundPenetration(id, entry);
     }
   }
 

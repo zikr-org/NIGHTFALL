@@ -14,6 +14,8 @@ interface MonsterRuntime {
   speed: number;
   lastCueAt: number;
   lastKnown: pc.Vec3;
+  /** Seconds spent attempting a hunt with effectively no movement progress. */
+  blockedFor: number;
   /** Capture-only: hold the creature still so a screenshot can be framed. */
   frozen: MonsterMotion | null;
 }
@@ -60,6 +62,7 @@ export class MonsterDirector {
       this.runtime.push({
         definition, entity, state: "asleep", timer: 0, speed: 0, lastCueAt: 0,
         lastKnown: new pc.Vec3(definition.spawn.x, 0, definition.spawn.z),
+        blockedFor: 0,
         frozen: null
       });
     }
@@ -255,8 +258,24 @@ export class MonsterDirector {
           const patientIsFrozen = definition.id === "patient" && patientWatched;
           if (distance > definition.behavior.scareRadius && !patientIsFrozen) {
             this.advance(entry, playerPosition, definition.gait.huntSpeed, dt);
+            const minimumProgressSpeed = Math.max(0.16, definition.gait.huntSpeed * 0.08);
+            if (entry.speed < minimumProgressSpeed) {
+              entry.blockedFor += Math.min(Math.max(dt, 0), 0.1);
+            } else {
+              entry.blockedFor = 0;
+            }
+            if (entry.blockedFor >= 1.35) {
+              entry.blockedFor = 0;
+              this.enter(entry, "retreat");
+              this.dispatch("nightfall:monster-notice", definition, "الوحش اتعطل عند العائق — استغل الفرصة وغيّر مكانك");
+              this.voices.cue(definition.id, "calm");
+              break;
+            }
           } else if (patientIsFrozen) {
             entry.speed = 0;
+            entry.blockedFor = 0;
+          } else {
+            entry.blockedFor = 0;
           }
           if (leashPosition > this.leash) {
             this.enter(entry, "retreat");
@@ -398,6 +417,7 @@ export class MonsterDirector {
   private enter(entry: MonsterRuntime, state: DirectorState): void {
     if (entry.state === state) return;
     entry.state = state;
+    if (state !== "hunt") entry.blockedFor = 0;
     const behavior = entry.definition.behavior;
     if (state === "notice") entry.timer = entry.definition.id === "warden" ? 1.5 : 1.1;
     if (state === "investigate") entry.timer = 5.0;
