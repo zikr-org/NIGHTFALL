@@ -19,6 +19,8 @@ interface VoiceChannel {
   gain: GainNode;
   nextStep: number;
   nextBreath: number;
+  /** A drone that keeps running under everything else; only the Presence uses it. */
+  drone: { oscillators: OscillatorNode[]; gain: GainNode; filter: BiquadFilterNode } | null;
 }
 
 const reducedMotion = (): boolean => document.documentElement.dataset.reducedMotion === "true";
@@ -62,8 +64,16 @@ export class MonsterVoices {
     if (!Ctor) return null;
     this.context = new Ctor();
     this.master = this.context.createGain();
-    this.master.gain.value = 0.55;
-    this.master.connect(this.context.destination);
+    this.master.gain.value = 0.5;
+    // A limiter, so six voices stacked in one corridor cannot clip the output.
+    const limiter = this.context.createDynamicsCompressor();
+    limiter.threshold.value = -10;
+    limiter.knee.value = 6;
+    limiter.ratio.value = 12;
+    limiter.attack.value = 0.004;
+    limiter.release.value = 0.25;
+    this.master.connect(limiter);
+    limiter.connect(this.context.destination);
     return this.context;
   }
 
@@ -95,7 +105,7 @@ export class MonsterVoices {
     gain.gain.value = 1;
     gain.connect(panner);
     panner.connect(master);
-    const channel: VoiceChannel = { panner, gain, nextStep: 0, nextBreath: 3 };
+    const channel: VoiceChannel = { panner, gain, nextStep: 0, nextBreath: 3, drone: null };
     this.channels.set(id, channel);
     return channel;
   }
@@ -143,8 +153,10 @@ export class MonsterVoices {
       if (!state.active) {
         channel.nextStep = now + 0.4;
         channel.nextBreath = now + 2.5;
+        this.stopDrone(channel);
         continue;
       }
+      if (state.id === "presence") this.ensureDrone(channel, state.motion === "hunt" ? 0.07 : 0.045);
 
       const interval = state.motion === "idle" ? state.footfallInterval * 2.4 : state.footfallInterval;
       if (now >= channel.nextStep) {
@@ -502,10 +514,52 @@ export class MonsterVoices {
     }
   }
 
+  /** The Presence is silent by design, so its drone must be continuous, not scheduled. */
+  private ensureDrone(channel: VoiceChannel, volume: number): void {
+    const context = this.context;
+    if (!context || channel.drone) return;
+    const gain = context.createGain();
+    gain.gain.value = volume;
+    const filter = context.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.value = 380;
+    const oscillators: OscillatorNode[] = [];
+    for (const detune of [0, 0.7, 1.9]) {
+      const osc = context.createOscillator();
+      osc.type = "sine";
+      osc.frequency.value = 56 + detune;
+      if (!reducedMotion()) {
+        const lfo = context.createOscillator();
+        const lfoGain = context.createGain();
+        lfo.frequency.value = 0.11 + Math.random() * 0.06;
+        lfoGain.gain.value = 1.2;
+        lfo.connect(lfoGain);
+        lfoGain.connect(osc.frequency);
+        lfo.start();
+        oscillators.push(lfo);
+      }
+      osc.connect(filter);
+      osc.start();
+      oscillators.push(osc);
+    }
+    filter.connect(gain);
+    gain.connect(channel.gain);
+    channel.drone = { oscillators, gain, filter };
+  }
+
+  private stopDrone(channel: VoiceChannel): void {
+    if (!channel.drone) return;
+    for (const osc of channel.drone.oscillators) {
+      try { osc.stop(); } catch { /* already stopped */ }
+    }
+    channel.drone = null;
+  }
+
   destroy(): void {
     window.removeEventListener("pointerdown", this.unlock);
     window.removeEventListener("keydown", this.unlock);
     for (const channel of this.channels.values()) {
+      this.stopDrone(channel);
       try {
         channel.panner.disconnect();
         channel.gain.disconnect();

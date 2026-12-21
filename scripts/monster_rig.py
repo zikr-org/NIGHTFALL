@@ -16,23 +16,42 @@ def _noise(x, y, seed):
     return ((n ^ (n >> 16)) & 0xFFFF) / 65535.0
 
 
-def mottled_texture(width=96, height=96, seed=7, base=(0.92, 0.92, 0.9), stain=0.55):
-    """A stain-and-grain texture: soft blotches over fine grain, no downloaded art."""
+ATLAS = 4
+TILE_TONE = (0.035, 0.42)
+
+
+def tile_tone(index):
+    return TILE_TONE[0] + (TILE_TONE[1] - TILE_TONE[0]) * (index / float(ATLAS * ATLAS - 1))
+
+
+def tone_tile(brightness):
+    """Pick the atlas tile whose tone matches a part's authored brightness."""
+    b = max(0.0, min(1.0, brightness))
+    return int(round(b * (ATLAS * ATLAS - 1)))
+
+
+def mottled_texture(width=128, height=128, seed=7, stain=0.55):
+    """A stain-and-grain atlas: 16 tones, each with its own blotches and grain.
+
+    One texture and one material, but a part can still be a pale gown or a dark head
+    by pointing its UVs at a different tile. Nothing here is downloaded art.
+    """
     pixels = bytearray()
+    tile_w, tile_h = width // ATLAS, height // ATLAS
     for y in range(height):
         for x in range(width):
-            u, v = x / width, y / height
+            tx, ty = x // tile_w, y // tile_h
+            tone = tile_tone(ty * ATLAS + tx)
+            u, v = (x % tile_w) / tile_w, (y % tile_h) / tile_h
             blotch = 0.0
             for (fx, fy, amp) in ((3.0, 2.0, 0.5), (7.0, 5.0, 0.28), (13.0, 11.0, 0.14)):
                 blotch += amp * (0.5 + 0.5 * math.sin(6.2831 * (u * fx + 0.3 * math.sin(v * fy * 3.0)) + seed))
             blotch /= 0.92
             grain = _noise(x, y, seed) * 0.5 + _noise(x // 3, y // 3, seed + 11) * 0.5
             streak = 0.5 + 0.5 * math.sin(6.2831 * (u * 18.0 + 0.15 * math.sin(v * 9.0)))
-            value = 1.0 - stain * (0.55 * (1.0 - blotch) + 0.3 * (1.0 - grain) + 0.15 * (1.0 - streak))
-            r = max(0.0, min(1.0, base[0] * value))
-            g = max(0.0, min(1.0, base[1] * value))
-            b = max(0.0, min(1.0, base[2] * value))
-            pixels.extend((int(r * 255), int(g * 255), int(b * 255), 255))
+            value = 1.0 - stain * (0.45 * (1.0 - blotch) + 0.35 * (1.0 - grain) + 0.2 * (1.0 - streak))
+            c = max(0.0, min(1.0, tone * (0.72 + 0.4 * value)))
+            pixels.extend((int(c * 255), int(c * 255), int(c * 255), 255))
     return bytes(pixels)
 
 
@@ -58,9 +77,10 @@ class Rig:
 
 def build_monster(spec, out_path):
     rig = Rig(spec["bones"])
-    tone = float(spec.get("tone", 0.24))
+    tone = float(spec.get("tone", 0.12))
     mb = MeshBuilder()
     for part in spec["parts"]:
+        first_vertex = len(mb.positions)
         kind = part["shape"]
         args = dict(part)
         args.pop("shape")
@@ -69,8 +89,14 @@ def build_monster(spec, out_path):
             bone_indices = [rig.bone(bone_spec)]
         else:
             bone_indices = [rig.bone(b) for b in bone_spec]
-        if "color" in args:
-            args["color"] = tuple(c * tone for c in args["color"])
+        part_color = args.get("color", (1.0, 1.0, 1.0))
+        detail = float(spec.get("detail", 1.0))
+        if "segs" in args:
+            args["segs"] = max(6, int(round(args["segs"] * detail)))
+        if "rings" in args:
+            args["rings"] = max(4, int(round(args["rings"] * detail)))
+        if kind == "tube":
+            args.setdefault("max_seg", 0.065)
         if kind in ("tube",):
             if len(bone_indices) == 1:
                 args["bones"] = bone_indices * len(args["path"])
@@ -83,6 +109,15 @@ def build_monster(spec, out_path):
         else:
             args["bone"] = bone_indices[0]
         SHAPES[kind](mb, **args)
+        # One material, one texture: the part's tone is a tile of the atlas, so the
+        # gown can be pale and the head dark without a second material.
+        brightness = sum(part_color) / 3.0
+        tile = tone_tile(brightness)
+        tx, ty = tile % ATLAS, tile // ATLAS
+        for i in range(first_vertex, len(mb.uvs)):
+            u, v = mb.uvs[i]
+            mb.uvs[i] = ((u % 1.0) * (1.0 / ATLAS) + tx / ATLAS,
+                         (v % 1.0) * (1.0 / ATLAS) + ty / ATLAS)
 
     g = GltfBuilder(spec["id"])
     positions = mb.positions
@@ -95,13 +130,13 @@ def build_monster(spec, out_path):
     acc_idx = g.add_uint_accessor(mb.indices, "SCALAR", bits=16 if len(positions) < 65536 else 32)
 
     texture = mottled_texture(seed=spec.get("texture_seed", 7), stain=spec.get("stain", 0.55))
-    g.add_png(96, 96, texture)
+    g.add_png(128, 128, texture)
     g.materials.append({
         "name": spec["id"] + "_mat",
         "pbrMetallicRoughness": {
             "baseColorTexture": {"index": 0},
             "metallicFactor": 0.0,
-            "roughnessFactor": spec.get("roughness", 0.88),
+            "roughnessFactor": 1.0,
         },
         "doubleSided": True,
     })

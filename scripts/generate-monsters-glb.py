@@ -149,11 +149,15 @@ def stalker():
     ])
     parts = [
         # Gown: shoulders wide and flat, waist pinched, hem flared and torn.
+        # One lofted surface from hem to shoulders. The pinched waist is what stops
+        # it reading as a cone; the hem flares past the knees.
         {"shape": "tube",
-         "path": [(0, 1.62, 0), (0, 1.46, 0), (0, 1.22, 0), (0, 1.0, 0), (0, 0.72, 0), (0, 0.5, 0)],
-         "radii": [(0.19, 0.13), (0.205, 0.145), (0.165, 0.12), (0.2, 0.145), (0.26, 0.19), (0.33, 0.235)],
-         "bone": ["chest", "chest", "spine", "hips", "hips", "hips"],
-         "color": GOWN, "segs": 16, "uv_scale": (2.0, 3.0), "cap_start": True, "cap_end": False},
+         "path": [(0, 1.63, 0), (0, 1.5, 0), (0, 1.34, 0), (0, 1.2, 0), (0, 1.05, 0),
+                  (0, 0.9, 0), (0, 0.74, 0), (0, 0.58, 0), (0, 0.44, 0), (0, 0.34, 0)],
+         "radii": [(0.18, 0.132), (0.19, 0.14), (0.175, 0.132), (0.163, 0.126), (0.172, 0.132),
+                   (0.196, 0.15), (0.228, 0.172), (0.262, 0.196), (0.29, 0.212), (0.305, 0.22)],
+         "bone": ["chest", "chest", "spine", "spine", "spine", "hips", "hips", "hips", "hips", "hips"],
+         "color": GOWN, "segs": 22, "uv_scale": (2.0, 3.0), "cap_start": True, "cap_end": False},
         {"shape": "ellipsoid", "center": (0, 1.56, 0), "radii": (0.235, 0.1, 0.145),
          "bone": "chest", "color": GOWN, "segs": 16, "rings": 10},
         {"shape": "tube", "path": [(-0.05, 1.57, 0), (-0.245, 1.55, 0)], "radii": [0.085, 0.075],
@@ -164,20 +168,25 @@ def stalker():
          "bone": "neck", "color": SKIN, "segs": 12},
         {"shape": "tube", "path": [(0, 1.58, 0), (0, 1.67, 0)], "radii": [(0.14, 0.115), (0.115, 0.1)],
          "bone": "chest", "color": GOWN_DIRTY, "segs": 14, "cap_start": False},
-        {"shape": "ellipsoid", "center": (0, 1.83, -0.012), "radii": (0.115, 0.165, 0.12),
-         "bone": "head", "color": SKIN_PALE, "segs": 18, "rings": 14},
-        {"shape": "ellipsoid", "center": (0, 1.745, -0.05), "radii": (0.075, 0.055, 0.055),
-         "bone": "jaw", "color": SKIN, "segs": 12, "rings": 8},
-        # Brow shadow: the only feature on an erased face.
-        {"shape": "box", "center": (0, 1.885, -0.085), "size": (0.17, 0.035, 0.06),
-         "bone": "head", "color": GOWN_DIRTY},
+        # A stretched oval, 0.336 tall against 0.208 wide, in the darkest cloth tone
+        # instead of the pale skin one: a shape the scene lights, not a lit mannequin.
+        # No eyes are baked in; the threat cue is separate emissive geometry that only
+        # switches on in the hunt, so the face stays blank until it matters.
+        {"shape": "ellipsoid", "center": (0, 1.805, -0.012), "radii": (0.104, 0.168, 0.116),
+         "bone": "head", "color": (0.3, 0.28, 0.27), "segs": 22, "rings": 18},
+        {"shape": "ellipsoid", "center": (0, 1.795, -0.072), "radii": (0.088, 0.112, 0.05),
+         "bone": "head", "color": (0.34, 0.32, 0.3), "segs": 18, "rings": 14},
+        {"shape": "ellipsoid", "center": (0, 1.72, -0.048), "radii": (0.07, 0.062, 0.058),
+         "bone": "jaw", "color": (0.3, 0.28, 0.27), "segs": 16, "rings": 12},
+        {"shape": "box", "center": (0, 1.735, -0.104), "size": (0.064, 0.009, 0.02),
+         "bone": "jaw", "color": (0.06, 0.05, 0.05)},
         # Torn seams down the gown.
         {"shape": "box", "center": (0.02, 1.2, -0.13), "size": (0.05, 0.42, 0.02),
          "bone": "spine", "color": BLOOD},
         {"shape": "box", "center": (-0.06, 0.9, -0.15), "size": (0.07, 0.3, 0.02),
          "bone": "hips", "color": GOWN_DIRTY},
     ]
-    parts += cloth_strips((0, 0.5, 0), 0.31, 0.16, 14, GOWN_DIRTY, "hips")
+    parts += cloth_strips((0, 0.36, 0), 0.29, 0.12, 12, GOWN_DIRTY, "hips", width=0.06)
     for side, sign in (("l", -1), ("r", 1)):
         parts += arm(f"arm_{side}", f"fore_{side}", f"hand_{side}",
                      (sign * 0.245, 1.55, 0), (sign * 0.3, 1.18, -0.02), (sign * 0.32, 0.9, -0.03),
@@ -229,7 +238,7 @@ def stalker():
              "arm_l": (-30.0, 0, -20.0), "arm_r": (-30.0, 0, 20.0)},
             {"hips": (0.0, -0.04, 0.0)})},
     }
-    return {"id": "stalker", "name": "THE STALKER", "bones": bones, "parts": parts,
+    return {"id": "stalker", "detail": 1.45, "name": "THE STALKER", "bones": bones, "parts": parts,
             "clips": clips, "texture_seed": 3, "stain": 0.5, "roughness": 0.9}
 
 
@@ -347,7 +356,7 @@ def crawler():
              "tail1": (0, 0, 30.0), "tail2": (0, 0, 40.0), "tail3": (0, 0, 50.0)},
             {"hips": (0.0, -0.05, 0.0)})},
     }
-    return {"id": "crawler", "name": "THE CRAWLER", "bones": bones, "parts": parts,
+    return {"id": "crawler", "detail": 1.45, "name": "THE CRAWLER", "bones": bones, "parts": parts,
             "clips": clips, "texture_seed": 19, "stain": 0.62, "roughness": 0.75}
 
 
@@ -446,7 +455,7 @@ def presence():
             {"neck": (10.0, 0, 0), "head": (12.0, 0, 0), "arm_l": (6.0, 0, -8.0), "arm_r": (6.0, 0, 8.0)},
             {"hips": (0.0, -0.03, 0.0)})},
     }
-    return {"id": "presence", "name": "THE PRESENCE", "bones": bones, "parts": parts,
+    return {"id": "presence", "detail": 1.6, "name": "THE PRESENCE", "bones": bones, "parts": parts,
             "clips": clips, "texture_seed": 41, "stain": 0.45, "roughness": 0.95}
 
 
@@ -508,16 +517,25 @@ def nurse():
          "bone": "chest", "color": (0.3, 0.3, 0.3)},
         {"shape": "tube", "path": [(0, 1.55, 0), (0, 1.63, 0)], "radii": [0.055, 0.05],
          "bone": "neck", "color": SKIN_PALE, "segs": 12},
-        {"shape": "ellipsoid", "center": (0, 1.73, -0.01), "radii": (0.095, 0.125, 0.1),
-         "bone": "head", "color": SKIN_PALE, "segs": 18, "rings": 14},
-        {"shape": "box", "center": (0, 1.85, 0.01), "size": (0.17, 0.06, 0.15),
-         "bone": "head", "color": (0.78, 0.79, 0.78)},
-        {"shape": "box", "center": (0, 1.66, -0.1), "size": (0.07, 0.05, 0.03),
-         "bone": "jaw", "color": BLOOD},
-        {"shape": "box", "center": (0, 1.78, -0.1), "size": (0.13, 0.02, 0.02),
-         "bone": "head", "color": (0.2, 0.06, 0.06)},
-        {"shape": "box", "center": (0, 1.76, -0.1), "size": (0.13, 0.02, 0.02),
-         "bone": "head", "color": (0.2, 0.06, 0.06)},
+        # The most human head of the six, and the worse for it: cheekbones, a nose,
+        # sunken sockets and a mouth a little too wide.
+        {"shape": "ellipsoid", "center": (0, 1.735, -0.012), "radii": (0.092, 0.128, 0.098),
+         "bone": "head", "color": (0.62, 0.6, 0.56), "segs": 22, "rings": 16},
+        {"shape": "ellipsoid", "center": (0, 1.69, -0.07), "radii": (0.072, 0.07, 0.05),
+         "bone": "head", "color": (0.56, 0.54, 0.5), "segs": 18, "rings": 12},
+        {"shape": "ellipsoid", "center": (-0.05, 1.755, -0.07), "radii": (0.032, 0.024, 0.03),
+         "bone": "head", "color": (0.58, 0.56, 0.52), "segs": 12, "rings": 9},
+        {"shape": "ellipsoid", "center": (0.05, 1.755, -0.07), "radii": (0.032, 0.024, 0.03),
+         "bone": "head", "color": (0.58, 0.56, 0.52), "segs": 12, "rings": 9},
+        {"shape": "box", "center": (0, 1.712, -0.1), "size": (0.026, 0.05, 0.028),
+         "bone": "head", "color": (0.55, 0.53, 0.49)},
+        {"shape": "box", "center": (0, 1.662, -0.094), "size": (0.078, 0.011, 0.02),
+         "bone": "jaw", "color": (0.26, 0.05, 0.05)},
+        # Starch cap with a brim: the read that says nurse before the face does.
+        {"shape": "ellipsoid", "center": (0, 1.848, 0.0), "radii": (0.1, 0.046, 0.102),
+         "bone": "head", "color": (0.66, 0.67, 0.65), "segs": 18, "rings": 12},
+        {"shape": "box", "center": (0, 1.824, -0.1), "size": (0.176, 0.02, 0.05),
+         "bone": "head", "color": (0.62, 0.63, 0.61)},
     ]
     for side, sign in (("l", -1), ("r", 1)):
         parts += arm(f"arm_{side}", f"fore_{side}", f"hand_{side}",
@@ -569,7 +587,7 @@ def nurse():
              "arm_l": (10.0, 0, -14.0), "arm_r": (10.0, 0, 14.0)},
             {"hips": (0.0, -0.03, 0.0)})},
     }
-    return {"id": "nurse", "name": "THE NURSE", "bones": bones, "parts": parts,
+    return {"id": "nurse", "detail": 1.5, "name": "THE NURSE", "bones": bones, "parts": parts,
             "clips": clips, "texture_seed": 61, "stain": 0.4, "roughness": 0.7}
 
 
@@ -675,7 +693,7 @@ def patient():
              "arm_l": (8.0, 0, -10.0), "arm_r": (8.0, 0, 10.0)},
             {"hips": (0.0, -0.05, 0.0)})},
     }
-    return {"id": "patient", "name": "THE PATIENT", "bones": bones, "parts": parts,
+    return {"id": "patient", "detail": 1.45, "name": "THE PATIENT", "bones": bones, "parts": parts,
             "clips": clips, "texture_seed": 83, "stain": 0.6, "roughness": 0.85}
 
 
@@ -715,8 +733,19 @@ def warden():
         {"shape": "ellipsoid", "center": (0, 2.02, 0), "radii": (0.4, 0.13, 0.22),
          "bone": "chest", "color": (0.32, 0.34, 0.36), "segs": 18, "rings": 10},
         # Rubber apron down the front: the one bright shape on the silhouette.
-        {"shape": "box", "center": (0, 1.4, -0.22), "size": (0.46, 1.1, 0.03),
-         "bone": "spine", "color": (0.42, 0.36, 0.3)},
+        # A rubber apron with a shape: bib, waist, skirt, straps, a pocket.
+        {"shape": "tube", "path": [(0, 1.88, -0.235), (0, 1.7, -0.245), (0, 1.52, -0.248)],
+         "radii": [(0.2, 0.012), (0.21, 0.014), (0.185, 0.012)],
+         "bone": ["chest", "spine"], "color": (0.46, 0.39, 0.31), "segs": 12},
+        {"shape": "tube", "path": [(0, 1.52, -0.252), (0, 1.16, -0.256), (0, 0.82, -0.25)],
+         "radii": [(0.185, 0.012), (0.23, 0.016), (0.27, 0.014)],
+         "bone": ["spine", "hips"], "color": (0.44, 0.37, 0.29), "segs": 12},
+        {"shape": "box", "center": (0, 1.34, -0.268), "size": (0.2, 0.16, 0.02),
+         "bone": "spine", "color": (0.36, 0.3, 0.24)},
+        {"shape": "tube", "path": [(-0.14, 1.92, -0.23), (-0.16, 1.62, -0.24)],
+         "radii": [0.022, 0.018], "bone": "chest", "color": (0.3, 0.26, 0.21), "segs": 6},
+        {"shape": "tube", "path": [(0.14, 1.92, -0.23), (0.16, 1.62, -0.24)],
+         "radii": [0.022, 0.018], "bone": "chest", "color": (0.3, 0.26, 0.21), "segs": 6},
         {"shape": "box", "center": (0, 2.0, -0.21), "size": (0.52, 0.24, 0.04),
          "bone": "chest", "color": (0.28, 0.29, 0.3)},
         {"shape": "tube", "path": [(0, 2.1, 0), (0, 2.2, 0)], "radii": [0.09, 0.085],
@@ -789,7 +818,7 @@ def warden():
              "arm_l": (-10.0, 0, -24.0), "arm_r": (-10.0, 0, 24.0)},
             {"hips": (0.0, -0.06, 0.0)})},
     }
-    return {"id": "warden", "name": "THE WARDEN", "bones": bones, "parts": parts,
+    return {"id": "warden", "detail": 1.45, "name": "THE WARDEN", "bones": bones, "parts": parts,
             "clips": clips, "texture_seed": 97, "stain": 0.55, "roughness": 0.8}
 
 

@@ -7,6 +7,8 @@ interface LoadedMonster {
   anim: pc.AnimComponent;
   clips: string[];
   model: pc.Entity;
+  /** Threat cue: two emissive spheres on the head bone, off until the hunt. */
+  eyes: pc.Entity[];
 }
 
 const reducedMotion = (): boolean => document.documentElement.dataset.reducedMotion === "true";
@@ -73,6 +75,7 @@ export class MonsterModelSystem {
       }
       const container = asset.resource as pc.ContainerResource;
       const model = container.instantiateRenderEntity();
+      this.applyMaterial(model, container, definition);
       model.name = `${definition.id}_model`;
       model.setLocalPosition(0, 0, 0);
       model.setLocalScale(definition.scale, definition.scale, definition.scale);
@@ -90,13 +93,73 @@ export class MonsterModelSystem {
       const fallback = this.fallbacks.get(definition.id);
       if (fallback) fallback.enabled = false;
 
-      const entry: LoadedMonster = { anim, clips: names, model };
+      const eyes = this.buildEyes(model, definition);
+      const entry: LoadedMonster = { anim, clips: names, model, eyes };
       this.loaded.set(definition.id, entry);
       const wanted = this.pending.get(definition.id) ?? "idle";
       this.pending.delete(definition.id);
       this.playClip(definition, entry, wanted);
       console.info(`[monsters] ${definition.id}: loaded clips ${names.join(", ")}`);
     });
+  }
+
+  /**
+   * The material is applied here rather than trusted from the container.
+   *
+   * PlayCanvas instantiates the render entity before the container's material and
+   * texture assets have finished loading, so the mesh can end up on the default
+   * white material - which is exactly what made these creatures look like lit
+   * mannequins under the torch. Owning the material in code also keeps the atlas
+   * texture (the per-part tones) and the tone control in one place.
+   */
+  private applyMaterial(model: pc.Entity, container: pc.ContainerResource, definition: MonsterDefinition): void {
+    const material = new pc.StandardMaterial();
+    material.name = `${definition.id}_material`;
+    material.useMetalness = false;
+    material.gloss = 0.06;
+    material.specular = new pc.Color(0.03, 0.03, 0.03);
+    const texture = container.textures?.[0]?.resource as pc.Texture | undefined;
+    if (texture) material.diffuseMap = texture;
+    material.diffuseVertexColor = true;
+    const tone = 0.95 * definition.tone;
+    material.diffuse = new pc.Color(tone, tone, tone);
+    material.update();
+
+    const instances: pc.MeshInstance[] = [];
+    const collect = (entity: pc.Entity): void => {
+      if (entity.render?.meshInstances) instances.push(...entity.render.meshInstances);
+      for (const child of entity.children) {
+        if (child instanceof pc.Entity) collect(child);
+      }
+    };
+    collect(model);
+    for (const instance of instances) instance.material = material;
+    console.info(`[monsters] ${definition.id}: material applied to ${instances.length} mesh instance(s), texture ${texture ? "atlas" : "none"}`);
+  }
+
+  /**
+   * Eyes are geometry that switches on, not baked faces: the face stays blank until
+   * the creature decides it has seen you, and then it has two points of light.
+   */
+  private buildEyes(model: pc.Entity, definition: MonsterDefinition): pc.Entity[] {
+    const head = model.findByName("head");
+    if (!head) return [];
+    const material = new pc.StandardMaterial();
+    material.diffuse = new pc.Color(0.02, 0.02, 0.02);
+    material.emissive = new pc.Color(definition.eyeColor[0], definition.eyeColor[1], definition.eyeColor[2]);
+    material.useLighting = false;
+    material.update();
+    const eyes: pc.Entity[] = [];
+    for (const sign of [-1, 1]) {
+      const eye = new pc.Entity(`${definition.id}_eye_${sign}`);
+      eye.addComponent("render", { type: "sphere", material });
+      eye.setLocalPosition(sign * definition.eyeLocal.x, definition.eyeLocal.y, definition.eyeLocal.z);
+      eye.setLocalScale(0.052, 0.026, 0.024);
+      eye.enabled = false;
+      head.addChild(eye);
+      eyes.push(eye);
+    }
+    return eyes;
   }
 
   /** True when the generated model is in the scene (not the greybox stand-in). */
@@ -130,6 +193,7 @@ export class MonsterModelSystem {
     const calm = reducedMotion() ? 0.22 : 1;
     const rate = (motion === "idle" ? 1 : speed) * calm;
     entry.anim.speed = rate;
+    for (const eye of entry.eyes) eye.enabled = motion === "hunt" || motion === "scare";
     const layer = entry.anim.baseLayer;
     if (!layer) return;
     if (layer.activeState === clipName) return;
