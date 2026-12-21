@@ -1,0 +1,283 @@
+import * as pc from "playcanvas";
+import { resolveMovement, raycastBoxes, type BoxCollider } from "./Collision";
+import { MONSTERS, type MonsterDefinition, type MonsterId } from "./MonsterRoster";
+import { MonsterModelSystem, type MonsterMotion } from "./MonsterModelSystem";
+import { MonsterVoices, type VoiceState } from "./MonsterVoices";
+
+export type DirectorState = "asleep" | "present" | "notice" | "hunt" | "scare" | "retreat";
+
+interface MonsterRuntime {
+  definition: MonsterDefinition;
+  entity: pc.Entity;
+  state: DirectorState;
+  timer: number;
+  speed: number;
+  lastCueAt: number;
+  /** Capture-only: hold the creature still so a screenshot can be framed. */
+  frozen: MonsterMotion | null;
+}
+
+export interface MonsterStatus {
+  id: MonsterId;
+  name: string;
+  state: DirectorState;
+  distance: number;
+  modelLoaded: boolean;
+}
+
+/**
+ * A minimal, honest behaviour loop for every creature: it is present in its zone,
+ * it notices the player, it closes in, and it scares. The full AI for six creatures
+ * is not claimed here; this is the loop that makes each one playable in the level.
+ *
+ * Each creature is leashed to its zone, so the corridors do not turn into a pile-up.
+ */
+export class MonsterDirector {
+  private readonly runtime: MonsterRuntime[] = [];
+  private readonly models: MonsterModelSystem;
+  readonly voices = new MonsterVoices();
+  private elapsed = 0;
+  private readonly leash = 9;
+
+  constructor(
+    app: pc.Application,
+    private readonly player: pc.Entity,
+    private readonly camera: pc.Entity,
+    private readonly colliders: BoxCollider[]
+  ) {
+    this.models = new MonsterModelSystem(app, MONSTERS);
+    const entities = this.models.createEntities();
+    for (const definition of MONSTERS) {
+      const entity = entities.get(definition.id);
+      if (!entity) continue;
+      this.runtime.push({ definition, entity, state: "asleep", timer: 0, speed: 0, lastCueAt: 0, frozen: null });
+    }
+  }
+
+  /** Exposed for the capture harness and for main's wiring. */
+  get status(): MonsterStatus[] {
+    return this.runtime.map((entry) => ({
+      id: entry.definition.id,
+      name: entry.definition.name,
+      state: entry.state,
+      distance: entry.entity.getPosition().distance(this.player.getPosition()),
+      modelLoaded: this.models.isModelLoaded(entry.definition.id)
+    }));
+  }
+
+  entityFor(id: MonsterId): pc.Entity | undefined {
+    return this.runtime.find((entry) => entry.definition.id === id)?.entity;
+  }
+
+  /** Hold a creature in place, facing the player, for a framed capture. */
+  freeze(id: MonsterId, motion: MonsterMotion = "move"): void {
+    const entry = this.runtime.find((item) => item.definition.id === id);
+    if (!entry) return;
+    entry.frozen = motion;
+    entry.state = "present";
+  }
+
+  unfreeze(id: MonsterId): void {
+    const entry = this.runtime.find((item) => item.definition.id === id);
+    if (entry) entry.frozen = null;
+  }
+
+  /** Force a state for a capture or a scripted beat; gameplay never calls this. */
+  force(id: MonsterId, state: DirectorState): void {
+    const entry = this.runtime.find((item) => item.definition.id === id);
+    if (!entry) return;
+    this.enter(entry, state);
+  }
+
+  update(dt: number): void {
+    this.elapsed += dt;
+    const playerPosition = this.player.getPosition();
+    const voices: VoiceState[] = [];
+
+    for (const entry of this.runtime) {
+      const definition = entry.definition;
+      const position = entry.entity.getPosition();
+      const distance = position.distance(playerPosition);
+      const eye = position.clone();
+      eye.y += definition.eyeHeight;
+      const target = playerPosition.clone();
+      target.y += 0.9;
+      const canSee = this.hasLineOfSight(eye, target);
+
+      if (entry.frozen) {
+        this.face(entry, playerPosition);
+        this.models.setMotion(definition.id, entry.frozen, 1);
+        voices.push({
+          id: definition.id,
+          position: position.clone(),
+          motion: entry.frozen === "hunt" ? "hunt" : entry.frozen === "move" ? "move" : "idle",
+          footfallInterval: definition.gait.footfallInterval,
+          distance,
+          active: false
+        });
+        continue;
+      }
+
+      switch (entry.state) {
+        case "asleep":
+          if (distance <= definition.behavior.awakenRadius) {
+            this.enter(entry, "present");
+            this.voices.cue(definition.id, "calm");
+          }
+          break;
+        case "present":
+          if (distance <= definition.behavior.noticeRadius && canSee) {
+            this.enter(entry, "notice");
+            this.dispatch("nightfall:monster-notice", definition, definition.threatLine);
+            this.voices.cue(definition.id, "notice");
+          }
+          break;
+        case "notice":
+          this.face(entry, playerPosition);
+          entry.timer -= dt;
+          if (distance <= definition.behavior.huntRadius || entry.timer <= 0) {
+            this.enter(entry, "hunt");
+          }
+          if (distance > definition.behavior.noticeRadius * 1.4) this.enter(entry, "present");
+          break;
+        case "hunt": {
+          this.face(entry, playerPosition);
+          const leashPosition = this.leashPosition(entry, position);
+          if (distance > definition.behavior.scareRadius) {
+            this.advance(entry, playerPosition, definition.gait.huntSpeed, dt);
+          }
+          if (leashPosition > this.leash) {
+            this.enter(entry, "retreat");
+            break;
+          }
+          if (distance <= definition.behavior.scareRadius && canSee) {
+            this.enter(entry, "scare");
+            this.dispatch("nightfall:monster-scare", definition, definition.scareLine);
+            this.voices.cue(definition.id, "scare");
+          }
+          if (distance > definition.behavior.huntRadius * 1.6) this.enter(entry, "retreat");
+          break;
+        }
+        case "scare":
+          entry.timer -= dt;
+          if (entry.timer <= 0) this.enter(entry, "retreat");
+          break;
+        case "retreat": {
+          const home = new pc.Vec3(definition.spawn.x, position.y, definition.spawn.z);
+          const homeDistance = position.distance(home);
+          if (homeDistance > 0.4) {
+            this.advance(entry, home, definition.gait.patrolSpeed, dt);
+          } else {
+            entry.timer -= dt;
+            if (entry.timer <= 0) this.enter(entry, "present");
+          }
+          break;
+        }
+        default:
+          break;
+      }
+
+      const motion = this.motionFor(entry);
+      const speed = entry.state === "hunt" ? definition.gait.huntSpeed
+        : entry.state === "retreat" ? definition.gait.patrolSpeed
+          : entry.speed;
+      this.models.setMotion(definition.id, motion, speed / Math.max(0.2, definition.gait.clipSpeedReference));
+
+      voices.push({
+        id: definition.id,
+        position: position.clone(),
+        motion: motion === "hunt" ? "hunt" : motion === "scare" ? "scare" : motion === "move" ? "move" : "idle",
+        footfallInterval: definition.gait.footfallInterval,
+        distance,
+        active: entry.state !== "asleep"
+      });
+    }
+
+    const cameraPosition = this.camera.getPosition().clone();
+    cameraPosition.y -= 0.1;
+    const forward = this.camera.forward.clone();
+    const up = this.camera.up.clone();
+    this.voices.setListener(cameraPosition, forward, up);
+    this.voices.update(dt, voices);
+    this.models.update(dt);
+  }
+
+  private motionFor(entry: MonsterRuntime): MonsterMotion {
+    switch (entry.state) {
+      case "hunt":
+        return "hunt";
+      case "scare":
+        return "scare";
+      case "retreat":
+        return "move";
+      case "notice":
+        return "move";
+      case "present":
+        return entry.definition.id === "nurse" || entry.definition.id === "warden" ? "move" : "idle";
+      default:
+        return "idle";
+    }
+  }
+
+  private leashPosition(entry: MonsterRuntime, position: pc.Vec3): number {
+    const home = new pc.Vec3(entry.definition.spawn.x, position.y, entry.definition.spawn.z);
+    return position.distance(home);
+  }
+
+  private advance(entry: MonsterRuntime, target: pc.Vec3, speed: number, dt: number): void {
+    const position = entry.entity.getPosition().clone();
+    const direction = target.clone().sub(position);
+    direction.y = 0;
+    const distance = direction.length();
+    if (distance < 0.05) {
+      entry.speed = 0;
+      return;
+    }
+    direction.normalize().mulScalar(Math.min(speed * dt, distance));
+    const before = position.clone();
+    resolveMovement(position, direction, 0.34, position.y + 0.2, position.y + entry.definition.eyeHeight, this.colliders);
+    const moved = before.distance(position);
+    entry.speed = moved / Math.max(dt, 1e-4);
+    entry.entity.setPosition(position);
+    this.face(entry, target);
+  }
+
+  private face(entry: MonsterRuntime, target: pc.Vec3): void {
+    const position = entry.entity.getPosition();
+    const dx = target.x - position.x;
+    const dz = target.z - position.z;
+    if (Math.abs(dx) < 1e-4 && Math.abs(dz) < 1e-4) return;
+    // Authored facing is -Z, which is what PlayCanvas' lookAt already uses.
+    entry.entity.lookAt(target.x, position.y, target.z);
+  }
+
+  private hasLineOfSight(origin: pc.Vec3, target: pc.Vec3): boolean {
+    const direction = target.clone().sub(origin);
+    const distance = direction.length();
+    if (distance < 0.001) return true;
+    direction.normalize();
+    return raycastBoxes(origin, direction, distance, this.colliders) === null;
+  }
+
+  private enter(entry: MonsterRuntime, state: DirectorState): void {
+    if (entry.state === state) return;
+    entry.state = state;
+    const behavior = entry.definition.behavior;
+    if (state === "notice") entry.timer = 1.1;
+    if (state === "scare") entry.timer = 1.4;
+    if (state === "retreat") entry.timer = 2.2;
+    if (state === "present") entry.timer = behavior.resetRadius * 0.1;
+    entry.lastCueAt = this.elapsed;
+  }
+
+  private dispatch(name: string, definition: MonsterDefinition, line: string): void {
+    window.dispatchEvent(new CustomEvent(name, {
+      detail: { id: definition.id, name: definition.name, line, at: this.elapsed }
+    }));
+  }
+
+  destroy(): void {
+    this.voices.destroy();
+    this.models.destroy();
+  }
+}

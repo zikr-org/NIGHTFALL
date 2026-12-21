@@ -24,6 +24,7 @@ import { applyHospitalLook, loadHospitalTextures } from "./HospitalLook";
 import { dressHospital } from "./HospitalDressing";
 import { lightHospital } from "./HospitalLighting";
 import { TouchControls } from "./systems/TouchControls";
+import { MonsterDirector } from "./systems/MonsterDirector";
 
 export interface NightfallGame { destroy(): void; }
 
@@ -53,6 +54,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   const player = level.player;
   const camera = level.camera;
   const characterRigs = new CharacterRigSystem(level.playerRig, level.stalkerRig);
+  const monsters = new MonsterDirector(app, player, camera, level.colliders);
   const touch = new TouchControls();
   const followCamera = new ThirdPersonCamera(app, camera, player, level.colliders, touch);
   const controller = new PlayerController(app, player, () => followCamera.getYaw(), level.colliders, touch);
@@ -333,6 +335,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
         playerNoise: dhikr.noiseFactor
       });
       characterRigs.update(dt, controller.isMoving, controller.isRunning, stalkerAI.currentState);
+      monsters.update(dt);
     }
   };
   app.on("update", updateGame);
@@ -347,7 +350,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       __nightfall: {
         app, player, camera, followCamera, controller, touch, flashlight, health, hiding, defense, interactions,
         securityPuzzle, stalkerAI, checkpoints, inventory, objectives, soundscape, atmosphere, accessibility, performance,
-        characterRigs, playerRig: level.playerRig, stalkerRig: level.stalkerRig, dhikr, hud,
+        characterRigs, playerRig: level.playerRig, stalkerRig: level.stalkerRig, dhikr, hud, monsters,
         colliders: level.colliders, pickups: level.pickups, progress,
         /** Dev-only: advance the simulation without waiting on the software renderer. */
         step: (dt = 1 / 60, steps = 1) => { for (let i = 0; i < steps; i += 1) updateGame(dt); }      }
@@ -376,6 +379,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       health.destroy();
       securityPuzzle?.destroy();
       stalkerAI.destroy();
+      monsters.destroy();
       touch.destroy();
       app.destroy();
     }

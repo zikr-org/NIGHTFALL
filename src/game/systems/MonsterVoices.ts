@@ -1,0 +1,521 @@
+import * as pc from "playcanvas";
+import type { MonsterId } from "./MonsterRoster";
+
+export type VoiceCue = "step" | "notice" | "hunt" | "scare" | "calm";
+
+export interface VoiceState {
+  id: MonsterId;
+  position: pc.Vec3;
+  motion: "idle" | "move" | "hunt" | "scare";
+  /** Seconds until the next footfall, owned by the caller's gait. */
+  footfallInterval: number;
+  /** How far the player is, in metres. */
+  distance: number;
+  active: boolean;
+}
+
+interface VoiceChannel {
+  panner: PannerNode;
+  gain: GainNode;
+  nextStep: number;
+  nextBreath: number;
+}
+
+const reducedMotion = (): boolean => document.documentElement.dataset.reducedMotion === "true";
+
+/**
+ * Six procedurally synthesised voices. Nothing is recorded: every sound is an
+ * oscillator, a noise buffer or a filter envelope built at runtime, so the whole
+ * cast is free, original and owned by the project.
+ *
+ * The brief is that each creature is identifiable with your eyes closed, so each
+ * voice is built from a different sound family rather than a different pitch of
+ * the same one.
+ */
+export class MonsterVoices {
+  private context: AudioContext | null = null;
+  private master: GainNode | null = null;
+  private channels = new Map<MonsterId, VoiceChannel>();
+  private unlocked = false;
+  private noiseBuffer: AudioBuffer | null = null;
+  private lastDistance = new Map<MonsterId, number>();
+
+  private readonly unlock = (): void => {
+    if (this.unlocked) return;
+    this.unlocked = true;
+    const context = this.ensureContext();
+    void context?.resume();
+  };
+
+  constructor() {
+    window.addEventListener("pointerdown", this.unlock, { once: true });
+    window.addEventListener("keydown", this.unlock, { once: true });
+  }
+
+  get isRunning(): boolean {
+    return Boolean(this.context && this.context.state === "running" && this.master);
+  }
+
+  private ensureContext(): AudioContext | null {
+    if (this.context) return this.context;
+    const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!Ctor) return null;
+    this.context = new Ctor();
+    this.master = this.context.createGain();
+    this.master.gain.value = 0.55;
+    this.master.connect(this.context.destination);
+    return this.context;
+  }
+
+  private noiseSource(): AudioBuffer | null {
+    const context = this.context;
+    if (!context) return null;
+    if (this.noiseBuffer) return this.noiseBuffer;
+    const length = Math.floor(context.sampleRate * 2);
+    const buffer = context.createBuffer(1, length, context.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < length; i += 1) data[i] = Math.random() * 2 - 1;
+    this.noiseBuffer = buffer;
+    return buffer;
+  }
+
+  private channelFor(id: MonsterId): VoiceChannel | null {
+    const context = this.context;
+    const master = this.master;
+    if (!context || !master) return null;
+    const existing = this.channels.get(id);
+    if (existing) return existing;
+    const panner = context.createPanner();
+    panner.panningModel = "HRTF";
+    panner.distanceModel = "inverse";
+    panner.refDistance = 2.5;
+    panner.maxDistance = 45;
+    panner.rolloffFactor = 1.15;
+    const gain = context.createGain();
+    gain.gain.value = 1;
+    gain.connect(panner);
+    panner.connect(master);
+    const channel: VoiceChannel = { panner, gain, nextStep: 0, nextBreath: 3 };
+    this.channels.set(id, channel);
+    return channel;
+  }
+
+  /** Move the listener with the player's ears, not the camera's origin. */
+  setListener(position: pc.Vec3, forward: pc.Vec3, up: pc.Vec3): void {
+    const context = this.context;
+    if (!context) return;
+    const listener = context.listener;
+    if (listener.positionX) {
+      const t = context.currentTime;
+      listener.positionX.setTargetAtTime(position.x, t, 0.05);
+      listener.positionY.setTargetAtTime(position.y, t, 0.05);
+      listener.positionZ.setTargetAtTime(position.z, t, 0.05);
+      listener.forwardX.setTargetAtTime(forward.x, t, 0.05);
+      listener.forwardY.setTargetAtTime(forward.y, t, 0.05);
+      listener.forwardZ.setTargetAtTime(forward.z, t, 0.05);
+      listener.upX.setTargetAtTime(up.x, t, 0.05);
+      listener.upY.setTargetAtTime(up.y, t, 0.05);
+      listener.upZ.setTargetAtTime(up.z, t, 0.05);
+    } else {
+      listener.setPosition(position.x, position.y, position.z);
+      listener.setOrientation(forward.x, forward.y, forward.z, up.x, up.y, up.z);
+    }
+  }
+
+  /** Advance every creature's voice: footsteps, breathing and proximity cues. */
+  update(dt: number, states: VoiceState[]): void {
+    const context = this.context;
+    if (!context || !this.isRunning) return;
+    const now = context.currentTime;
+    for (const state of states) {
+      const channel = this.channelFor(state.id);
+      if (!channel) continue;
+      const target = state.active && state.distance < 34 ? state.position : null;
+      if (target) {
+        if (channel.panner.positionX) {
+          channel.panner.positionX.setTargetAtTime(target.x, now, 0.08);
+          channel.panner.positionY.setTargetAtTime(target.y, now, 0.08);
+          channel.panner.positionZ.setTargetAtTime(target.z, now, 0.08);
+        } else {
+          channel.panner.setPosition(target.x, target.y, target.z);
+        }
+      }
+      if (!state.active) {
+        channel.nextStep = now + 0.4;
+        channel.nextBreath = now + 2.5;
+        continue;
+      }
+
+      const interval = state.motion === "idle" ? state.footfallInterval * 2.4 : state.footfallInterval;
+      if (now >= channel.nextStep) {
+        this.step(state, channel);
+        const jitter = reducedMotion() ? 0 : (Math.random() - 0.5) * interval * 0.18;
+        channel.nextStep = now + interval + jitter;
+      }
+      if (now >= channel.nextBreath) {
+        this.breath(state, channel);
+        channel.nextBreath = now + (state.motion === "hunt" ? 1.6 : 3.6) + Math.random() * 1.4;
+      }
+
+      // Proximity swell: the closer it is, the more the room carries it.
+      const previous = this.lastDistance.get(state.id) ?? state.distance;
+      const closing = previous - state.distance;
+      this.lastDistance.set(state.id, state.distance);
+      if (state.motion === "hunt" && closing > 0.02 && Math.random() < dt * 1.4) {
+        this.cue(state.id, "hunt", channel);
+      }
+    }
+  }
+
+  /** One-shot voice events driven by the behaviour loop. */
+  cue(id: MonsterId, cue: VoiceCue, channelOverride?: VoiceChannel): void {
+    const context = this.context;
+    if (!context || !this.isRunning) return;
+    const channel = channelOverride ?? this.channelFor(id);
+    if (!channel) return;
+    const out = channel.gain;
+    switch (cue) {
+      case "notice":
+        this.notice(id, out);
+        break;
+      case "hunt":
+        this.hunt(id, out);
+        break;
+      case "scare":
+        this.scare(id, out);
+        break;
+      case "calm":
+        this.calm(id, out);
+        break;
+      default:
+        break;
+    }
+  }
+
+  // ------------------------------------------------------------------ voices
+
+  private step(state: VoiceState, channel: VoiceChannel): void {
+    const out = channel.gain;
+    const heavy = state.motion === "hunt";
+    switch (state.id) {
+      case "stalker":
+        this.noise(out, heavy ? 0.16 : 0.11, "lowpass", 420, 0.7, 0.09);
+        this.tone(out, 58, heavy ? 0.22 : 0.16, "sine", 0.16, 42);
+        if (Math.random() < 0.35) this.noise(out, 0.07, "bandpass", 2200, 4, 0.06);
+        break;
+      case "crawler":
+        for (let i = 0; i < 3; i += 1) {
+          this.noise(out, 0.09, "bandpass", 2800 + i * 320, 8, 0.03, i * 0.055);
+        }
+        this.noise(out, 0.13, "lowpass", 620, 1.2, 0.42);
+        break;
+      case "presence":
+        // Deliberately silent: the Presence has no footfall, only a body that
+        // displaces air. A sub-audible thump stands in for the missing step.
+        this.tone(out, 34, 0.5, "sine", 0.05, 30);
+        break;
+      case "nurse":
+        this.noise(out, 0.14, "bandpass", 1750, 6, 0.035);
+        this.tone(out, 420, 0.06, "triangle", 0.05, 300);
+        this.noise(out, 0.1, "bandpass", 1500, 6, 0.035, 0.22);
+        break;
+      case "patient":
+        this.noise(out, 0.1, "lowpass", 900, 0.8, 0.3);
+        this.tone(out, 88, 0.34, "sawtooth", 0.03, 62);
+        break;
+      case "warden":
+        this.tone(out, 42, 0.42, "sine", 0.3, 30);
+        this.noise(out, 0.16, "lowpass", 220, 0.9, 0.16);
+        this.metal(out, 0.06);
+        break;
+      default:
+        break;
+    }
+  }
+
+  private breath(state: VoiceState, channel: VoiceChannel): void {
+    const out = channel.gain;
+    switch (state.id) {
+      case "stalker":
+        this.noise(out, 0.05, "bandpass", 700, 1.4, 0.85);
+        this.tone(out, 96, 0.9, "sawtooth", 0.025, 78);
+        break;
+      case "crawler":
+        this.noise(out, 0.045, "highpass", 1800, 0.7, 0.3);
+        this.tone(out, 210, 0.18, "square", 0.012, 160);
+        break;
+      case "presence":
+        this.drone(out, state.motion === "hunt" ? 0.09 : 0.055, 2.6);
+        break;
+      case "nurse":
+        this.tone(out, 174, 1.4, "triangle", 0.022, 168);
+        this.tone(out, 261, 1.2, "sine", 0.012, 252, 0.08);
+        break;
+      case "patient":
+        this.tone(out, 232, 1.1, "sine", 0.035, 148);
+        this.noise(out, 0.03, "lowpass", 480, 1.2, 0.6);
+        break;
+      case "warden":
+        this.horn(out, 0.06);
+        break;
+      default:
+        break;
+    }
+  }
+
+  private notice(id: MonsterId, out: AudioNode): void {
+    switch (id) {
+      case "stalker":
+        this.tone(out, 132, 1.1, "sawtooth", 0.13, 74);
+        this.noise(out, 0.09, "bandpass", 520, 2.2, 0.7);
+        break;
+      case "crawler":
+        for (let i = 0; i < 7; i += 1) {
+          this.noise(out, 0.07, "bandpass", 3100, 10, 0.02, i * 0.035);
+        }
+        break;
+      case "presence":
+        this.tone(out, 196, 2.4, "sine", 0.075, 780);
+        this.tone(out, 198.5, 2.4, "sine", 0.055, 784);
+        break;
+      case "nurse":
+        this.tone(out, 330, 0.7, "triangle", 0.06, 246);
+        this.noise(out, 0.08, "bandpass", 1600, 5, 0.05, 0.35);
+        break;
+      case "patient":
+        this.tone(out, 250, 1.4, "sine", 0.06, 120);
+        break;
+      case "warden":
+        this.horn(out, 0.13);
+        this.tone(out, 48, 0.9, "sawtooth", 0.16, 36);
+        break;
+      default:
+        break;
+    }
+  }
+
+  private hunt(id: MonsterId, out: AudioNode): void {
+    switch (id) {
+      case "stalker":
+        this.tone(out, 118, 0.5, "sawtooth", 0.05, 96);
+        break;
+      case "crawler":
+        this.noise(out, 0.06, "bandpass", 3600, 12, 0.12);
+        break;
+      case "presence":
+        this.tone(out, 320, 1.6, "sine", 0.035, 640);
+        break;
+      case "nurse":
+        this.tone(out, 262, 0.6, "triangle", 0.035, 248);
+        break;
+      case "patient":
+        this.tone(out, 205, 0.9, "sine", 0.04, 150);
+        break;
+      case "warden":
+        this.metal(out, 0.1);
+        break;
+      default:
+        break;
+    }
+  }
+
+  private scare(id: MonsterId, out: AudioNode): void {
+    const context = this.context;
+    if (!context) return;
+    switch (id) {
+      case "stalker":
+        this.tone(out, 340, 0.5, "sawtooth", 0.2, 62);
+        this.noise(out, 0.22, "lowpass", 900, 0.8, 0.3);
+        break;
+      case "crawler":
+        this.noise(out, 0.24, "highpass", 1400, 0.7, 0.35);
+        for (let i = 0; i < 9; i += 1) {
+          this.noise(out, 0.08, "bandpass", 3400, 12, 0.02, i * 0.03);
+        }
+        break;
+      case "presence":
+        this.tone(out, 90, 1.5, "sine", 0.22, 900);
+        this.tone(out, 91.5, 1.5, "sine", 0.16, 906);
+        this.noise(out, 0.16, "highpass", 2400, 0.7, 1.1);
+        break;
+      case "nurse":
+        this.tone(out, 520, 0.4, "square", 0.09, 180);
+        this.noise(out, 0.18, "bandpass", 1900, 4, 0.25);
+        break;
+      case "patient":
+        this.tone(out, 190, 1.1, "sawtooth", 0.14, 70);
+        this.noise(out, 0.16, "lowpass", 700, 1.0, 0.4);
+        break;
+      case "warden":
+        this.horn(out, 0.24);
+        this.tone(out, 36, 1.2, "sine", 0.3, 24);
+        this.noise(out, 0.2, "lowpass", 300, 0.7, 0.5);
+        break;
+      default:
+        break;
+    }
+  }
+
+  private calm(id: MonsterId, out: AudioNode): void {
+    switch (id) {
+      case "presence":
+        this.tone(out, 120, 2.0, "sine", 0.05, 60);
+        break;
+      case "warden":
+        this.metal(out, 0.05);
+        break;
+      default:
+        this.tone(out, 140, 0.6, "sine", 0.03, 90);
+        break;
+    }
+  }
+
+  // ------------------------------------------------------------- primitives
+
+  private tone(
+    destination: AudioNode,
+    frequency: number,
+    duration: number,
+    type: OscillatorType,
+    volume: number,
+    endFrequency?: number,
+    delay = 0
+  ): void {
+    const context = this.context;
+    if (!context) return;
+    const start = context.currentTime + delay;
+    const osc = context.createOscillator();
+    const gain = context.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(frequency, start);
+    if (endFrequency !== undefined) osc.frequency.exponentialRampToValueAtTime(Math.max(12, endFrequency), start + duration);
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, volume), start + Math.min(0.05, duration * 0.2));
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+    osc.connect(gain);
+    gain.connect(destination);
+    osc.start(start);
+    osc.stop(start + duration + 0.05);
+  }
+
+  private noise(
+    destination: AudioNode,
+    volume: number,
+    filterType: BiquadFilterType,
+    frequency: number,
+    q: number,
+    duration: number,
+    delay = 0
+  ): void {
+    const context = this.context;
+    const buffer = this.noiseSource();
+    if (!context || !buffer) return;
+    const start = context.currentTime + delay;
+    const source = context.createBufferSource();
+    source.buffer = buffer;
+    source.playbackRate.value = 0.8 + Math.random() * 0.5;
+    const filter = context.createBiquadFilter();
+    filter.type = filterType;
+    filter.frequency.value = frequency;
+    filter.Q.value = q;
+    const gain = context.createGain();
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, volume), start + Math.min(0.03, duration * 0.3));
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+    source.connect(filter);
+    filter.connect(gain);
+    gain.connect(destination);
+    source.start(start, Math.random() * 1.2, duration + 0.05);
+  }
+
+  /** A breathing two-oscillator drone that beats against itself. */
+  private drone(destination: AudioNode, volume: number, duration: number): void {
+    const context = this.context;
+    if (!context) return;
+    const start = context.currentTime;
+    const gain = context.createGain();
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.linearRampToValueAtTime(volume, start + duration * 0.4);
+    gain.gain.linearRampToValueAtTime(0.0001, start + duration);
+    const filter = context.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.value = 420;
+    const base = 57 + Math.random() * 3;
+    for (const detune of [0, 0.7]) {
+      const osc = context.createOscillator();
+      osc.type = "sine";
+      osc.frequency.value = base + detune;
+      if (!reducedMotion()) {
+        const lfo = context.createOscillator();
+        const lfoGain = context.createGain();
+        lfo.frequency.value = 0.13 + Math.random() * 0.05;
+        lfoGain.gain.value = 1.4;
+        lfo.connect(lfoGain);
+        lfoGain.connect(osc.frequency);
+        lfo.start(start);
+        lfo.stop(start + duration);
+      }
+      osc.connect(filter);
+      osc.start(start);
+      osc.stop(start + duration);
+    }
+    filter.connect(gain);
+    gain.connect(destination);
+  }
+
+  private horn(destination: AudioNode, volume: number): void {
+    const context = this.context;
+    if (!context) return;
+    const start = context.currentTime;
+    const gain = context.createGain();
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.linearRampToValueAtTime(volume, start + 0.35);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + 1.6);
+    const filter = context.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.value = 320;
+    const shaper = context.createWaveShaper();
+    const curve = new Float32Array(256);
+    for (let i = 0; i < 256; i += 1) {
+      const x = (i / 255) * 2 - 1;
+      curve[i] = Math.tanh(x * 3.2);
+    }
+    shaper.curve = curve;
+    for (const frequency of [62, 93.5]) {
+      const osc = context.createOscillator();
+      osc.type = "sawtooth";
+      osc.frequency.value = frequency;
+      osc.connect(filter);
+      osc.start(start);
+      osc.stop(start + 1.7);
+    }
+    filter.connect(shaper);
+    shaper.connect(gain);
+    gain.connect(destination);
+  }
+
+  private metal(destination: AudioNode, volume: number): void {
+    const context = this.context;
+    if (!context) return;
+    for (let i = 0; i < 3; i += 1) {
+      this.noise(destination, volume, "bandpass", 2400 + Math.random() * 1800, 14, 0.08, i * 0.07 + Math.random() * 0.03);
+    }
+  }
+
+  destroy(): void {
+    window.removeEventListener("pointerdown", this.unlock);
+    window.removeEventListener("keydown", this.unlock);
+    for (const channel of this.channels.values()) {
+      try {
+        channel.panner.disconnect();
+        channel.gain.disconnect();
+      } catch {
+        // A closed context throws on disconnect; nothing left to clean.
+      }
+    }
+    this.channels.clear();
+    void this.context?.close();
+    this.context = null;
+    this.master = null;
+  }
+}

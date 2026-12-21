@@ -1,0 +1,214 @@
+/**
+ * The six NIGHTFALL monsters, as data.
+ *
+ * One generator script (scripts/generate-monsters-glb.py) builds all six GLBs from
+ * parameters; this table is the other half of that contract. Each entry carries the
+ * silhouette budget, the locomotion signature, the voice and the minimal behaviour
+ * loop that makes the creature present in the level.
+ */
+
+export type MonsterId = "stalker" | "crawler" | "presence" | "nurse" | "patient" | "warden";
+
+export interface MonsterGait {
+  /** Metres per second while unaware / while hunting. */
+  patrolSpeed: number;
+  huntSpeed: number;
+  /** Animation clip names, resolved by name and never by index. */
+  idleClip: string;
+  moveClip: string;
+  huntClip: string;
+  scareClip: string;
+  /** Seconds per full cycle at the authored clip speed, used to sync stride to speed. */
+  clipSpeedReference: number;
+  /** Sound of one cycle, in seconds, used by the voice scheduler. */
+  footfallInterval: number;
+}
+
+export interface MonsterBehavior {
+  /** Player must be this close before the creature becomes present at all. */
+  awakenRadius: number;
+  /** Distance at which it notices and turns to the player. */
+  noticeRadius: number;
+  /** Distance at which it commits and closes in. */
+  huntRadius: number;
+  /** Distance at which the scare fires. */
+  scareRadius: number;
+  /** After a scare it backs off this far, then resumes waiting. */
+  resetRadius: number;
+}
+
+export interface MonsterDefinition {
+  id: MonsterId;
+  name: string;
+  /** What a player hears before they see it. */
+  signature: string;
+  /** One line for the docs and the report. */
+  movement: string;
+  modelUrl: string;
+  /** Spawn point in level space; y is the floor. */
+  spawn: { x: number; z: number };
+  /** Facing at spawn, degrees around Y. */
+  yaw: number;
+  /** Uniform scale applied to the generated rig. */
+  scale: number;
+  /** Height of the eyes, used for line-of-sight and audio placement. */
+  eyeHeight: number;
+  gait: MonsterGait;
+  behavior: MonsterBehavior;
+  /** Threat line shown when the creature commits. */
+  threatLine: string;
+  /** Scare line shown when it reaches the player. */
+  scareLine: string;
+}
+
+export const MONSTERS: MonsterDefinition[] = [
+  {
+    id: "stalker",
+    name: "THE STALKER",
+    signature: "wet bare feet, one dragging behind the other, over a sub-bass breath",
+    movement: "long slow stride, shoulders high, head tilted as if listening",
+    modelUrl: "/models/stalker.glb",
+    spawn: { x: 0, z: -21.2 },
+    yaw: 0,
+    scale: 1,
+    eyeHeight: 1.8,
+    gait: {
+      patrolSpeed: 1.5,
+      huntSpeed: 3.6,
+      idleClip: "idle",
+      moveClip: "walk",
+      huntClip: "chase",
+      scareClip: "scare",
+      clipSpeedReference: 1.5,
+      footfallInterval: 1.15
+    },
+    behavior: { awakenRadius: 22, noticeRadius: 13, huntRadius: 9, scareRadius: 1.7, resetRadius: 11 },
+    threatLine: "THE STALKER HAS SEEN YOU — RUN!",
+    scareLine: "IT IS ON YOU."
+  },
+  {
+    id: "crawler",
+    name: "THE CRAWLER",
+    signature: "nails clicking on tile, then a wet body dragging itself forward",
+    movement: "low crawl on long arms, legs dragging, spine ridge first in the beam",
+    modelUrl: "/models/crawler.glb",
+    spawn: { x: -1.05, z: 5.4 },
+    yaw: 0,
+    scale: 1,
+    eyeHeight: 0.42,
+    gait: {
+      patrolSpeed: 0.9,
+      huntSpeed: 3.1,
+      idleClip: "idle",
+      moveClip: "walk",
+      huntClip: "chase",
+      scareClip: "scare",
+      clipSpeedReference: 0.9,
+      footfallInterval: 1.5
+    },
+    behavior: { awakenRadius: 16, noticeRadius: 9, huntRadius: 6.5, scareRadius: 1.3, resetRadius: 8 },
+    threatLine: "SOMETHING LOW IS COMING DOWN THE CORRIDOR",
+    scareLine: "IT PULLED ITSELF UP YOUR LEG."
+  },
+  {
+    id: "presence",
+    name: "THE PRESENCE",
+    signature: "no footsteps at all, only a rising tone that beats against itself",
+    movement: "glides, robe to the floor, arms hanging, never appears to take a step",
+    modelUrl: "/models/presence.glb",
+    spawn: { x: -6.6, z: -12.6 },
+    yaw: 180,
+    scale: 1,
+    eyeHeight: 2.1,
+    gait: {
+      patrolSpeed: 0.8,
+      huntSpeed: 1.9,
+      idleClip: "idle",
+      moveClip: "walk",
+      huntClip: "approach",
+      scareClip: "scare",
+      clipSpeedReference: 0.8,
+      footfallInterval: 2.6
+    },
+    behavior: { awakenRadius: 14, noticeRadius: 11, huntRadius: 8, scareRadius: 1.8, resetRadius: 9 },
+    threatLine: "THE AIR HAS GONE WRONG",
+    scareLine: "IT WAS ALREADY IN THE ROOM."
+  },
+  {
+    id: "nurse",
+    name: "THE NURSE",
+    signature: "two heel clicks, a pause that lasts too long, two more",
+    movement: "upright and starched, a step-hitch-step with a dead stop in the middle",
+    modelUrl: "/models/nurse.glb",
+    spawn: { x: 3.0, z: -2.0 },
+    yaw: 180,
+    scale: 1,
+    eyeHeight: 1.65,
+    gait: {
+      patrolSpeed: 0.85,
+      huntSpeed: 2.6,
+      idleClip: "idle",
+      moveClip: "walk",
+      huntClip: "chase",
+      scareClip: "scare",
+      clipSpeedReference: 0.85,
+      footfallInterval: 1.6
+    },
+    behavior: { awakenRadius: 15, noticeRadius: 10, huntRadius: 7, scareRadius: 1.5, resetRadius: 8 },
+    threatLine: "THE NURSE IS DOING HER ROUNDS",
+    scareLine: "SHE WAS STANDING STILL THE WHOLE TIME."
+  },
+  {
+    id: "patient",
+    name: "THE PATIENT",
+    signature: "a shuffle with one foot dragging, and a moan that falls in pitch",
+    movement: "hunched shamble, uneven four-beat, head lolling to one side",
+    modelUrl: "/models/patient.glb",
+    spawn: { x: 6.9, z: 10.6 },
+    yaw: 250,
+    scale: 1,
+    eyeHeight: 1.6,
+    gait: {
+      patrolSpeed: 0.6,
+      huntSpeed: 2.2,
+      idleClip: "idle",
+      moveClip: "walk",
+      huntClip: "chase",
+      scareClip: "scare",
+      clipSpeedReference: 0.6,
+      footfallInterval: 1.9
+    },
+    behavior: { awakenRadius: 15, noticeRadius: 8, huntRadius: 6, scareRadius: 1.4, resetRadius: 7 },
+    threatLine: "A PATIENT IS OUT OF ITS BED",
+    scareLine: "IT WAS WAITING FOR SOMEONE TO PASS."
+  },
+  {
+    id: "warden",
+    name: "THE WARDEN",
+    signature: "a sub-bass thud, chain drag, and a horn that is not a voice",
+    movement: "too upright and too wide, a heavy plant on every step, shoulders rolling",
+    modelUrl: "/models/warden.glb",
+    spawn: { x: 0, z: -44.6 },
+    yaw: 180,
+    scale: 1,
+    eyeHeight: 2.5,
+    gait: {
+      patrolSpeed: 1.2,
+      huntSpeed: 3.0,
+      idleClip: "idle",
+      moveClip: "walk",
+      huntClip: "chase",
+      scareClip: "scare",
+      clipSpeedReference: 1.2,
+      footfallInterval: 1.35
+    },
+    behavior: { awakenRadius: 20, noticeRadius: 14, huntRadius: 10, scareRadius: 2.0, resetRadius: 12 },
+    threatLine: "THE WARDEN HAS LEFT THE SUBSTATION",
+    scareLine: "IT PUT A HAND THROUGH THE DOOR."
+  }
+];
+
+export const MONSTER_BY_ID: Record<MonsterId, MonsterDefinition> = MONSTERS.reduce(
+  (acc, monster) => { acc[monster.id] = monster; return acc; },
+  {} as Record<MonsterId, MonsterDefinition>
+);
