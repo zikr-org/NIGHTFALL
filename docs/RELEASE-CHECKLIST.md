@@ -14,7 +14,8 @@
 - [ ] All six public/models/*.glb files load in the runtime; a forced/missing-file failure leaves the primitive fallback visible.
 - [ ] All six hospital texture files and the Arabic font return successfully; failed texture load falls back to flat materials.
 - [ ] Asset-source records and project-wide license decision are resolved before redistribution.
-- [x] Candidate preview deployment dpl_GctuFaJA9xtoNckoNuzcCDTA8Gob reached READY at https://nightfall-d38ozirqo-zikr1.vercel.app.
+- [x] Runtime preview deployment dpl_6jLH22Uhoujh8viPERFg2X6UEdp9 reached READY at https://nightfall-as76hpzjz-zikr1.vercel.app for code commit a3f06b03d8b30601bcf18c7b23bbc559badf3c1e.
+- [x] Remote preview endpoint check returned HTTP 200 for the app shell, PWA manifest, service worker, all six creature GLBs, all six hospital texture maps and the Arabic font; MIME types matched the asset formats.
 - [ ] Open the preview in a browser and complete manual runtime inspection.
 
 ## Desktop browser — manual sign-off required
