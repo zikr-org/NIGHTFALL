@@ -363,7 +363,11 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       });
       characterRigs.update(dt, controller.isMoving, controller.isRunning);
       stalkerModel?.setMotion("stalker", STALKER_MOTION[stalkerAI.currentState]);
-      monsters?.update(dt, hiding?.isHidden ?? false);
+      monsters?.update(dt, {
+        playerHidden: hiding?.isHidden ?? false,
+        playerRunning: controller.isRunning,
+        flashlightOn: flashlight.isOn
+      });
     }
   };
   app.on("update", updateGame);
