@@ -16,6 +16,8 @@ export interface GrayboxScene {
   stalkerRig: ProceduralCharacterRig;
   horrorLight: pc.Entity;
   switches: Record<PowerSwitchId, pc.Entity>;
+  /** Shared surface materials, upgraded to textured PBR after the textures load. */
+  materials: { wall: pc.StandardMaterial; floor: pc.StandardMaterial; concrete: pc.StandardMaterial; trim: pc.StandardMaterial };
 }
 
 const WALL_THICKNESS = 0.3;
@@ -175,13 +177,46 @@ function addPickup(
   lightColor: pc.Color,
   prompt: string,
   radius = 1.05,
-  kind: "pickup" | "interactive" = "pickup"
+  kind: "pickup" | "interactive" = "pickup",
+  shape: "box" | "key" = "box"
 ): PickupTarget {
   const entity = new pc.Entity(name);
-  entity.addComponent("render", { type: "box", material: mat });
-  entity.setLocalPosition(position);
-  entity.setLocalScale(scale);
-  entity.setLocalEulerAngles(16, 28, 12);
+  if (shape === "key") {
+    // A key silhouette rather than a bar: bow, shaft and two teeth, laid flat on the counter
+    // so a player who has never seen the game can tell what to pick up.
+    const addPart = (partName: string, pos: pc.Vec3, partScale: pc.Vec3, type: "box" | "cylinder" = "box"): void => {
+      const part = new pc.Entity(`${name}_${partName}`);
+      part.addComponent("render", { type, material: mat });
+      part.setLocalPosition(pos);
+      part.setLocalScale(partScale);
+      entity.addChild(part);
+    };
+    // A believable key, scaled up only enough to read from standing height.
+    addPart("Shaft", new pc.Vec3(0.03, 0, 0), new pc.Vec3(0.15, 0.018, 0.032));
+    addPart("Bow", new pc.Vec3(-0.07, 0, 0), new pc.Vec3(0.085, 0.02, 0.085), "cylinder");
+    addPart("Tooth_A", new pc.Vec3(0.085, -0.042, 0), new pc.Vec3(0.022, 0.05, 0.028));
+    addPart("Tooth_B", new pc.Vec3(0.04, -0.034, 0), new pc.Vec3(0.022, 0.04, 0.028));
+    // A faint warm sheen on the counter, not a marker: just enough for the eye to catch it.
+    const sheenMat = new pc.StandardMaterial();
+    sheenMat.diffuse = new pc.Color(0.04, 0.03, 0.02);
+    sheenMat.emissive = new pc.Color(0.26, 0.19, 0.08);
+    sheenMat.emissiveIntensity = 0.45;
+    sheenMat.blendType = pc.BLEND_ADDITIVE;
+    sheenMat.depthWrite = false;
+    sheenMat.update();
+    const halo = new pc.Entity(`${name}_Sheen`);
+    halo.addComponent("render", { type: "cylinder", material: sheenMat });
+    halo.setLocalPosition(0, -0.02, 0);
+    halo.setLocalScale(0.26, 0.004, 0.26);
+    entity.addChild(halo);
+    entity.setLocalPosition(position);
+    entity.setLocalScale(1, 1, 1);
+  } else {
+    entity.addComponent("render", { type: "box", material: mat });
+    entity.setLocalPosition(position);
+    entity.setLocalScale(scale);
+  }
+  entity.setLocalEulerAngles(0, 28, 0);
   entity.addComponent("light", {
     type: "point",
     color: lightColor,
@@ -202,7 +237,7 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   const trim = material(new pc.Color(0.15, 0.19, 0.19));
   const frame = material(new pc.Color(0.28, 0.31, 0.33), 0.6);
   const linen = material(new pc.Color(0.52, 0.52, 0.48));
-  const desk = material(new pc.Color(0.24, 0.2, 0.16), 0.8);
+  const desk = material(new pc.Color(0.21, 0.25, 0.26), 0.72);
   const sign = glow(new pc.Color(0.18, 0.62, 0.42));
   const ceilingPanel = glow(new pc.Color(0.72, 0.8, 0.9));
 
@@ -320,7 +355,7 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   // Sprint 08: hospital visual pass — wall rails, conduits, bed details and workstation clutter.
   const rail = material(new pc.Color(0.24, 0.29, 0.31), 0.45);
   const porcelain = material(new pc.Color(0.62, 0.65, 0.62), 0.38);
-  const monitor = glow(new pc.Color(0.08, 0.42, 0.5));
+  const monitor = glow(new pc.Color(0.04, 0.16, 0.19));
   addBox(app, "Corridor_Handrail_Left", new pc.Vec3(-corridorWallX + 0.2, 0.92, 0), new pc.Vec3(0.12, 0.1, 28), rail);
   addBox(app, "Corridor_Handrail_Right", new pc.Vec3(corridorWallX - 0.2, 0.92, 0), new pc.Vec3(0.12, 0.1, 28), rail);
   addBox(app, "Corridor_Ceiling_Conduit", new pc.Vec3(-1.35, 3.08, 0), new pc.Vec3(0.1, 0.1, 29), rail);
@@ -377,7 +412,9 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
       glow(new pc.Color(0.95, 0.78, 0.3)),
       new pc.Color(1, 0.78, 0.28),
       "TAKE THE UTILITY KEY",
-      1.25
+      1.25,
+      "pickup",
+      "key"
     ),
     addPickup(
       app,
@@ -593,12 +630,15 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   const ambient = new pc.Entity("AmbientLight");
   ambient.addComponent("light", {
     type: "directional",
-    color: new pc.Color(0.42, 0.48, 0.58),
-    intensity: 0.18,
+    color: new pc.Color(0.4, 0.46, 0.56),
+    intensity: 0.07,
     castShadows: false
   });
   ambient.setEulerAngles(42, 25, 0);
   app.root.addChild(ambient);
 
-  return { player, camera, colliders, pickups, securityDoor, securityDoorCollider, stalker, playerRig, stalkerRig, horrorLight, switches };
+  return {
+    player, camera, colliders, pickups, securityDoor, securityDoorCollider, stalker, playerRig, stalkerRig, horrorLight, switches,
+    materials: { wall, floor: corridorFloor, concrete, trim }
+  };
 }

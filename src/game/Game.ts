@@ -21,6 +21,9 @@ import { HudSystem } from "./systems/HudSystem";
 import { PerformanceMonitorSystem } from "./systems/PerformanceMonitorSystem";
 import { CharacterRigSystem } from "./systems/CharacterRigSystem";
 import { TouchControlsSystem } from "./systems/TouchControlsSystem";
+import { applyHospitalLook, loadHospitalTextures } from "./HospitalLook";
+import { dressHospital } from "./HospitalDressing";
+import { lightHospital } from "./HospitalLighting";
 
 export interface NightfallGame { destroy(): void; }
 
@@ -40,6 +43,8 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   app.scene.fog.end = GAME_CONFIG.fogEnd;
 
   const level = createGrayboxLevel(app);
+  dressHospital(app, level);
+  const lighting = lightHospital(app);
   const soundscape = new SoundscapeSystem();
   const atmosphere = new HorrorAtmosphereSystem(level.horrorLight);
   const accessibility = new AccessibilitySettingsSystem();
@@ -331,6 +336,10 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     }
   };
   app.on("update", updateGame);
+  void loadHospitalTextures(app).then((textures) => {
+    if (textures) applyHospitalLook(app, level, textures);
+  });
+
   app.start();
 
   if (import.meta.env.DEV) {
@@ -351,6 +360,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       closeStoryButton?.removeEventListener("click", closeStory);
       interactions?.destroy();
       touchControls.destroy();
+      lighting.destroy();
       inventory?.destroy();
       checkpoints?.destroy();
       objectives.destroy();
