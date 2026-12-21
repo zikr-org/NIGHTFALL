@@ -13,8 +13,15 @@ interface MonsterRuntime {
   timer: number;
   speed: number;
   lastCueAt: number;
+  lastKnown: pc.Vec3;
   /** Capture-only: hold the creature still so a screenshot can be framed. */
   frozen: MonsterMotion | null;
+}
+
+export interface MonsterAwareness {
+  playerHidden: boolean;
+  playerRunning: boolean;
+  flashlightOn: boolean;
 }
 
 export interface MonsterStatus {
@@ -50,7 +57,11 @@ export class MonsterDirector {
     for (const definition of MONSTERS) {
       const entity = entities.get(definition.id);
       if (!entity) continue;
-      this.runtime.push({ definition, entity, state: "asleep", timer: 0, speed: 0, lastCueAt: 0, frozen: null });
+      this.runtime.push({
+        definition, entity, state: "asleep", timer: 0, speed: 0, lastCueAt: 0,
+        lastKnown: new pc.Vec3(definition.spawn.x, 0.9, definition.spawn.z),
+        frozen: null
+      });
     }
   }
 
@@ -89,7 +100,8 @@ export class MonsterDirector {
     this.enter(entry, state);
   }
 
-  update(dt: number, playerHidden = false): void {
+  update(dt: number, awareness: MonsterAwareness = { playerHidden: false, playerRunning: false, flashlightOn: false }): void {
+    const { playerHidden, playerRunning, flashlightOn } = awareness;
     this.elapsed += dt;
     const playerPosition = this.player.getPosition();
     const voices: VoiceState[] = [];
@@ -103,6 +115,10 @@ export class MonsterDirector {
       const target = playerPosition.clone();
       target.y += 0.9;
       const canSee = !playerHidden && this.hasLineOfSight(eye, target);
+      // The Nurse hears a moving flashlight and sustained running beyond direct sight.
+      // Other creature prototypes remain vision-led until their own perception rules land.
+      const canHearNurse = definition.id === "nurse" && !playerHidden &&
+        distance <= (playerRunning ? 12 : flashlightOn ? 5 : 0);
 
       if (entry.frozen) {
         this.face(entry, playerPosition);
@@ -133,11 +149,35 @@ export class MonsterDirector {
           break;
         case "present":
           if (distance <= definition.behavior.noticeRadius && canSee) {
+            entry.lastKnown.copy(playerPosition);
             this.enter(entry, "notice");
             this.dispatch("nightfall:monster-notice", definition, definition.threatLine);
             this.voices.cue(definition.id, "notice");
+          } else if (canHearNurse) {
+            entry.lastKnown.copy(playerPosition);
+            this.enter(entry, "investigate");
+            this.dispatch("nightfall:monster-notice", definition, "الممرضة سمعت حركة — دورها جاي");
+            this.voices.cue(definition.id, "notice");
           }
           break;
+        case "investigate": {
+          this.face(entry, entry.lastKnown);
+          if (canSee && distance <= definition.behavior.noticeRadius) {
+            entry.lastKnown.copy(playerPosition);
+            this.enter(entry, "notice");
+            this.dispatch("nightfall:monster-notice", definition, definition.threatLine);
+            this.voices.cue(definition.id, "notice");
+            break;
+          }
+          const knownDistance = entry.entity.getPosition().distance(entry.lastKnown);
+          if (knownDistance > 0.55) {
+            this.advance(entry, entry.lastKnown, definition.gait.patrolSpeed * 1.15, dt);
+          } else {
+            entry.timer -= dt;
+            if (entry.timer <= 0) this.enter(entry, "present");
+          }
+          break;
+        }
         case "notice":
           this.face(entry, playerPosition);
           entry.timer -= dt;
@@ -217,6 +257,7 @@ export class MonsterDirector {
       case "retreat":
         return "move";
       case "notice":
+      case "investigate":
         return "move";
       case "present":
         return entry.definition.id === "nurse" || entry.definition.id === "warden" ? "move" : "idle";
@@ -270,6 +311,7 @@ export class MonsterDirector {
     entry.state = state;
     const behavior = entry.definition.behavior;
     if (state === "notice") entry.timer = 1.1;
+    if (state === "investigate") entry.timer = 5.0;
     if (state === "scare") entry.timer = 1.4;
     if (state === "retreat") entry.timer = 2.2;
     if (state === "present") entry.timer = behavior.resetRadius * 0.1;
