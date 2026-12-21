@@ -67,7 +67,7 @@ The initial entry and Game code are now separate from PlayCanvas and optional co
 - Preserve zone leashes and line-of-sight checks until navigation is replaced by a tested pathfinding system.
 - Add focused state/encounter tests and player escape tests.
 
-**Progress:** Nurse last-known investigation now has a hard timeout; Crawler has direct-beam recoil; Patient freezes while observed and advances outside camera view; Presence no longer emits footstep transients. Warden remains on the generic loop, and Presence's final role remains pending. These are prototypes awaiting in-game balancing and player-escape tests.
+**Progress:** Nurse last-known investigation now has a hard timeout; Crawler has direct-beam recoil; Patient freezes while observed and advances outside camera view; Warden has a telegraphed last-known-position charge and recovery window; Presence no longer emits footstep transients. Presence's final role, Warden's full environmental encounter, and all prototype balancing/escape tests remain pending.
 
 **Acceptance:** each enemy has a distinct, documented loop; each can be escaped; no unfair wall hits or unavoidable spawn attacks; no duplicate rewards/save states.
 
