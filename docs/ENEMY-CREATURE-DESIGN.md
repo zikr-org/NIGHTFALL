@@ -9,7 +9,7 @@ Every threat must be legible and escapable. Give the player an audible/visual cu
 - **System:** StalkerAISystem.
 - **Appearance:** generated GLB mounted onto the AI-owned entity through MonsterModelSystem; primitive fallback remains until load succeeds.
 - **States:** dormant, patrol, investigate, chase, search, stunned.
-- **Perception:** distance-gated view with AABB raycast line of sight; simplified sound attraction for player running/flashlight.
+- **Perception:** distance-gated view with AABB raycast line of sight; simplified sound attraction for player running or nearby flashlight stimulus.
 - **Attack:** 18 HP, 0.55 s wind-up, 1.8 s cooldown. The line of sight is checked before the wind-up and again at impact; cover reached during wind-up cancels the hit.
 - **Counterplay:** break sight, hide, or use a nearby visible defensive flash.
 - **Movement:** direct steering and AABB movement resolution; no full navmesh or advanced obstacle avoidance.
@@ -26,7 +26,7 @@ The director uses distance/line-of-sight checks, a 9 m zone leash, generated ani
 |---|---|---|---|
 | THE CRAWLER | Low crawl, nails and body drag; light/height counterplay | Laundry/service ducts | GLB + generic creature loop |
 | THE PRESENCE | Silent glide, beating tonal drone; uncertainty over direct visibility | Ward transition / dark corridor | GLB + generic creature loop |
-| THE NURSE | Paired heel clicks; hears running/flashlight, investigates last known position, reacquires by sight | Nurses' station / wards | GLB + first sound-led investigation prototype |
+| THE NURSE | Paired heel clicks; hears running or nearby flashlight stimulus, investigates last known position, reacquires by sight | Nurses' station / wards | GLB + first sound/light-led investigation prototype |
 | THE PATIENT | Hunched gait, apologetic voice and deceptive stillness | Patient rooms | GLB + generic creature loop |
 | THE WARDEN | Broad heavy silhouette and multi-phase environmental challenge | Secured sublevel | GLB + generic creature loop |
 
