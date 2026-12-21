@@ -45,6 +45,25 @@ Nothing else in the definition changes. `scale` stays 1 when `targetHeight` is s
 - Facing +Z or -Z; anything else needs `modelYawDeg`.
 - Origin anywhere: the loader grounds the model by measuring its lowest vertex.
 
+## Check the clips before the mesh ships
+
+Every clip in a creature GLB has to bottom out on the floor. A clip authored with its feet
+below the origin sinks the creature; one authored above it leaves it hovering, which is
+worse because nobody notices in a dark corridor.
+
+`scripts/clip_floor.py` measures it without the game running: it skins the mesh frame by
+frame through each clip's own channels, exactly as the engine does, and reports the lowest
+vertex over the clip.
+
+```
+python3 scripts/clip_floor.py public/models/<creature>.glb
+```
+
+Read it as: **negative means under the floor, positive means floating**, and both are
+defects. The six generated creatures are all at 0.000 today. A replacement mesh has to be
+measured the same way before it goes in, because its skeleton and its clips are its own and
+none of the existing offsets apply to it.
+
 ## What fails silently, and what now says so
 
 | Symptom | Cause | Evidence |

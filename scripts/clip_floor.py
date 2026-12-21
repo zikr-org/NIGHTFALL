@@ -1,8 +1,22 @@
-"""Exact skinned floor trace for a monster GLB, straight from the file.
+"""Exact skinned floor trace for a creature GLB, straight from the file.
 
-Parses the GLB, evaluates each animation clip frame by frame against the skin, and reports
-the lowest vertex of the posed mesh over time. This is what tells us whether a clip dips
-through the floor, and how much the whole body would have to move to keep it out.
+Run this on every clip of every creature mesh before it goes into the game. It parses the
+GLB, evaluates each animation clip frame by frame against the skin, and reports the lowest
+vertex of the posed mesh over time: negative means the clip is under the floor, positive
+means it floats above it.
+
+That matters more with imported meshes than it did with the generated ones. A replacement
+model brings its own skeleton and its own animation, so the offsets baked into the old
+clips do not carry over, and a new clip can be authored with the feet below the origin or
+above it. This is the check that catches it, and it is the reason it is a separate script
+rather than a step inside the generator.
+
+    python3 scripts/clip_floor.py public/models/crawler.glb      # trace for one file
+    python3 -c "import sys; sys.path.insert(0,'scripts'); from clip_floor import analyse; \
+                print(analyse('public/models/warden.glb'))"       # every clip at once
+
+The contract a replacement mesh has to meet, and where this check fits, is in
+docs/MODEL-SWAP.md.
 """
 import json
 import struct
