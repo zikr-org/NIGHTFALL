@@ -18,3 +18,7 @@
 - The game continues using the checked-in `/models/stalker.glb` fallback until `VITE_STALKER_MODEL_URL` is configured.
 - In-browser clip timing, mesh deformation, floor contact, material response and physical-mobile performance still require visual QA.
 - This sprint does not merge into `main` or promote Production.
+
+
+## CI trigger
+This integration branch uses the repository's configured `feature/**` push workflow so the validation pipeline runs on the PR head.
