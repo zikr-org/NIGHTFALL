@@ -1,6 +1,7 @@
 import * as pc from "playcanvas";
 import type { GrayboxScene } from "../scenes/GrayboxLevel";
 import { CORRIDOR } from "../scenes/GrayboxLevel";
+import { dressFurniture, dressPickups } from "./HospitalProps";
 
 /**
  * A modular hospital interior.
@@ -750,7 +751,11 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
   const kit = new Kit(app, mats, detail);
 
   // The old dressing put its own bands and ceiling over the corridor. The kit owns those now.
-  for (const node of [...app.root.find((entity: pc.GraphNode) => /^(Ceiling_(Beam|Panel|Panel_Hanging|Runner_L|Runner_R)|Door_(Jamb|Lintel))$/.test(entity.name))]) {
+  for (const node of [
+    ...app.root.find((entity: pc.GraphNode) =>
+      /^(Ceiling_(Beam|Panel|Panel_Hanging|Runner_L|Runner_R)|Door_(Jamb|Lintel)|Sign_Left_-?\d+)$/.test(entity.name)
+    )
+  ]) {
     node.destroy();
   }
 
@@ -813,6 +818,10 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
   app.root.findByName("Floor_Corridor")?.destroy();
   kit.piece("Floor_Corridor_Terrazzo", new pc.Vec3(half * 2, 0.02, end * 2), new pc.Vec3(0, 0.005, 0), mats.vinyl);
 
+  // The pickups stop being glowing boxes: a torch looks like a torch.
+  dressPickups(level.pickups, mats);
+  dressFurniture(app, mats);
+
   kit.finalize();
 
   void Promise.all([
@@ -826,7 +835,7 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
       applySurface(mats.wallPaint, wall, 2.4, { gloss: 0.13, metalness: 0.0, tint: new pc.Color(0.7, 0.73, 0.68) });
       // Tiles 141 is a 2 m tile field, so one repeat is 2 m.
       applySurface(mats.dado, dado, 2.0, { gloss: 0.34, metalness: 0.02, tint: new pc.Color(0.88, 0.88, 0.85) });
-      applySurface(mats.ceilingTile, ceiling, 2.4, { gloss: 0.1, metalness: 0.0, tint: new pc.Color(0.62, 0.62, 0.6) });
+      applySurface(mats.ceilingTile, ceiling, 2.4, { gloss: 0.1, metalness: 0.0, tint: new pc.Color(0.74, 0.74, 0.71) });
       applySurface(mats.vinyl, floorSurface, 2.0, { gloss: 0.5, metalness: 0.02, tint: new pc.Color(0.76, 0.78, 0.75) });
       // The leaf, frame and skirting reuse those sets with their own paint, so nothing reads plastic.
       applySurface(mats.doorLeaf, wall, 1.2, { gloss: 0.24, metalness: 0.0, tint: new pc.Color(0.46, 0.51, 0.47) });

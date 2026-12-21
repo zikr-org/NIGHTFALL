@@ -39,9 +39,9 @@ const browser = await puppeteer.launch({
 const page = await browser.newPage();
 page.on("pageerror", (e) => log(`PAGEERROR ${e.message}`));
 page.on("console", (m) => {
-  if (m.type() === "error" || m.type() === "warning") log(`C_${m.type().toUpperCase()} ${m.text()}`);
+  if (true) log(`C_${m.type().toUpperCase()} ${m.text()}`);
 });
-await page.setViewport({ width: 640, height: 360, deviceScaleFactor: 1 });
+await page.setViewport({ width: 512, height: 288, deviceScaleFactor: 1 });
 await page.goto("http://localhost:5173/", { waitUntil: "domcontentloaded", timeout: 120000 });
 log("goto");
 

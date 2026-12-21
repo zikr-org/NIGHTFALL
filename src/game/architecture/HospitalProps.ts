@@ -1,0 +1,208 @@
+import * as pc from "playcanvas";
+import type { PickupTarget } from "../systems/InteractionSystem";
+import type { ArchitectureMaterials } from "./HospitalArchitecture";
+
+/**
+ * Pickups, dressed as objects.
+ *
+ * Every pickup in the game used to be a glowing box: a green cube for the torch, a tan cube for a
+ * medkit. A box with a glow on it reads as a placeholder even when it is the only thing in the room
+ * you can see, and the player walks past all of them. These are a handful of primitives each, still
+ * cheap, but shaped like the thing they are.
+ *
+ * The prop is parented to the pickup entity, so collecting the pickup takes the prop with it, and
+ * the pickup's own box is hidden rather than removed: the interaction radius, prompt and light all
+ * keep working exactly as they did.
+ */
+
+interface PropMaterials {
+  steel: pc.StandardMaterial;
+  rubber: pc.StandardMaterial;
+  plastic: pc.StandardMaterial;
+  enamel: pc.StandardMaterial;
+  red: pc.StandardMaterial;
+  brass: pc.StandardMaterial;
+  lens: pc.StandardMaterial;
+}
+
+function makeMaterials(mats: ArchitectureMaterials): PropMaterials {
+  const plastic = new pc.StandardMaterial();
+  plastic.diffuse = new pc.Color(0.16, 0.17, 0.18);
+  plastic.gloss = 0.4;
+  plastic.useMetalness = true;
+  plastic.metalness = 0.1;
+  plastic.update();
+
+  const rubber = new pc.StandardMaterial();
+  rubber.diffuse = new pc.Color(0.06, 0.06, 0.06);
+  rubber.gloss = 0.15;
+  rubber.update();
+
+  const enamel = new pc.StandardMaterial();
+  enamel.diffuse = new pc.Color(0.78, 0.8, 0.77);
+  enamel.gloss = 0.5;
+  enamel.useMetalness = true;
+  enamel.metalness = 0.05;
+  enamel.update();
+
+  const red = new pc.StandardMaterial();
+  red.diffuse = new pc.Color(0.5, 0.07, 0.07);
+  red.gloss = 0.45;
+  red.update();
+
+  const brass = new pc.StandardMaterial();
+  brass.diffuse = new pc.Color(0.55, 0.42, 0.16);
+  brass.gloss = 0.7;
+  brass.useMetalness = true;
+  brass.metalness = 0.9;
+  brass.update();
+
+  const lens = new pc.StandardMaterial();
+  lens.diffuse = new pc.Color(0.9, 0.88, 0.7);
+  lens.emissive = new pc.Color(1, 0.94, 0.72);
+  lens.emissiveIntensity = 0.6;
+  lens.update();
+
+  return { steel: mats.stainless, rubber, plastic, enamel, red, brass, lens };
+}
+
+function part(
+  parent: pc.Entity,
+  type: "box" | "cylinder",
+  size: pc.Vec3,
+  position: pc.Vec3,
+  material: pc.StandardMaterial,
+  euler?: pc.Vec3
+): pc.Entity {
+  const entity = new pc.Entity(`${parent.name}_part`);
+  entity.addComponent("render", { type, material });
+  entity.setLocalScale(size.x, size.y, size.z);
+  entity.setLocalPosition(position);
+  if (euler) entity.setLocalEulerAngles(euler.x, euler.y, euler.z);
+  parent.addChild(entity);
+  return entity;
+}
+
+/** A torch: body, head, switch, and a lens that catches the eye without glowing like a marker. */
+function flashlight(parent: pc.Entity, mats: PropMaterials): void {
+  part(parent, "cylinder", new pc.Vec3(0.052, 0.2, 0.052), new pc.Vec3(0, 0.03, 0), mats.steel, new pc.Vec3(90, 0, 0));
+  part(parent, "cylinder", new pc.Vec3(0.072, 0.06, 0.072), new pc.Vec3(0, 0.03, -0.11), mats.rubber, new pc.Vec3(90, 0, 0));
+  part(parent, "cylinder", new pc.Vec3(0.058, 0.012, 0.058), new pc.Vec3(0, 0.03, -0.14), mats.lens, new pc.Vec3(90, 0, 0));
+  part(parent, "box", new pc.Vec3(0.018, 0.012, 0.05), new pc.Vec3(0, 0.055, 0.02), mats.rubber);
+}
+
+/** A battery: a cell with a bright band, standing up the way a loose battery does not. */
+function battery(parent: pc.Entity, mats: PropMaterials): void {
+  part(parent, "cylinder", new pc.Vec3(0.028, 0.09, 0.028), new pc.Vec3(0, 0.045, 0), mats.plastic);
+  part(parent, "cylinder", new pc.Vec3(0.0285, 0.02, 0.0285), new pc.Vec3(0, 0.062, 0), mats.brass);
+  part(parent, "cylinder", new pc.Vec3(0.012, 0.012, 0.012), new pc.Vec3(0, 0.096, 0), mats.steel);
+}
+
+/** A medkit: enamel case, a red cross on the lid, and a handle. */
+function medkit(parent: pc.Entity, mats: PropMaterials): void {
+  part(parent, "box", new pc.Vec3(0.3, 0.1, 0.2), new pc.Vec3(0, 0.05, 0), mats.enamel);
+  part(parent, "box", new pc.Vec3(0.11, 0.004, 0.03), new pc.Vec3(0, 0.103, 0), mats.red);
+  part(parent, "box", new pc.Vec3(0.03, 0.004, 0.11), new pc.Vec3(0, 0.103, 0), mats.red);
+  part(parent, "box", new pc.Vec3(0.1, 0.014, 0.018), new pc.Vec3(0, 0.112, 0), mats.steel);
+}
+
+/** A flare: a red tube with a cap. */
+function flare(parent: pc.Entity, mats: PropMaterials): void {
+  part(parent, "cylinder", new pc.Vec3(0.034, 0.19, 0.034), new pc.Vec3(0, 0.04, 0), mats.red, new pc.Vec3(0, 0, 82));
+  part(parent, "cylinder", new pc.Vec3(0.036, 0.03, 0.036), new pc.Vec3(-0.08, 0.04, 0), mats.plastic, new pc.Vec3(0, 0, 82));
+}
+
+/** A utility key left on a surface: bow, shaft, teeth. */
+function utilityKey(parent: pc.Entity, mats: PropMaterials): void {
+  part(parent, "box", new pc.Vec3(0.11, 0.008, 0.02), new pc.Vec3(0.02, 0.006, 0), mats.brass);
+  part(parent, "cylinder", new pc.Vec3(0.05, 0.008, 0.05), new pc.Vec3(-0.05, 0.006, 0), mats.brass);
+  part(parent, "box", new pc.Vec3(0.014, 0.008, 0.024), new pc.Vec3(0.06, 0.006, 0.012), mats.brass);
+}
+
+const DRESSED: Record<string, (parent: pc.Entity, mats: PropMaterials) => void> = {
+  flashlight,
+  battery,
+  medkit,
+  flare,
+  "utility-key": utilityKey
+};
+
+/**
+ * Replaces each pickup's box with a prop. Pickups that already carry their own silhouette (the key,
+ * the papers) are left alone, and so is anything we do not have a prop for.
+ */
+export function dressPickups(pickups: PickupTarget[], mats: ArchitectureMaterials): number {
+  const props = makeMaterials(mats);
+  let dressed = 0;
+  for (const pickup of pickups) {
+    const build = DRESSED[pickup.id as string];
+    const entity = pickup.entity;
+    if (!build || !entity || entity.name.startsWith("Prop_")) continue;
+    // The box was the placeholder; the prop is the object.
+    if (entity.render) entity.render.enabled = false;
+    entity.setLocalScale(1, 1, 1);
+    const group = new pc.Entity(`Prop_${pickup.id}`);
+    entity.addChild(group);
+    build(group, props);
+    dressed += 1;
+  }
+  if (dressed > 0) console.info(`[architecture] dressed ${dressed} pickup(s) as objects`);
+  return dressed;
+}
+
+/** A gurney: mattress, frame, head and foot boards, side rails and four castors. */
+function gurney(parent: pc.Entity, mats: PropMaterials): void {
+  const steel = mats.steel;
+  part(parent, "box", new pc.Vec3(0.9, 0.12, 1.85), new pc.Vec3(0, 0.62, 0), mats.enamel);
+  part(parent, "box", new pc.Vec3(0.94, 0.05, 1.9), new pc.Vec3(0, 0.55, 0), steel);
+  for (const side of [-1, 1]) {
+    part(parent, "box", new pc.Vec3(0.04, 0.06, 1.9), new pc.Vec3(side * 0.45, 0.5, 0), steel);
+    part(parent, "box", new pc.Vec3(0.03, 0.05, 1.5), new pc.Vec3(side * 0.47, 0.71, 0), steel);
+    for (const end of [-1, 1]) {
+      part(parent, "box", new pc.Vec3(0.05, 0.5, 0.05), new pc.Vec3(side * 0.4, 0.28, end * 0.85), steel);
+      part(parent, "cylinder", new pc.Vec3(0.11, 0.05, 0.11), new pc.Vec3(side * 0.38, 0.05, end * 0.78), mats.rubber, new pc.Vec3(0, 0, 90));
+    }
+  }
+  part(parent, "box", new pc.Vec3(0.9, 0.32, 0.05), new pc.Vec3(0, 0.78, 0.94), mats.enamel);
+  part(parent, "box", new pc.Vec3(0.9, 0.26, 0.05), new pc.Vec3(0, 0.74, -0.94), mats.enamel);
+  part(parent, "box", new pc.Vec3(0.55, 0.09, 0.34), new pc.Vec3(0, 0.71, 0.6), mats.enamel);
+}
+
+/** A supply trolley: three shelves, a drawer under the top one, castors. */
+function supplyTrolley(parent: pc.Entity, mats: PropMaterials): void {
+  for (const [y, height] of [[0.72, 0.03], [0.45, 0.02], [0.16, 0.02]] as const) {
+    part(parent, "box", new pc.Vec3(0.66, height, 0.66), new pc.Vec3(0, y, 0), mats.steel);
+  }
+  for (const [x, z] of [[-0.31, -0.31], [0.31, -0.31], [-0.31, 0.31], [0.31, 0.31]] as const) {
+    part(parent, "box", new pc.Vec3(0.03, 0.62, 0.03), new pc.Vec3(x, 0.44, z), mats.steel);
+    part(parent, "cylinder", new pc.Vec3(0.06, 0.04, 0.06), new pc.Vec3(x, 0.03, z), mats.rubber, new pc.Vec3(0, 0, 90));
+  }
+  part(parent, "box", new pc.Vec3(0.6, 0.12, 0.6), new pc.Vec3(0, 0.81, 0), mats.enamel);
+  part(parent, "box", new pc.Vec3(0.6, 0.02, 0.02), new pc.Vec3(0, 0.6, -0.33), mats.steel);
+}
+
+/**
+ * Dressing that already had a name and a footprint in the level - the gurney and the trolley in the
+ * corridor - rebuilt as the object instead of the box standing in for it. The collider stays: the
+ * player still has to walk around them.
+ */
+export function dressFurniture(app: pc.Application, mats: ArchitectureMaterials): number {
+  const props = makeMaterials(mats);
+  const pieces: Array<[string, (parent: pc.Entity, materials: PropMaterials) => void]> = [
+    ["Gurney", gurney],
+    ["Trolley", supplyTrolley]
+  ];
+  let dressed = 0;
+  for (const [name, build] of pieces) {
+    const entity = app.root.findByName(name);
+    if (!(entity instanceof pc.Entity) || !entity.render) continue;
+    entity.render.enabled = false;
+    entity.setLocalScale(1, 1, 1);
+    const group = new pc.Entity(`Prop_${name}`);
+    entity.addChild(group);
+    build(group, props);
+    dressed += 1;
+  }
+  if (dressed > 0) console.info(`[architecture] dressed ${dressed} piece(s) of furniture`);
+  return dressed;
+}
