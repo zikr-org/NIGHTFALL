@@ -28,26 +28,38 @@ The Stalker uses direct steering and AABB collision resolution. There is no full
 
 ## Five roaming creature prototypes
 
-MonsterDirector owns five additional creatures defined in MonsterRoster. Their current behavior is intentionally bounded:
+MonsterDirector owns five additional creatures defined in MonsterRoster. Most currently use a bounded shared loop:
 
 asleep → present → notice → hunt → scare → retreat
 
 The director checks distance and line of sight, moves each creature with the shared collision resolver, and leashes it to a 9 m zone around its authored spawn. MonsterVoices produces a different spatial Web Audio sound family for each definition. MonsterModelSystem provides GLB animation clips and a primitive fallback.
 
+### First specialized behavior — THE NURSE
+
+The Nurse now has an initial sound-led investigation pass:
+
+- Running within 12 m or an active flashlight within 5 m can trigger investigation even without direct line of sight.
+- The Nurse stores the last known player position and moves toward that location at a measured investigation pace.
+- If the Nurse gains line of sight inside her notice radius, she escalates to the regular notice/hunt sequence.
+- If she reaches the last known location and cannot reacquire the player, she times out and returns to her authored zone.
+- The sound model is intentionally simple: it is a distance gate, not a physical propagation/occlusion simulation.
+
+This is the first unique creature rule, not a finished Nurse encounter. Her final route, safe distractions, voice timing and counterplay still need manual tuning.
+
 ### Hiding and counterplay
 
-- Game.ts passes the hiding state into MonsterDirector every frame.
-- When the player hides, the roaming creatures stop visual detection; an asleep creature does not wake solely from a hidden player's proximity.
-- Any active notice/hunt/scare encounter transitions to retreat and returns toward its authored zone.
-- This is a basic safe-hiding rule, not a simulation of sound propagation or creature search behavior around furniture.
-- A manual check is still required for each hiding anchor, camera position, and creature spawn zone.
+- Game.ts passes hiding, running and flashlight state into MonsterDirector each frame.
+- When the player hides, roaming creatures stop visual/sound detection; sleeping creatures do not wake solely from a hidden player's proximity.
+- Any active notice/investigate/hunt/scare encounter transitions to retreat and returns toward its authored zone.
+- This is a basic safe-hiding rule, not a simulation of sound propagation around furniture.
+- Manual checks are still required for each hiding anchor, camera position, and creature spawn zone.
 
 ### Important limits
 
-- This is a shared encounter prototype, not five fully independent AI systems.
+- This is still a shared prototype, not five fully independent advanced AI systems.
 - A scare event is not a finished combat/damage encounter for each monster.
-- Nurse's sound-led search, Patient's deception, Crawler's low-route behavior and Warden's multi-phase encounter still need dedicated logic.
-- Presence needs an explicit narrative/gameplay decision before it becomes a permanent enemy.
+- Patient deception, Crawler low-route/light counterplay, Warden multi-phase encounter and Presence's final role still need dedicated logic.
+- Nurse has the first sound-led investigation pass; it is not release-balanced yet.
 - No navmesh or crowd avoidance exists.
 
 ## Required automated and manual tests
@@ -56,7 +68,8 @@ The director checks distance and line of sight, moves each creature with the sha
 - Attack through wall and cover-during-wind-up regressions.
 - Hiding and flashlight/noise perception tests.
 - Search timeout and return-to-patrol behavior.
-- Each roaming creature must ignore hidden-player detection and retreat from an active encounter.
+- Nurse hears running/flashlight at intended ranges, moves to last-known position, reacquires visible player, and times out without an unfair wall hit.
+- Each roaming creature ignores hidden-player detection and retreats from an active encounter.
 - All five creature spawn zones and leash limits.
 - Fallback rendering when an individual GLB request fails.
 - Clip lookup by name and state changes after model load.
