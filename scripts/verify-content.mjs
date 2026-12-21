@@ -158,5 +158,7 @@ for (const path of [
   "docs/CHARACTER-DEVELOPMENT-REPORT.md", "docs/STORY-BIBLE.md", "docs/ROADMAP-17-22.md"
 ]) read(path);
 read("docs/RELEASE-CHECKLIST.md");
+const notoOfl = read("third_party/licenses/NotoArabic-OFL.txt");
+assert.ok(notoOfl.includes("SIL OPEN FONT LICENSE Version 1.1") && notoOfl.includes("Copyright 2022 The Noto Project Authors"), "The bundled Noto Arabic font license notice must be retained alongside the font.");
 
 console.log("NIGHTFALL content verification passed.");
