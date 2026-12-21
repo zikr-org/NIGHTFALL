@@ -206,3 +206,34 @@ export function dressFurniture(app: pc.Application, mats: ArchitectureMaterials)
   if (dressed > 0) console.info(`[architecture] dressed ${dressed} piece(s) of furniture`);
   return dressed;
 }
+
+/** A clinical waste bin: yellow body, lid, foot pedal. What the tan cube was standing in for. */
+function wasteBin(parent: pc.Entity, mats: PropMaterials): void {
+  const body = new pc.StandardMaterial();
+  body.diffuse = new pc.Color(0.62, 0.5, 0.08);
+  body.gloss = 0.35;
+  body.useMetalness = true;
+  body.metalness = 0.05;
+  body.update();
+  part(parent, "cylinder", new pc.Vec3(0.34, 0.5, 0.34), new pc.Vec3(0, 0.25, 0), body);
+  part(parent, "cylinder", new pc.Vec3(0.36, 0.05, 0.36), new pc.Vec3(0, 0.52, 0), mats.plastic);
+  part(parent, "box", new pc.Vec3(0.1, 0.03, 0.06), new pc.Vec3(0, 0.03, 0.19), mats.steel);
+  part(parent, "box", new pc.Vec3(0.02, 0.22, 0.02), new pc.Vec3(0, 0.12, 0.2), mats.steel);
+}
+
+/** Dresses the loose waste bags in the corridor as the bins they were standing in for. */
+export function dressWasteBags(app: pc.Application, mats: ArchitectureMaterials): number {
+  const props = makeMaterials(mats);
+  let dressed = 0;
+  for (const entity of app.root.find((node: pc.GraphNode) => node.name === "Waste_Bag")) {
+    if (!(entity instanceof pc.Entity) || !entity.render) continue;
+    entity.render.enabled = false;
+    entity.setLocalScale(1, 1, 1);
+    const group = new pc.Entity("Prop_WasteBin");
+    entity.addChild(group);
+    wasteBin(group, props);
+    dressed += 1;
+  }
+  if (dressed > 0) console.info(`[architecture] dressed ${dressed} waste bin(s)`);
+  return dressed;
+}

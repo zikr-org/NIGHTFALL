@@ -1,7 +1,7 @@
 import * as pc from "playcanvas";
 import type { GrayboxScene } from "../scenes/GrayboxLevel";
 import { CORRIDOR } from "../scenes/GrayboxLevel";
-import { dressFurniture, dressPickups } from "./HospitalProps";
+import { dressFurniture, dressPickups, dressWasteBags } from "./HospitalProps";
 
 /**
  * A modular hospital interior.
@@ -821,6 +821,7 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
   // The pickups stop being glowing boxes: a torch looks like a torch.
   dressPickups(level.pickups, mats);
   dressFurniture(app, mats);
+  dressWasteBags(app, mats);
 
   kit.finalize();
 
