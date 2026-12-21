@@ -4,7 +4,7 @@ import { MONSTERS, type MonsterDefinition, type MonsterId } from "./MonsterRoste
 import { MonsterModelSystem, type MonsterMotion } from "./MonsterModelSystem";
 import { MonsterVoices, type VoiceState } from "./MonsterVoices";
 
-export type DirectorState = "asleep" | "present" | "notice" | "hunt" | "scare" | "retreat";
+export type DirectorState = "asleep" | "present" | "notice" | "investigate" | "hunt" | "scare" | "retreat";
 
 interface MonsterRuntime {
   definition: MonsterDefinition;
