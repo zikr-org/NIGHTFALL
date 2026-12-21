@@ -95,12 +95,14 @@ function addBox(
   position: pc.Vec3,
   scale: pc.Vec3,
   mat: pc.StandardMaterial,
-  colliders?: BoxCollider[]
+  colliders?: BoxCollider[],
+  euler?: pc.Vec3
 ): pc.Entity {
   const entity = new pc.Entity(name);
   entity.addComponent("render", { type: "box", material: mat });
   entity.setLocalPosition(position);
   entity.setLocalScale(scale);
+  if (euler) entity.setLocalEulerAngles(euler.x, euler.y, euler.z);
   app.root.addChild(entity);
   if (colliders) colliders.push(boxCollider(position, scale));
   return entity;
@@ -564,10 +566,32 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   addBox(app, "LinenStore_Floor", new pc.Vec3(-1.1, -0.14, -30.7), new pc.Vec3(1.9, 0.02, 2.6), concrete);
   addWallAlongX(app, "LinenStore_South", -32.0, -2.05, -0.15, storeMat, colliders);
   addWallAlongZ(app, "LinenStore_East", -0.15, -32.0, -29.4, [], storeMat, colliders);
-  // North face is split around the doorway.
-  addWallAlongX(app, "LinenStore_North_Left", -29.4, -2.05, -1.45, storeMat, colliders);
-  addWallAlongX(app, "LinenStore_North_Right", -29.4, -0.35, -0.15, storeMat, colliders);
-  addBox(app, "LinenStore_Door_Lintel", new pc.Vec3(-0.9, 2.78, -29.4), new pc.Vec3(1.1, 0.62, 0.12), storeMat, colliders);
+  // North face is split around a splayed doorway.
+  //
+  // The leaf is 1.1 m, because Lilian is wedged behind it and a 1.8 m opening she cannot get
+  // through would be a lie. But a 1.1 m hole in a 0.3 m wall leaves the third-person camera
+  // nowhere to stand, and it collapses to the player's head as he walks through. So the opening
+  // in the wall is 1.8 m and the reveal is splayed back to the leaf: the door the player meets is
+  // the same 1.1 m door, and the camera gets a 0.35 m pocket either side to retreat into.
+  addWallAlongX(app, "LinenStore_North_Left", -29.4, -2.05, -1.8, storeMat, colliders);
+  addWallAlongX(app, "LinenStore_North_Right", -29.4, 0.0, -0.15, storeMat, colliders);
+  addBox(app, "LinenStore_Door_Lintel", new pc.Vec3(-0.9, 2.78, -29.4), new pc.Vec3(1.8, 0.62, 0.12), storeMat, colliders);
+  for (const side of [-1, 1]) {
+    // From the outer corner of the 1.8 m opening to the edge of the 1.1 m leaf, over the wall depth.
+    const outerX = -0.9 + side * 0.9;
+    const innerX = -0.9 + side * 0.55;
+    const centre = new pc.Vec3((outerX + innerX) / 2, 1.2, -29.4);
+    const yaw = (Math.atan2(outerX - innerX, -0.3) * 180) / Math.PI;
+    addBox(
+      app,
+      `LinenStore_Door_Splay_${side > 0 ? "Right" : "Left"}`,
+      centre,
+      new pc.Vec3(0.05, 2.4, 0.46),
+      storeMat,
+      [],
+      new pc.Vec3(0, yaw, 0)
+    );
+  }
   addCeilingLight(app, "LinenStore_Light", -1.1, -30.7, ceilingPanel);
   addBox(app, "LinenStore_Shelf_Unit", new pc.Vec3(-1.85, 0.95, -30.9), new pc.Vec3(0.42, 1.9, 1.9), trim);
   addBox(app, "LinenStore_Shelf_Rail", new pc.Vec3(-1.85, 1.95, -30.9), new pc.Vec3(0.5, 0.1, 2.0), trim);
