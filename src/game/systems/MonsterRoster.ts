@@ -130,7 +130,10 @@ export const MONSTERS: MonsterDefinition[] = [
     signature: "nails clicking on tile, then a wet body dragging itself forward",
     movement: "low crawl on long arms, legs dragging, spine ridge first in the beam",
     modelUrl: "/models/crawler.glb",
-    spawn: { x: -6.6, z: -31.0 },
+    // -6.6 / -31 is clear but boxed in: measured 2.4 m of travel before an obstacle stopped
+    // it, so the burst pattern never got room to read. -9.0 / -31 crosses the room
+    // (6.12 m of travel east, 3.89 m north) and keeps it in the same space.
+    spawn: { x: -9.0, z: -31.0 },
     yaw: 0,
     scale: 1,
     eyeHeight: 0.42,
