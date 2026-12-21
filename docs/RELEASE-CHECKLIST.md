@@ -22,6 +22,7 @@
 - [ ] Open the security gate; verify Stalker patrol, investigate, chase, search, attack wind-up, stun and hiding.
 - [ ] Confirm Stalker cannot hit through a wall and that reaching cover during wind-up cancels the attack.
 - [ ] Trigger Crawler, Presence, Nurse, Patient and Warden individually in their intended zones.
+- [ ] Confirm all roaming creatures stop detecting a hidden player and retreat to their authored zones.
 - [ ] Verify each creature's silhouette, named animation clips, eye cue, sound signature and retreat/leash behavior.
 - [ ] Confirm creature scares are readable and escapable; no spawn-instant hit, blocked route or softlock.
 - [ ] Complete the service passage → undercroft route.
