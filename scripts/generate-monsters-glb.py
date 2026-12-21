@@ -345,11 +345,45 @@ def crawler():
         loc = {"hips": (0.0, abs(pull) * 0.02 * swing, -abs(pull) * 0.02 * swing)}
         return rot, loc
 
+    def rear_pose(phase, t):
+        """The scare, as a different shape from the crawl.
+
+        The old scare was the crawl with the front pitched down, which read as "still
+        crawling at you". This one lifts the front off the ground, brings the head up,
+        opens the arms and whips the tail, so the silhouette changes instead of leaning.
+        """
+        rise = math.sin(math.pi * min(1.0, max(0.0, phase))) ** 0.7
+        rot = {
+            "hips": (46.0 * rise, 0.0, 0.0),
+            "spine": (26.0 * rise, 0.0, 0.0),
+            "chest": (18.0 * rise, 0.0, 0.0),
+            "neck": (34.0 * rise, 0.0, 0.0),
+            "head": (30.0 * rise, sway(phase, 6.0), 0.0),
+            "jaw": (-22.0 * rise, 0.0, 0.0),
+            "arm_l": (-24.0 * rise, 0.0, -34.0 * rise - 6.0),
+            "arm_r": (-24.0 * rise, 0.0, 34.0 * rise + 6.0),
+            "fore_l": (-40.0 * rise - 18.0 * (1.0 - rise), 0.0, 0.0),
+            "fore_r": (-40.0 * rise - 18.0 * (1.0 - rise), 0.0, 0.0),
+            "hand_l": (18.0 * rise, 0.0, 0.0),
+            "hand_r": (18.0 * rise, 0.0, 0.0),
+            "thigh_l": (-18.0 * rise, 0.0, 0.0),
+            "thigh_r": (-18.0 * rise, 0.0, 0.0),
+            "shin_l": (24.0 * rise, 0.0, 0.0),
+            "shin_r": (24.0 * rise, 0.0, 0.0),
+            "tail1": (-16.0 * rise, 0.0, sway(phase, 10.0)),
+            "tail2": (-20.0 * rise, 0.0, sway(phase, 14.0)),
+            "tail3": (-24.0 * rise, 0.0, sway(phase, 18.0)),
+        }
+        # Pitching up about the hips drops the tail, so the body rises by the same amount:
+        # the pose is authored with its contacts at the origin, not 30 cm under it.
+        loc = {"hips": (0.0, 0.35 * rise, -0.04 * rise)}
+        return rot, loc
+
     clips = {
         "idle": {"duration": 4.4, "fps": 14, "pose": lambda ph, t: pose(ph, t, swing=0.15)},
         "walk": {"duration": 3.0, "fps": 16, "pose": lambda ph, t: pose(ph, t, swing=1.0)},
         "chase": {"duration": 0.8, "fps": 22, "pose": lambda ph, t: pose(ph, t, swing=1.8)},
-        "scare": {"duration": 1.0, "fps": 20, "pose": lambda ph, t: pose(ph, t, swing=0.2, rear=34.0)},
+        "scare": {"duration": 1.2, "fps": 20, "pose": rear_pose},
         "stun": {"duration": 1.2, "fps": 16, "pose": lambda ph, t: (
             {"hips": (8.0, 0, 0), "spine": (10.0, 0, 0), "neck": (18.0, 0, 0), "head": (22.0, 0, 0),
              "arm_l": (20.0, 0, -14.0), "arm_r": (20.0, 0, 14.0),

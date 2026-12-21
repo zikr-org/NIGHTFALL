@@ -144,6 +144,7 @@ def analyse(path):
         end = max(float(t[-1]) for t in times_all)
         frames = 40
         trace = []
+        extents = []
         for f in range(frames + 1):
             t = end * f / frames
             local = list(rest)
@@ -176,12 +177,22 @@ def analyse(path):
                 p = np.concatenate([pos, np.ones((len(pos), 1), dtype=np.float32)], axis=1)
                 skinned += w * np.einsum("nij,nj->ni", m, p)[:, :3]
             trace.append(float(skinned[:, 1].min()))
+            extents.append((
+                float(skinned[:, 0].max() - skinned[:, 0].min()),
+                float(skinned[:, 1].max() - skinned[:, 1].min()),
+                float(skinned[:, 2].max() - skinned[:, 2].min()),
+            ))
         results[anim.get("name", "?")] = {
             "duration": round(end, 2),
             "min": round(min(trace), 3),
             "max": round(max(trace), 3),
             "amplitude": round(max(trace) - min(trace), 3),
             "trace": [round(v, 3) for v in trace],
+            # Pose envelope: widest, tallest and deepest the mesh gets during the clip. Two
+            # clips with the same envelope read as the same silhouette to a player.
+            "width": round(max(e[0] for e in extents), 2),
+            "height": round(max(e[1] for e in extents), 2),
+            "depth": round(max(e[2] for e in extents), 2),
         }
     return results
 
