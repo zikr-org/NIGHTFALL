@@ -375,6 +375,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       if (!hiding?.isHidden) controller.update(dt);
       else controller.halt();
       followCamera.update(dt, controller.sprintAmount);
+      characterRigs.setPlayerOpacity(followCamera.rigOpacity);
       flashlight.update(dt);
       if (!hiding?.isHidden) interactions?.update();
       hiding?.update();

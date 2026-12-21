@@ -32,6 +32,7 @@ export class ThirdPersonCamera {
   private boomScale = 1;
   private fov = GAME_CONFIG.cameraFov;
   private initialised = false;
+  private rigFade = 1;
 
   constructor(
     app: pc.Application,
@@ -50,6 +51,11 @@ export class ThirdPersonCamera {
   /** Horizontal orbit angle, used by the player controller to move relative to the view. */
   getYaw(): number {
     return this.yaw;
+  }
+
+  /** 1 while the rig should be visible, 0 when the boom is too close to show it. */
+  get rigOpacity(): number {
+    return this.rigFade;
   }
 
   /** Adds a look delta in radians. Mouse and touch both land here. */
@@ -143,6 +149,13 @@ export class ThirdPersonCamera {
         this.lookPoint.copy(this.lookAt).add(this.shoulder);
       }
     }
+
+    // Fade the character only when the boom is shorter than the character is wide, so
+    // ordinary play, doorways and corridors at normal boom length never trigger it.
+    const fadeTarget = Math.max(0, Math.min(1,
+      (boomLength - GAME_CONFIG.cameraRigFadeEnd) / (GAME_CONFIG.cameraRigFadeStart - GAME_CONFIG.cameraRigFadeEnd)
+    ));
+    this.rigFade += (fadeTarget - this.rigFade) * (1 - Math.exp(-10 * dt));
 
     this.camera.setPosition(this.position);
     this.camera.lookAt(this.lookPoint);

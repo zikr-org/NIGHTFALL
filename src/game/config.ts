@@ -30,6 +30,9 @@ export const GAME_CONFIG = {
   cameraOcclusionFanHeight: 0.9,
   /** Boom length below which the camera slides over the player's shoulder instead of into it. */
   cameraShoulderBoom: 1.2,
+  /** Boom length at which the player rig starts to fade out, and where it is gone. */
+  cameraRigFadeStart: 0.85,
+  cameraRigFadeEnd: 0.45,
   /** Shoulder offset applied when the boom is fully collapsed, in metres. */
   cameraShoulderRight: 0.35,
   cameraShoulderUp: 0.15,

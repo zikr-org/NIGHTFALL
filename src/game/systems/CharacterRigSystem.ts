@@ -131,8 +131,47 @@ export function createProceduralCharacter(root: pc.Entity, archetype: "player" |
  */
 export class CharacterRigSystem {
   private elapsed = 0;
+  private readonly playerMaterials: pc.StandardMaterial[] = [];
+  private playerOpacity = 1;
 
-  constructor(private readonly playerRig: ProceduralCharacterRig) {}
+  constructor(private readonly playerRig: ProceduralCharacterRig) {
+    // Collect the rig's own materials once. They are created per rig, so fading them cannot
+    // touch any other character.
+    const collect = (entity: pc.Entity): void => {
+      const render = entity.render;
+      if (render) {
+        for (const meshInstance of render.meshInstances) {
+          const material = meshInstance.material as pc.StandardMaterial;
+          if (material && this.playerMaterials.indexOf(material) === -1) this.playerMaterials.push(material);
+        }
+      }
+      for (const child of entity.children) collect(child as pc.Entity);
+    };
+    collect(playerRig.root);
+  }
+
+  /**
+   * Fades the player rig, 1 = fully visible, 0 = gone. Used when the camera boom collapses
+   * so close that the character would fill the frame; driven by boom length, never by pose.
+   */
+  setPlayerOpacity(value: number): void {
+    const clamped = Math.max(0, Math.min(1, value));
+    if (Math.abs(clamped - this.playerOpacity) < 0.01) return;
+    this.playerOpacity = clamped;
+    const solid = clamped >= 0.995;
+    for (const material of this.playerMaterials) {
+      material.opacity = clamped;
+      material.blendType = solid ? pc.BLEND_NONE : pc.BLEND_NORMAL;
+      material.depthWrite = solid;
+      material.update();
+    }
+    this.playerRig.root.enabled = clamped > 0.02;
+  }
+
+  /** Current rig opacity, for tests. */
+  get playerOpacityValue(): number {
+    return this.playerOpacity;
+  }
 
   update(dt: number, playerMoving: boolean, playerRunning: boolean): void {
     this.elapsed += dt;
