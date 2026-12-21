@@ -1,22 +1,45 @@
 # NIGHTFALL
 
-Web-first 3D survival horror vertical slice built with PlayCanvas and TypeScript.
+Web-first third-person survival-horror vertical slice built with PlayCanvas, TypeScript and Vite.
 
-## Current status
-- Sprints 01–07: implemented and merged into `main`.
-- Sprints 08–15: implemented and merged into `develop`; automated CI passed. Promotion to `main` is pending the manual release checklist.
+## Current repository state
+
+- `main` is the stable production line.
+- `integration/playable` contains the combined visual, touch, creature and Arabic narrative prototype.
+- `release/integration-stabilization-2026-12-21` is the stabilization candidate. It is **not production-approved** until CI and the manual release checklist pass.
+- A successful build, green CI run or Vercel `READY` state is not a substitute for desktop, touch, audio and offline playtesting.
+
+## What is in the integration candidate
+
+- Hospital ward, service passage and undercroft/generator-room route.
+- Player movement model with acceleration, deceleration, turning, sprint breath/stumble feedback and camera collision handling.
+- Keyboard/mouse plus dynamic touch stick and independent camera drag.
+- Flashlight, batteries, utility key, BLUE → RED → GREEN power puzzle, flash burst, hiding, health, inventory and checkpoints.
+- Stalker pursuit AI with line-of-sight checks, attack wind-up and cover re-check at impact.
+- Five roaming creatures managed by a separate zone-leashed director: Crawler, Presence, Nurse, Patient and Warden.
+- Six code-generated GLB character models with named animation clips and a primitive fallback if a model fails to load.
+- Hospital surface textures, environmental dressing, lighting pass and Arabic font asset.
+- Arabic HUD/story-note direction and the automatic survivor-voice/dhikr prototype.
+- Reduced Motion, High Contrast, performance telemetry and installable/offline app shell.
+
+The creature director is an initial readable gameplay loop, not a claim of fully independent advanced AI for every creature. Its current loop is presence → notice → hunt → scare → retreat.
 
 ## Requirements
-- Node.js 20.19+ or 22.12+
-- npm 10+
 
-## Run
+- Node.js 22 (the CI workflow uses Node 22).
+- npm compatible with the lockfile.
+
+## Run locally
+
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
+Open the local Vite URL shown in the terminal. Add `?touch=1` to exercise the touch layer on a desktop browser.
+
 ## Validate
+
 ```bash
 npm run typecheck
 npm run build
@@ -24,37 +47,45 @@ npm run verify:content
 ```
 
 ## Controls
-- WASD: move
-- Shift: sprint (the Stalker can hear sustained running nearby)
-- Mouse: rotate camera
-- E: collect or interact with a highlighted object
-- F: toggle the flashlight after collecting it
-- R: use one defensive flash burst when the Stalker is within range and visible
-- I: open or close the inventory
-- SOUND button: enable or mute procedural audio after a user gesture
-- Q: leave a hiding spot
-- Touch UI: interact, flashlight, flash burst, inventory and exit-hiding buttons
 
-## Current hospital and undercroft gameplay
-1. Find and collect the flashlight.
-2. Search the nurses' station for the utility key.
-3. Activate the circuit switches BLUE → RED → GREEN.
-4. Pick up the flash burst before opening the security gate.
-5. Open the security gate and avoid the Stalker using line-of-sight breaks, sound discipline and a timed defensive flash.
-6. Find the medical kit in the service passage to restore up to 40 health.
-7. Hide in the wardrobe or under the bed; the flashlight is suppressed while hidden.
-8. Avoid the Stalker's telegraphed close-range strike; at zero health the run ends and can be restarted.
-9. Use the green checkpoint markers to save; a failed run resumes at the last saved marker.
-10. Pass through the service passage into the undercroft.
-11. Find the substation fuse in the generator room.
-12. Activate the generator console after the security gate is open and the fuse is collected, then activate the emergency exit.
-13. Read recovered documents for environmental narrative.
+### Desktop
+- WASD: move.
+- Shift: sprint; breath is limited and recovers while resting.
+- Mouse: rotate the third-person camera.
+- E: interact with the highlighted target.
+- F: toggle the flashlight after finding it.
+- R: use a defensive flash burst when a Stalker is in range and visible.
+- I: inventory.
+- Q: leave a hiding spot.
+- Escape: release pointer lock / close supported panels.
+- SOUND: unlock, enable or mute procedural audio after a user gesture.
 
-The flash burst has two charges and only affects a nearby Stalker with a clear line of sight. The medical kit restores up to 40 health, capped at 100. The Stalker's 18-damage attack has a 0.55-second wind-up and a recovery cooldown. Most props remain graybox primitives; Sprint 08 adds lightweight in-engine set dressing, not final art or Blender-authored models. The Stalker still uses simplified steering and AABB collision rather than a navigation mesh or skeletal animation rig. Sprint 11 extends original procedural Web Audio cues, not recorded voice acting. Local checkpoints and accessibility settings use browser localStorage. Sprint 14 precaches the app shell and production JS/CSS bundle after a successful online first visit; it does not provide cloud saves or offline multiplayer. Sprint 13 reports FPS/frame time but does not adapt render resolution automatically.
+### Touch
+- Left dynamic stick: walk and sprint.
+- Right-side drag: camera look.
+- On-screen action buttons: interact, flashlight, defensive burst, inventory and leave hiding.
 
-Desktop/mobile browser playtesting, headphone validation and airplane-mode reload remain release gates. Follow [docs/RELEASE-CHECKLIST.md](docs/RELEASE-CHECKLIST.md) before promoting `develop` to `main`.
+## Main playable route
 
-See:
-- docs/GDD.md
-- docs/ARCHITECTURE.md
-- docs/SPRINT-01.md through docs/SPRINT-15.md
+1. Find the flashlight and utility key.
+2. Restore the security circuit in BLUE → RED → GREEN order.
+3. Collect the defensive flash burst and open the security gate.
+4. Survive the Stalker encounter using cover, hiding and timed flash.
+5. Cross the service passage into the undercroft.
+6. Find the substation fuse, restore generator power and activate the emergency exit.
+7. Recover environmental documents that expand the hospital incident.
+
+## Narrative and character continuity
+
+The protagonist remains unnamed. The Stalker's origin is deliberately unresolved. The hospital incident is revealed through found documents, spatial clues and character voice—not an opening exposition dump. The expanded story proposal is recorded in [docs/STORY-BIBLE.md](docs/STORY-BIBLE.md). The Arabic voice remains a clearly labelled browser-synthesized placeholder; final human recordings and religious-text review are not complete.
+
+## Asset and integration boundaries
+
+- Generated creature GLBs and their generator scripts are maintained in this repository.
+- Hospital textures are referenced as ambientCG CC0 assets in the integration code; preserve source/asset identifiers and verify the asset-specific license record before redistribution.
+- Checkpoints and accessibility preferences are browser-local. No Supabase cloud saves or accounts are configured.
+- Cloudinary is not required for bundled local assets.
+- Vercel remains the hosting target; Cloudflare is not added as a duplicate CDN without a measured need.
+- No third-party voice recordings are included. No project-wide root LICENSE has been approved yet.
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/CHARACTER-BIBLE.md](docs/CHARACTER-BIBLE.md), [docs/ENEMY-CREATURE-DESIGN.md](docs/ENEMY-CREATURE-DESIGN.md), [docs/AI-BEHAVIOR.md](docs/AI-BEHAVIOR.md), [docs/ANIMATION-SYSTEM.md](docs/ANIMATION-SYSTEM.md), [docs/ASSET-LICENSES.md](docs/ASSET-LICENSES.md), [docs/STORY-BIBLE.md](docs/STORY-BIBLE.md), and [docs/RELEASE-CHECKLIST.md](docs/RELEASE-CHECKLIST.md).
