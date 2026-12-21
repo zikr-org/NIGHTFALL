@@ -15,7 +15,7 @@ const SPRINT_THRESHOLD = 0.86;
 /** Radians of camera rotation per CSS pixel dragged on the look side. */
 const LOOK_SENSITIVITY = 0.0062;
 /** Distance from the screen edges where the stick may not be placed. */
-const STICK_MARGIN = 22;
+const STICK_EDGE_MARGIN = 8;
 
 /**
  * Thumbstick and camera-drag layer for touch devices.
@@ -133,33 +133,48 @@ export class TouchControls {
     let offset = 0;
     if (actions && window.getComputedStyle(actions).display !== "none") {
       const rect = actions.getBoundingClientRect();
-      if (rect.height > 0 && rect.top < window.innerHeight * 0.9) {
-        offset = Math.max(0, Math.round(window.innerHeight - rect.top + 12));
+      // Only lift the zone when the action strip actually reaches into the lower left, and
+      // never by more than the strip is tall: a full-height HUD grid must not shove the
+      // stick to the middle of the screen.
+      const reachesLeft = rect.left < window.innerWidth * 0.5;
+      if (reachesLeft && rect.height > 0 && rect.top < window.innerHeight * 0.9) {
+        offset = Math.min(220, Math.max(0, Math.round(window.innerHeight - rect.top + 12)));
       }
     }
     moveZone.style.bottom = `${offset}px`;
     moveZone.style.height = `${Math.min(300, Math.max(200, window.innerHeight * 0.46 - offset * 0.35))}px`;
-    this.resetStickVisual();
+    this.restStick();
+  }
+
+  /**
+   * Places the stick from a point in viewport coordinates.
+   *
+   * The stick is absolutely positioned inside the movement zone, so its left/top must be
+   * expressed in the zone's own coordinates. Passing clientX/clientY straight through adds
+   * the zone's offset twice and puts the control off the bottom of the screen.
+   */
+  private placeStick(clientX: number, clientY: number): void {
+    const zone = this.root?.querySelector<HTMLElement>(".nf-touch__zone--move");
+    const bounds = zone?.getBoundingClientRect();
+    if (!bounds || !this.stick || bounds.width < 1 || bounds.height < 1) return;
+
+    const half = STICK_RADIUS + 12;
+    const maxX = Math.max(half, bounds.width - half);
+    const maxY = Math.max(half, bounds.height - half);
+    const localX = Math.min(Math.max(clientX - bounds.left, half), maxX);
+    const localY = Math.min(Math.max(clientY - bounds.top, half), maxY);
+
+    this.stick.style.left = `${Math.round(localX)}px`;
+    this.stick.style.top = `${Math.round(localY)}px`;
+    this.originX = bounds.left + localX;
+    this.originY = bounds.top + localY;
   }
 
   private readonly handleMoveDown = (event: PointerEvent): void => {
     if (this.movePointer !== null) return;
     event.preventDefault();
     this.movePointer = event.pointerId;
-    const zone = this.root?.querySelector<HTMLElement>(".nf-touch__zone--move");
-    const bounds = zone?.getBoundingClientRect();
-    this.originX = event.clientX;
-    this.originY = event.clientY;
-    if (bounds && this.stick) {
-      // Keep the whole base on screen even when the thumb lands near an edge.
-      const half = STICK_RADIUS + 12;
-      const left = Math.min(Math.max(event.clientX, bounds.left + half), bounds.right - half);
-      const top = Math.min(Math.max(event.clientY, bounds.top + half), bounds.bottom - half);
-      this.originX = left;
-      this.originY = top;
-      this.stick.style.left = `${left}px`;
-      this.stick.style.top = `${top}px`;
-    }
+    this.placeStick(event.clientX, event.clientY);
     this.stick?.classList.add("is-active");
     this.applyStick(0, 0);
     (event.target as HTMLElement).setPointerCapture?.(event.pointerId);
@@ -179,6 +194,7 @@ export class TouchControls {
     this.moveInput.forward = 0;
     this.moveInput.sprint = false;
     this.resetStickVisual();
+    this.restStick();
   };
 
   private readonly handleLookDown = (event: PointerEvent): void => {
@@ -233,13 +249,20 @@ export class TouchControls {
   private resetStickVisual(): void {
     if (this.knob) this.knob.style.transform = "translate(-50%, -50%)";
     this.stick?.classList.remove("is-sprint");
-    if (this.stick) {
-      const zone = this.root?.querySelector<HTMLElement>(".nf-touch__zone--move");
-      const bounds = zone?.getBoundingClientRect();
-      if (bounds) {
-        this.stick.style.left = `${Math.max(STICK_MARGIN, bounds.left + STICK_RADIUS + 12)}px`;
-        this.stick.style.top = `${bounds.bottom - STICK_RADIUS - 26}px`;
-      }
-    }
+  }
+
+  /** Resting position, in the movement zone's own coordinates. */
+  private restStick(): void {
+    const zone = this.root?.querySelector<HTMLElement>(".nf-touch__zone--move");
+    const bounds = zone?.getBoundingClientRect();
+    if (!bounds || !this.stick || bounds.width < 1 || bounds.height < 1) return;
+
+    const half = STICK_RADIUS + 12;
+    const localX = half + STICK_EDGE_MARGIN;
+    const localY = Math.max(half, bounds.height - half - STICK_EDGE_MARGIN);
+    this.stick.style.left = `${Math.round(localX)}px`;
+    this.stick.style.top = `${Math.round(localY)}px`;
+    this.originX = bounds.left + localX;
+    this.originY = bounds.top + localY;
   }
 }

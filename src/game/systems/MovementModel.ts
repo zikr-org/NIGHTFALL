@@ -23,6 +23,14 @@ export interface MoveState {
   facing: number;
   /** 0 = walk, 1 = full sprint. Ramps so a run is a decision, not a toggle. */
   sprintBlend: number;
+  /** Breath, 0..1. Running spends it, walking and standing get it back. */
+  stamina: number;
+  /** True once breath is gone; sprint is refused until stamina recovers past the threshold. */
+  exhausted: boolean;
+  /** Seconds left in the single lost step that follows running out of breath. */
+  stumbleRemaining: number;
+  /** Set by running out of breath; cleared only when the player lets go of sprint. */
+  sprintLocked: boolean;
 }
 
 export interface MoveTuning {
@@ -48,6 +56,20 @@ export interface MoveTuning {
   sprintMinInput: number;
   /** Speed above which the facing follows the velocity direction. */
   facingMinSpeed: number;
+  /** Breath spent per second at a full run: a full bar is about 5.5 seconds of sprinting. */
+  staminaDrain: number;
+  /** Breath regained per second while walking. */
+  staminaRegenMoving: number;
+  /** Breath regained per second while standing still. */
+  staminaRegenIdle: number;
+  /** Sprint stays refused until breath climbs back to this fraction. */
+  staminaRecoverThreshold: number;
+  /** Breath fraction below which the warning state starts (heavier breathing, darkening edges). */
+  staminaWarnThreshold: number;
+  /** How long the single lost step lasts when breath runs out mid-sprint. */
+  stumbleTime: number;
+  /** Speed multiplier at the depth of the lost step. */
+  stumbleSpeedFactor: number;
 }
 
 export const MOVE_TUNING: MoveTuning = {
@@ -62,7 +84,14 @@ export const MOVE_TUNING: MoveTuning = {
   deadzone: 0.14,
   responseExponent: 1.2,
   sprintMinInput: 0.35,
-  facingMinSpeed: 0.25
+  facingMinSpeed: 0.25,
+  staminaDrain: 0.18,
+  staminaRegenMoving: 0.34,
+  staminaRegenIdle: 0.5,
+  staminaRecoverThreshold: 0.45,
+  staminaWarnThreshold: 0.25,
+  stumbleTime: 0.55,
+  stumbleSpeedFactor: 0.55
 };
 
 const EPSILON = 1e-5;
@@ -92,7 +121,7 @@ export function angleDelta(a: number, b: number): number {
 }
 
 export function createMoveState(facing = 0): MoveState {
-  return { vx: 0, vz: 0, facing, sprintBlend: 0 };
+  return { vx: 0, vz: 0, facing, sprintBlend: 0, stamina: 1, exhausted: false, stumbleRemaining: 0, sprintLocked: false };
 }
 
 export interface MoveStepResult {
@@ -107,6 +136,14 @@ export interface MoveStepResult {
   moving: boolean;
   /** True when the player is committed to a run. */
   running: boolean;
+  /** Breath left, 0..1. */
+  stamina: number;
+  /** True while breath is gone and sprint is refused. */
+  exhausted: boolean;
+  /** True during the single lost step that follows running out of breath. */
+  stumbling: boolean;
+  /** True in the warning window before breath runs out. */
+  breathWarn: boolean;
 }
 
 /**
@@ -126,12 +163,37 @@ export function stepMovement(
   const rawMagnitude = Math.hypot(input.forward, input.strafe);
   const magnitude = shapeInputMagnitude(rawMagnitude, tuning);
 
-  const wantsSprint = input.sprint && magnitude >= tuning.sprintMinInput;
+  // A run that ended in a stumble stays locked until the player lets go of sprint, so one
+  // exhausted run costs exactly one lost step instead of a stumble every couple of seconds.
+  if (!input.sprint) state.sprintLocked = false;
+  const wantsSprint =
+    input.sprint && !state.sprintLocked && magnitude >= tuning.sprintMinInput && !state.exhausted && state.stamina > 0;
   const ramp = wantsSprint ? 1 / tuning.sprintRampIn : -1 / tuning.sprintRampOut;
   state.sprintBlend = clamp(state.sprintBlend + ramp * step, 0, 1);
 
+  // Breath: spent by the run, returned by the walk. Emptying it costs one step, never a stop.
+  if (state.stumbleRemaining > 0) state.stumbleRemaining = Math.max(0, state.stumbleRemaining - step);
+  const sprinting = state.sprintBlend > 0.35;
+  if (sprinting && state.stumbleRemaining <= 0) {
+    state.stamina = Math.max(0, state.stamina - tuning.staminaDrain * state.sprintBlend * step);
+    if (state.stamina <= 0 && !state.exhausted) {
+      state.exhausted = true;
+      state.sprintLocked = true;
+      state.stumbleRemaining = tuning.stumbleTime;
+      state.sprintBlend = Math.min(state.sprintBlend, 0.35);
+    }
+  } else {
+    const regen = magnitude > 0.05 ? tuning.staminaRegenMoving : tuning.staminaRegenIdle;
+    state.stamina = Math.min(1, state.stamina + regen * step);
+  }
+  if (state.exhausted && state.stamina >= tuning.staminaRecoverThreshold) state.exhausted = false;
+
   const topSpeed = tuning.walkSpeed * (1 + state.sprintBlend * (tuning.sprintMultiplier - 1));
-  const targetSpeed = topSpeed * magnitude;
+  // The lost step is a dip, not a freeze: the legs keep working at a fraction of the pace.
+  const stumbleFactor = state.stumbleRemaining > 0
+    ? tuning.stumbleSpeedFactor + (1 - tuning.stumbleSpeedFactor) * (1 - state.stumbleRemaining / tuning.stumbleTime)
+    : 1;
+  const targetSpeed = topSpeed * magnitude * stumbleFactor;
 
   let dirX = 0;
   let dirZ = 0;
@@ -174,6 +236,10 @@ export function stepMovement(
     speed: finalSpeed,
     sprintAmount: state.sprintBlend,
     moving: magnitude > 0 || finalSpeed > 0.15,
-    running
+    running,
+    stamina: state.stamina,
+    exhausted: state.exhausted,
+    stumbling: state.stumbleRemaining > 0,
+    breathWarn: !state.exhausted && state.stamina <= tuning.staminaWarnThreshold
   };
 }

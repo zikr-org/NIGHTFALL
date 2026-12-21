@@ -19,6 +19,10 @@ export class PlayerController {
   private running = false;
   private speedValue = 0;
   private sprintAmountValue = 0;
+  private staminaValue = 1;
+  private exhaustedValue = false;
+  private stumblingValue = false;
+  private breathWarnValue = false;
   private readonly position = new pc.Vec3();
   private readonly delta = new pc.Vec3();
 
@@ -38,6 +42,26 @@ export class PlayerController {
   /** 0 = walking, 1 = full sprint. Drives the camera and the audio mix. */
   get sprintAmount(): number {
     return this.sprintAmountValue;
+  }
+
+  /** Breath left, 0..1. Read by the atmosphere and the breathing mix; never shown as a bar. */
+  get stamina(): number {
+    return this.staminaValue;
+  }
+
+  /** True while breath is gone: the player can walk but not run until it recovers. */
+  get isExhausted(): boolean {
+    return this.exhaustedValue;
+  }
+
+  /** True during the single lost step after breath runs out mid-sprint. */
+  get isStumbling(): boolean {
+    return this.stumblingValue;
+  }
+
+  /** True in the warning window before breath runs out. */
+  get breathWarning(): boolean {
+    return this.breathWarnValue;
   }
 
   constructor(
@@ -76,6 +100,8 @@ export class PlayerController {
     this.sprintAmountValue = 0;
     this.moving = false;
     this.running = false;
+    this.stumblingValue = false;
+    // Breath is kept: hiding is a rest, not a reset.
     this.input.forward = 0;
     this.input.strafe = 0;
     this.input.sprint = false;
@@ -94,6 +120,10 @@ export class PlayerController {
     const step = stepMovement(this.state, this.input, dt, this.cameraYaw());
     this.speedValue = step.speed;
     this.sprintAmountValue = step.sprintAmount;
+    this.staminaValue = step.stamina;
+    this.exhaustedValue = step.exhausted;
+    this.stumblingValue = step.stumbling;
+    this.breathWarnValue = step.breathWarn;
     this.moving = step.moving;
     this.running = step.running;
 

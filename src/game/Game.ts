@@ -332,9 +332,15 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     if (previousStalkerState === "chase" && stalkerState !== "chase") dhikr.notify("safe");
     previousStalkerState = stalkerState;
 
-    soundscape.update(dt, stalkerState, playerHidden, controller.isRunning, dhikr.fearLevel);
+    const breath = {
+      stamina: controller.stamina,
+      exhausted: controller.isExhausted,
+      stumbling: controller.isStumbling,
+      warning: controller.breathWarning
+    };
+    soundscape.update(dt, stalkerState, playerHidden, controller.isRunning, dhikr.fearLevel, breath);
     performance.update(dt);
-    atmosphere.update(dt, stalkerState, playerHidden, dhikr.fearLevel);
+    atmosphere.update(dt, stalkerState, playerHidden, dhikr.fearLevel, breath);
 
     if (!health.isDead && !objectives.isComplete) {
       if (!hiding?.isHidden) controller.update(dt);

@@ -83,9 +83,36 @@ travel while the input was held. `Collision.ts` now allows a sub-millimetre cont
 - The look zone covers the right half of the screen and uses its own pointer id. A camera drag
   does not touch the movement input.
 
+## Breath (stamina)
+
+There is no stamina bar and there will not be one. Breath is read from the frame and from
+the sound.
+
+- Sprinting drains breath at 0.18/s: a full bar is about 5.8 s of running, roughly 30 m.
+  Walking regains 0.34/s, standing 0.5/s.
+- At zero the player keeps walking. Sprint is refused, nothing freezes, and the run comes
+  back at 0.45 of breath.
+- One lost step when breath empties mid-sprint: 0.55 s at a 0.55 speed factor, easing back
+  to walking pace. It is telegraphed first: the warning window opens at 25% breath, about
+  1.38 s before the stumble, and in that window the vignette has already closed in to
+  roughly four times its resting opacity and the breathing has gone heavy and ragged.
+- The run stays locked after a stumble until the player lets go of sprint, so one exhausted
+  run costs one lost step rather than a stumble every few seconds.
+- No stumble on ordinary turns, at any speed.
+
+Feedback wiring:
+
+- `#horror-vignette` had no styling at all on this branch, so the vignette the atmosphere
+  system was already driving was invisible. `breath-feedback.css` gives it a real radial
+  falloff and `HorrorAtmosphereSystem` drives its opacity from threat plus breath.
+- `SoundscapeSystem` breathes: a filtered inhale and a lower exhale, cycle 3.4 s at rest down
+  to 1.15 s when winded, weight rising with breath lost, plus a gasp on the stumble. All
+  procedural, no audio assets.
+- Reduced Motion damps the vignette addition to 45% and removes the pulse; the breathing
+  audio is untouched, so the state is still readable by ear.
+
 ## Not done, on purpose
 
-- **No stamina cost on sprinting.** It would change the chase balance against the Stalker.
 - **No stumble on sharp turns.** It is a mechanic, not a feel tweak, and it needs a decision
   about whether a stumble can drop the player into an attack.
 - **No aim-down-sights or walk modifier.** Neither was asked for.

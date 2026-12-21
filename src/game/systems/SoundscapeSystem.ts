@@ -1,8 +1,10 @@
 import type { StalkerState } from "./StalkerAISystem";
+import type { BreathFeedback } from "./HorrorAtmosphereSystem";
 
 export type HorrorCue =
   | "pickup" | "gate" | "chase" | "investigate" | "search" | "stunned"
-  | "attack-windup" | "attack" | "damage" | "whisper" | "metal" | "footstep" | "escape";
+  | "attack-windup" | "attack" | "damage" | "whisper" | "metal" | "footstep" | "escape"
+  | "breath";
 
 /**
  * Procedural horror soundscape built with Web Audio.
@@ -21,6 +23,10 @@ export class SoundscapeSystem {
   private ambientEventRemaining = 22;
   private footstepRemaining = 0;
   private playerFootstepRemaining = 0;
+  private breathRemaining = 0;
+  private breathWasStumbling = false;
+  /** Breaths voiced since the game started; exposed so the cadence can be tested. */
+  breathCount = 0;
   private readonly status = document.querySelector<HTMLElement>("#audio-status");
   private readonly button = document.querySelector<HTMLButtonElement>("#audio-action");
   private voiceBed: GainNode | null = null;
@@ -122,6 +128,9 @@ export class SoundscapeSystem {
         this.noiseBurst(0.12, 0.035, 240);
         this.tone(62, 0.15, "sine", 0.045, 46);
         break;
+      case "breath":
+        this.breathe(1, true);
+        break;
       case "escape":
         this.tone(260, 0.7, "sine", 0.1, 420);
         this.tone(390, 0.9, "triangle", 0.07, 620, 0.1);
@@ -172,8 +181,9 @@ export class SoundscapeSystem {
   /** True once a real player gesture has unlocked audio: the right moment to start speaking. */
   get isReady(): boolean { return this.enabled && this.unlocked; }
 
-  update(dt: number, state: StalkerState, playerHidden: boolean, playerRunning = false, fear = 0.1): void {
+  update(dt: number, state: StalkerState, playerHidden: boolean, playerRunning = false, fear = 0.1, breath?: BreathFeedback): void {
     this.setMuffled(playerHidden);
+    this.updateBreathing(dt, breath);
 
     // A frightened man's pulse, from the existing audio system rather than a new one.
     if (fear > 0.55 && !playerHidden) {
@@ -425,6 +435,45 @@ export class SoundscapeSystem {
     envelope.connect(master);
     oscillator.start(start);
     oscillator.stop(start + duration + 0.025);
+  }
+
+  /**
+   * Breath is the stamina meter: there is no bar, so the rate and weight of the breathing
+   * carries it. Calm at rest, heavier as breath drains, panting once it is gone, and a gasp
+   * on the stumble. Nothing here needs a player gesture beyond the existing unlock.
+   */
+  private updateBreathing(dt: number, breath?: BreathFeedback): void {
+    if (!breath) return;
+
+    if (breath.stumbling && !this.breathWasStumbling) {
+      this.breathe(1.25, true);
+      this.breathRemaining = 0.5;
+    }
+    this.breathWasStumbling = breath.stumbling;
+
+    const pressure = Math.max(0, Math.min(1, (0.85 - breath.stamina) / 0.85));
+    const period = breath.exhausted ? 1.15 : 3.4 - 1.9 * pressure;
+    this.breathRemaining -= dt;
+    if (this.breathRemaining > 0) return;
+    this.breathRemaining = period;
+    if (pressure <= 0.12 && !breath.exhausted) return;
+    this.breathe(breath.exhausted ? 1 : pressure, breath.warning || breath.exhausted);
+  }
+
+  /** One in-and-out breath, scaled by how hard the player is working. */
+  private breathe(intensity: number, ragged: boolean): void {
+    this.breathCount += 1;
+    const context = this.context;
+    if (!context || !this.unlocked || context.state !== "running" || !this.master || !this.enabled) return;
+    const weight = Math.min(1.2, Math.max(0.15, intensity));
+    // Inhale: air through a narrow filter, bright when the breath is short.
+    this.noiseBurst(0.34, 0.016 + 0.052 * weight, ragged ? 1500 + 700 * weight : 900 + 300 * weight);
+    // Exhale, slightly later and lower.
+    window.setTimeout(() => {
+      if (!this.enabled) return;
+      this.noiseBurst(0.3, 0.013 + 0.042 * weight, ragged ? 900 : 620);
+    }, 330);
+    if (ragged) this.tone(96, 0.22, "sine", 0.02 + 0.02 * weight, 72);
   }
 
   private noiseBurst(duration: number, volume: number, cutoff: number): void {
