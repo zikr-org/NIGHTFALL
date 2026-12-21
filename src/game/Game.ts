@@ -13,6 +13,8 @@ import { ThirdPersonCamera } from "./systems/ThirdPersonCamera";
 import { DefenseSystem } from "./systems/DefenseSystem";
 import { CheckpointSystem } from "./systems/CheckpointSystem";
 import { InventorySystem } from "./systems/InventorySystem";
+import { ChapterSystem } from "./systems/ChapterSystem";
+import { ENDING_LINE } from "./content/storyBeats";
 import { ObjectiveSystem } from "./systems/ObjectiveSystem";
 import { SoundscapeSystem } from "./systems/SoundscapeSystem";
 import { HorrorAtmosphereSystem } from "./systems/HorrorAtmosphereSystem";
@@ -91,6 +93,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   const progress = { hasUtilityKey: false, batteriesCollected: 0, hasGeneratorFuse: false, substationOnline: false };
 
   const objectives = new ObjectiveSystem();
+  const chapters = new ChapterSystem();
   const inventorySummary = document.querySelector<HTMLElement>("#inventory-status");
   const puzzleHint = document.querySelector<HTMLElement>("#puzzle-hint");
   const undercroftStatus = document.querySelector<HTMLElement>("#undercroft-status");
@@ -270,6 +273,21 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       case "incident-report":
         showStoryNote("تقرير حادثة // المحطة", "انقطاع الكهربا مش من العاصفة. القاطع الرئيسي اتفتح بقصد من الجراج اللي تحت. دخول الطاقم ممنوع لحد ما شبكة الطوارئ ترجع.");
         break;
+      case "night-shift-log":
+        showStoryNote("سجل الوردية الليلية // محطة التمريض", "03:14 — نداء الغرفة C-12 اشتغل لوحده. الغرفة فاضية من ساعة ما نقلوا سريرها لتحت. فصلت النداء من اللوحة، لكنه رجع بعد دقايق. مع النداء التالت، المولد وقف تاني.\n\nملاحظة بخط اليد: محدش يفتح باب الخدمة قبل ما الأمن يرجع.");
+        break;
+      case "transfer-manifest":
+        showStoryNote("سجل نقل // الغسيل", "نقلنا ١١ مريض من العنابر للدور اللي تحت في تلات ساعات. القايمة اللي كتبها السواق بتقول ١٤ سرير. سرير C-12 نزل الغسيل بدل ما ينزل معاهم، وفضل مركون جنب الغسالات لحد ما وردية الصبح جت. محدش عرف يقول مين شاله من العنبر.");
+        break;
+      case "isolation-card":
+        showStoryNote("بطاقة عزل // الأرشيف", "الاسم: م. عبد الحميد. غرفة العزل ٢. ملاحظة الطبيب: بيسمع حاجة في الليل، وبيقفل الباب على نفسه من جوه. مكتوب إنه خرج قبل الإخلاء بيومين. البطاقة لسه معلّقة على الباب، والسرير متسوّى، والقفل متقفل من جوه.");
+        break;
+      case "security-revision":
+        showStoryNote("سجل أمن // غرفة التحكم", "الكاميرا ٤ اللي على باب الخدمة اتظبطت الساعة ٢:٤٠ تشوف ناحية السلم بدل الباب. اللي عدّل الجدول كتب اسمه، والاسم مش من وردية الليل. الكاميرا فضلت شغالة لحد ٣:٥٥، وبعد كده الشاشة بقت سودا ومحدش سجّل إنه صلّحها.");
+        break;
+      case "maintenance-audio":
+        showStoryNote("تسجيل صيانة // المولّد", "تفريغ تسجيل من موبايل، مش من دفتر الصيانة. الراجل بيقول إن المولّد بيفصل مع صوت معين، مش مع أي حمل. جرّب يشغّل حاجة بتصفّر جنبه، والمولّد فصل في نفس اللحظة. بيقول إنه سجّل الصوت ده تاني قبل ما يمشي.");
+        break;
       default:
         break;
     }
@@ -301,6 +319,9 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   }
 
   refreshProgressHud();
+
+  const victoryLine = document.querySelector<HTMLElement>("#victory-line");
+  if (victoryLine) victoryLine.textContent = ENDING_LINE;
 
   const newRunButton = document.querySelector<HTMLButtonElement>("#new-run");
   const handleNewRun = (): void => {
@@ -342,6 +363,8 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       stumbling: controller.isStumbling,
       warning: controller.breathWarning
     };
+    const playerPosition = player.getPosition();
+    chapters.update(dt, playerPosition.x, playerPosition.z);
     soundscape.update(dt, stalkerState, playerHidden, controller.isRunning, dhikr.fearLevel, breath);
     performance.update(dt);
     render.update(dt, performance.fps);
@@ -377,8 +400,8 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   if (import.meta.env.DEV) {
     Object.assign(window, {
       __nightfall: {
-        app, player, camera, followCamera, controller, touch, flashlight, health, hiding, defense, interactions,
-        securityPuzzle, stalkerAI, checkpoints, inventory, objectives, soundscape, atmosphere, accessibility, performance, render,
+        pc, app, player, camera, followCamera, controller, touch, flashlight, health, hiding, defense, interactions,
+        securityPuzzle, stalkerAI, checkpoints, inventory, objectives, chapters, soundscape, atmosphere, accessibility, performance, render,
         characterRigs, playerRig: level.playerRig, stalkerModel, dhikr, hud, monsters,
         colliders: level.colliders, pickups: level.pickups, progress,
         /** Dev-only: advance the simulation without waiting on the software renderer. */
@@ -396,6 +419,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       inventory?.destroy();
       checkpoints?.destroy();
       objectives.destroy();
+      chapters.destroy();
       accessibility.destroy();
       hud.destroy();
       performance.destroy();

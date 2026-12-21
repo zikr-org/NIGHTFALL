@@ -27,6 +27,18 @@ const CORRIDOR_HALF_WIDTH = 1.9;
 const ROOM_END = 15;
 const WARD_CENTERS = [-10, 0, 10];
 
+/**
+ * Chapter 04-06 spaces, built off the undercroft so nothing already verified moves.
+ * Coordinates are the room footprints in level space; the doorway centres sit on the
+ * walls the rooms share with the corridors that lead to them.
+ */
+const LAUNDRY = { doorZ: -30, minX: -11.1, maxX: -2.1, minZ: -33.4, maxZ: -26.6 };
+const RECORDS = { doorZ: -35, minX: 2.1, maxX: 10.1, minZ: -37.5, maxZ: -31.8, isolationX: 6.6, isolationDoorZ: -34.6 };
+const CONTROL = { doorZ: -46, minX: 5.1, maxX: 13.1, minZ: -48.8, maxZ: -41.5 };
+const LAUNDRY_DOOR_Z = LAUNDRY.doorZ;
+const RECORDS_DOOR_Z = RECORDS.doorZ;
+const CONTROL_DOOR_Z = CONTROL.doorZ;
+
 interface Doorway {
   center: number;
   width: number;
@@ -297,12 +309,18 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
 
   // Undercroft access corridor and generator chamber — the second playable area.
   addBox(app, "Undercroft_Corridor_Floor", new pc.Vec3(0, -0.15, -30.55), new pc.Vec3(4.2, 0.3, 14.7), concrete);
-  addWallAlongZ(app, "Undercroft_Corridor_Left", -2.1, -37.9, -23.2, [], wall, colliders);
-  addWallAlongZ(app, "Undercroft_Corridor_Right", 2.1, -37.9, -23.2, [], wall, colliders);
+  // Chapter 04 (laundry) opens west off the undercroft corridor, chapter 05 (records and
+  // isolation) east of it. Both are lit doorways, so neither is a blind corner.
+  addWallAlongZ(app, "Undercroft_Corridor_Left", -2.1, -37.9, -23.2, [{ center: LAUNDRY_DOOR_Z, width: DOOR_WIDTH }], wall, colliders);
+  addWallAlongZ(app, "Undercroft_Corridor_Right", 2.1, -37.9, -23.2, [{ center: RECORDS_DOOR_Z, width: DOOR_WIDTH }], wall, colliders);
   addBox(app, "Generator_Room_Floor", new pc.Vec3(0, -0.15, -43.25), new pc.Vec3(10.2, 0.3, 11.0), concrete);
   addWallAlongZ(app, "Generator_Room_Left", -5.1, -48.8, -37.7, [], wall, colliders);
-  addWallAlongZ(app, "Generator_Room_Right", 5.1, -48.8, -37.7, [], wall, colliders);
-  addWallAlongX(app, "Generator_Room_End", -48.8, -5.1, 5.1, wall, colliders);
+  addWallAlongZ(app, "Generator_Room_Right", 5.1, -48.8, -37.7, [{ center: CONTROL_DOOR_Z, width: DOOR_WIDTH }], wall, colliders);
+  // The end wall opens into the chapter 07 exit vestibule, so the switch and the door are
+  // one continuous walk out of the generator room instead of a switch on a blank wall.
+  addWallAlongX(app, "Generator_Room_End_Left", -48.8, -5.1, -0.9, wall, colliders);
+  addWallAlongX(app, "Generator_Room_End_Right", -48.8, 0.9, 5.1, wall, colliders);
+  addBox(app, "Generator_Room_End_Lintel", new pc.Vec3(0, 2.9, -48.8), new pc.Vec3(1.8, 1.0, WALL_THICKNESS), wall, colliders);
 
   const generatorMetal = material(new pc.Color(0.12, 0.15, 0.17), 0.55);
   const generatorAccent = glow(new pc.Color(0.12, 0.5, 0.34));
@@ -310,13 +328,193 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
     addBox(app, `Generator_Cabinet_${x}`, new pc.Vec3(x, 1.05, -43.0), new pc.Vec3(1.25, 2.1, 2.2), generatorMetal, colliders);
     addBox(app, `Generator_Status_${x}`, new pc.Vec3(x, 1.55, -41.86), new pc.Vec3(0.62, 0.18, 0.05), generatorAccent);
   }
-  addBox(app, "Generator_Control_Desk", new pc.Vec3(0, 0.65, -38.65), new pc.Vec3(2.2, 1.3, 0.75), desk, colliders);
+  addBox(app, "Generator_Control_Desk", new pc.Vec3(0, 0.65, -40.2), new pc.Vec3(2.2, 1.3, 0.75), desk, colliders);
   addBox(app, "Undercroft_CableTray", new pc.Vec3(0, 3.05, -31), new pc.Vec3(0.24, 0.18, 12.5), trim);
   addBox(app, "Undercroft_WarningStripe_Left", new pc.Vec3(-1.84, 0.025, -31), new pc.Vec3(0.08, 0.025, 12.2), glow(new pc.Color(0.82, 0.48, 0.12)));
   addBox(app, "Undercroft_WarningStripe_Right", new pc.Vec3(1.84, 0.025, -31), new pc.Vec3(0.08, 0.025, 12.2), glow(new pc.Color(0.82, 0.48, 0.12)));
   addCeilingLight(app, "Undercroft_Light_One", 0, -27, ceilingPanel);
   addCeilingLight(app, "Undercroft_Light_Two", 0, -34, ceilingPanel);
   addCeilingLight(app, "Generator_Room_Light", 0, -43, ceilingPanel);
+
+  // ---------------------------------------------------------------------------------
+  // Chapter 04 — Laundry. West of the undercroft corridor: the room where the transfer
+  // records stop adding up. Lit, walkable, no creature is placed here.
+  // ---------------------------------------------------------------------------------
+  const appliance = material(new pc.Color(0.4, 0.43, 0.42), 0.55);
+  const darkGlass = material(new pc.Color(0.03, 0.05, 0.06), 0.3);
+  const serviceRail = material(new pc.Color(0.24, 0.28, 0.3), 0.45);
+  const laundryWidth = LAUNDRY.maxX - LAUNDRY.minX;
+  const laundryDepth = LAUNDRY.maxZ - LAUNDRY.minZ;
+  addBox(
+    app,
+    "Laundry_Floor",
+    new pc.Vec3((LAUNDRY.minX + LAUNDRY.maxX) / 2, -0.15, (LAUNDRY.minZ + LAUNDRY.maxZ) / 2),
+    new pc.Vec3(laundryWidth, 0.3, laundryDepth),
+    concrete
+  );
+  addWallAlongX(app, "Laundry_WallNorth", LAUNDRY.maxZ, LAUNDRY.minX, LAUNDRY.maxX, wall, colliders);
+  addWallAlongX(app, "Laundry_WallSouth", LAUNDRY.minZ, LAUNDRY.minX, LAUNDRY.maxX, wall, colliders);
+  addWallAlongZ(app, "Laundry_WallWest", LAUNDRY.minX, LAUNDRY.minZ, LAUNDRY.maxZ, [], wall, colliders);
+
+  // Three washer drums against the west wall: housing, a round glass door facing the room,
+  // a control strip and a folded stack on top, so the fronts read as machines.
+  for (const z of [-32.2, -30.2, -28.2]) {
+    addBox(app, `Laundry_Washer_${z}`, new pc.Vec3(-10.2, 0.78, z), new pc.Vec3(1.5, 1.56, 1.5), appliance, colliders);
+    const door = new pc.Entity(`Laundry_WasherDoor_${z}`);
+    door.addComponent("render", { type: "cylinder", material: darkGlass });
+    door.setLocalScale(0.66, 0.06, 0.66);
+    door.setLocalEulerAngles(0, 0, 90);
+    door.setLocalPosition(-9.42, 0.84, z);
+    app.root.addChild(door);
+    addBox(app, `Laundry_WasherPanel_${z}`, new pc.Vec3(-9.42, 1.36, z), new pc.Vec3(0.04, 0.18, 1.2), trim);
+    addBox(app, `Laundry_WasherLamp_${z}`, new pc.Vec3(-9.44, 1.36, z + 0.48), new pc.Vec3(0.03, 0.07, 0.07), glow(new pc.Color(0.2, 0.72, 0.4)));
+    addBox(app, `Laundry_WasherLoad_${z}`, new pc.Vec3(-10.2, 1.66, z), new pc.Vec3(1.1, 0.22, 1.1), linen);
+  }
+  // A soiled-linen bin and a mop bucket, the two things every laundry floor has.
+  addBox(app, "Laundry_Bin", new pc.Vec3(-2.9, 0.55, -32.9), new pc.Vec3(0.9, 1.1, 0.9), trim, colliders);
+  addBox(app, "Laundry_BinLid", new pc.Vec3(-2.9, 1.13, -32.9), new pc.Vec3(0.96, 0.06, 0.96), appliance);
+  addBox(app, "Laundry_Bucket", new pc.Vec3(-2.9, 0.22, -27.6), new pc.Vec3(0.5, 0.44, 0.5), appliance, colliders);
+  // Sluice sink in the south corner.
+  addBox(app, "Laundry_Sluice", new pc.Vec3(-5.0, 0.55, -32.6), new pc.Vec3(2.4, 1.1, 0.95), appliance, colliders);
+  addBox(app, "Laundry_SluiceBasin", new pc.Vec3(-5.0, 1.12, -32.6), new pc.Vec3(1.9, 0.08, 0.6), darkGlass);
+  // Folding table: the manifest sits here.
+  addBox(app, "Laundry_FoldingTable", new pc.Vec3(-6.4, 0.42, -27.5), new pc.Vec3(3.2, 0.84, 1.5), desk, colliders);
+  for (const [index, z] of [-27.0, -27.5, -28.0].entries()) {
+    addBox(app, `Laundry_LinenStack_${index}`, new pc.Vec3(-7.3 + index * 0.9, 0.94, z), new pc.Vec3(0.62, 0.2, 0.42), linen);
+  }
+  // Carts and a chute.
+  addBox(app, "Laundry_Cart_A", new pc.Vec3(-8.6, 0.42, -32.6), new pc.Vec3(1.1, 0.84, 1.8), frame, colliders);
+  addBox(app, "Laundry_Cart_A_Load", new pc.Vec3(-8.6, 0.95, -32.6), new pc.Vec3(1.0, 0.24, 1.7), linen);
+  addBox(app, "Laundry_Cart_B", new pc.Vec3(-4.2, 0.42, -32.8), new pc.Vec3(1.0, 0.84, 1.6), frame, colliders);
+  addBox(app, "Laundry_Chute", new pc.Vec3(-9.4, 1.5, LAUNDRY.maxZ - 0.12), new pc.Vec3(1.0, 1.0, 0.12), trim);
+  // Drying rails overhead with two sheets still hanging.
+  addBox(app, "Laundry_Rail_A", new pc.Vec3(-6.6, 2.72, -27.9), new pc.Vec3(7.6, 0.05, 0.05), serviceRail);
+  addBox(app, "Laundry_Rail_B", new pc.Vec3(-6.6, 2.72, -32.1), new pc.Vec3(7.6, 0.05, 0.05), serviceRail);
+  addBox(app, "Laundry_Sheet_A", new pc.Vec3(-8.3, 1.9, -27.9), new pc.Vec3(0.06, 1.62, 1.25), linen);
+  addBox(app, "Laundry_Sheet_B", new pc.Vec3(-5.1, 1.9, -32.1), new pc.Vec3(1.15, 1.62, 0.06), linen);
+  addBox(app, "Laundry_Drain", new pc.Vec3(-6.6, 0.02, -31.7), new pc.Vec3(0.5, 0.02, 0.5), darkGlass);
+  addCeilingLight(app, "Laundry_Light_One", -7.6, -28.4, ceilingPanel);
+  addCeilingLight(app, "Laundry_Light_Two", -5.2, -31.8, ceilingPanel);
+  addBox(app, "Sign_Laundry", new pc.Vec3(-1.92, 2.62, LAUNDRY.doorZ), new pc.Vec3(0.06, 0.22, 0.8), sign);
+
+  // ---------------------------------------------------------------------------------
+  // Chapter 05 — Records and isolation. East of the undercroft corridor: the archive that
+  // ties shift names to patient notes, and one isolation bay entered through a lit opening.
+  // The bay is the eastern third so the doorway from the corridor never runs into a wall.
+  // ---------------------------------------------------------------------------------
+  const recordsWidth = RECORDS.maxX - RECORDS.minX;
+  const recordsDepth = RECORDS.maxZ - RECORDS.minZ;
+  addBox(
+    app,
+    "Records_Floor",
+    new pc.Vec3((RECORDS.minX + RECORDS.maxX) / 2, -0.15, (RECORDS.minZ + RECORDS.maxZ) / 2),
+    new pc.Vec3(recordsWidth, 0.3, recordsDepth),
+    concrete
+  );
+  addWallAlongX(app, "Records_WallNorth", RECORDS.maxZ, RECORDS.minX, RECORDS.maxX, wall, colliders);
+  addWallAlongX(app, "Records_WallSouth", RECORDS.minZ, RECORDS.minX, RECORDS.maxX, wall, colliders);
+  addWallAlongZ(app, "Records_WallEast", RECORDS.maxX, RECORDS.minZ, RECORDS.maxZ, [], wall, colliders);
+  // Isolation bay: the eastern third, one lit opening, wall on the archive side.
+  addWallAlongZ(app, "Records_Isolation_Wall", RECORDS.isolationX, RECORDS.minZ, RECORDS.maxZ, [{ center: RECORDS.isolationDoorZ, width: DOOR_WIDTH }], wall, colliders);
+  addBox(app, "Records_Isolation_Window", new pc.Vec3(RECORDS.isolationX, 1.62, -36.5), new pc.Vec3(0.06, 0.72, 1.2), glow(new pc.Color(0.42, 0.5, 0.46)));
+  // Archive shelving: two open rows north of the corridor doorway, built as posts, slabs and
+  // files rather than solid blocks, so the room reads as an archive and not as pillars.
+  for (const x of [3.2, 5.4]) {
+    const zFrom = -33.9;
+    const zTo = -31.3;
+    const zMid = (zFrom + zTo) / 2;
+    for (const z of [zFrom, zTo]) {
+      addBox(app, `Records_ShelfPost_${x}_${z}`, new pc.Vec3(x, 1.1, z), new pc.Vec3(0.6, 2.2, 0.08), trim, colliders);
+    }
+    // One collider for the whole footprint: the slabs and files are dressing, not geometry.
+    colliders.push(boxCollider(new pc.Vec3(x, 1.1, zMid), new pc.Vec3(0.6, 2.2, zTo - zFrom)));
+    for (const [index, y] of [0.42, 0.95, 1.48, 2.0].entries()) {
+      addBox(app, `Records_ShelfSlab_${x}_${index}`, new pc.Vec3(x, y, zMid), new pc.Vec3(0.6, 0.05, zTo - zFrom), trim);
+      for (const z of [zFrom + 0.5, zMid, zTo - 0.5]) {
+        addBox(app, `Records_Files_${x}_${index}_${z}`, new pc.Vec3(x, y + 0.18, z), new pc.Vec3(0.52, 0.3, 0.52), linen);
+      }
+    }
+  }
+  addBox(app, "Records_Cabinet", new pc.Vec3(2.9, 0.65, -32.1), new pc.Vec3(1.0, 1.3, 0.5), trim, colliders);
+  // The desk outside the isolation room, where the card is filed.
+  addBox(app, "Records_Desk", new pc.Vec3(5.9, 0.42, -36.5), new pc.Vec3(1.6, 0.84, 1.0), desk, colliders);
+  addBox(app, "Records_Chair", new pc.Vec3(6.2, 0.45, -36.4), new pc.Vec3(0.56, 0.9, 0.56), frame, colliders);
+  // Inside the bay: one made bed, one bedside table, and the leaf of the door swung back.
+  addBed(app, "Records_Isolation_Bed", 8.4, -36.4, frame, linen, colliders);
+  addBox(app, "Records_BedsideTable", new pc.Vec3(7.4, 0.3, -36.8), new pc.Vec3(0.7, 0.6, 0.5), desk, colliders);
+  addBox(app, "Records_Isolation_DoorLeaf", new pc.Vec3(7.5, 1.2, -33.7), new pc.Vec3(1.15, 2.4, 0.08), darkGlass);
+  addCeilingLight(app, "Records_Light_One", 4.2, -33.2, ceilingPanel);
+  addCeilingLight(app, "Records_Light_Two", 8.4, -36.2, ceilingPanel);
+  addBox(app, "Sign_Records", new pc.Vec3(1.92, 2.62, RECORDS.doorZ), new pc.Vec3(0.06, 0.22, 0.8), sign);
+
+  // ---------------------------------------------------------------------------------
+  // Chapter 06 — Control sublevel. Off the generator room: the board that shows who moved
+  // the cameras, and the breaker the maintenance report says was opened by hand.
+  // ---------------------------------------------------------------------------------
+  const controlWidth = CONTROL.maxX - CONTROL.minX;
+  const controlDepth = CONTROL.maxZ - CONTROL.minZ;
+  addBox(
+    app,
+    "Control_Floor",
+    new pc.Vec3((CONTROL.minX + CONTROL.maxX) / 2, -0.15, (CONTROL.minZ + CONTROL.maxZ) / 2),
+    new pc.Vec3(controlWidth, 0.3, controlDepth),
+    concrete
+  );
+  addWallAlongX(app, "Control_WallNorth", CONTROL.maxZ, CONTROL.minX, CONTROL.maxX, wall, colliders);
+  addWallAlongX(app, "Control_WallSouth", CONTROL.minZ, CONTROL.minX, CONTROL.maxX, wall, colliders);
+  addWallAlongZ(app, "Control_WallEast", CONTROL.maxX, CONTROL.minZ, CONTROL.maxZ, [], wall, colliders);
+  addBox(app, "Control_Desk", new pc.Vec3(9.4, 0.5, -44.2), new pc.Vec3(3.6, 1.0, 1.2), desk, colliders);
+  for (const x of [8.2, 9.4, 10.6]) {
+    addBox(app, `Control_Monitor_${x}`, new pc.Vec3(x, 1.36, -44.55), new pc.Vec3(0.72, 0.5, 0.1), glow(new pc.Color(0.08, 0.28, 0.22)));
+  }
+  addBox(app, "Control_Chair", new pc.Vec3(9.4, 0.45, -43.2), new pc.Vec3(0.6, 0.9, 0.6), frame, colliders);
+  for (const x of [10.2, 11.9]) {
+    addBox(app, `Control_Switchgear_${x}`, new pc.Vec3(x, 1.1, -47.5), new pc.Vec3(1.4, 2.2, 1.2), generatorMetal, colliders);
+    addBox(app, `Control_SwitchgearStatus_${x}`, new pc.Vec3(x, 1.6, -46.88), new pc.Vec3(0.6, 0.16, 0.05), generatorAccent);
+  }
+  // The main breaker, and the lever that was pulled by hand.
+  addBox(app, "Control_BreakerPanel", new pc.Vec3(7.2, 1.5, -48.55), new pc.Vec3(1.8, 1.4, 0.12), trim);
+  addBox(app, "Control_BreakerLever", new pc.Vec3(7.2, 1.5, -48.42), new pc.Vec3(0.12, 0.56, 0.12), glow(new pc.Color(0.86, 0.24, 0.1)));
+  // CCTV bank on the east wall: six feeds, one of them dead.
+  addBox(app, "Control_CCTV_Bank", new pc.Vec3(12.98, 1.62, -45.4), new pc.Vec3(0.14, 1.5, 2.8), trim);
+  for (const [index, z] of [-44.4, -45.1, -45.8, -46.5].entries()) {
+    addBox(app, `Control_CCTV_Feed_${index}`, new pc.Vec3(12.86, 1.9, z), new pc.Vec3(0.05, 0.5, 0.56), glow(new pc.Color(0.08, 0.22, 0.2)));
+    addBox(app, `Control_CCTV_FeedLow_${index}`, new pc.Vec3(12.86, 1.32, z), new pc.Vec3(0.05, 0.5, 0.56), glow(new pc.Color(0.05, 0.12, 0.12)));
+  }
+  addBox(app, "Control_CableTray", new pc.Vec3(9.1, 3.05, -45.0), new pc.Vec3(7.4, 0.18, 0.24), serviceRail);
+  addBox(app, "Control_WarningStripe", new pc.Vec3(9.1, 0.025, -42.4), new pc.Vec3(7.4, 0.025, 0.1), glow(new pc.Color(0.82, 0.48, 0.12)));
+  addCeilingLight(app, "Control_Light_One", 8.0, -43.4, ceilingPanel);
+  addCeilingLight(app, "Control_Light_Two", 10.4, -46.8, ceilingPanel);
+  addBox(app, "Sign_Control", new pc.Vec3(4.92, 2.62, CONTROL.doorZ), new pc.Vec3(0.06, 0.22, 0.8), sign);
+
+  // ---------------------------------------------------------------------------------
+  // Chapter 07 — Emergency exit. A short, lit vestibule past the generator room: the switch
+  // on the end wall and the door it opens, in the same view, so the way out is legible.
+  // ---------------------------------------------------------------------------------
+  const EXIT = { minX: -2.6, maxX: 2.6, minZ: -54.6, maxZ: -48.8 };
+  const exitWidth = EXIT.maxX - EXIT.minX;
+  const exitDepth = EXIT.maxZ - EXIT.minZ;
+  addBox(
+    app,
+    "ExitVestibule_Floor",
+    new pc.Vec3((EXIT.minX + EXIT.maxX) / 2, -0.15, (EXIT.minZ + EXIT.maxZ) / 2),
+    new pc.Vec3(exitWidth, 0.3, exitDepth),
+    concrete
+  );
+  addWallAlongZ(app, "ExitVestibule_WallLeft", EXIT.minX, EXIT.minZ, EXIT.maxZ, [], wall, colliders);
+  addWallAlongZ(app, "ExitVestibule_WallRight", EXIT.maxX, EXIT.minZ, EXIT.maxZ, [], wall, colliders);
+  addWallAlongX(app, "ExitVestibule_EndWall", EXIT.minZ, EXIT.minX, EXIT.maxX, wall, colliders);
+  // Hazard stripes leading to the door, a handrail down the near wall, and the door itself.
+  for (const x of [-1.1, 1.1]) {
+    addBox(app, `ExitVestibule_Stripe_${x}`, new pc.Vec3(x, 0.025, -51.7), new pc.Vec3(0.1, 0.025, 5.4), glow(new pc.Color(0.82, 0.48, 0.12)));
+  }
+  addBox(app, "ExitVestibule_Handrail", new pc.Vec3(EXIT.minX + 0.2, 0.92, -51.7), new pc.Vec3(0.12, 0.1, 5.2), serviceRail);
+  addBox(app, "ExitVestibule_DoorLeaf", new pc.Vec3(0, 1.25, EXIT.minZ + 0.16), new pc.Vec3(2.6, 2.5, 0.14), generatorMetal);
+  addBox(app, "ExitVestibule_DoorBar", new pc.Vec3(0, 1.05, EXIT.minZ + 0.26), new pc.Vec3(1.8, 0.1, 0.08), trim);
+  addBox(app, "ExitVestibule_ExitSign", new pc.Vec3(0, 2.86, EXIT.minZ + 0.2), new pc.Vec3(1.2, 0.3, 0.08), glow(new pc.Color(0.16, 0.72, 0.42)));
+  addBox(app, "ExitVestibule_HoseReel", new pc.Vec3(EXIT.maxX - 0.3, 1.4, -53.6), new pc.Vec3(0.2, 0.9, 0.9), trim);
+  addCeilingLight(app, "ExitVestibule_Light", 0, -51.6, ceilingPanel);
+  addCeilingLight(app, "ExitVestibule_Light_End", 0, -53.9, ceilingPanel);
 
   const securityDoor = addBox(
     app,
@@ -460,7 +658,7 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
     ),
     addPickup(
       app, "Generator_Console", "generator-console",
-      new pc.Vec3(0.25, 1.35, -38.6), new pc.Vec3(0.18, 0.4, 0.12),
+      new pc.Vec3(0.25, 1.35, -40.1), new pc.Vec3(0.18, 0.4, 0.12),
       glow(new pc.Color(0.15, 0.78, 0.42)), new pc.Color(0.1, 1, 0.42),
       "وصّل الكهربا لشبكة الطوارئ", 1.25, "interactive"
     ),
@@ -481,6 +679,41 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
       new pc.Vec3(4.65, 1.25, -41.55), new pc.Vec3(0.26, 0.035, 0.32),
       material(new pc.Color(0.7, 0.65, 0.48)), new pc.Color(0.72, 0.58, 0.28),
       "اقرا تقرير الحادثة", 1.0
+    )
+  );
+
+  // Chapter 04-06 documents. Every one of them is a paper a player can walk up to and read;
+  // each adds a single fact and none of them explains the building or the Stalker.
+  pickups.push(
+    addPickup(
+      app, "Story_NightShiftLog", "night-shift-log",
+      new pc.Vec3(5.2, 1.84, 1.9), new pc.Vec3(0.24, 0.035, 0.3),
+      material(new pc.Color(0.68, 0.64, 0.5)), new pc.Color(0.72, 0.58, 0.28),
+      "اقرا سجل الوردية الليلية", 1.0
+    ),
+    addPickup(
+      app, "Story_TransferManifest", "transfer-manifest",
+      new pc.Vec3(-6.4, 0.88, -27.3), new pc.Vec3(0.24, 0.035, 0.3),
+      material(new pc.Color(0.7, 0.66, 0.5)), new pc.Color(0.72, 0.58, 0.28),
+      "اقرا سجل نقل المرضى", 1.0
+    ),
+    addPickup(
+      app, "Story_IsolationCard", "isolation-card",
+      new pc.Vec3(5.9, 0.9, -36.3), new pc.Vec3(0.2, 0.035, 0.26),
+      material(new pc.Color(0.72, 0.68, 0.54)), new pc.Color(0.72, 0.58, 0.28),
+      "اقرا بطاقة العزل", 1.0
+    ),
+    addPickup(
+      app, "Story_SecurityRevision", "security-revision",
+      new pc.Vec3(8.6, 1.04, -44.0), new pc.Vec3(0.24, 0.035, 0.3),
+      material(new pc.Color(0.68, 0.66, 0.52)), new pc.Color(0.72, 0.58, 0.28),
+      "اقرا سجل الأمن", 1.0
+    ),
+    addPickup(
+      app, "Story_MaintenanceAudio", "maintenance-audio",
+      new pc.Vec3(3.25, 2.12, -42.2), new pc.Vec3(0.22, 0.035, 0.28),
+      material(new pc.Color(0.66, 0.64, 0.52)), new pc.Color(0.72, 0.58, 0.28),
+      "اقرا تفريغ تسجيل الصيانة", 1.0
     )
   );
 
@@ -506,7 +739,7 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
     ),
     addPickup(
       app, "Hospital_ExitSwitch", "hospital-exit",
-      new pc.Vec3(0, 0.5, -47.45), new pc.Vec3(0.28, 0.56, 0.12),
+      new pc.Vec3(1.72, 1.15, EXIT.minZ + 0.24), new pc.Vec3(0.26, 0.52, 0.12),
       glow(new pc.Color(0.82, 0.2, 0.12)), new pc.Color(1, 0.18, 0.08),
       "شغّل باب الطوارئ", 1.25, "interactive"
     )

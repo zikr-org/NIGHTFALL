@@ -35,3 +35,24 @@ A short, replayable level proving the core experience:
 - Full online matchmaking.
 - Final narrative cinematics.
 - Full world streaming.
+
+## Locations
+
+The story bible (docs/STORY-BIBLE.md) splits the hospital into seven chapters. This is what
+exists in the build today.
+
+| Chapter | Space | State |
+|---|---|---|
+| 01 Ward C | five wards, nurses' station, main corridor | built |
+| 02 Security | circuit panel, powered gate, service passage | built |
+| 03 Undercroft | service corridor, generator room | built |
+| 04 Laundry | washer bay, sluice, folding table, drying rails | built, off the undercroft corridor's west wall |
+| 05 Records / Isolation | archive rows, desk, one locked isolation bay | built, off the undercroft corridor's east wall |
+| 06 Control Sublevel | control desk, switchgear, breaker panel, CCTV bank | built, off the generator room |
+| 07 Emergency exit | lit exit vestibule past the generator room | built; switch beside the door, door at the end of the route |
+
+Every new room is lit, has one lit doorway sign, and holds no creature. Documents in the game:
+patient-note (Ward C), incident-report (Substation), night-shift-log (nurses' station),
+transfer-manifest (laundry), isolation-card (isolation bay), security-revision (control
+sublevel), maintenance-audio (generator room). All of them are Egyptian colloquial Arabic and
+all are optional reads: none of them gates a door, an objective or survival.

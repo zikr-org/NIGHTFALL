@@ -36,8 +36,39 @@ for (const id of ["fear-track", "fear-fill", "fear-value", "voice-line", "voice-
   assert.ok(html.includes(`id="${id}"`), `Missing voice/fear HUD element: ${id}`);
 }
 
-for (const id of ["generator-fuse", "generator-console", "checkpoint-undercroft", "patient-note", "incident-report"]) {
+for (const id of [
+  "generator-fuse", "generator-console", "checkpoint-undercroft", "patient-note", "incident-report",
+  "night-shift-log", "transfer-manifest", "isolation-card", "security-revision", "maintenance-audio"
+]) {
   assert.ok(level.includes(`"${id}"`), `Missing gameplay target: ${id}`);
+}
+
+// Chapters 04-06: the rooms the story bible requires and the documents that live in them.
+for (const room of ["Laundry_Floor", "Records_Floor", "Control_Floor"]) {
+  assert.ok(level.includes(`"${room}"`), `Missing chapter room: ${room}`);
+}
+for (const wall of ["Laundry_WallWest", "Records_WallEast", "Control_WallEast"]) {
+  assert.ok(level.includes(`"${wall}"`), `Chapter room is not enclosed: ${wall}`);
+}
+for (const doorway of ["Sign_Laundry", "Sign_Records", "Sign_Control"]) {
+  assert.ok(level.includes(`"${doorway}"`), `Chapter room has no lit doorway sign: ${doorway}`);
+}
+
+// Chapter 07: the exit has to be a route, not a switch on a blank wall.
+for (const part of ["ExitVestibule_Floor", "ExitVestibule_EndWall", "ExitVestibule_DoorLeaf", "ExitVestibule_ExitSign", "Generator_Room_End_Lintel"]) {
+  assert.ok(level.includes(`"${part}"`), `Exit route is missing: ${part}`);
+}
+assert.ok(level.includes('"hospital-exit",\n      new pc.Vec3(1.72, 1.15, EXIT.minZ + 0.24)'), "The exit switch must sit in the exit vestibule beside the door.");
+const documents = {
+  "night-shift-log": "سجل الوردية الليلية",
+  "transfer-manifest": "سجل نقل",
+  "isolation-card": "بطاقة عزل",
+  "security-revision": "سجل أمن",
+  "maintenance-audio": "تسجيل صيانة"
+};
+for (const [id, title] of Object.entries(documents)) {
+  assert.ok(game.includes(`case "${id}"`), `Story document has no handler: ${id}`);
+  assert.ok(game.includes(title), `Story document opens without its authored Arabic title: ${id}`);
 }
 assert.ok(game.includes("hasGeneratorFuse") && game.includes("substationOnline"), "Substation progression is not wired.");
 assert.ok(objectives.includes('title: "دوّر على فيوز المحطة"'), "Undercroft objective is missing.");
@@ -107,5 +138,20 @@ for (const path of [
   "docs/CHARACTER-DEVELOPMENT-REPORT.md"
 ]) read(path);
 read("docs/RELEASE-CHECKLIST.md");
+
+// The story the player meets, chapter by chapter.
+const beats = read("src/game/content/storyBeats.ts");
+for (const id of ["chapter-card", "chapter-card-title", "chapter-card-line", "chapter-card-chapter", "victory-line"]) {
+  assert.ok(html.includes(`id="${id}"`), `Missing story UI element: ${id}`);
+}
+assert.ok(beats.includes("OPENING_BEAT") && beats.includes("ENDING_LINE"), "The opening or ending story beat is missing.");
+for (let chapter = 1; chapter <= 7; chapter += 1) {
+  assert.ok(beats.includes(`chapter: ${chapter},`), `Chapter ${chapter} has no story beat.`);
+}
+assert.equal((beats.match(/id: "chapter-0/g) ?? []).length, 7, "Expected exactly seven chapter beats.");
+assert.equal((beats.match(/title: "/g) ?? []).length, 8, "Every beat, including the opening, needs a title.");
+assert.ok(!/TODO|FIXME|placeholder line/i.test(beats), "Story text must not ship placeholders.");
+assert.ok(game.includes("chapters.update(dt, playerPosition.x, playerPosition.z)"), "Chapter cards are not driven by the player's position.");
+assert.ok(game.includes("victoryLine.textContent = ENDING_LINE"), "The ending line is not shown on the victory panel.");
 
 console.log("NIGHTFALL content verification passed.");
