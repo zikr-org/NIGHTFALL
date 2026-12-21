@@ -179,7 +179,7 @@ export class InteractionSystem {
     }
     if (this.interactButton) {
       this.interactButton.disabled = !this.currentPickup;
-      this.interactButton.textContent = this.currentPickup ? "استخدم" : "مفيش حاجة";
+      this.interactButton.textContent = "استخدم";
     }
   }
 }
