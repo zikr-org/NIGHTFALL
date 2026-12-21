@@ -9,6 +9,10 @@ interface LoadedMonster {
   model: pc.Entity;
   /** Threat cue: two emissive spheres on the head bone, off until the hunt. */
   eyes: pc.Entity[];
+  /** Time accumulated between post-animation floor checks. */
+  groundingElapsed: number;
+  /** Keep floor-correction telemetry to one info line per model. */
+  groundingCorrections: number;
 }
 
 const reducedMotion = (): boolean => document.documentElement.dataset.reducedMotion === "true";
@@ -111,7 +115,14 @@ export class MonsterModelSystem {
       if (fallback) fallback.enabled = false;
 
       const eyes = this.buildEyes(model, definition);
-      const entry: LoadedMonster = { anim, clips: names, model, eyes };
+      const entry: LoadedMonster = {
+        anim,
+        clips: names,
+        model,
+        eyes,
+        groundingElapsed: 0,
+        groundingCorrections: 0
+      };
       this.loaded.set(definition.id, entry);
       const wanted = this.pending.get(definition.id) ?? "idle";
       this.pending.delete(definition.id);
@@ -321,12 +332,48 @@ export class MonsterModelSystem {
     }
   }
 
-  /** Keep every loaded creature's animation rate honest against the clock. */
+  /**
+   * Keep every loaded creature's animation rate honest and guard against animated
+   * skin vertices dipping through the floor after the spawn-pose correction.
+   *
+   * The check is throttled to ~5.5 Hz: it is cheap enough for the five roaming
+   * creatures, but avoids scanning every skinned vertex on every render frame.
+   */
   update(dt: number): void {
-    void dt;
     const calm = reducedMotion() ? 0.22 : 1;
-    for (const entry of this.loaded.values()) {
+    const elapsed = Math.min(Math.max(dt, 0), 0.25);
+    for (const [id, entry] of this.loaded) {
       if (entry.anim.speed === 0) entry.anim.speed = calm;
+      entry.groundingElapsed += elapsed;
+      if (entry.groundingElapsed < 0.18) continue;
+      entry.groundingElapsed = 0;
+      this.correctAnimatedGroundPenetration(id, entry);
+    }
+  }
+
+  /**
+   * Correct only real downward penetration. A foot that is lifted during a stride is
+   * left alone, and a severely misplaced rig is not hidden by a large automatic offset.
+   */
+  private correctAnimatedGroundPenetration(id: string, entry: LoadedMonster): void {
+    const minWorldY = this.measureMinWorldY(entry.model);
+    if (!Number.isFinite(minWorldY)) return;
+
+    const penetration = -minWorldY;
+    // A 12 mm dead zone prevents tiny numerical changes from moving the model.
+    if (penetration <= 0.012 || penetration > 0.25) return;
+
+    // The known crawler crawl-pose dip is ~65 mm. Cap a single correction so a
+    // damaged or incorrectly authored rig cannot teleport vertically.
+    const correction = Math.min(penetration, 0.08);
+    const position = entry.model.getLocalPosition();
+    entry.model.setLocalPosition(position.x, position.y + correction, position.z);
+
+    entry.groundingCorrections += 1;
+    if (entry.groundingCorrections === 1) {
+      console.info(
+        `[monsters] ${id}: animated floor penetration corrected by ${correction.toFixed(3)} m (measured ${penetration.toFixed(3)} m)`
+      );
     }
   }
 
