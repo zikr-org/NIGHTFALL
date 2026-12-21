@@ -682,6 +682,13 @@ html[data-high-contrast="true"] #inventory-panel { background: #000; }
   #hud { grid-template-rows: auto 1fr auto; grid-template-areas: "objective controls" "vitals threat" "message actions"; }
   #alert-lane { display: none; }
   #message-lane { padding-left: 120px; }
+
+  /* Here the vitals row falls in the middle of the frame, and a bar stretched to the
+     column width reads as a line drawn across the picture. Hold the two status rows at
+     their desktop width and let them hug the start edge - the right side in RTL - so they
+     sit under the objective instead of over the scene. */
+  #vitals { justify-self: start; width: 218px; max-width: 100%; }
+  #survival-status, #fear-status { width: 100%; }
 }
 
 
