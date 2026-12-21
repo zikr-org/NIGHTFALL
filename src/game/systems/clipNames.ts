@@ -11,7 +11,7 @@
 const FAMILIES: Record<string, string[]> = {
   idle: ["idle", "stand", "breath", "breathe", "rest", "pose", "loop"],
   move: ["walk", "move", "crawl", "locomotion", "patrol", "stalk", "slither", "shamble"],
-  hunt: ["chase", "hunt", "run", "pursue", "sprint", "charge", "lunge"],
+  hunt: ["chase", "hunt", "run", "pursue", "sprint", "charge", "lunge", "approach"],
   scare: ["scare", "scream", "shout", "roar", "strike", "grab", "kill", "hit", "attack"]
 };
 

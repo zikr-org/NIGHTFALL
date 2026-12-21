@@ -13,7 +13,9 @@
     "android:apk": "npm run build:mobile && cd android && ./gradlew assembleDebug",
     "android:bundle": "npm run build:mobile && cd android && ./gradlew bundleRelease",
     "build:harness": "tsc -b && vite build --mode harness",
-    "android:apk:harness": "npm run build:harness && cap sync android && cd android && ./gradlew assembleDebug"
+    "android:apk:harness": "npm run build:harness && cap sync android && cd android && ./gradlew assembleDebug",
+    "import:character": "node scripts/import-character.mjs",
+    "test:import": "node scripts/import-character.test.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.7.1",
@@ -24,6 +26,10 @@
   "devDependencies": {
     "@types/node": "^22.13.0",
     "typescript": "^5.7.3",
-    "vite": "^6.1.0"
+    "vite": "^6.1.0",
+    "@gltf-transform/core": "^4.2.0",
+    "@gltf-transform/extensions": "^4.2.0",
+    "@gltf-transform/functions": "^4.2.0",
+    "meshoptimizer": "^0.22.0"
   }
 }

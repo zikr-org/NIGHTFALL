@@ -1,0 +1,262 @@
+{
+  "id": "crawler",
+  "generatedAt": "2026-12-21T22:30:26.266Z",
+  "source": "/workspace/nf/public/models/crawler.glb",
+  "output": "/tmp/out/crawler.glb",
+  "before": {
+    "triangles": 8600,
+    "bytes": 521492,
+    "nodes": 25,
+    "meshes": 1,
+    "skins": 1,
+    "joints": [
+      "root",
+      "hips",
+      "spine",
+      "chest",
+      "neck",
+      "head",
+      "jaw",
+      "clav_l",
+      "arm_l",
+      "fore_l",
+      "hand_l",
+      "clav_r",
+      "arm_r",
+      "fore_r",
+      "hand_r",
+      "thigh_l",
+      "shin_l",
+      "foot_l",
+      "thigh_r",
+      "shin_r",
+      "foot_r",
+      "tail1",
+      "tail2",
+      "tail3"
+    ],
+    "clips": [
+      "idle",
+      "walk",
+      "chase",
+      "scare",
+      "stun"
+    ],
+    "materials": [
+      "crawler_mat"
+    ],
+    "textures": [
+      {
+        "name": null,
+        "mime": "image/png",
+        "width": 128,
+        "height": 128,
+        "bytes": 12131
+      }
+    ],
+    "generator": "nightfall-monster-kit",
+    "skin": {
+      "ok": true,
+      "reason": "skin intact",
+      "jointCount": 24,
+      "skinnedPrimitives": 1,
+      "unskinnedPrimitives": 0,
+      "maxJointIndex": 23,
+      "decodedIndices": true
+    },
+    "animationChannelsWithoutSampler": 0,
+    "animationInputsWithoutRange": 0
+  },
+  "after": {
+    "triangles": 8600,
+    "bytes": 513832,
+    "nodes": 26,
+    "meshes": 1,
+    "skins": 1,
+    "joints": [
+      "root",
+      "hips",
+      "spine",
+      "chest",
+      "neck",
+      "head",
+      "jaw",
+      "clav_l",
+      "arm_l",
+      "fore_l",
+      "hand_l",
+      "clav_r",
+      "arm_r",
+      "fore_r",
+      "hand_r",
+      "thigh_l",
+      "shin_l",
+      "foot_l",
+      "thigh_r",
+      "shin_r",
+      "foot_r",
+      "tail1",
+      "tail2",
+      "tail3"
+    ],
+    "clips": [
+      "idle",
+      "walk",
+      "chase",
+      "scare",
+      "stun"
+    ],
+    "materials": [
+      "crawler_mat"
+    ],
+    "textures": [
+      {
+        "name": null,
+        "mime": "image/png",
+        "width": 128,
+        "height": 128,
+        "bytes": 12131
+      }
+    ],
+    "generator": "glTF-Transform v4.5.1",
+    "skin": {
+      "ok": true,
+      "reason": "skin intact",
+      "jointCount": 24,
+      "skinnedPrimitives": 1,
+      "unskinnedPrimitives": 0,
+      "maxJointIndex": 23,
+      "decodedIndices": true
+    },
+    "animationChannelsWithoutSampler": 0,
+    "animationInputsWithoutRange": 0
+  },
+  "rig": {
+    "canonicalBones": 21,
+    "mapped": 21,
+    "mapping": {
+      "root": "root",
+      "hips": "hips",
+      "spine": "spine",
+      "chest": "chest",
+      "neck": "neck",
+      "head": "head",
+      "jaw": "jaw",
+      "clav_l": "clav_l",
+      "arm_l": "arm_l",
+      "fore_l": "fore_l",
+      "hand_l": "hand_l",
+      "clav_r": "clav_r",
+      "arm_r": "arm_r",
+      "fore_r": "fore_r",
+      "hand_r": "hand_r",
+      "thigh_l": "thigh_l",
+      "shin_l": "shin_l",
+      "foot_l": "foot_l",
+      "thigh_r": "thigh_r",
+      "shin_r": "shin_r",
+      "foot_r": "foot_r"
+    },
+    "missing": [],
+    "unmappedSourceBones": [],
+    "humanoid": true
+  },
+  "transform": {
+    "rawHeight": 0.8131669387221336,
+    "targetHeight": 0.8131669387221336,
+    "scale": 1,
+    "scaleReason": "as authored",
+    "facing": "jaw offset",
+    "yawDeg": 0,
+    "bounds": {
+      "min": [
+        -0.3411705493927002,
+        -0.06378676742315292,
+        -1.088244915008545
+      ],
+      "max": [
+        0.34127897024154663,
+        0.7493801712989807,
+        1.1237496137619019
+      ]
+    }
+  },
+  "decimation": {
+    "applied": false,
+    "trianglesBefore": 8600,
+    "trianglesAfter": 8600,
+    "budget": 25000,
+    "ratio": null
+  },
+  "clips": {
+    "vocabulary": "/workspace/nf/src/game/systems/clipNames.ts",
+    "renamed": {},
+    "derived": [],
+    "unresolved": [],
+    "available": [
+      "idle",
+      "walk",
+      "chase",
+      "scare",
+      "stun"
+    ],
+    "resolved": {
+      "idle": "idle (exact)",
+      "move": "walk (exact)",
+      "hunt": "chase (exact)",
+      "scare": "scare (exact)"
+    }
+  },
+  "checks": [
+    {
+      "name": "height matches target",
+      "ok": true,
+      "detail": "0.813 m vs 0.813 m target"
+    },
+    {
+      "name": "triangles within budget",
+      "ok": true,
+      "detail": "8600 <= 25000"
+    },
+    {
+      "name": "skeleton preserved",
+      "ok": true,
+      "detail": "24 joints"
+    },
+    {
+      "name": "humanoid bones present",
+      "ok": true,
+      "detail": "all required bones mapped"
+    },
+    {
+      "name": "idle/walk/chase resolvable",
+      "ok": true,
+      "detail": "idle=idle move=walk hunt=chase scare=scare"
+    },
+    {
+      "name": "skin intact after decimation",
+      "ok": true,
+      "detail": "skin intact"
+    },
+    {
+      "name": "animation times carry min/max",
+      "ok": true,
+      "detail": "0 accessors without range"
+    },
+    {
+      "name": "every animation channel has its sampler",
+      "ok": true,
+      "detail": "0 dangling channel(s)"
+    },
+    {
+      "name": "materials kept",
+      "ok": true,
+      "detail": "1 in, 1 out"
+    },
+    {
+      "name": "textures kept",
+      "ok": true,
+      "detail": "1 in, 1 out"
+    }
+  ]
+}
