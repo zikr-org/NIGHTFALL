@@ -242,7 +242,9 @@ export const MONSTERS: MonsterDefinition[] = [
     signature: "a sub-bass thud, chain drag, and a horn that is not a voice",
     movement: "too upright and too wide, a heavy plant on every step, shoulders rolling",
     modelUrl: "/models/warden.glb",
-    spawn: { x: 9.1, z: -45.0 },
+    // 9.1 / -45 sat inside a collider: measured 0 m of movement in all four directions.
+    // 7.0 / -45 is the nearest clear point in the same room, measured at 2.98 m of travel.
+    spawn: { x: 7.0, z: -45.0 },
     yaw: 180,
     scale: 1,
     eyeHeight: 2.5,
