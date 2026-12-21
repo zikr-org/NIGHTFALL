@@ -1,14 +1,26 @@
 const CACHE_PREFIX = "nightfall-shell-";
-const CACHE_NAME = CACHE_PREFIX + "v2";
+const CACHE_NAME = CACHE_PREFIX + "v3";
 const APP_SHELL = [
   "/",
   "/index.html",
   "/manifest.webmanifest",
   "/nightfall-icon.svg",
+  "/icons/icon-192.png",
+  "/icons/icon-512.png",
   // The Arabic UI face is referenced from the stylesheet, not from index.html, so it is
   // not picked up by the built-asset scan below. Without this the first offline run has
   // to fall back to whatever Arabic face the device happens to ship.
-  "/fonts/noto-sans-arabic.woff2"
+  "/fonts/noto-sans-arabic.woff2",
+  // Every wall, floor and prop texture is small and always used, so it is worth holding
+  // up front. Creature models are NOT in this list: they are tens of megabytes each once
+  // real assets replace the procedural ones, and the fetch handler below caches each one
+  // the first time a level loads it.
+  "/textures/concrete-color.jpg",
+  "/textures/concrete-normal.jpg",
+  "/textures/metal-color.jpg",
+  "/textures/metal-normal.jpg",
+  "/textures/tiles-color.jpg",
+  "/textures/tiles-normal.jpg"
 ];
 
 /**

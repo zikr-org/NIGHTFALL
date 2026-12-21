@@ -29,7 +29,13 @@ body { color: var(--ink); font-family: Inter, ui-sans-serif, system-ui, sans-ser
   inset: 0;
   z-index: 2;
   display: grid;
-  padding: var(--hud-y) var(--hud-x);
+  /* Installed on a phone the game runs edge to edge, so the grid has to stay clear of
+     the notch and the home indicator as well as the HUD's own margin. */
+  padding:
+    max(var(--hud-y), env(safe-area-inset-top, 0px))
+    max(var(--hud-x), env(safe-area-inset-right, 0px))
+    max(var(--hud-y), env(safe-area-inset-bottom, 0px))
+    max(var(--hud-x), env(safe-area-inset-left, 0px));
   gap: 10px 18px;
   grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
   grid-template-rows: auto auto 1fr auto;

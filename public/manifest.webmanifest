@@ -1,19 +1,42 @@
 {
-  "name": "NIGHTFALL — Hospital Survival Horror",
-  "short_name": "NIGHTFALL",
-  "description": "A browser-based third-person survival horror experience.",
+  "id": "/",
+  "name": "نايتفول — NIGHTFALL",
+  "short_name": "نايتفول",
+  "description": "لعبة رعب من أولها لآخرها — المستشفى تحت الأرض.",
+  "lang": "ar",
+  "dir": "rtl",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
   "background_color": "#080a0d",
   "theme_color": "#080a0d",
-  "orientation": "landscape",
+  "categories": ["games", "entertainment"],
   "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
     {
       "src": "/nightfall-icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ]
 }

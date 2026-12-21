@@ -1,0 +1,51 @@
+name: NIGHTFALL mobile shell
+
+on:
+  push:
+    branches: [main, develop, "feature/**", "fix/**", "release/**"]
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sync:
+    name: Build and sync the installable app
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Production build
+        run: npm run build
+
+      - name: Sync into the Android shell
+        run: npx cap sync android
+
+      # If this fails, the app would launch to a blank screen: the WebView loads the game
+      # from the bundle, not from a URL.
+      - name: The packaged app carries the game and its creatures
+        run: |
+          set -e
+          test -f android/app/src/main/assets/public/index.html
+          test -f android/app/src/main/assets/public/manifest.webmanifest
+          test -f android/app/src/main/assets/public/fonts/noto-sans-arabic.woff2
+          for model in stalker crawler presence nurse patient warden; do
+            test -f "android/app/src/main/assets/public/models/$model.glb"
+          done
+          echo "Packaged assets: $(du -sh android/app/src/main/assets/public | cut -f1)"

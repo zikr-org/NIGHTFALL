@@ -8,9 +8,15 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview --host 0.0.0.0",
     "typecheck": "tsc --noEmit",
-    "verify:content": "node scripts/verify-content.mjs"
+    "verify:content": "node scripts/verify-content.mjs",
+    "build:mobile": "npm run build && cap sync android",
+    "android:apk": "npm run build:mobile && cd android && ./gradlew assembleDebug",
+    "android:bundle": "npm run build:mobile && cd android && ./gradlew bundleRelease"
   },
   "dependencies": {
+    "@capacitor/android": "^8.7.1",
+    "@capacitor/cli": "^8.7.1",
+    "@capacitor/core": "^8.7.1",
     "playcanvas": "^2.6.0"
   },
   "devDependencies": {
