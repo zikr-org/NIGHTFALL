@@ -18,6 +18,7 @@ const manifest = JSON.parse(read("public/manifest.webmanifest"));
 const serviceWorker = read("public/sw.js");
 const accessibility = read("src/game/systems/AccessibilitySettingsSystem.ts");
 const packageJson = JSON.parse(read("package.json"));
+const viteConfig = read("vite.config.ts");
 const characterRig = read("src/game/systems/CharacterRigSystem.ts");
 const monsterModel = read("src/game/systems/MonsterModelSystem.ts");
 const stalkerAi = read("src/game/systems/StalkerAISystem.ts");
@@ -108,6 +109,8 @@ assert.match(soundscape, /utterance\.pitch = 1/, "The placeholder voice must nev
 assert.ok(soundscape.includes("PLACEHOLDER VOICE"), "The placeholder voice must stay labelled in the code.");
 assert.ok(stalkerAi.includes("playerNoise"), "The voice must reach the Stalker's hearing as a subtle noise factor.");
 assert.ok(game.includes("new TouchControls()") && game.includes("touch.destroy()"), "Touch controls must be created and destroyed by the game lifecycle.");
+assert.ok(viteConfig.includes("manualChunks") && viteConfig.includes('return "playcanvas"'), "PlayCanvas must remain isolated in a cacheable vendor chunk.");
+assert.ok(main.includes('await import("./game/Game")'), "The game engine bundle must load after the HTML intro is available.");
 assert.ok(main.includes('await import("./game/Game")'), "The game engine bundle must load after the HTML intro is available.");
 assert.ok(!main.includes('import { createGame } from "./game/Game"'), "The full game module must not be statically bundled into the entry script.");
 assert.ok(game.includes('import("./HospitalDressing")') && game.includes('import("./HospitalLook")') && game.includes("loadHospitalEnhancements"), "Hospital art enhancements must load after the base game starts.");
