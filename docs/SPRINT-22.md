@@ -7,10 +7,10 @@
 - Production branch `main` remains unchanged at `cb739da271669445e52bcd9b3b3f2deef8c87f57`.
 - Release candidate branch: `release/integration-stabilization-2026-12-21`.
 - Draft PR: https://github.com/zikr-org/NIGHTFALL/pull/24.
-- The current candidate branch head is maintained in PR #24; do not hard-code it in this handoff.
-- GitHub Actions run #334 / run ID `50803679090` passed npm ci, TypeScript typecheck, production build and `verify:content` on validation baseline commit `b4167fb94de106bfba6e533587822479aea68122`. The later PR commits update release documentation and endpoint verification records only.
+- Current candidate branch head: `b28827b49e5130f30a3346d7ac4ff7b9f40224a9` (see PR #24 for the live head).
+- GitHub Actions run #352 / run ID `50804440664` passed npm ci, TypeScript typecheck, production build and `verify:content` on this head, including a guard that the Noto Arabic OFL notice remains in the repository.
 - Runtime code commit `a3f06b03d8b30601bcf18c7b23bbc559badf3c1e` has a Vercel preview `dpl_6jLH22Uhoujh8viPERFg2X6UEdp9` in READY state: https://nightfall-as76hpzjz-zikr1.vercel.app.
-- The later branch commits update documentation and QA checklists only. Vercel reported a build-rate limit for the docs-only deployments; the READY preview still reflects the runtime code commit.
+- Commits after the runtime code commit add third-party license text, verifier coverage and documentation/QA handoffs; no gameplay runtime code changed after that preview. Vercel reported a build-rate limit for these docs/test-only deployments; the READY preview still reflects the latest gameplay runtime.
 - The preview shell, PWA manifest, service-worker script, all six creature GLBs, all six hospital texture maps and the Arabic font were fetched successfully with HTTP 200 and expected MIME types. This proves delivery endpoints are available; it does not prove runtime decoding, scene rendering, touch behavior or offline operation.
 
 ## Automated gates
@@ -49,7 +49,8 @@
 
 ### Asset and legal approvals
 - [ ] Record exact official source pages, IDs and matching hashes for all six PBR images currently bundled.
-- [ ] Verify the exact Noto Sans Arabic font release and add its required OFL notice.
+- [x] Include official Noto Arabic SIL OFL 1.1 text at `third_party/licenses/NotoArabic-OFL.txt` and verify that CI checks the notice is retained.
+- [ ] Match the bundled WOFF2 binary to its exact upstream release and record its hash.
 - [ ] Decide and commit the root project LICENSE; do not presume redistribution rights.
 - [ ] Verify third-party dependency and bundled asset notices.
 
