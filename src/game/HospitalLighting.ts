@@ -39,8 +39,8 @@ export function lightHospital(app: pc.Application): LightingPass {
   const coarsePointer = matchMedia("(pointer: coarse)").matches;
   // Three nested cones per practical: the outer rings are wider and fainter, which fakes a
   // soft edge far more cheaply than a real volumetric pass.
-  const shaftRings = [shaftMaterial(0.013), shaftMaterial(0.007), shaftMaterial(0.004)];
-  const shaftScales = [1, 1.45, 1.95];
+  const shaftRings = [shaftMaterial(0.012), shaftMaterial(0.005)];
+  const shaftScales = [1, 1.5];
   const fixtureMat = fixtureMaterial();
   const shafts: pc.Entity[] = [];
   const fixtures: pc.Entity[] = [];
@@ -102,6 +102,22 @@ export function lightHospital(app: pc.Application): LightingPass {
   fixtures.push(farPanel);
 
   // Reduced Motion: kill the shafts outright, keep the fixtures (they are static light sources).
+  // A cone the camera is standing inside paints the whole view as a translucent sheet, so
+  // shafts within arm's reach are hidden; the haze reads correctly from a few metres away.
+  const cameraEntity = (app.root.findComponents("camera")[0] as pc.CameraComponent | undefined)?.entity;
+  const updateShafts = (): void => {
+    const cam = cameraEntity?.getPosition();
+    if (!cam) return;
+    const reduced = document.documentElement.dataset.reducedMotion === "true"
+      || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    for (const shaft of shafts) {
+      const distance = shaft.getPosition().distance(cam);
+      shaft.enabled = !reduced && distance > 2.4;
+    }
+  };
+  app.on("update", updateShafts);
+  updateShafts();
+
   const applyReducedMotion = (): void => {
     const reduced = document.documentElement.dataset.reducedMotion === "true"
       || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -115,6 +131,7 @@ export function lightHospital(app: pc.Application): LightingPass {
     shafts,
     destroy(): void {
       observer.disconnect();
+      app.off("update", updateShafts);
       for (const entity of [...shafts, ...fixtures, fill, farPanel]) entity.destroy();
     }
   };
