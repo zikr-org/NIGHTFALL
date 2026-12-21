@@ -415,7 +415,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   const refreshSwitchButton = (): void => {
     if (!switchButton) return;
     switchButton.hidden = !companion.isPresent;
-    switchButton.textContent = controllingCompanion ? "PLAY AS LAYL" : "PLAY AS LILIAN";
+    switchButton.textContent = controllingCompanion ? "العب بليل" : "العب بليليان";
     switchButton.setAttribute("aria-pressed", String(controllingCompanion));
   };
   const canSwitch = (): boolean => {
