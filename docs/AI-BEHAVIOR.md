@@ -1,27 +1,56 @@
 # NIGHTFALL — AI Behavior
 
-## THE STALKER في النسخة الحالية
+## THE STALKER
 
-يُنفذ `StalkerAISystem` حالات `dormant`, `patrol`, `investigate`, `chase`, `search`, `stunned`. يبدأ بعد فتح بوابة الأمن. نقاط الطريق ثابتة داخل جناح المستشفى والممر والمنطقة السفلية.
+StalkerAISystem is the primary antagonist system.
 
-### الإدراك
+### States
 
-- **الرؤية:** مقارنة المسافة بمدى أقصر عند إطفاء المصباح وأطول عند تشغيله، ثم فحص raycast عبر مصادمات AABB.
-- **السمع:** تقدير مسافة مبسط للركض وللمصباح؛ لا توجد موجات صوت أو عوائق صوتية.
-- **الذاكرة:** يحتفظ بآخر موضع معروف، ثم يبحث حوله مدة محددة قبل العودة إلى الدورية.
-- **الاختباء:** لا يكتشف اللاعب المختبئ؛ يتجه إلى نمط البحث إذا فقده.
-- **الهجوم:** بدء تحذيري، فحص قرب، ضرر وفاصل cooldown؛ لا توجد ضربة رسوم متحركة أو دوران هجوم مستقل.
+- dormant: hidden until the security gate event starts the encounter.
+- patrol: moves through fixed waypoints.
+- investigate: responds to simplified sound attraction.
+- chase: moves toward the player while perception conditions hold.
+- search: sweeps around the last known location after losing sight or when the player hides.
+- stunned: temporary recovery state after a valid defensive flash.
 
-### التنقل والعدالة
+### Perception and fairness
 
-تستخدم الحركة توجيهًا مباشرًا مع `resolveMovement` وحل تصادم AABB. لا توجد navmesh أو تجنب عوائق متقدم أو وعي بالأبواب. لذلك يظل احتمال التعثر حول العوائق قائمًا ويحتاج اختبارًا يدويًا؛ لا تفترض أن خط السير مضمون لمجرد نجاح البناء.
+- Vision is distance-gated and checked with raycast against the level's AABB colliders.
+- Flashlight state changes the effective view distance.
+- Running and nearby flashlight use are simplified sound stimuli; this is not a physical sound-propagation simulation.
+- Hiding is a direct awareness input; the Stalker transitions into search rather than seeing through the hiding spot.
+- Attack begins only within range and with a clear line of sight. It rechecks line of sight at impact, so a player who reaches cover during wind-up is not hit.
+- Damage, wind-up and cooldown are fixed tuning values documented in the enemy design file.
 
-## اختبارات مطلوبة
+### Movement limits
 
-- انتقالات الحالة عند فتح البوابة، سماع الجري، الرؤية، فقد الرؤية، الاختباء والصعق.
-- حجب الرؤية بجدار، عدم الضرر عبر الجدار، وعدم اكتشاف لاعب مخفي.
-- انتهاء مهلة search والعودة للدورية دون تعليق.
-- تكرار الهجوم بعد انتهاء cooldown وعدم تكراره في نافذة الهجوم نفسها.
-- اختبار مسار Stalker عند الأبواب والأثاث وعلى الهاتف مع مراقبة زمن الإطار.
+The Stalker uses direct steering and AABB collision resolution. There is no full navmesh, route planner or advanced obstacle avoidance. Doorways, beds, cabinets and narrow service corridors remain manual test cases.
 
-لا توجد حاليًا اختبارات آلية انتقالية لهذا النظام. قوائم QA اليدوية في `RELEASE-CHECKLIST.md` هي معيار الإصدار.
+## Five roaming creature prototypes
+
+MonsterDirector owns five additional creatures defined in MonsterRoster. Their current behavior is intentionally bounded:
+
+asleep → present → notice → hunt → scare → retreat
+
+The director checks distance and line of sight, moves each creature with the shared collision resolver, and leashes it to a 9 m zone around its authored spawn. MonsterVoices produces a different spatial Web Audio sound family for each definition. MonsterModelSystem provides GLB animation clips and a primitive fallback.
+
+Important limits:
+- This is a shared encounter prototype, not five fully independent AI systems.
+- A scare event is not a finished combat/damage encounter for each monster.
+- Nurse's sound-led search, Patient's deception, Crawler's low-route behavior and Warden's multi-phase encounter still need dedicated logic.
+- Presence needs an explicit narrative/gameplay decision before it becomes a permanent enemy.
+- No navmesh or crowd avoidance exists.
+
+## Required automated and manual tests
+
+- Stalker state transition and line-of-sight tests.
+- Attack through wall and cover-during-wind-up regressions.
+- Hiding and flashlight/noise perception tests.
+- Search timeout and return-to-patrol behavior.
+- All five creature spawn zones and leash limits.
+- Fallback rendering when an individual GLB request fails.
+- Clip lookup by name and state changes after model load.
+- Player can escape each encounter; no spawn-instant scare or blocked progression.
+- On-device pathing checks around furniture, doorways and the undercroft.
+
+Do not declare a creature's AI complete until its unique behavior, counterplay, route and test evidence exist.
