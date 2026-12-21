@@ -20,6 +20,7 @@ import { PerformanceMonitorSystem } from "./systems/PerformanceMonitorSystem";
 import { CharacterRigSystem } from "./systems/CharacterRigSystem";
 import { TouchControlsSystem } from "./systems/TouchControlsSystem";
 import { applyHospitalLook, loadHospitalTextures } from "./HospitalLook";
+import { dressHospital } from "./HospitalDressing";
 
 export interface NightfallGame { destroy(): void; }
 
@@ -39,6 +40,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   app.scene.fog.end = GAME_CONFIG.fogEnd;
 
   const level = createGrayboxLevel(app);
+  dressHospital(app, level);
   const soundscape = new SoundscapeSystem();
   const atmosphere = new HorrorAtmosphereSystem(level.horrorLight);
   const accessibility = new AccessibilitySettingsSystem();
