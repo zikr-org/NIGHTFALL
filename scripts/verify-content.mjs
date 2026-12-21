@@ -85,8 +85,8 @@ assert.ok(monsterModel.includes("this.groundModel(model, definition)"), "Monster
 assert.ok(game.includes("stalkerModel?.update(dt)"), "The separately mounted Stalker model must run animated grounding updates too.");
 assert.ok(game.includes('investigate: "search"') && game.includes('stunned: "stun"'), "The primary Stalker AI states must map to the rig's semantic clips.");
 assert.ok(game.includes('stalkerActionOverride ?? STALKER_MOTION[stalkerAI.currentState]'), "The Stalker attack wind-up must trigger its authored attack animation.");
-assert.ok(roster.includes("VITE_STALKER_MODEL_URL"), "The Stalker rig must support a deploy-time model URL override.");
-assert.ok(roster.includes("preserveSourceMaterials"), "The external Stalker must preserve its authored PBR materials.");
+assert.ok(monsterRoster.includes("VITE_STALKER_MODEL_URL"), "The Stalker rig must support a deploy-time model URL override.");
+assert.ok(monsterRoster.includes("preserveSourceMaterials"), "The external Stalker must preserve its authored PBR materials.");
 assert.ok(monsterModel.includes("preserveImportedMaterials(model)"), "The imported Stalker PBR materials must not be replaced by the generated atlas material.");
 assert.ok(monsterModel.includes("entry.groundingElapsed < 0.18"), "Animated grounding must run on a throttled cadence.");
 assert.ok(monsterModel.includes("const penetration = -minWorldY"), "Animated grounding must measure the current posed geometry.");
