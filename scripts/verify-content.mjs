@@ -28,6 +28,7 @@ const soundscape = read("src/game/systems/SoundscapeSystem.ts");
 const monsterRoster = read("src/game/systems/MonsterRoster.ts");
 const monsterDirector = read("src/game/systems/MonsterDirector.ts");
 const monsterModels = read("src/game/systems/MonsterModelSystem.ts");
+const monsterVoices = read("src/game/systems/MonsterVoices.ts");
 const playerController = read("src/game/systems/PlayerController.ts");
 const touchControls = read("src/game/systems/TouchControls.ts");
 const touchStyles = read("src/game/systems/touch-controls.css");
@@ -123,6 +124,11 @@ assert.ok(monsterDirector.includes("hasLineOfSight") && monsterDirector.includes
 assert.ok(monsterDirector.includes("update(dt: number, awareness: MonsterAwareness") && monsterDirector.includes("!playerHidden && this.hasLineOfSight"), "Roaming creatures must not detect hidden players.");
 assert.ok(monsterDirector.includes("nurseStimulus") && monsterDirector.includes("case \"investigate\"") && monsterDirector.includes("lastKnown.copy(playerPosition)"), "The Nurse must investigate the last known source of running/flashlight noise.");
 assert.ok(monsterDirector.includes("lastKnown: new pc.Vec3(definition.spawn.x, 0, definition.spawn.z)") && monsterDirector.includes("lastKnown.y = entry.entity.getPosition().y"), "Nurse investigation targets must remain on the creature floor plane.");
+assert.ok(monsterDirector.includes("entry.timer -= dt;") && monsterDirector.includes("if (entry.timer <= 0)"), "Nurse investigation must have a hard timeout even when collision prevents reaching the last-known position.");
+assert.ok(monsterDirector.includes('case "recoil"') && monsterDirector.includes("crawlerIlluminated") && monsterDirector.includes("this.isInPlayerView(entry, 22, 12.5)"), "Crawler must recoil only when the player flashlight cone actually illuminates it.");
+assert.ok(monsterDirector.includes("patientWatched") && monsterDirector.includes("this.isPlayerWatching(entry)") && monsterDirector.includes("patientIsFrozen"), "Patient must freeze while directly observed and advance only out of the player's view.");
+assert.ok(monsterDirector.includes("this.hasLineOfSight(origin, target)"), "Player-facing creature perception must respect AABB occlusion.");
+assert.ok(monsterVoices.includes('state.id !== "presence" && now >= channel.nextStep'), "Presence must not emit footstep events.");
 assert.ok(game.includes("playerRunning: controller.isRunning") && game.includes("flashlightOn: flashlight.isOn"), "Creature perception must receive current player running and flashlight states.");
 assert.ok(game.includes("playerHidden: hiding?.isHidden ?? false") && game.includes("playerRunning: controller.isRunning") && game.includes("flashlightOn: flashlight.isOn"), "The game must pass current hiding, movement and flashlight awareness into the roaming creature director.");
 for (const id of ["stalker", "crawler", "presence", "nurse", "patient", "warden"]) {
