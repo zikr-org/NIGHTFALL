@@ -108,7 +108,9 @@ dominant partial of 218-222 Hz and a centroid of 1.1-1.5 kHz, including the craw
 whole signature is nails at 2.5-4 kHz. A value that identical across five different recipes
 is an artefact of the capture path, not a property of the voices, so the number is not usable
 and is not claimed. The fix is to measure the synthesis rather than the recording: render
-each voice into an OfflineAudioContext, or tap the channel before the panner.
+each voice into an OfflineAudioContext, or tap the channel before the panner. Reading the
+analyser's spectrum in the page was tried twice and crashed the session both times, so the
+offline render is the route to take, not another live capture.
 
 The rhythm check needs longer windows per creature. Both are rig work, not game work.
 
