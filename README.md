@@ -6,7 +6,7 @@ Web-first third-person survival-horror vertical slice built with PlayCanvas, Typ
 
 - `main` is the stable production line.
 - `integration/playable` contains the combined visual, touch, creature and Arabic narrative prototype.
-- `release/integration-stabilization-2026-12-21` is the stabilization candidate. The authoritative candidate branch head is shown in PR #24. GitHub Actions run #334 passed on validation baseline `b4167fb94de106bfba6e533587822479aea68122`; subsequent commits in the candidate are documentation/QA handoffs only. Runtime code commit `a3f06b03d8b30601bcf18c7b23bbc559badf3c1e` has a Vercel preview at READY. Later commits only update docs/QA; Vercel's build-rate limit blocked a fresh docs-only deployment. The candidate is **not production-approved** until manual QA and asset/licensing gates pass.
+- `release/integration-stabilization-2026-12-21` is the stabilization candidate. The authoritative candidate branch head is shown in PR #24. GitHub Actions run #352 passed dependency installation, TypeScript typecheck, production build and content verification on candidate baseline `b28827b49e5130f30a3346d7ac4ff7b9f40224a9`; subsequent candidate commits update documentation and QA handoffs only. Runtime code commit `a3f06b03d8b30601bcf18c7b23bbc559badf3c1e` has a Vercel preview at READY. Later commits only update docs/QA; Vercel's build-rate limit blocked a fresh docs-only deployment. The candidate is **not production-approved** until manual QA and asset/licensing gates pass.
 - A successful build, green CI run or Vercel `READY` state is not a substitute for desktop, touch, audio and offline playtesting.
 
 ## What is in the integration candidate
@@ -82,7 +82,7 @@ The protagonist remains unnamed. The Stalker's origin is deliberately unresolved
 ## Asset and integration boundaries
 
 - Generated creature GLBs and their generator scripts are maintained in this repository.
-- Hospital texture loader comments claim ambientCG CC0, but exact source IDs/pages for the bundled concrete/metal/tile JPGs are not recorded yet; asset provenance is an open release gate. The Arabic font source/license record also needs verification.
+- Hospital texture loader comments claim ambientCG CC0, but exact source IDs/pages for the bundled concrete/metal/tile JPGs are not recorded yet; asset provenance is an open release gate. The official Noto Arabic SIL OFL 1.1 notice is included at `third_party/licenses/NotoArabic-OFL.txt`; the exact bundled WOFF2 release and file hash still need verification.
 - Checkpoints and accessibility preferences are browser-local. No Supabase cloud saves or accounts are configured.
 - Cloudinary is not required for bundled local assets.
 - Vercel remains the hosting target; Cloudflare is not added as a duplicate CDN without a measured need.
