@@ -12,6 +12,9 @@ export interface CheckpointState {
   doorOpen: boolean;
   hasGeneratorFuse?: boolean;
   substationOnline?: boolean;
+  /** Lilian: whether she was met, and whether this run lost her. Optional so v1 saves stay valid. */
+  companionMet?: boolean;
+  companionDead?: boolean;
 }
 
 export interface CheckpointRecord extends CheckpointState {
@@ -64,7 +67,9 @@ export class CheckpointSystem {
       powerRestored: state.powerRestored,
       doorOpen: state.doorOpen,
       hasGeneratorFuse: state.hasGeneratorFuse ?? false,
-      substationOnline: state.substationOnline ?? false
+      substationOnline: state.substationOnline ?? false,
+      companionMet: state.companionMet ?? false,
+      companionDead: state.companionDead ?? false
     };
 
     try {
@@ -116,7 +121,9 @@ export class CheckpointSystem {
       typeof data.powerRestored === "boolean" &&
       typeof data.doorOpen === "boolean" &&
       (data.hasGeneratorFuse === undefined || typeof data.hasGeneratorFuse === "boolean") &&
-      (data.substationOnline === undefined || typeof data.substationOnline === "boolean");
+      (data.substationOnline === undefined || typeof data.substationOnline === "boolean") &&
+      (data.companionMet === undefined || typeof data.companionMet === "boolean") &&
+      (data.companionDead === undefined || typeof data.companionDead === "boolean");
   }
 
   private formatCheckpoint(id: string): string {

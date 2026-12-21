@@ -1,6 +1,6 @@
 export type CompanionLineId =
   | "meet" | "pry" | "names" | "stalker-first" | "chase" | "calm"
-  | "wait" | "follow" | "light" | "leave";
+  | "wait" | "follow" | "light" | "leave" | "revived" | "dying";
 
 interface CompanionLine {
   arabic: string;
@@ -53,6 +53,14 @@ const LINES: Record<CompanionLineId, CompanionLine> = {
   leave: {
     arabic: "لو سامعني… متسيبنيش.",
     english: "If you can hear me… don't leave me here."
+  },
+  revived: {
+    arabic: "أنا لسه معاك… بس مش هقدر أجري.",
+    english: "I'm still with you. But I can't run."
+  },
+  dying: {
+    arabic: "ليل… خد بالك من نفسك.",
+    english: "Layl… look after yourself."
   }
 };
 
@@ -85,6 +93,15 @@ export class CompanionVoice {
     if (!line) return;
     this.show(line);
     this.speak(line.arabic);
+  }
+
+  /** The one wordless sound she makes. It is never processed, pitched or filtered. */
+  scream(): void {
+    if (this.textElement) this.textElement.textContent = "— صرخة —";
+    if (this.glossElement) this.glossElement.textContent = "(a scream, cut short)";
+    if (this.lineElement) this.lineElement.hidden = false;
+    this.hideTimer = 3;
+    if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
   }
 
   /** Subtitles without speech, for states where she is heard but not talking (breath, a shout). */

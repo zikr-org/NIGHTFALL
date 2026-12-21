@@ -5,7 +5,7 @@ import { CompanionRigAnimator, type CompanionRig } from "./CompanionRig";
 import type { CompanionVoice } from "./CompanionVoice";
 
 export type CompanionOrder = "follow" | "wait" | "guide";
-export type CompanionState = "trapped" | "following" | "waiting" | "guiding";
+export type CompanionState = "trapped" | "following" | "waiting" | "guiding" | "downed" | "dead";
 export type SilenceGrade = "talking" | "quiet" | "silent";
 
 export interface CompanionSenses {
@@ -16,9 +16,15 @@ export interface CompanionSenses {
 }
 
 export interface CompanionHooks {
-  onCue: (cue: "footstep" | "metal") => void;
+  onCue: (cue: "footstep" | "metal" | "damage") => void;
   onRescued: () => void;
+  onDeath: () => void;
 }
+
+const DOWN_WINDOW = 12;
+const REVIVE_RADIUS = 1.6;
+const REVIVE_TIME = 2.5;
+const CATCH_RADIUS = 1.35;
 
 const WALK_SPEED = 1.75;
 const CATCH_UP_SPEED = 3.1;
@@ -45,6 +51,9 @@ export class CompanionSystem {
   private seenStalker = false;
   private previousStalkerState: StalkerState = "dormant";
   private moving = false;
+  private downRemaining = 0;
+  private reviveProgress = 0;
+  private downs = 0;
 
   constructor(
     private readonly entity: pc.Entity,
@@ -58,7 +67,23 @@ export class CompanionSystem {
   }
 
   get isPresent(): boolean {
-    return this.state !== "trapped";
+    return this.state !== "trapped" && this.state !== "dead";
+  }
+
+  get isDead(): boolean {
+    return this.state === "dead";
+  }
+
+  get isDowned(): boolean {
+    return this.state === "downed";
+  }
+
+  /** Restores a run where she did not make it. */
+  markDead(): void {
+    if (this.state === "trapped") return;
+    this.state = "dead";
+    this.layDown();
+    this.refreshPanel();
   }
 
   get silenceGrade(): SilenceGrade {
@@ -98,6 +123,28 @@ export class CompanionSystem {
       return;
     }
 
+    if (this.state === "dead") {
+      this.animator.update(dt, this.rig, false, 0, true);
+      this.refreshPanel();
+      return;
+    }
+
+    if (this.state === "downed") {
+      this.updateDowned(dt);
+      this.animator.update(dt, this.rig, false, 0, true);
+      this.refreshPanel();
+      return;
+    }
+
+    // The Stalker does not target her, but it does not step around her either.
+    if (
+      senses.stalkerState === "chase" &&
+      this.entity.getPosition().distance(senses.stalkerPosition) < CATCH_RADIUS
+    ) {
+      this.goDown();
+      return;
+    }
+
     const distance = this.entity.getPosition().distance(this.player.getPosition());
     // While the Stalker is on top of them she freezes: no footsteps, no voice, nothing to hear.
     const frozen = this.grade === "silent" && distance < 12;
@@ -133,6 +180,59 @@ export class CompanionSystem {
     const speedRatio = this.state === "guiding" ? 0.6 : Math.min(1, distance / 6);
     this.animator.update(dt, this.rig, this.moving, speedRatio, frozen);
     this.refreshPanel();
+  }
+
+  private goDown(): void {
+    this.downs += 1;
+    this.state = "downed";
+    this.downRemaining = DOWN_WINDOW;
+    this.reviveProgress = 0;
+    this.layDown();
+    this.voice.scream();
+    this.hooks.onCue("damage");
+    this.refreshPanel();
+  }
+
+  private updateDowned(dt: number): void {
+    this.downRemaining = Math.max(0, this.downRemaining - dt);
+    const playerNear = this.entity.getPosition().distance(this.player.getPosition()) < REVIVE_RADIUS;
+    if (playerNear) {
+      this.reviveProgress += dt;
+      if (this.reviveProgress >= REVIVE_TIME) {
+        this.revive();
+        return;
+      }
+    } else {
+      this.reviveProgress = 0;
+    }
+    // A second down is lethal, and so is letting the window close.
+    if (this.downRemaining <= 0 || this.downs > 1) this.die();
+  }
+
+  private revive(): void {
+    this.state = "following";
+    this.reviveProgress = 0;
+    const position = this.entity.getPosition().clone();
+    position.y = 0.78;
+    this.entity.setPosition(position);
+    this.entity.setLocalEulerAngles(0, this.entity.getLocalEulerAngles().y, 0);
+    this.voice.say("revived");
+    this.refreshPanel();
+  }
+
+  private die(): void {
+    this.state = "dead";
+    this.layDown();
+    this.voice.say("dying");
+    this.hooks.onDeath();
+    this.refreshPanel();
+  }
+
+  private layDown(): void {
+    const position = this.entity.getPosition().clone();
+    position.y = 0.28;
+    this.entity.setPosition(position);
+    this.entity.setLocalEulerAngles(-82, this.entity.getLocalEulerAngles().y, 0);
   }
 
   private computeGrade(senses: CompanionSenses): SilenceGrade {
@@ -235,14 +335,20 @@ export class CompanionSystem {
   }
 
   private refreshPanel(): void {
-    if (this.panel) this.panel.hidden = !this.isPresent;
+    if (this.panel) this.panel.hidden = this.state === "trapped";
     if (!this.stateLabel) return;
     const labels: Record<CompanionState, string> = {
       trapped: "TRAPPED BEHIND THE DOOR",
       following: "FOLLOWING",
       waiting: "WAITING",
-      guiding: "GUIDING"
+      guiding: "GUIDING",
+      downed: "DOWNED",
+      dead: "LOST"
     };
+    if (this.state === "downed") {
+      this.stateLabel.textContent = `DOWNED · ${Math.ceil(this.downRemaining)}s · STAND CLOSE TO HELP`;
+      return;
+    }
     this.stateLabel.textContent = this.grade === "silent" && this.isPresent ? "SILENT" : labels[this.state];
   }
 

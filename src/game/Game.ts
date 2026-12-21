@@ -75,6 +75,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   const camera = level.camera;
   const characterRigs = new CharacterRigSystem(level.playerRig);
   const companionVoice = new CompanionVoice();
+  let persistCheckpoint = (_id: string): boolean => false;
   const companion = new CompanionSystem(level.companion, level.companionRig, player, level.colliders, companionVoice, {
     onCue: (cue) => soundscape.playCue(cue),
     onRescued: () => {
@@ -82,6 +83,15 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       if (warning) {
         warning.hidden = false;
         warning.textContent = "LILIAN IS WITH YOU — SHE CANNOT RUN";
+      }
+    },
+    onDeath: () => {
+      // Her death is durable: it saves immediately, so a later death of Layl reloads into a run without her.
+      persistCheckpoint("companion-lost");
+      const warning = document.querySelector<HTMLElement>("#threat-warning");
+      if (warning) {
+        warning.hidden = false;
+        warning.textContent = "SHE IS GONE — YOU ARE ALONE IN HERE";
       }
     }
   });
@@ -225,19 +235,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
         target.id === "checkpoint-service" ||
         target.id === "checkpoint-undercroft"
       ) {
-        const saved = checkpoints?.save(target.id, {
-          health: health.currentHealth,
-          hasUtilityKey: progress.hasUtilityKey,
-          batteriesCollected: progress.batteriesCollected,
-          flashlightOwned: flashlight.hasFlashlight,
-          flashlightCharge: flashlight.batteryPercent,
-          flashCharges: defense?.charges ?? 0,
-          collectedPickupIds: interactions?.getCollectedPickupIds() ?? [],
-          powerRestored: securityPuzzle?.powerRestored ?? false,
-          doorOpen: securityPuzzle?.doorOpen ?? false,
-          hasGeneratorFuse: progress.hasGeneratorFuse,
-          substationOnline: progress.substationOnline
-        });
+        const saved = persistCheckpoint(target.id);
         if (!saved) {
           const warning = document.querySelector<HTMLElement>("#threat-warning");
           if (warning) {
@@ -339,6 +337,21 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   }));
 
   checkpoints = new CheckpointSystem(player);
+  persistCheckpoint = (id: string): boolean => checkpoints?.save(id, {
+    health: health.currentHealth,
+    hasUtilityKey: progress.hasUtilityKey,
+    batteriesCollected: progress.batteriesCollected,
+    flashlightOwned: flashlight.hasFlashlight,
+    flashlightCharge: flashlight.batteryPercent,
+    flashCharges: defense?.charges ?? 0,
+    collectedPickupIds: interactions?.getCollectedPickupIds() ?? [],
+    powerRestored: securityPuzzle?.powerRestored ?? false,
+    doorOpen: securityPuzzle?.doorOpen ?? false,
+    hasGeneratorFuse: progress.hasGeneratorFuse,
+    substationOnline: progress.substationOnline,
+    companionMet: companion.isPresent || companion.isDead,
+    companionDead: companion.isDead
+  }) === true;
   const savedRun = checkpoints.load();
   if (savedRun) {
     checkpoints.restorePlayer(savedRun);
@@ -351,6 +364,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     defense.restoreCharges(savedRun.flashCharges);
     interactions.restoreCollectedPickupIds(savedRun.collectedPickupIds);
     securityPuzzle.restoreProgress(savedRun.powerRestored, savedRun.doorOpen);
+    if (savedRun.companionDead) companion.markDead();
   }
 
   refreshProgressHud();
