@@ -49,7 +49,9 @@ assert.ok(level.includes("createCompanionRig") && level.includes('"linen-door"')
 assert.ok(game.includes("companion.update") && game.includes("openLinenDoor"), "The companion is not driven by the game loop.");
 assert.ok(companionSystem.includes("silenceGrade") && companionSystem.includes("fearMultiplier"), "Companion silence or fear coupling is missing.");
 assert.ok(companionRig.includes("dataset.reducedMotion"), "Companion motion must respect Reduced Motion.");
-assert.ok(companionVoice.includes("speechSynthesis") && companionVoice.includes("GENERATED VOICE"), "Companion voice must be labelled: generated clips, browser speech as the fallback.");
+assert.ok(companionVoice.includes("GENERATED VOICE"), "Companion lines must be labelled as generated audio.");
+assert.ok(companionVoice.includes('this.voice?.play("lilian." + id'), "Companion lines must play through the shared voice bus, with the subtitle as the fallback.");
+assert.ok(!companionVoice.includes("new Audio(") && !companionVoice.includes("/audio/lilian/"), "Companion voice must not carry its own audio elements or WAV path.");
 for (const verse of ["بسم الله الرحمن الرحيم", "قل هو الله أحد", "حسبي الله لا إله إلا هو"]) {
   assert.ok(!companionVoice.includes(verse), "Lilian must never speak Quran: the line belongs to Layl alone.");
 }
@@ -125,7 +127,7 @@ for (const asset of builtAssets) {
 }
 
 assert.ok(accessibility.includes("prefers-reduced-motion") && accessibility.includes("highContrast"), "Accessibility preferences are incomplete.");
-assert.ok(level.includes("createProceduralCharacter") && game.includes("characterRigs.update"), "Procedural characters are not integrated into the game loop.");
+assert.ok(level.includes("playerBody.rig") && game.includes("characterRigs.update"), "Procedural characters are not integrated into the game loop.");
 assert.ok(characterRig.includes('"player" | "stalker"') && characterRig.includes("dataset.reducedMotion"), "Character rig archetypes or reduced-motion handling are missing.");
 assert.match(characterRig, /const length = isArm \? 0\.53 : 0\.4/, "Character leg geometry must keep boots at floor height.");
 assert.match(characterRig, /Player_Left_Leg.*-0\.25/);

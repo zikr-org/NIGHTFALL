@@ -2,7 +2,7 @@ import type { VoicePlayer } from "./VoicePlayer";
 
 export type CompanionLineId =
   | "meet" | "pry" | "names" | "stalker-first" | "chase" | "calm"
-  | "wait" | "follow" | "light" | "leave" | "revived" | "dying";
+  | "wait" | "follow" | "light" | "leave" | "revived" | "dying" | "stay" | "file" | "yassin";
 
 interface CompanionLine {
   arabic: string;
@@ -63,11 +63,28 @@ const LINES: Record<CompanionLineId, CompanionLine> = {
   dying: {
     arabic: "ليل… خد بالك من نفسك.",
     english: "Layl… look after yourself."
+  },
+  stay: {
+    arabic: "روح إنت. أنا هتصرف.",
+    english: "You go on. I'll manage."
+  },
+  file: {
+    arabic: "مكتوب نُقل. مش مكتوب مات… يعني لسه جوه.",
+    english: "It says transferred. It doesn't say he died. So he's still inside."
+  },
+  yassin: {
+    arabic: "ياسين… أنا ليليان. افتح يا ياسين.",
+    english: "Yassin… it's Lilian. Open the door, Yassin."
   }
 };
 
-const CLIP_BASE = "/audio/lilian/";
 const PLACEHOLDER_TAG = "GENERATED VOICE";
+
+/** Line ids that exist as clips in the shared Opus set, under `lilian.<id>`. */
+const CLIPPED: ReadonlySet<CompanionLineId> = new Set([
+  "meet", "pry", "names", "stalker-first", "chase", "calm",
+  "wait", "follow", "light", "leave", "revived", "dying"
+]);
 
 /**
  * Subtitle-first companion voice. The subtitle is the source of truth for what she said;
@@ -79,21 +96,14 @@ export class CompanionVoice {
   private readonly glossElement = document.querySelector<HTMLElement>("#companion-line-gloss");
   private readonly tagElement = document.querySelector<HTMLElement>("#companion-line-tag");
   private hideTimer = 0;
-  private lastSpokenAt = 0;
-  private readonly clips = new Map<CompanionLineId, HTMLAudioElement>();
 
+  /**
+   * Her playback goes through the game's single voice bus, so the one mute, the one limiter
+   * and the one spatial mix cover her too. No Audio elements of her own, no separate volume.
+   */
   constructor(private readonly voice?: VoicePlayer) {
     if (this.tagElement) this.tagElement.textContent = PLACEHOLDER_TAG;
     if (this.lineElement) this.lineElement.hidden = true;
-    // With the shared player her lines go through the game's voice bus, so the one mute and
-    // the one limiter cover her too. Without it, the old per-line Audio elements stand in.
-    if (this.voice) return;
-    for (const id of Object.keys(LINES) as CompanionLineId[]) {
-      const audio = new Audio(CLIP_BASE + id + ".wav");
-      audio.preload = "auto";
-      audio.volume = 0.9;
-      this.clips.set(id, audio);
-    }
   }
 
   /** True while a line is still on screen, so callers can avoid stepping on themselves. */
@@ -105,7 +115,8 @@ export class CompanionVoice {
     const line = LINES[id];
     if (!line) return;
     this.show(line);
-    this.play(id, line.arabic);
+    // A missing clip is not an error: the subtitle already carries the line.
+    if (CLIPPED.has(id)) void this.voice?.play("lilian." + id, { volume: 0.9, duck: false }).catch(() => undefined);
   }
 
   /** The one wordless sound she makes. It is never processed, pitched or filtered. */
@@ -114,7 +125,6 @@ export class CompanionVoice {
     if (this.glossElement) this.glossElement.textContent = "(a scream, cut short)";
     if (this.lineElement) this.lineElement.hidden = false;
     this.hideTimer = 3;
-    if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
   }
 
   /** Subtitles without speech, for states where she is heard but not talking (breath, a shout). */
@@ -131,45 +141,6 @@ export class CompanionVoice {
     this.hideTimer = Math.max(3, line.arabic.length / 11);
   }
 
-  private play(id: CompanionLineId, fallbackText: string): void {
-    const now = performance.now();
-    if (now - this.lastSpokenAt < 900) return;
-    this.lastSpokenAt = now;
-
-    if (this.voice) {
-      // Her clips live in the same table as everyone else's, so one mute covers the game.
-      void this.voice.play(`lilian.${id}`, { volume: 0.95 });
-      return;
-    }
-
-    const audioButton = document.querySelector<HTMLButtonElement>("#audio-action");
-    if (audioButton?.getAttribute("aria-pressed") === "false") return;
-    const clip = this.clips.get(id);
-    if (!clip) {
-      this.speak(fallbackText);
-      return;
-    }
-    clip.currentTime = 0;
-    void clip.play().catch(() => this.speak(fallbackText));
-  }
-
-  private speak(text: string): void {
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
-    const audioButton = document.querySelector<HTMLButtonElement>("#audio-action");
-    if (audioButton?.getAttribute("aria-pressed") === "false") return;
-    const synthesis = window.speechSynthesis;
-    const utterance = new SpeechSynthesisUtterance(text);
-    const arabicVoice = synthesis.getVoices().find((voice) => voice.lang?.toLowerCase().startsWith("ar"));
-    if (arabicVoice) utterance.voice = arabicVoice;
-    utterance.lang = arabicVoice?.lang ?? "ar-EG";
-    // No pitch shift, no filter, no processing: the same rule as the recorded script.
-    utterance.rate = 0.86;
-    utterance.pitch = 1;
-    utterance.volume = 0.85;
-    synthesis.cancel();
-    synthesis.speak(utterance);
-  }
-
   update(dt: number): void {
     if (this.hideTimer <= 0) return;
     this.hideTimer = Math.max(0, this.hideTimer - dt);
@@ -177,9 +148,6 @@ export class CompanionVoice {
   }
 
   destroy(): void {
-    for (const clip of this.clips.values()) clip.pause();
-    this.clips.clear();
-    if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
     if (this.lineElement) this.lineElement.hidden = true;
   }
 }

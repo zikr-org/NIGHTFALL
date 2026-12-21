@@ -19,6 +19,10 @@
 
 Her lines contain no Quran and no formula from Layl's dhikr set. `verify:content` now fails the build if `بسم الله الرحمن الرحيم`, `قل هو الله أحد` or `حسبي الله لا إله إلا هو` appears in `CompanionVoice.ts`. Nothing about her is processed, pitched or filtered.
 
+## Ported onto integration/playable
+
+This work was written against `main` and rebased onto `integration/playable` (f5774eb), which had already absorbed the first three companion commits. The port kept her features and took the integration branch's architecture where the two disagreed: the new `StalkerAwareness.playerNoise` field stays, and `breathHeld` sits beside it so her held breath zeroes the hearing range whatever his noise is. The audio path was rewritten for the shared bus and the twelve WAVs were deleted.
+
 ## What is not in the build
 
 - **Death.** No downed state, no 12-second window, no second down, no autosave on death. She cannot die yet, which means the sacrifice stair and the walk-away death in the design are not implemented.

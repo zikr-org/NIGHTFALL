@@ -26,6 +26,7 @@ export interface GrayboxScene {
   linenDoorLeaf: pc.Entity;
   linenDoorCollider: BoxCollider;
   linenShelf: pc.Entity;
+  lowerStoreDoor: pc.Entity;
   linenShelfCollider: BoxCollider;
   switches: Record<PowerSwitchId, pc.Entity>;
   /** Shared surface materials, upgraded to textured PBR after the textures load. */
@@ -804,6 +805,34 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
     )
   );
 
+  // The lower store, beside the emergency exit: Yassin is behind this door.
+  const lowerStoreDoor = addBox(
+    app,
+    "LowerStore_Door_Leaf",
+    new pc.Vec3(-1.7, 1.2, -48.62),
+    new pc.Vec3(1.15, 2.35, 0.12),
+    material(new pc.Color(0.17, 0.19, 0.2), 0.45),
+    colliders
+  );
+  addBox(app, "LowerStore_Sign", new pc.Vec3(-1.7, 2.62, -48.55), new pc.Vec3(0.62, 0.18, 0.05), glow(new pc.Color(0.5, 0.42, 0.22)));
+  pickups.push({
+    id: "lower-store-door",
+    entity: lowerStoreDoor,
+    prompt: "OPEN THE LOWER STORE",
+    radius: 1.5,
+    kind: "interactive"
+  });
+
+  // The admission ledger at the nurses' station: Lilian can read the shorthand, Layl cannot.
+  pickups.push(
+    addPickup(
+      app, "Station_Records", "records-ledger",
+      new pc.Vec3(3.6, 1.18, 2.62), new pc.Vec3(0.46, 0.1, 0.3),
+      glow(new pc.Color(0.62, 0.58, 0.4)), new pc.Color(0.8, 0.74, 0.5),
+      "OPEN THE ADMISSION LEDGER", 1.3, "interactive"
+    )
+  );
+
   // Concealment props and interaction anchors for stealth.
   addBox(
     app,
@@ -948,7 +977,7 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
 
   return {
     player, camera, colliders, cameraBlockers, pickups, securityDoor, securityDoorCollider, stalker, playerRig, playerBody, horrorLight, switches,
-    companion, companionRig, linenDoor, linenDoorLeaf, linenDoorCollider, linenShelf, linenShelfCollider,
+    companion, companionRig, linenDoor, linenDoorLeaf, linenDoorCollider, linenShelf, linenShelfCollider, lowerStoreDoor,
     materials: { wall, floor: corridorFloor, concrete, trim }
   };
 }

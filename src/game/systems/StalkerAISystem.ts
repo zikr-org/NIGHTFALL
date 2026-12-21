@@ -11,6 +11,8 @@ export interface StalkerAwareness {
    * up to ~1.25 when panic makes him breathe hard). Defaults to 1 for older callers.
    */
   playerNoise?: number;
+  /** Lilian holding her breath: sound stops finding her, sight does not. */
+  breathHeld?: boolean;
 }
 export type StalkerAudioEvent = "chase" | "investigate" | "search" | "stunned" | "attack-windup" | "attack";
 
@@ -133,7 +135,9 @@ export class StalkerAISystem {
     const noise = Number.isFinite(awareness.playerNoise) ? Math.max(0.05, awareness.playerNoise as number) : 1;
     const canSee = distance <= (awareness.flashlightOn ? 15 : 9.5) && this.hasLineOfSight();
     const hearingRange = (awareness.playerRunning ? 13 : awareness.flashlightOn ? 5.5 : 0) * noise;
-    const canHear = hearingRange > 0 && distance <= hearingRange;
+    // Holding her breath is the one thing she can do that Layl cannot: sound stops mattering,
+    // sight does not. It is not hiding: standing in the open with a held breath is still fatal.
+    const canHear = !awareness.breathHeld && hearingRange > 0 && distance <= hearingRange;
 
     if (canSee) {
       this.lastKnown.copy(playerPosition);

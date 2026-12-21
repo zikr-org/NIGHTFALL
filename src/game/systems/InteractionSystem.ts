@@ -18,6 +18,8 @@ export type PickupId =
   | "hide-wardrobe"
   | "hide-under-bed"
  | "linen-door"
+ | "records-ledger"
+ | "lower-store-door"
   | "generator-fuse"
   | "generator-console"
   | "checkpoint-undercroft"
@@ -66,7 +68,7 @@ export class InteractionSystem {
   constructor(
     app: pc.Application,
     private readonly camera: pc.Entity,
-    private readonly player: pc.Entity,
+    private actor: pc.Entity,
     private readonly pickups: PickupTarget[],
     private readonly onPickup: (pickup: PickupTarget) => void,
     private readonly colliders: BoxCollider[] = []
@@ -74,6 +76,11 @@ export class InteractionSystem {
     this.keyboard = app.keyboard ?? undefined;
     this.interactButton?.addEventListener("click", this.handleInteract);
     this.refreshPrompt();
+  }
+
+  /** Interactions follow whoever is being controlled. */
+  setActor(entity: pc.Entity): void {
+    this.actor = entity;
   }
 
   getCollectedPickupIds(): string[] {
@@ -121,7 +128,7 @@ export class InteractionSystem {
 
     const origin = this.camera.getPosition();
     const forward = this.camera.forward.clone().normalize();
-    const playerPosition = this.player.getPosition();
+    const playerPosition = this.actor.getPosition();
     const playerAlong = playerPosition.clone().sub(origin).dot(forward);
     let best: PickupTarget | null = null;
     let bestScore = Number.POSITIVE_INFINITY;

@@ -37,7 +37,7 @@ export class ThirdPersonCamera {
   constructor(
     app: pc.Application,
     private readonly camera: pc.Entity,
-    private readonly player: pc.Entity,
+    private player: pc.Entity,
     private readonly colliders: BoxCollider[],
     touch?: TouchControls
   ) {
@@ -46,6 +46,11 @@ export class ThirdPersonCamera {
       this.addLook(event.dx * GAME_CONFIG.cameraSensitivity, event.dy * GAME_CONFIG.cameraSensitivity);
     });
     if (touch) touch.onLook = (dx, dy) => this.addLook(dx, dy);
+  }
+
+  /** Point the camera at whichever character the player is controlling. */
+  setTarget(entity: pc.Entity): void {
+    this.player = entity;
   }
 
   /** Horizontal orbit angle, used by the player controller to move relative to the view. */

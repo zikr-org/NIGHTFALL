@@ -57,6 +57,8 @@ export class CompanionSystem {
   private downRemaining = 0;
   private reviveProgress = 0;
   private downs = 0;
+  private playerControlled = false;
+  private externalMoving = false;
 
   constructor(
     private readonly entity: pc.Entity,
@@ -79,6 +81,28 @@ export class CompanionSystem {
 
   get isDowned(): boolean {
     return this.state === "downed";
+  }
+
+  /** While the player is her, the companion AI stops steering and the controller drives her. */
+  setPlayerControlled(controlled: boolean): void {
+    this.playerControlled = controlled;
+    this.externalMoving = false;
+  }
+
+  /** The controller tells the animator whether she is walking. */
+  noteExternalMotion(moving: boolean): void {
+    this.externalMoving = moving;
+  }
+
+  /** Distance to Layl, for the exit choice and anything else that needs it. */
+  distanceToPlayer(): number {
+    return this.entity.getPosition().distance(this.player.getPosition());
+  }
+
+  /** The player went through the door alone. Same death path, no new state. */
+  sacrifice(): void {
+    if (!this.isPresent) return;
+    this.die();
   }
 
   /** Restores a run where she did not make it. */
@@ -145,6 +169,12 @@ export class CompanionSystem {
       this.entity.getPosition().distance(senses.stalkerPosition) < CATCH_RADIUS
     ) {
       this.goDown();
+      return;
+    }
+
+    if (this.playerControlled) {
+      this.animator.update(dt, this.rig, this.externalMoving, 1, false);
+      this.refreshPanel();
       return;
     }
 

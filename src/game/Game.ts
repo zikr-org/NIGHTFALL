@@ -151,6 +151,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   let defense: DefenseSystem | null = null;
   let interactions: InteractionSystem | null = null;
   let escaped = false;
+  let yassinFound = false;
 
   const storyPanel = document.querySelector<HTMLElement>("#story-note");
   const storyTitle = document.querySelector<HTMLElement>("#story-note-title");
@@ -270,6 +271,36 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
             warning.textContent = "الحفظ فشل — كمّل بحرص";
           }
         }
+      } else if (target.id === "lower-store-door") {
+        if (companion.isPresent) {
+          yassinFound = true;
+          companionVoice.say("yassin");
+          level.lowerStoreDoor.enabled = false;
+          level.lowerStoreDoor.setPosition(0, -40, 0);
+          showStoryNote(
+            "LOWER STORE // BED 1",
+            "The door gives.\n\nYassin is on the floor by the last bed. Awake. Too light to stand on his own.\n\nLilian does not say anything for a while. Then she says his name, and then she asks him whether he can walk.\n\nThree of you leave this room, or none of you do."
+          );
+        } else {
+          showStoryNote(
+            "LOWER STORE // DOOR",
+            "You say a name you have only read on a page.\n\nSomething on the other side stops moving. Then a voice answers, thin and out of use.\n\nYou do not open the door."
+          );
+        }
+      } else if (target.id === "records-ledger") {
+        // Mission one: she reads the ledger, he cannot.
+        if (companion.isPresent) {
+          companionVoice.say("file");
+          showStoryNote(
+            "ADMISSION LEDGER // WARD C",
+            "YASSIN H. — 20 — admitted 12/11, ward C, bed 4.\nTransferred 14/11 to the lower store. Authorised: S. Fahmy.\nNo discharge recorded. No death certificate.\n\nLilian reads the shorthand out loud, twice. The second time is flatter than the first."
+          );
+        } else {
+          showStoryNote(
+            "ADMISSION LEDGER // WARD C",
+            "YASSIN H. — 20 — admitted 12/11 … transferred 14/11 …\nThe destination and the signature are in a shorthand you cannot read. You keep the page anyway."
+          );
+        }
       } else if (target.id === "generator-console") {
         if (!securityPuzzle?.doorOpen) {
           const warning = document.querySelector<HTMLElement>("#threat-warning");
@@ -287,9 +318,19 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
         }
       } else if (target.id === "hospital-exit") {
         if (progress.substationOnline) {
-          escaped = true;
-          soundscape.playCue("escape");
-          refreshProgressHud();
+          if (companion.isPresent && !yassinFound) {
+            const warning = document.querySelector<HTMLElement>("#threat-warning");
+            if (warning) {
+              warning.hidden = false;
+              warning.textContent = "SHE WILL NOT LEAVE WITHOUT HIM — THE LOWER STORE";
+            }
+          } else if (companion.isPresent && companion.distanceToPlayer() < 10) {
+            openExitChoice();
+          } else {
+            escaped = true;
+            soundscape.playCue("escape");
+            refreshProgressHud();
+          }
         } else {
           const warning = document.querySelector<HTMLElement>("#threat-warning");
           if (warning) {
@@ -354,6 +395,61 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     }
     refreshProgressHud();
   }, level.colliders);
+
+  // ---- Switching characters -------------------------------------------------
+  let controllingCompanion = false;
+  const statusLine = document.querySelector<HTMLElement>("#status");
+  const switchButton = document.querySelector<HTMLButtonElement>("#companion-switch");
+  const refreshSwitchButton = (): void => {
+    if (!switchButton) return;
+    switchButton.hidden = !companion.isPresent;
+    switchButton.textContent = controllingCompanion ? "PLAY AS LAYL" : "PLAY AS LILIAN";
+    switchButton.setAttribute("aria-pressed", String(controllingCompanion));
+  };
+  const canSwitch = (): boolean => {
+    if (!companion.isPresent || companion.isDowned) return false;
+    if (stalkerAI.currentState === "chase") return false;
+    return controllingCompanion || companion.distanceToPlayer() < 3.4;
+  };
+  const setControl = (asCompanion: boolean): void => {
+    if (asCompanion && !canSwitch()) return;
+    controllingCompanion = asCompanion;
+    const target = asCompanion ? level.companion : player;
+    followCamera.setTarget(target);
+    interactions?.setActor(target);
+    companion.setPlayerControlled(asCompanion);
+    if (statusLine) {
+      statusLine.textContent = asCompanion
+        ? "PLAYING AS LILIAN — SHE HAS NO LIGHT AND CANNOT RUN · TAB TO RETURN"
+        : "PLAYING AS LAYL";
+    }
+    refreshSwitchButton();
+  };
+  const toggleControl = (): void => setControl(!controllingCompanion);
+
+  // Her verb: hold still and stop breathing. Sound detection stops; sight does not.
+  let holdingBreath = false;
+  const breathKey = (down: boolean) => (event: KeyboardEvent): void => {
+    if (event.code !== "KeyB") return;
+    holdingBreath = down && controllingCompanion;
+    if (statusLine && controllingCompanion) {
+      statusLine.textContent = holdingBreath
+        ? "HOLDING HER BREATH — SOUND CANNOT FIND HER · RELEASE B TO BREATHE"
+        : "PLAYING AS LILIAN — SHE HAS NO LIGHT AND CANNOT RUN · TAB TO RETURN";
+    }
+  };
+  const handleBreathDown = breathKey(true);
+  const handleBreathUp = breathKey(false);
+  window.addEventListener("keydown", handleBreathDown);
+  window.addEventListener("keyup", handleBreathUp);
+  const handleSwitchKey = (event: KeyboardEvent): void => {
+    if (event.code !== "Tab") return;
+    event.preventDefault();
+    toggleControl();
+  };
+  window.addEventListener("keydown", handleSwitchKey);
+  switchButton?.addEventListener("click", toggleControl);
+  refreshSwitchButton();
 
   inventory = new InventorySystem(app, () => ({
     hasFlashlight: flashlight.hasFlashlight,
@@ -524,6 +620,36 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     return { button, handler };
   });
   refreshOrderButtons(null);
+
+  // The exit is the one place the game asks who gets through the door.
+  const exitChoice = document.querySelector<HTMLElement>("#exit-choice");
+  const exitHold = document.querySelector<HTMLButtonElement>("#exit-choice-hold");
+  const exitAlone = document.querySelector<HTMLButtonElement>("#exit-choice-alone");
+  const finishEscape = (): void => {
+    escaped = true;
+    soundscape.playCue("escape");
+    refreshProgressHud();
+  };
+  const openExitChoice = (): void => {
+    if (exitChoice) exitChoice.hidden = false;
+    companionVoice.whisper("stay");
+  };
+  const handleExitHold = (): void => {
+    if (exitChoice) exitChoice.hidden = true;
+    // Holding it costs him: the door takes its price out of his shoulder.
+    health.takeDamage(15);
+    atmosphere.triggerFlicker(0.6);
+    companion.setOrder("follow");
+    finishEscape();
+  };
+  const handleExitAlone = (): void => {
+    if (exitChoice) exitChoice.hidden = true;
+    companion.sacrifice();
+    finishEscape();
+  };
+  exitHold?.addEventListener("click", handleExitHold);
+  exitAlone?.addEventListener("click", handleExitAlone);
+
   void loadHospitalTextures(app).then((textures) => {
     if (textures) applyHospitalLook(app, level, textures);
   });
