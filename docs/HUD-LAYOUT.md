@@ -27,6 +27,10 @@ message lane (right of the virtual stick)
 action dock (five buttons, full width)
 ```
 
+The vitals rows take their width from the grid cell, never a fixed width: the Arabic
+threat strings are wider than the English ones and a fixed 250px row ran under the chip.
+Below 380px the vitals and the chip get their own rows instead of sharing one.
+
 The message lane stacks, bottom up: interaction prompt, dhikr subtitle, toast. On a phone the
 lane is inset past the virtual stick so the prompt and the survivor's voice never sit under the
 player's thumb.

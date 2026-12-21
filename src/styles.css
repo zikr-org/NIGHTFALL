@@ -575,13 +575,13 @@ html[data-high-contrast="true"] #inventory-panel { background: #000; }
   #settings-action .label-full { display: none; }
   #settings-action .label-short { display: inline; }
 
-  #vitals { align-self: start; justify-self: stretch; gap: 5px; }
+  #vitals { align-self: start; justify-self: stretch; gap: 5px; min-width: 0; }
   #survival-status, #fear-status { width: 100%; font-size: 7px; letter-spacing: .1em; gap: 6px; }
   .hud-label { width: 38px; }
   #health-track, #fear-track { height: 5px; }
   #health-value, #fear-value { min-width: 26px; font-size: 7px; }
 
-  #threat-chip { align-self: center; justify-self: end; padding: 4px 9px; font-size: 8px; letter-spacing: .14em; }
+  #threat-chip { align-self: center; justify-self: end; padding: 4px 9px; font-size: 8px; max-width: 100%; }
 
   #alert-lane { width: 100%; }
   #threat-warning { font-size: 9px; letter-spacing: .1em; padding: 8px 10px; }
@@ -694,7 +694,7 @@ body {
   .objective-kicker { font-size: 10px; }
   #hud-controls button { font-size: 10px; min-height: 28px; }
   #threat-chip { font-size: 10px; }
-  #vitals #survival-status, #vitals #fear-status { font-size: 10px; }
+  #vitals #survival-status, #vitals #fear-status { font-size: 10px; width: 100%; min-width: 0; }
   #hud-toast { font-size: 10px; }
   #interaction-prompt { font-size: 11px; }
   #threat-warning { font-size: 11px; }
@@ -709,3 +709,21 @@ body {
 }
 #objective-count, #health-value, #fear-value { direction: ltr; }
 #performance-status { direction: ltr; text-align: right; }
+
+
+/* Narrow phones: the vitals and the threat chip get their own rows rather than sharing
+   one, so a longer threat string can never reach the bars. */
+@media (max-width: 380px) and (pointer: coarse), (max-width: 380px) {
+  #hud {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto auto auto 1fr auto;
+    grid-template-areas:
+      "objective controls"
+      "vitals    vitals"
+      "threat    threat"
+      "alert     alert"
+      "message   message"
+      "actions   actions";
+  }
+  #threat-chip { justify-self: start; align-self: start; }
+}
