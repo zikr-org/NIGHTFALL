@@ -4,7 +4,7 @@ import { MONSTERS, type MonsterDefinition, type MonsterId } from "./MonsterRoste
 import { MonsterModelSystem, type MonsterMotion } from "./MonsterModelSystem";
 import { MonsterVoices, type VoiceState } from "./MonsterVoices";
 
-export type DirectorState = "asleep" | "present" | "notice" | "investigate" | "hunt" | "scare" | "retreat";
+export type DirectorState = "asleep" | "present" | "notice" | "investigate" | "hunt" | "scare" | "recoil" | "retreat";
 
 interface MonsterRuntime {
   definition: MonsterDefinition;
@@ -119,6 +119,10 @@ export class MonsterDirector {
       // This is a simple stimulus gate, not physical sound propagation; other creatures stay vision-led.
       const nurseStimulus = definition.id === "nurse" && !playerHidden &&
         distance <= (playerRunning ? 12 : flashlightOn ? 5 : 0);
+      // Patient deception: it freezes while the player can clearly see it.
+      const patientWatched = definition.id === "patient" && this.isPlayerWatching(entry);
+      // The Crawler is repelled only by the actual forward flashlight cone, not by a global on/off flag.
+      const crawlerIlluminated = definition.id === "crawler" && !playerHidden && flashlightOn && this.isInPlayerView(entry, 22, 12.5);
 
       if (entry.frozen) {
         this.face(entry, playerPosition);
@@ -138,6 +142,11 @@ export class MonsterDirector {
       // Active encounters retreat to their authored zone instead of chasing/scaring the hidden player.
       if (playerHidden && entry.state !== "asleep" && entry.state !== "retreat") {
         this.enter(entry, "retreat");
+      }
+      if (crawlerIlluminated && entry.state !== "asleep" && entry.state !== "retreat" && entry.state !== "recoil") {
+        this.enter(entry, "recoil");
+        this.dispatch("nightfall:monster-notice", definition, "الضوء رجّع الزاحف لورا — استغل اللحظة");
+        this.voices.cue(definition.id, "notice");
       }
 
       switch (entry.state) {
@@ -163,7 +172,8 @@ export class MonsterDirector {
           }
           break;
         case "investigate": {
-          this.face(entry, entry.lastKnown);
+          // The investigation window is a hard upper bound, even if collision keeps the Nurse from reaching the target.
+          entry.timer -= dt;
           if (canSee && distance <= definition.behavior.noticeRadius) {
             entry.lastKnown.copy(playerPosition);
             entry.lastKnown.y = entry.entity.getPosition().y;
@@ -172,16 +182,36 @@ export class MonsterDirector {
             this.voices.cue(definition.id, "notice");
             break;
           }
+          if (entry.timer <= 0) {
+            this.enter(entry, "present");
+            break;
+          }
+          this.face(entry, entry.lastKnown);
           const knownDistance = entry.entity.getPosition().distance(entry.lastKnown);
-          if (knownDistance > 0.55) {
-            this.advance(entry, entry.lastKnown, definition.gait.patrolSpeed * 1.15, dt);
+          if (knownDistance > 0.55) this.advance(entry, entry.lastKnown, definition.gait.patrolSpeed * 1.15, dt);
+          break;
+        }
+        case "recoil": {
+          const away = position.clone().sub(playerPosition);
+          away.y = 0;
+          if (away.length() < 0.001) away.set(0, 0, 1);
+          away.normalize();
+          if (crawlerIlluminated) {
+            const escapePoint = position.clone().add(away.mulScalar(3.5));
+            this.advance(entry, escapePoint, definition.gait.patrolSpeed * 1.8, dt);
+            entry.timer = Math.max(entry.timer, 0.35);
           } else {
             entry.timer -= dt;
             if (entry.timer <= 0) this.enter(entry, "present");
           }
+          if (this.leashPosition(entry, entry.entity.getPosition()) > this.leash) this.enter(entry, "retreat");
           break;
         }
         case "notice":
+          if (definition.id === "patient" && patientWatched) {
+            this.enter(entry, "present");
+            break;
+          }
           this.face(entry, playerPosition);
           entry.timer -= dt;
           if (distance <= definition.behavior.huntRadius || entry.timer <= 0) {
@@ -192,14 +222,17 @@ export class MonsterDirector {
         case "hunt": {
           this.face(entry, playerPosition);
           const leashPosition = this.leashPosition(entry, position);
-          if (distance > definition.behavior.scareRadius) {
+          const patientIsFrozen = definition.id === "patient" && patientWatched;
+          if (distance > definition.behavior.scareRadius && !patientIsFrozen) {
             this.advance(entry, playerPosition, definition.gait.huntSpeed, dt);
+          } else if (patientIsFrozen) {
+            entry.speed = 0;
           }
           if (leashPosition > this.leash) {
             this.enter(entry, "retreat");
             break;
           }
-          if (distance <= definition.behavior.scareRadius && canSee) {
+          if (distance <= definition.behavior.scareRadius && canSee && !patientIsFrozen) {
             this.enter(entry, "scare");
             this.dispatch("nightfall:monster-scare", definition, definition.scareLine);
             this.voices.cue(definition.id, "scare");
@@ -226,9 +259,10 @@ export class MonsterDirector {
           break;
       }
 
-      const motion = this.motionFor(entry);
-      const speed = entry.state === "hunt" ? definition.gait.huntSpeed
-        : entry.state === "retreat" ? definition.gait.patrolSpeed
+      const motion = definition.id === "patient" && patientWatched && entry.state === "hunt"
+        ? "idle" : this.motionFor(entry);
+      const speed = entry.state === "hunt" ? (patientWatched && definition.id === "patient" ? 0 : definition.gait.huntSpeed)
+        : entry.state === "retreat" || entry.state === "recoil" ? definition.gait.patrolSpeed
           : entry.speed;
       this.models.setMotion(definition.id, motion, speed / Math.max(0.2, definition.gait.clipSpeedReference));
 
@@ -261,6 +295,7 @@ export class MonsterDirector {
         return "move";
       case "notice":
       case "investigate":
+      case "recoil":
         return "move";
       case "present":
         return entry.definition.id === "nurse" || entry.definition.id === "warden" ? "move" : "idle";
@@ -301,6 +336,23 @@ export class MonsterDirector {
     entry.entity.lookAt(target.x, position.y, target.z);
   }
 
+  private isPlayerWatching(entry: MonsterRuntime): boolean {
+    return this.isInPlayerView(entry, 24, 32);
+  }
+
+  /** Uses the same camera-forward cone as the rendered 25-degree flashlight beam. */
+  private isInPlayerView(entry: MonsterRuntime, range: number, halfAngleDegrees: number): boolean {
+    const origin = this.camera.getPosition();
+    const target = entry.entity.getPosition().clone();
+    target.y += Math.min(entry.definition.eyeHeight * 0.7, 1.5);
+    const toTarget = target.clone().sub(origin);
+    const distance = toTarget.length();
+    if (distance < 0.05 || distance > range) return false;
+    const alignment = toTarget.normalize().dot(this.camera.forward.clone().normalize());
+    if (alignment < Math.cos(halfAngleDegrees * Math.PI / 180)) return false;
+    return this.hasLineOfSight(origin, target);
+  }
+
   private hasLineOfSight(origin: pc.Vec3, target: pc.Vec3): boolean {
     const direction = target.clone().sub(origin);
     const distance = direction.length();
@@ -315,6 +367,7 @@ export class MonsterDirector {
     const behavior = entry.definition.behavior;
     if (state === "notice") entry.timer = 1.1;
     if (state === "investigate") entry.timer = 5.0;
+    if (state === "recoil") entry.timer = 0.9;
     if (state === "scare") entry.timer = 1.4;
     if (state === "retreat") entry.timer = 2.2;
     if (state === "present") entry.timer = behavior.resetRadius * 0.1;
