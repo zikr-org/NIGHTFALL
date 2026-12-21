@@ -108,6 +108,109 @@ function toGlossMap(app: pc.Application, roughness: pc.Texture): pc.Texture | nu
   return texture;
 }
 
+/**
+ * Painted plaster, derived from a photographed surface instead of shipped as another download.
+ *
+ * The tile map is blurred until its grout is gone, which leaves the low-frequency mottling that
+ * makes paint read as paint at two metres, then tinted. Hospital upper walls are pale and the
+ * value has to run light above and dark below the dado - the opposite of what a bare concrete
+ * map gives you, which reads as a basement rather than a ward.
+ */
+function derivePaint(app: pc.Application, base: pc.Texture, blur: number): pc.Texture | null {
+  const source = base.getSource() as CanvasImageSource | null;
+  const width = base.width;
+  const height = base.height;
+  if (!source || !width || !height) return null;
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d");
+  if (!context) return null;
+  // Down-sample and blow back up rather than canvas filter blur: it is a guaranteed box blur on
+  // every renderer, and grout has to be gone rather than merely softened.
+  const small = document.createElement("canvas");
+  small.width = Math.max(8, Math.round(width / blur));
+  small.height = Math.max(8, Math.round(height / blur));
+  const smallContext = small.getContext("2d");
+  if (!smallContext) return null;
+  smallContext.drawImage(source, 0, 0, small.width, small.height);
+  context.imageSmoothingEnabled = true;
+  context.drawImage(small, 0, 0, small.width, small.height, 0, 0, width, height);
+  const texture = new pc.Texture(app.graphicsDevice, {
+    width,
+    height,
+    mipmaps: true,
+    minFilter: pc.FILTER_LINEAR_MIPMAP_LINEAR,
+    magFilter: pc.FILTER_LINEAR,
+    addressU: pc.ADDRESS_REPEAT,
+    addressV: pc.ADDRESS_REPEAT,
+    anisotropy: ANISOTROPY
+  });
+  texture.setSource(canvas);
+  return texture;
+}
+
+/**
+ * Mopping leaves streaks, and streaks are what stops a bright floor reading as snow: snow is
+ * uniform, a floor mopped ten thousand times is not. Drawn into the gloss map at low contrast so
+ * the highlight breaks into bands instead of one even sheen across the whole corridor.
+ */
+function addMopStreaks(app: pc.Application, gloss: pc.Texture, seed: number): pc.Texture | null {
+  const source = gloss.getSource() as CanvasImageSource | null;
+  const width = gloss.width;
+  const height = gloss.height;
+  if (!source || !width || !height) return null;
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d");
+  if (!context) return null;
+  context.drawImage(source, 0, 0, width, height);
+
+  let state = seed >>> 0;
+  const random = (): number => {
+    state = (state * 1664525 + 1013904223) >>> 0;
+    return state / 4294967296;
+  };
+
+  // Multiply, so a streak can only ever dull the polish it crosses, never brighten it.
+  context.globalCompositeOperation = "multiply";
+  for (let i = 0; i < 34; i += 1) {
+    const y = random() * height;
+    const thickness = height * (0.012 + random() * 0.07);
+    const shade = 150 + Math.round(random() * 95);
+    const alpha = 0.10 + random() * 0.26;
+    const gradient = context.createLinearGradient(0, y, 0, y + thickness);
+    gradient.addColorStop(0, "rgba(255,255,255,0)");
+    gradient.addColorStop(0.5, `rgba(${shade},${shade},${shade},${alpha})`);
+    gradient.addColorStop(1, "rgba(255,255,255,0)");
+    context.fillStyle = gradient;
+    context.fillRect(0, y, width, thickness);
+  }
+  // A few long strokes that follow the direction of travel rather than the tile grid.
+  for (let i = 0; i < 7; i += 1) {
+    const y = random() * height;
+    const thickness = height * (0.05 + random() * 0.12);
+    const shade = 170 + Math.round(random() * 70);
+    context.fillStyle = `rgba(${shade},${shade},${shade},${0.08 + random() * 0.14})`;
+    context.fillRect(0, y, width, thickness);
+  }
+  context.globalCompositeOperation = "source-over";
+
+  const texture = new pc.Texture(app.graphicsDevice, {
+    width,
+    height,
+    mipmaps: true,
+    minFilter: pc.FILTER_LINEAR_MIPMAP_LINEAR,
+    magFilter: pc.FILTER_LINEAR,
+    addressU: pc.ADDRESS_REPEAT,
+    addressV: pc.ADDRESS_REPEAT,
+    anisotropy: ANISOTROPY
+  });
+  texture.setSource(canvas);
+  return texture;
+}
+
 /** Loads the hospital surface textures. A missing file leaves the flat material in place. */
 export async function loadHospitalTextures(app: pc.Application): Promise<HospitalTextures | null> {
   try {
@@ -196,22 +299,56 @@ export function applyHospitalLook(app: pc.Application, level: GrayboxScene, text
   const upperWall = (level.materials as { upperWall?: pc.StandardMaterial }).upperWall;
   const corridorFloor = (level.materials as { corridorFloor?: pc.StandardMaterial }).corridorFloor;
 
+  const floorGloss = toGlossMap(app, textures.tilesRough);
+  const wallGloss = toGlossMap(app, textures.wallRough);
+  const paintMap = derivePaint(app, textures.tilesColor, 18);
+
   const wallSurface: Surface = {
     color: textures.wallColor,
     normal: textures.wallNormal,
-    gloss: toGlossMap(app, textures.wallRough),
+    gloss: wallGloss,
     tile: 1.7,
     bumpiness: 1.25,
     glossBase: 0.45,
-    metalness: 0.0
+    metalness: 0.0,
+    // The strip below the dado band has to sit darker than the wall above it, or the value runs
+    // the wrong way for a ward: light low and dark high is what a basement stairwell looks like.
+    tint: new pc.Color(0.45, 0.48, 0.45)
+  };
+  /** The pale upper wall: light value, smooth, barely bumpy, the way painted plaster behaves. */
+  const paintSurface: Surface = {
+    color: paintMap ?? textures.tilesColor,
+    // The tile normal still carries its grout grooves, and at a grazing angle they read as a
+    // grid of tiles across what is supposed to be painted plaster. The concrete normal has the
+    // aggregate without the grid, so paint borrows that and turns the bump down.
+    normal: textures.wallNormal,
+    // Not the tile gloss: its grout lines survive in the specular and draw a grid across the
+    // wall at a grazing angle even when the albedo is smooth. Concrete gloss has no grid.
+    gloss: wallGloss,
+    tile: 2.0,
+    bumpiness: 0.3,
+    glossBase: 0.3,
+    metalness: 0.0,
+    tint: new pc.Color(0.58, 0.62, 0.57)
+  };
+  /** The dado band below trolley height: darker, harder, scuffed by everything that goes past. */
+  const dadoSurface: Surface = {
+    color: textures.wallColor,
+    normal: textures.wallNormal,
+    gloss: wallGloss,
+    tile: 1.4,
+    bumpiness: 1.35,
+    glossBase: 0.4,
+    metalness: 0.0,
+    tint: new pc.Color(0.55, 0.58, 0.54)
   };
   const floorSurface: Surface = {
     color: textures.tilesColor,
     normal: textures.tilesNormal,
-    gloss: toGlossMap(app, textures.tilesRough),
+    gloss: floorGloss ? addMopStreaks(app, floorGloss, 0x5eed) ?? floorGloss : null,
     tile: 2.4,
     bumpiness: 1.1,
-    glossBase: 0.62,
+    glossBase: 0.5,
     metalness: 0.0,
     // Hospital tile is white; this is the same tile after years of mopping with something
     // abrasive - dark, slightly green, and only glossy where the traffic has polished it.
@@ -243,7 +380,7 @@ export function applyHospitalLook(app: pc.Application, level: GrayboxScene, text
     [concrete, concreteSurface],
     [trim, trimSurface]
   ]);
-  if (upperWall) roles.set(upperWall, { ...wallSurface, tile: 1.8, bumpiness: 0.9 });
+  if (upperWall) roles.set(upperWall, paintSurface);
   if (corridorFloor) roles.set(corridorFloor, { ...floorSurface, tile: 1.6 });
 
   // A box's UVs are 0..1 per face, so a 20 m wall and a 2 m wall built from the same material
@@ -255,6 +392,21 @@ export function applyHospitalLook(app: pc.Application, level: GrayboxScene, text
     const entity = node as pc.Entity;
     const material = entity.render?.meshInstances?.[0]?.material;
     if (!material || !(material instanceof pc.StandardMaterial)) return;
+    // The dressing pass builds the dado and the upper band as separate boxes with their own flat
+    // materials, so they are matched by name: the band below trolley height is darker and the
+    // wall above it is pale paint. Value has to run light over dark, the way a ward does.
+    if (/^Wall_Upper/.test(entity.name)) {
+      surfaceEntities.push({ entity, surface: paintSurface });
+      return;
+    }
+    if (/^Dado_Band/.test(entity.name)) {
+      surfaceEntities.push({ entity, surface: dadoSurface });
+      return;
+    }
+    if (/^Dado_Edge/.test(entity.name)) {
+      surfaceEntities.push({ entity, surface: trimSurface });
+      return;
+    }
     const surface = roles.get(material);
     if (!surface) return;
     surfaceEntities.push({ entity, surface });

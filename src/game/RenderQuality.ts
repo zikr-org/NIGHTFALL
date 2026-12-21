@@ -138,20 +138,22 @@ export class CinematicRender {
    *
    * With the practicals overhead and behind the player, everything facing the camera fell to
    * pure black - the survivor read as a hole in the frame rather than a person. This is the
-   * bounce a camera crew would add: short range, no shadows, cool, low enough that it lifts a
-   * silhouette without touching the mood.
+   * bounce a camera crew would add: short range, no shadows, warm enough to separate him from
+   * the cold corridor, low enough that it lifts a silhouette without touching the mood. It sits
+   * in front of the lens rather than behind it, because a point light at the camera's own origin
+   * loses almost all of its output to inverse-square before it reaches a body four metres away.
    */
   private addCharacterFill(): void {
     const fill = new pc.Entity("Camera_Fill");
     fill.addComponent("light", {
       type: "point",
-      color: new pc.Color(0.62, 0.7, 0.86),
-      intensity: 0.42,
-      range: 6,
+      color: new pc.Color(0.92, 0.82, 0.7),
+      intensity: 2.2,
+      range: 7,
       castShadows: false,
       falloffMode: pc.LIGHTFALLOFF_INVERSESQUARED
     });
-    fill.setLocalPosition(0, 0.35, 0.4);
+    fill.setLocalPosition(0, 0.55, -0.6);
     this.camera.addChild(fill);
   }
 
