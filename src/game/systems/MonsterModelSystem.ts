@@ -42,6 +42,22 @@ export class MonsterModelSystem {
     return entities;
   }
 
+  /**
+   * Dress an entity the game already owns instead of spawning one. The AI antagonist is
+   * moved by StalkerAISystem, so it brings its own entity, position and rotation; this
+   * only hangs the model inside it. The primitive stand-in stays as the fallback until
+   * the model is in the scene, so a missing GLB leaves something to run from.
+   *
+   * offsetY lifts the model inside the entity: the antagonist entity's origin sits at hip
+   * height, while the generated models are authored with their origin on the floor.
+   */
+  mount(definition: MonsterDefinition, root: pc.Entity, offsetY = 0): void {
+    const fallback = this.buildFallback(root, definition);
+    fallback.setLocalPosition(0, offsetY, 0);
+    this.fallbacks.set(definition.id, fallback);
+    this.load(definition, root, offsetY);
+  }
+
   /** A greybox body so the creature exists before, or instead of, its GLB. */
   private buildFallback(root: pc.Entity, definition: MonsterDefinition): pc.Entity {
     const material = new pc.StandardMaterial();
@@ -66,7 +82,7 @@ export class MonsterModelSystem {
     return holder;
   }
 
-  private load(definition: MonsterDefinition, root: pc.Entity): void {
+  private load(definition: MonsterDefinition, root: pc.Entity, offsetY = 0): void {
     this.app.assets.loadFromUrl(definition.modelUrl, "container", (error, asset) => {
       if (error || !asset?.resource) {
         this.failed.add(definition.id);
@@ -77,7 +93,7 @@ export class MonsterModelSystem {
       const model = container.instantiateRenderEntity();
       this.applyMaterial(model, container, definition);
       model.name = `${definition.id}_model`;
-      model.setLocalPosition(0, 0, 0);
+      model.setLocalPosition(0, offsetY, 0);
       model.setLocalScale(definition.scale, definition.scale, definition.scale);
       root.addChild(model);
 

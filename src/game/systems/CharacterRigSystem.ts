@@ -1,5 +1,4 @@
 import * as pc from "playcanvas";
-import type { StalkerState } from "./StalkerAISystem";
 
 export interface ProceduralCharacterRig {
   root: pc.Entity;
@@ -125,19 +124,20 @@ export function createProceduralCharacter(root: pc.Entity, archetype: "player" |
   return { root, head, leftArm, rightArm, leftLeg, rightLeg, eyes };
 }
 
-/** Lightweight procedural animation fallback; all motion stops under Reduced Motion. */
+/**
+ * Lightweight procedural animation for the player rig; all motion stops under Reduced
+ * Motion. The antagonist used to be animated here too; it now renders the generated model
+ * through MonsterModelSystem, so its motion comes from the GLB's clips instead.
+ */
 export class CharacterRigSystem {
   private elapsed = 0;
 
-  constructor(private readonly playerRig: ProceduralCharacterRig, private readonly stalkerRig: ProceduralCharacterRig) {}
+  constructor(private readonly playerRig: ProceduralCharacterRig) {}
 
-  update(dt: number, playerMoving: boolean, playerRunning: boolean, state: StalkerState): void {
+  update(dt: number, playerMoving: boolean, playerRunning: boolean): void {
     this.elapsed += dt;
-    this.stalkerRig.root.enabled = state !== "dormant";
     if (document.documentElement.dataset.reducedMotion === "true") {
       this.resetMotion(this.playerRig);
-      this.resetMotion(this.stalkerRig);
-      this.stalkerRig.eyes.forEach((eye) => { eye.enabled = state === "chase"; });
       return;
     }
 
@@ -145,19 +145,6 @@ export class CharacterRigSystem {
     const playerStride = playerMoving ? Math.sin(playerPhase) * (playerRunning ? 0.62 : 0.34) : 0;
     this.setStride(this.playerRig, playerStride, playerStride * 0.84);
     this.playerRig.head.setLocalEulerAngles(Math.sin(this.elapsed * 1.1) * 1.2, Math.sin(this.elapsed * 0.7) * 1.8, 0);
-
-    const chasing = state === "chase";
-    const searching = state === "search" || state === "investigate";
-    const stunned = state === "stunned";
-    const phase = this.elapsed * (chasing ? 11 : searching ? 6 : 3.7);
-    const stride = (chasing ? 0.76 : searching ? 0.39 : 0.23) * Math.sin(phase);
-    this.setStride(this.stalkerRig, stunned ? 0.05 * Math.sin(phase) : stride, chasing ? stride * 1.1 : stride * 0.75);
-    this.stalkerRig.head.setLocalEulerAngles(
-      stunned ? -18 : Math.sin(this.elapsed * (searching ? 2.4 : 1.3)) * (searching ? 9 : 3),
-      searching ? Math.sin(this.elapsed * 1.8) * 13 : Math.sin(this.elapsed * 0.8) * 4,
-      stunned ? 8 : Math.sin(phase * 0.5) * (chasing ? 7 : 3)
-    );
-    this.stalkerRig.eyes.forEach((eye) => { eye.enabled = chasing; });
   }
 
   private setStride(rig: ProceduralCharacterRig, legs: number, arms: number): void {

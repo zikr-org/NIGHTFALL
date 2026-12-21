@@ -25,6 +25,18 @@ import { dressHospital } from "./HospitalDressing";
 import { lightHospital } from "./HospitalLighting";
 import { TouchControls } from "./systems/TouchControls";
 import { MonsterDirector } from "./systems/MonsterDirector";
+import { MonsterModelSystem, type MonsterMotion } from "./systems/MonsterModelSystem";
+import { STALKER } from "./systems/MonsterRoster";
+
+/** The AI antagonist's states, mapped onto the generated model's clips. */
+const STALKER_MOTION: Record<StalkerState, MonsterMotion> = {
+  dormant: "idle",
+  patrol: "move",
+  investigate: "move",
+  chase: "hunt",
+  search: "move",
+  stunned: "idle"
+};
 
 export interface NightfallGame { destroy(): void; }
 
@@ -53,8 +65,13 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   const performance = new PerformanceMonitorSystem();
   const player = level.player;
   const camera = level.camera;
-  const characterRigs = new CharacterRigSystem(level.playerRig, level.stalkerRig);
+  const characterRigs = new CharacterRigSystem(level.playerRig);
   const monsters = new MonsterDirector(app, player, camera, level.colliders);
+  // There is one stalker: the antagonist the AI drives, wearing the generated model. It is
+  // not one of the director's roaming creatures, so it is mounted here rather than spawned.
+  // The entity's origin is at hip height for the AI, so the model sits 0.95 m lower inside it.
+  const stalkerModel = new MonsterModelSystem(app, [STALKER]);
+  stalkerModel.mount(STALKER, level.stalker, -0.95);
   const touch = new TouchControls();
   const followCamera = new ThirdPersonCamera(app, camera, player, level.colliders, touch);
   const controller = new PlayerController(app, player, () => followCamera.getYaw(), level.colliders, touch);
@@ -334,7 +351,8 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
         flashlightOn: flashlight.isOn,
         playerNoise: dhikr.noiseFactor
       });
-      characterRigs.update(dt, controller.isMoving, controller.isRunning, stalkerAI.currentState);
+      characterRigs.update(dt, controller.isMoving, controller.isRunning);
+      stalkerModel.setMotion(STALKER.id, STALKER_MOTION[stalkerAI.currentState]);
       monsters.update(dt);
     }
   };
@@ -350,7 +368,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       __nightfall: {
         app, player, camera, followCamera, controller, touch, flashlight, health, hiding, defense, interactions,
         securityPuzzle, stalkerAI, checkpoints, inventory, objectives, soundscape, atmosphere, accessibility, performance,
-        characterRigs, playerRig: level.playerRig, stalkerRig: level.stalkerRig, dhikr, hud, monsters,
+        characterRigs, playerRig: level.playerRig, stalkerModel, dhikr, hud, monsters,
         colliders: level.colliders, pickups: level.pickups, progress,
         /** Dev-only: advance the simulation without waiting on the software renderer. */
         step: (dt = 1 / 60, steps = 1) => { for (let i = 0; i < steps; i += 1) updateGame(dt); }      }
@@ -379,6 +397,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       health.destroy();
       securityPuzzle?.destroy();
       stalkerAI.destroy();
+      stalkerModel.destroy();
       monsters.destroy();
       touch.destroy();
       app.destroy();

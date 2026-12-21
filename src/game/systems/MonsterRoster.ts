@@ -66,8 +66,12 @@ export interface MonsterDefinition {
   scareLine: string;
 }
 
-export const MONSTERS: MonsterDefinition[] = [
-  {
+/**
+ * The antagonist is not one of the roaming creatures: it is driven by StalkerAISystem.
+ * Its definition lives here so the same generator, loader and material path dress it, and
+ * so it is available to anything else that wants the stalker's silhouette.
+ */
+export const STALKER: MonsterDefinition = {
     id: "stalker",
     name: "THE STALKER",
     signature: "wet bare feet, one dragging behind the other, over a sub-bass breath",
@@ -93,7 +97,10 @@ export const MONSTERS: MonsterDefinition[] = [
     behavior: { awakenRadius: 22, noticeRadius: 13, huntRadius: 9, scareRadius: 1.7, resetRadius: 11 },
     threatLine: "THE STALKER HAS SEEN YOU — RUN!",
     scareLine: "IT IS ON YOU."
-  },
+};
+
+/** The five creatures the director roams through the level. The stalker is not one. */
+export const MONSTERS: MonsterDefinition[] = [
   {
     id: "crawler",
     name: "THE CRAWLER",

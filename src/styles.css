@@ -568,8 +568,12 @@ html[data-high-contrast="true"] #inventory-panel { background: #000; }
   #objective { font-size: 11px; letter-spacing: .08em; }
   #objective-block { max-width: 100%; }
 
-  #hud-controls { flex-direction: column; align-items: flex-end; gap: 5px; }
-  #hud-controls button { min-height: 26px; padding: 0 8px; font-size: 7px; }
+  /* The top-right cell has to be allowed to shrink, or the accessibility button runs
+     off the right edge of a 390 px screen and reads "ACCESS". */
+  #hud-controls { flex-direction: column; align-items: flex-end; gap: 5px; min-width: 0; max-width: 100%; }
+  #hud-controls button { min-height: 26px; padding: 0 8px; font-size: 7px; min-width: 0; max-width: 100%; white-space: nowrap; }
+  #audio-action { overflow: hidden; text-overflow: ellipsis; }
+  #settings-action { padding-inline: 8px; font-size: clamp(8px, 2.8vw, 11px); }
   #settings-action .label-full { display: none; }
   #settings-action .label-short { display: inline; }
 

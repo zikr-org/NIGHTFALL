@@ -13,7 +13,6 @@ export interface GrayboxScene {
   securityDoorCollider: BoxCollider;
   stalker: pc.Entity;
   playerRig: ProceduralCharacterRig;
-  stalkerRig: ProceduralCharacterRig;
   horrorLight: pc.Entity;
   switches: Record<PowerSwitchId, pc.Entity>;
   /** Shared surface materials, upgraded to textured PBR after the textures load. */
@@ -605,10 +604,10 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   );
 
   const stalker = new pc.Entity("TheStalker");
-  stalker.setLocalScale(0.9, 1.1, 0.9);
+  // The antagonist's body is the generated model, mounted by MonsterModelSystem inside this
+  // entity; its origin stays at hip height for the AI, so the model is offset inside it.
   stalker.setLocalPosition(0, 0.95, -21.2);
   app.root.addChild(stalker);
-  const stalkerRig = createProceduralCharacter(stalker, "stalker");
   stalker.enabled = false;
 
   const player = new pc.Entity("Player");
@@ -638,7 +637,7 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   app.root.addChild(ambient);
 
   return {
-    player, camera, colliders, pickups, securityDoor, securityDoorCollider, stalker, playerRig, stalkerRig, horrorLight, switches,
+    player, camera, colliders, pickups, securityDoor, securityDoorCollider, stalker, playerRig, horrorLight, switches,
     materials: { wall, floor: corridorFloor, concrete, trim }
   };
 }
