@@ -6,7 +6,7 @@ Web-first third-person survival-horror vertical slice built with PlayCanvas, Typ
 
 - `main` is the stable production line.
 - `integration/playable` contains the combined visual, touch, creature and Arabic narrative prototype.
-- `release/integration-stabilization-2026-12-21` is the stabilization candidate. It is **not production-approved** until CI and the manual release checklist pass.
+- `release/integration-stabilization-2026-12-21` is the stabilization candidate. Its current verified head passed CI run #235 and its Vercel preview reached READY; it is **not production-approved** until manual QA and asset/licensing gates pass.
 - A successful build, green CI run or Vercel `READY` state is not a substitute for desktop, touch, audio and offline playtesting.
 
 ## What is in the integration candidate
@@ -73,7 +73,7 @@ npm run verify:content
 4. Survive the Stalker encounter using cover, hiding and timed flash.
 5. Cross the service passage into the undercroft.
 6. Find the substation fuse, restore generator power and activate the emergency exit.
-7. Recover environmental documents that expand the hospital incident.
+7. Recover environmental documents that expand the hospital incident: Patient Note, Night Shift Log and Substation Incident Report.
 
 ## Narrative and character continuity
 
