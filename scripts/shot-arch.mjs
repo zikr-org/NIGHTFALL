@@ -5,7 +5,8 @@
  *
  * Loads the dev build in headless Chrome with SwiftShader, runs the setup snippet against the
  * __nightfall dev handle (position the player, aim the camera), hides the HUD and writes
- * /downloads/shots/<name>.png. Same camera maths in every shot, so before/after line up.
+ * /downloads/shots/<name>.png. Every step is timestamped to /tmp/shot.log, because the software
+ * renderer is slow enough that a silent run is indistinguishable from a hung one.
  */
 import puppeteer from "puppeteer-core";
 import fs from "node:fs";
@@ -15,8 +16,11 @@ const SETUP = process.argv[3] ?? "";
 const OUT = "/downloads/shots";
 fs.mkdirSync(OUT, { recursive: true });
 
+const started = Date.now();
+const log = (line) => fs.appendFileSync("/tmp/shot.log", `${((Date.now() - started) / 1000).toFixed(1)}s ${line}\n`);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+log(`start ${NAME}`);
 const browser = await puppeteer.launch({
   executablePath: "/usr/bin/google-chrome",
   headless: true,
@@ -33,16 +37,34 @@ const browser = await puppeteer.launch({
 });
 
 const page = await browser.newPage();
-page.on("pageerror", (e) => { fs.appendFileSync("/tmp/shot.log", `PAGEERROR ${e.message}\n`); });
+page.on("pageerror", (e) => log(`PAGEERROR ${e.message}`));
 page.on("console", (m) => {
-  fs.appendFileSync("/tmp/shot.log", `C_${m.type().toUpperCase()} ${m.text()}\n`);
+  if (m.type() === "error" || m.type() === "warning") log(`C_${m.type().toUpperCase()} ${m.text()}`);
 });
-await page.setViewport({ width: 1280, height: 720, deviceScaleFactor: 1 });
+await page.setViewport({ width: 640, height: 360, deviceScaleFactor: 1 });
 await page.goto("http://localhost:5173/", { waitUntil: "domcontentloaded", timeout: 120000 });
-fs.appendFileSync("/tmp/shot.log", "GOTO ok\n");
-await page.waitForFunction("Boolean(window.__nightfall && window.__nightfall.monsters)", { timeout: 90000 });
-fs.appendFileSync("/tmp/shot.log", "READY\n");
-await sleep(1200);
+log("goto");
+
+let ready = false;
+for (let i = 0; i < 90; i += 1) {
+  const state = await page.evaluate(() => ({
+    handle: Boolean(window.__nightfall),
+    monsters: Boolean(window.__nightfall && window.__nightfall.monsters),
+    models: window.__nightfall && window.__nightfall.monsters ? window.__nightfall.monsters.status.filter((m) => m.modelLoaded).length : -1
+  }));
+  if (i % 10 === 0) log(`wait handle=${state.handle} monsters=${state.monsters} models=${state.models}`);
+  if (state.handle && state.monsters) {
+    ready = true;
+    log(`ready models=${state.models}`);
+    break;
+  }
+  await sleep(1000);
+}
+if (!ready) {
+  log("NOT READY");
+  await browser.close();
+  process.exit(2);
+}
 
 if (SETUP) {
   const result = await page.evaluate((src) => {
@@ -53,11 +75,10 @@ if (SETUP) {
       return `SETUP_ERROR ${error && error.message}`;
     }
   }, SETUP);
-  console.log(`SETUP ${result}`);
+  log(`setup ${result}`);
 }
 
 await page.evaluate(() => {
-  // The architecture is the subject: no HUD, and no player standing in front of the camera.
   for (const id of ["hud", "horror-vignette", "settings-panel", "inventory-panel", "voice-line", "story-overlay"]) {
     const el = document.getElementById(id);
     if (el) el.style.setProperty("display", "none", "important");
@@ -66,7 +87,8 @@ await page.evaluate(() => {
   if (nf.playerRig && nf.playerRig.root) nf.playerRig.root.enabled = false;
   if (nf.companionRig && nf.companionRig.root) nf.companionRig.root.enabled = false;
 });
-await sleep(1400);
+log("hud hidden");
+await sleep(1500);
 await page.screenshot({ path: `${OUT}/${NAME}.png` });
-console.log(`SHOT ${OUT}/${NAME}.png`);
+log(`shot ${OUT}/${NAME}.png`);
 await browser.close();

@@ -204,20 +204,13 @@ function createBoxMesh(device: pc.GraphicsDevice, w: number, h: number, d: numbe
   return mesh;
 }
 
-class MeshCache {
-  private readonly cache = new Map<string, pc.Mesh>();
-
-  constructor(private readonly device: pc.GraphicsDevice) {}
-
-  box(w: number, h: number, d: number): pc.Mesh {
-    const key = `${w.toFixed(3)}|${h.toFixed(3)}|${d.toFixed(3)}`;
-    let mesh = this.cache.get(key);
-    if (!mesh) {
-      mesh = createBoxMesh(this.device, w, h, d);
-      this.cache.set(key, mesh);
-    }
-    return mesh;
-  }
+/** One material's accumulating geometry: everything that shares a material merges into one mesh. */
+interface Bucket {
+  positions: number[];
+  normals: number[];
+  uvs: number[];
+  tangents: number[];
+  indices: number[];
 }
 
 /* ------------------------------------------------------------------------------------------- *
@@ -318,65 +311,140 @@ const CAPPING = { bottom: 1.2, top: 1.245, thickness: 0.058 };
 const UPPER_THICKNESS = 0.022;
 
 class Kit {
-  private readonly meshes: MeshCache;
-  private readonly batch: number | null;
-  readonly pieces: pc.Entity[] = [];
+  /** Static geometry, accumulated per material so the whole shell merges into one mesh each. */
+  private readonly buckets = new Map<pc.StandardMaterial, Bucket>();
+  private readonly meshes: pc.Entity[] = [];
+  private readonly signs: pc.Entity[] = [];
+  /** How many modules were placed, for the report and the PR. */
   count = 0;
 
   constructor(
     private readonly app: pc.Application,
     private readonly mats: ArchitectureMaterials,
-    private readonly detail: "full" | "cheap",
-    batchName: string
-  ) {
-    this.meshes = new MeshCache(app.graphicsDevice);
-    const batcher = (app as pc.Application & { batcher?: pc.BatchManager }).batcher;
-    this.batch = batcher ? batcher.addGroup(batchName, false, 400).id : null;
+    private readonly detail: "full" | "cheap"
+  ) {}
+
+  private bucket(material: pc.StandardMaterial): Bucket {
+    let bucket = this.buckets.get(material);
+    if (!bucket) {
+      bucket = { positions: [], normals: [], uvs: [], tangents: [], indices: [] };
+      this.buckets.set(material, bucket);
+    }
+    return bucket;
   }
 
-  piece(name: string, size: pc.Vec3, position: pc.Vec3, material: pc.StandardMaterial, euler?: pc.Vec3): pc.Entity {
-    const entity = new pc.Entity(name);
-    const mesh = this.meshes.box(size.x, size.y, size.z);
-    entity.addComponent("render", { meshInstances: [new pc.MeshInstance(mesh, material)] });
-    entity.setLocalPosition(position);
-    if (euler) entity.setLocalEulerAngles(euler.x, euler.y, euler.z);
-    this.app.root.addChild(entity);
-    if (this.batch !== null) entity.render!.batchGroupId = this.batch;
-    this.pieces.push(entity);
+  /**
+   * Adds a box to its material's batch.
+   *
+   * Geometry is baked in world space with UVs in metres, so a module costs no node, no transform
+   * and no draw call: the corridor ends up as one mesh per building material, which is what lets
+   * it carry this much detail on a phone.
+   */
+  emit(material: pc.StandardMaterial, size: pc.Vec3, position: pc.Vec3, yaw = 0, offset?: pc.Vec3): void {
+    const bucket = this.bucket(material);
+    const radians = (yaw * Math.PI) / 180;
+    const cos = Math.cos(radians);
+    const sin = Math.sin(radians);
+    const ox = offset?.x ?? 0;
+    const oy = offset?.y ?? 0;
+    const oz = offset?.z ?? 0;
+
+    for (const face of boxFaces(size.x, size.y, size.z)) {
+      const [nx, ny, nz] = face.normal;
+      const [ux, uy, uz] = face.u;
+      const [vx, vy, vz] = face.v;
+      const cx = nx * (size.x / 2);
+      const cy = ny * (size.y / 2);
+      const cz = nz * (size.z / 2);
+      const base = bucket.positions.length / 3;
+      // Normals and tangents turn with the piece.
+      const rnx = nx * cos + nz * sin;
+      const rnz = -nx * sin + nz * cos;
+      const rux = ux * cos + uz * sin;
+      const ruz = -ux * sin + uz * cos;
+      const corners: Array<[number, number]> = [
+        [-1, -1],
+        [1, -1],
+        [1, 1],
+        [-1, 1]
+      ];
+      for (const [su, sv] of corners) {
+        const lx = cx + ux * face.halfU * su + vx * face.halfV * sv + ox;
+        const ly = cy + uy * face.halfU * su + vy * face.halfV * sv + oy;
+        const lz = cz + uz * face.halfU * su + vz * face.halfV * sv + oz;
+        bucket.positions.push(position.x + lx * cos + lz * sin, position.y + ly, position.z - lx * sin + lz * cos);
+        bucket.normals.push(rnx, ny, rnz);
+        bucket.tangents.push(rux, uy, ruz, 1);
+        bucket.uvs.push(face.halfU * su, face.halfV * sv);
+      }
+      bucket.indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    }
     this.count += 1;
-    return entity;
   }
 
-  /** A box whose local origin is one of its own corners, for pieces hung off a hinge or a wall. */
-  child(parent: pc.Entity, name: string, size: pc.Vec3, position: pc.Vec3, material: pc.StandardMaterial, euler?: pc.Vec3): pc.Entity {
-    const entity = new pc.Entity(name);
-    const mesh = this.meshes.box(size.x, size.y, size.z);
-    entity.addComponent("render", { meshInstances: [new pc.MeshInstance(mesh, material)] });
-    entity.setLocalPosition(position);
-    if (euler) entity.setLocalEulerAngles(euler.x, euler.y, euler.z);
-    parent.addChild(entity);
-    if (this.batch !== null) entity.render!.batchGroupId = this.batch;
-    this.pieces.push(entity);
-    this.count += 1;
-    return entity;
+  piece(_name: string, size: pc.Vec3, position: pc.Vec3, material: pc.StandardMaterial, euler?: pc.Vec3): void {
+    this.emit(material, size, position, euler?.y ?? 0);
   }
 
-  sign(lines: string[], position: pc.Vec3, yaw: number, size: { w: number; h: number }, options?: { arrow?: "left" | "right"; invert?: boolean }): pc.Entity {
+  /** A piece hung off a pivot: the leaf and its hardware swing from the hinge. */
+  swing(material: pc.StandardMaterial, size: pc.Vec3, pivot: pc.Vec3, yaw: number, offset: pc.Vec3): void {
+    this.emit(material, size, pivot, yaw, offset);
+  }
+
+  sign(
+    lines: string[],
+    position: pc.Vec3,
+    yaw: number,
+    size: { w: number; h: number },
+    options?: { arrow?: "left" | "right"; invert?: boolean }
+  ): void {
     const material = signMaterial(this.app, lines, options);
     // UVs are metres, so the plate maps the whole sign face with tiling 1/size and a half-plate
-    // offset (the box face runs -w/2..w/2 around zero).
+    // offset (a box face runs -w/2..w/2 around zero). Signs keep their own mesh because each one
+    // carries its own words.
     material.diffuseMapTiling = new pc.Vec2(1 / size.w, 1 / size.h);
     material.diffuseMapOffset = new pc.Vec2(0.5, 0.5);
     material.update();
     const entity = new pc.Entity(`Sign_${lines.join("_")}`);
-    const mesh = this.meshes.box(size.w, size.h, 0.02);
+    const mesh = createBoxMesh(this.app.graphicsDevice, size.w, size.h, 0.02);
     entity.addComponent("render", { meshInstances: [new pc.MeshInstance(mesh, material)] });
     entity.setLocalPosition(position);
     entity.setLocalEulerAngles(0, yaw, 0);
     this.app.root.addChild(entity);
-    this.pieces.push(entity);
+    this.signs.push(entity);
     this.count += 1;
-    return entity;
+  }
+
+  /** Builds one mesh per material and puts it in the scene. */
+  finalize(): void {
+    for (const [material, bucket] of this.buckets) {
+      if (!bucket.indices.length) continue;
+      const mesh = new pc.Mesh(this.app.graphicsDevice);
+      mesh.setPositions(bucket.positions);
+      mesh.setNormals(bucket.normals);
+      mesh.setUvs(0, bucket.uvs);
+      mesh.setIndices(bucket.indices);
+      mesh.setVertexStream(pc.SEMANTIC_TANGENT, bucket.tangents, 4);
+      mesh.update(pc.PRIMITIVE_TRIANGLES);
+      const entity = new pc.Entity(`Arch_${material.name || "surface"}`);
+      entity.addComponent("render", { meshInstances: [new pc.MeshInstance(mesh, material)] });
+      this.app.root.addChild(entity);
+      this.meshes.push(entity);
+    }
+  }
+
+  triangles(): number {
+    let total = 0;
+    for (const bucket of this.buckets.values()) total += bucket.indices.length / 3;
+    return Math.round(total);
+  }
+
+  drawCalls(): number {
+    return this.meshes.length + this.signs.length;
+  }
+
+  destroy(): void {
+    for (const entity of [...this.meshes, ...this.signs]) entity.destroy();
   }
 
   /** A door frame with its lining, architrave, leaf and hardware. */
@@ -430,32 +498,28 @@ class Kit {
     const leafWidth = door.width - 0.1;
     const leafThickness = 0.045;
     const hingeAlong = door.center - half + 0.03;
-    const hinge = new pc.Entity("Door_Hinge");
-    hinge.setLocalPosition(alongX ? new pc.Vec3(hingeAlong, 0, face) : new pc.Vec3(face, 0, hingeAlong));
-    this.app.root.addChild(hinge);
-    this.pieces.push(hinge);
+    const hinge = alongX ? new pc.Vec3(hingeAlong, 0, face) : new pc.Vec3(face, 0, hingeAlong);
     // Propped open past square, the way a door stays open in a working hospital.
     const openAngle = (alongX ? -inward : inward) * (open ? 100 : 0);
-    hinge.setLocalEulerAngles(0, openAngle, 0);
 
     const leafCentre = leafWidth / 2;
     const leafHeight = doorHeight - 0.08;
     const leafSize = alongX ? new pc.Vec3(leafWidth, leafHeight, leafThickness) : new pc.Vec3(leafThickness, leafHeight, leafWidth);
     const leafOffset = alongX ? new pc.Vec3(leafCentre, leafHeight / 2, 0) : new pc.Vec3(0, leafHeight / 2, leafCentre);
-    this.child(hinge, "Door_Leaf", leafSize, leafOffset, this.mats.doorLeaf);
+    this.swing(this.mats.doorLeaf, leafSize, hinge, openAngle, leafOffset);
 
     // Vision panel, kick plate and push plate live on the leaf so they swing with it.
     const panelY = 1.62;
     const panelSize = alongX ? new pc.Vec3(0.34, 0.5, leafThickness + 0.006) : new pc.Vec3(leafThickness + 0.006, 0.5, 0.34);
-    this.child(hinge, "Door_Vision", panelSize, alongX ? new pc.Vec3(leafCentre, panelY, 0) : new pc.Vec3(0, panelY, leafCentre), this.mats.glass);
+    this.swing(this.mats.glass, panelSize, hinge, openAngle, alongX ? new pc.Vec3(leafCentre, panelY, 0) : new pc.Vec3(0, panelY, leafCentre));
 
     if (this.detail === "full") {
       const kickSize = alongX ? new pc.Vec3(leafWidth - 0.08, 0.22, leafThickness + 0.006) : new pc.Vec3(leafThickness + 0.006, 0.22, leafWidth - 0.08);
-      this.child(hinge, "Door_Kick", kickSize, alongX ? new pc.Vec3(leafCentre, 0.14, 0) : new pc.Vec3(0, 0.14, leafCentre), this.mats.stainless);
+      this.swing(this.mats.stainless, kickSize, hinge, openAngle, alongX ? new pc.Vec3(leafCentre, 0.14, 0) : new pc.Vec3(0, 0.14, leafCentre));
       const plateSize = alongX ? new pc.Vec3(0.14, 0.24, leafThickness + 0.02) : new pc.Vec3(leafThickness + 0.02, 0.24, 0.14);
-      this.child(hinge, "Door_Push", plateSize, alongX ? new pc.Vec3(leafCentre, 1.05, 0) : new pc.Vec3(0, 1.05, leafCentre), this.mats.stainless);
+      this.swing(this.mats.stainless, plateSize, hinge, openAngle, alongX ? new pc.Vec3(leafCentre, 1.05, 0) : new pc.Vec3(0, 1.05, leafCentre));
       const roseSize = alongX ? new pc.Vec3(0.05, 0.05, leafThickness + 0.05) : new pc.Vec3(leafThickness + 0.05, 0.05, 0.05);
-      this.child(hinge, "Door_Lever_Rose", roseSize, alongX ? new pc.Vec3(leafCentre + 0.32, 1.02, 0) : new pc.Vec3(0, 1.02, leafCentre + 0.32), this.mats.stainless);
+      this.swing(this.mats.stainless, roseSize, hinge, openAngle, alongX ? new pc.Vec3(leafCentre + 0.32, 1.02, 0) : new pc.Vec3(0, 1.02, leafCentre + 0.32));
     }
 
     if (label) {
@@ -535,13 +599,7 @@ class Kit {
     const centreZ = (rect.minZ + rect.maxZ) / 2;
 
     // The tile field. UVs are metres, and the tile material repeats at 0.6 m.
-    const plane = new pc.Entity("Ceiling_Tiles");
-    const mesh = this.meshes.box(width, 0.04, depth);
-    plane.addComponent("render", { meshInstances: [new pc.MeshInstance(mesh, this.mats.ceilingTile)] });
-    plane.setLocalPosition(centreX, y, centreZ);
-    this.app.root.addChild(plane);
-    if (this.batch !== null) plane.render!.batchGroupId = this.batch;
-    this.pieces.push(plane);
+    this.piece("Ceiling_Tiles", new pc.Vec3(width, 0.04, depth), new pc.Vec3(centreX, y, centreZ), this.mats.ceilingTile);
 
     // Grid: main runners along the corridor, cross tees every 600 mm, plus the wall angle.
     const tee = 0.026;
@@ -675,8 +733,10 @@ function applySurface(material: pc.StandardMaterial, surface: LoadedSurface, met
 export interface ArchitectureHandle {
   /** How many modules the kit placed, for the report and for the PR. */
   readonly modules: number;
-  /** What the corridor cost in triangles, read off the batched meshes. */
+  /** What the corridor cost in triangles, read off the merged meshes. */
   triangleCount(): number;
+  /** How many draw calls the shell adds: one per building material, plus one per sign. */
+  drawCalls(): number;
   destroy(): void;
 }
 
@@ -687,7 +747,7 @@ export interface ArchitectureHandle {
 export function installHospitalArchitecture(app: pc.Application, level: GrayboxScene, mobile: boolean): ArchitectureHandle {
   const detail: "full" | "cheap" = mobile ? "cheap" : "full";
   const mats = createArchitectureMaterials();
-  const kit = new Kit(app, mats, detail, "hospital-architecture");
+  const kit = new Kit(app, mats, detail);
 
   // The old dressing put its own bands and ceiling over the corridor. The kit owns those now.
   for (const node of [...app.root.find((entity: pc.GraphNode) => /^(Ceiling_(Beam|Panel|Panel_Hanging|Runner_L|Runner_R)|Door_(Jamb|Lintel))$/.test(entity.name))]) {
@@ -748,13 +808,12 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
   kit.sign(["WARD 1 - 3", "THEATRE"], new pc.Vec3(-half + 0.02, 2.35, end - 2.2), 90, { w: 0.9, h: 0.34 }, { arrow: "right" });
   kit.sign(["FIRE EXIT"], new pc.Vec3(0.0, 2.62, -end - CORRIDOR.wallThickness / 2 + 0.03), 0, { w: 0.7, h: 0.26 }, { invert: true });
 
-  // The corridor floor becomes vinyl sheet rather than concrete.
-  const floor = app.root.findByName("Floor_Corridor");
-  if (floor instanceof pc.Entity && floor.render) {
-    floor.render.meshInstances.forEach((instance) => {
-      instance.material = mats.vinyl;
-    });
-  }
+  // The corridor floor is terrazzo, and it is a kit module like the rest: the old floor was a
+  // primitive whose UVs run 0..1 per face, so a 30 m corridor stretched one tile over its length.
+  app.root.findByName("Floor_Corridor")?.destroy();
+  kit.piece("Floor_Corridor_Terrazzo", new pc.Vec3(half * 2, 0.02, end * 2), new pc.Vec3(0, 0.005, 0), mats.vinyl);
+
+  kit.finalize();
 
   void Promise.all([
     loadSurface(app, SURFACES.wall),
@@ -766,7 +825,7 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
       // Painted plaster above the dado, at 2.4 m a repeat, kept pale and slightly green.
       applySurface(mats.wallPaint, wall, 2.4, { gloss: 0.13, metalness: 0.0, tint: new pc.Color(0.7, 0.73, 0.68) });
       // Tiles 141 is a 2 m tile field, so one repeat is 2 m.
-      applySurface(mats.dado, dado, 2.0, { gloss: 0.34, metalness: 0.02, tint: new pc.Color(0.95, 0.95, 0.92) });
+      applySurface(mats.dado, dado, 2.0, { gloss: 0.34, metalness: 0.02, tint: new pc.Color(0.88, 0.88, 0.85) });
       applySurface(mats.ceilingTile, ceiling, 2.4, { gloss: 0.1, metalness: 0.0, tint: new pc.Color(0.62, 0.62, 0.6) });
       applySurface(mats.vinyl, floorSurface, 2.0, { gloss: 0.5, metalness: 0.02, tint: new pc.Color(0.76, 0.78, 0.75) });
       // The leaf, frame and skirting reuse those sets with their own paint, so nothing reads plastic.
@@ -776,25 +835,14 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
     })
     .catch((error) => console.warn("Architecture textures unavailable, keeping flat materials", error));
 
-  console.info(`[architecture] ${kit.count} modules, detail ${detail}`);
+  console.info(`[architecture] ${kit.count} modules, ${kit.triangles()} triangles, ${kit.drawCalls()} draw calls, detail ${detail}`);
 
   return {
     modules: kit.count,
-    triangleCount(): number {
-      let triangles = 0;
-      for (const piece of kit.pieces) {
-        const instances = piece.render?.meshInstances ?? [];
-        for (const instance of instances) {
-          if (instance.mesh?.primitive) {
-            const index = instance.mesh.primitive[0];
-            if (index) triangles += index.count / 3;
-          }
-        }
-      }
-      return Math.round(triangles);
-    },
-    destroy(): void {
-      for (const piece of kit.pieces) piece.destroy();
+    triangleCount: () => kit.triangles(),
+    drawCalls: () => kit.drawCalls(),
+    destroy: () => {
+      kit.destroy();
       void level;
     }
   };
