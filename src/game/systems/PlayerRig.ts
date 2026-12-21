@@ -29,7 +29,7 @@ import { resolveClipName } from "./clipNames";
  * The import pipeline in scripts/import-character.mjs writes the file; this line is the
  * whole swap. Left null, the procedural body is used, which is what ships today.
  */
-export const PLAYER_MODEL_URL: string | null = null;
+export const PLAYER_MODEL_URL: string | null = "/models/nf_survivor_quaternius.glb";
 
 /** Height the body is fitted to, in metres, measured from the feet. */
 export const PLAYER_MODEL_HEIGHT = 1.8;

@@ -1,5 +1,7 @@
 import * as pc from "playcanvas";
 
+import { resolveClipName } from "./clipNames";
+
 /**
  * Lilian's procedural rig. Same primitive budget and shared-material approach as
  * CharacterRigSystem, but her own proportions and her own palette: a small dark shape
@@ -95,7 +97,7 @@ export function createCompanionRig(root: pc.Entity): CompanionRig {
     return pivot;
   };
 
-  return {
+  const rig = {
     root,
     head,
     leftArm: arm("Left", -0.24),
@@ -103,6 +105,114 @@ export function createCompanionRig(root: pc.Entity): CompanionRig {
     leftLeg: leg("Left", -0.12),
     rightLeg: leg("Right", 0.12)
   };
+
+  // A real body, when one is configured. The procedural parts above stay as the fallback
+  // and are hidden only once the model is actually in the scene, so a broken or missing
+  // GLB leaves Lilian as she was rather than removing her from the game.
+  if (COMPANION_MODEL_URL) attachModel(root, [...root.children] as pc.Entity[]);
+
+  return rig;
+}
+
+/**
+ * The one line that swaps Lilian's body. The import pipeline writes the file; this
+ * constant is the whole change. Null keeps the procedural rig.
+ */
+export const COMPANION_MODEL_URL: string | null = "/models/nf_companion_quaternius.glb";
+
+/** Height her body is fitted to, measured from the feet. */
+const COMPANION_MODEL_HEIGHT = 1.72;
+
+/** Her entity's origin sits at hip height, so the model is offset inside it. */
+const COMPANION_HIP_HEIGHT = 0.78;
+
+/** Set once her model is in the scene, so the animator knows to stop driving pivots. */
+let modelAnim: pc.AnimComponent | null = null;
+let modelClipNames: string[] = [];
+let currentClip: string | null = null;
+
+/** True once a real body is driving her instead of the primitive pivots. */
+export function companionHasModel(): boolean {
+  return modelAnim !== null;
+}
+
+/**
+ * Her clip playback, driven by the same state the procedural animator uses: idle, walk,
+ * and the faster locomotion clip when she is hurrying. There is no separate run clip for
+ * her, and inventing one would be a lie about what the animation library contains.
+ */
+export function updateCompanionClips(moving: boolean, speedRatio: number, frozen: boolean): void {
+  if (!modelAnim) return;
+  if (document.documentElement.dataset.reducedMotion === "true" || frozen) {
+    modelAnim.enabled = false;
+    return;
+  }
+  if (!modelAnim.enabled) modelAnim.enabled = true;
+  const hurry = resolveClipName(modelClipNames, "chase").clip;
+  const wanted = !moving ? resolveClipName(modelClipNames, "idle").clip
+    : speedRatio > 0.55 ? hurry : resolveClipName(modelClipNames, "walk").clip;
+  if (!wanted) return;
+  if (currentClip !== wanted) {
+    currentClip = wanted;
+    modelAnim.baseLayer?.play(wanted);
+  }
+}
+
+function attachModel(root: pc.Entity, primitives: pc.Entity[]): void {
+  const app = pc.Application.getApplication() as pc.Application | null;
+  if (!app || !COMPANION_MODEL_URL) return;
+  app.assets.loadFromUrl(COMPANION_MODEL_URL, "container", (error, asset) => {
+    if (error || !asset?.resource) {
+      console.warn(`[companion] ${COMPANION_MODEL_URL} failed to load, keeping the procedural body`, error);
+      return;
+    }
+    const container = asset.resource as pc.ContainerResource;
+    const model = container.instantiateRenderEntity();
+    model.name = "Companion_Model";
+    root.addChild(model);
+
+    // Fit by measured height and stand the feet on the floor, the same way the player
+    // body and the monsters are fitted. A replacement body rarely arrives at the right size.
+    const instances: pc.MeshInstance[] = [];
+    const walk = (node: pc.Entity): void => {
+      if (node.render?.meshInstances) instances.push(...node.render.meshInstances);
+      for (const child of node.children) walk(child as pc.Entity);
+    };
+    walk(model);
+    let minY = Infinity;
+    let maxY = -Infinity;
+    for (const instance of instances) {
+      const box = instance.aabb;
+      if (!box) continue;
+      minY = Math.min(minY, box.getMin().y);
+      maxY = Math.max(maxY, box.getMax().y);
+    }
+    if (Number.isFinite(minY) && Number.isFinite(maxY) && maxY - minY > 0.01) {
+      const scale = COMPANION_MODEL_HEIGHT / (maxY - minY);
+      model.setLocalScale(scale, scale, scale);
+      model.setLocalPosition(0, -(minY - COMPANION_HIP_HEIGHT) * scale, 0);
+    }
+
+    for (const part of primitives) part.enabled = false;
+
+    if (container.animations.length) {
+      model.addComponent("anim", { activate: true });
+      modelAnim = model.anim as pc.AnimComponent;
+      for (const clip of container.animations) {
+        const track = clip.resource as pc.AnimTrack;
+        const name = track?.name || clip.name;
+        modelAnim.assignAnimation(name, track);
+        modelClipNames.push(name);
+      }
+      const mapping = (["idle", "walk", "chase"] as const)
+        .map((state) => `${state}=${resolveClipName(modelClipNames, state).clip ?? "MISSING"}`).join(" ");
+      console.info(`[companion] clips ${mapping}`);
+      const idle = resolveClipName(modelClipNames, "idle").clip;
+      if (idle) { currentClip = idle; modelAnim.baseLayer?.play(idle); }
+    }
+
+    console.info(`[companion] model ${COMPANION_MODEL_URL}: ${instances.length} mesh instance(s), ${container.animations.length} clip(s)`);
+  });
 }
 
 /**
@@ -115,6 +225,12 @@ export class CompanionRigAnimator {
 
   update(dt: number, rig: CompanionRig, moving: boolean, speedRatio: number, frozen: boolean): void {
     this.idleTime += dt;
+    // A real body brings its own animation. The pivots below stay untouched so the two
+    // never fight over the same entity.
+    if (companionHasModel()) {
+      updateCompanionClips(moving, speedRatio, frozen);
+      return;
+    }
     if (document.documentElement.dataset.reducedMotion === "true" || frozen) {
       this.reset(rig);
       return;

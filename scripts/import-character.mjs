@@ -122,6 +122,23 @@ function imageSize(bytes) {
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     return { mime: "image/png", width: view.getUint32(16), height: view.getUint32(20) };
   }
+  // WebP: three container variants, each storing the size differently.
+  if (bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46
+      && bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50) {
+    const tag = String.fromCharCode(bytes[12], bytes[13], bytes[14], bytes[15]);
+    if (tag === "VP8 ") {
+      return { mime: "image/webp", width: ((bytes[27] << 8) | bytes[26]) & 0x3fff, height: ((bytes[29] << 8) | bytes[28]) & 0x3fff };
+    }
+    if (tag === "VP8L") {
+      const bits = bytes[21] | (bytes[22] << 8) | (bytes[23] << 16) | (bytes[24] << 24);
+      return { mime: "image/webp", width: (bits & 0x3fff) + 1, height: ((bits >> 14) & 0x3fff) + 1 };
+    }
+    if (tag === "VP8X") {
+      const width = 1 + (bytes[24] | (bytes[25] << 8) | (bytes[26] << 16));
+      const height = 1 + (bytes[27] | (bytes[28] << 8) | (bytes[29] << 16));
+      return { mime: "image/webp", width, height };
+    }
+  }
   // JPEG: walk the markers to the first Start Of Frame, which carries the size.
   if (bytes[0] === 0xff && bytes[1] === 0xd8) {
     let i = 2;
@@ -373,6 +390,19 @@ function mapSkeleton(root) {
     }
   }
 
+  // A UE-style skeleton has spine_01, spine_02, spine_03: the first takes "spine", so the
+  // upper ones are left over. The deepest remaining spine bone is the chest.
+  if (!used.has("chest")) {
+    const spare = joints
+      .filter((joint) => !used.has(joint.getName()) && /spine|chest/i.test(normalizeBoneName(joint.getName())))
+      .sort((a, b) => (depth.get(b) ?? 0) - (depth.get(a) ?? 0))[0];
+    if (spare) {
+      used.add("chest");
+      mapped.chest = spare.getName();
+      spare.setName("chest");
+    }
+  }
+
   const missing = CANONICAL_BONES.filter((bone) => !used.has(bone));
   const humanoid = REQUIRED_BONES.every((bone) => used.has(bone));
   return { mapped, unmapped: unmapped.filter((name) => !Object.values(mapped).includes(name)), missing, humanoid };
@@ -383,12 +413,12 @@ function mapSkeleton(root) {
 // ---------------------------------------------------------------------------
 
 /** Bounds of every mesh in the document, with node transforms applied. */
-function worldBounds(root) {
+function worldBounds(root, skip = () => false) {
   let min = [Infinity, Infinity, Infinity];
   let max = [-Infinity, -Infinity, -Infinity];
   for (const node of root.listNodes()) {
     const mesh = node.getMesh();
-    if (!mesh) continue;
+    if (!mesh || skip(node)) continue;
     const m = node.getWorldMatrix();
     for (const primitive of mesh.listPrimitives()) {
       const position = primitive.getAttribute("POSITION");
@@ -441,6 +471,16 @@ function detectFacing(root) {
   if (jaw && head) {
     const z = jaw.getWorldTranslation()[2] - head.getWorldTranslation()[2];
     if (Math.abs(z) > 1e-4) return { yaw: z < 0 ? 0 : 180, via: "jaw offset" };
+  }
+  // A rig with no jaw still says which way it faces through its feet: the ball or toe
+  // joint sits in front of the ankle.
+  for (const side of ["l", "r"]) {
+    const foot = root.listNodes().find((node) => node.getName() === `foot_${side}`);
+    if (!foot) continue;
+    const toe = foot.listChildren().find((child) => /ball|toe/i.test(child.getName()));
+    if (!toe) continue;
+    const z = toe.getWorldTranslation()[2] - foot.getWorldTranslation()[2];
+    if (Math.abs(z) > 1e-4) return { yaw: z < 0 ? 0 : 180, via: `toe offset (foot_${side})` };
   }
   const head2 = root.listNodes().find((node) => node.getName() === "head");
   if (head2) {
@@ -603,6 +643,11 @@ function deriveClip(doc, source, name, factor) {
  */
 function normalizeClips(doc, root, families, keep) {
   const animations = root.listAnimations();
+  // A T-pose rigged mesh with no animation library yet is a real deliverable: the body
+  // stands in the world holding its bind pose. Nothing to resolve, nothing to derive.
+  if (!animations.length) {
+    return { renames: {}, derived: [], unresolved: [], available: [], static: true };
+  }
   const names = animations.map((animation) => animation.getName());
   const renames = {};
   const derived = [];
@@ -668,6 +713,10 @@ function parseArgs(argv) {
       case "max-bytes": args.maxBytes = Number(next); i += 1; break;
       case "max-texture": args.maxTexture = Number(next); i += 1; break;
       case "register": args.register = next; i += 1; break;
+      case "clips-from": args.clipsFrom = next; i += 1; break;
+      case "clips": args.clips = next.split(",").map((n) => n.trim()).filter(Boolean); i += 1; break;
+      case "recolour": args.recolour = true; break;
+      case "hair": args.hair = (args.hair ?? []).concat(next.split(",").map((n) => n.trim()).filter(Boolean)); i += 1; break;
       case "keep-clips": args.keepClips = true; break;
       case "dry-run": args.dryRun = true; break;
       default: throw new Error(`unknown option --${key}`);
@@ -711,6 +760,171 @@ async function main() {
   }
 
   const transform = orientAndScale(doc, root, { id: roleId, height: args.height, yaw: args.yaw });
+  // A separate animation library is the normal case for these packs: the body ships
+  // rigged and bare, the clips ship in their own file. Copy the clips across by node
+  // name, which is what makes them land on the right bones.
+  let borrowed = null;
+  if (args.clipsFrom) {
+    const library = await io.readBinary(fs.readFileSync(path.resolve(args.clipsFrom)));
+    const nodesByName = new Map(root.listNodes().map((node) => [node.getName(), node]));
+    // The skeleton was already renamed onto the canonical rig, so a clip library authored
+    // against the original names (pelvis, spine_01, Head) would find nothing. Map the old
+    // names back onto the renamed joints, or the clip lands on fingers and feet only and
+    // the body stands in its bind pose looking exactly like a broken import.
+    for (const [canonical, original] of Object.entries(rig.mapped)) {
+      const node = nodesByName.get(canonical);
+      if (node && original && !nodesByName.has(original)) nodesByName.set(original, node);
+    }
+    const copyAccessor = (accessor, suffix) => {
+      const array = accessor.getArray();
+      if (!array) return null;
+      return doc.createAccessor(`${accessor.getName() || "lib"}_${suffix}`)
+        .setType(accessor.getType())
+        .setArray(array.slice());
+    };
+    borrowed = { from: path.resolve(args.clipsFrom), copied: [], skipped: [], missingBones: new Set() };
+    for (const animation of library.getRoot().listAnimations()) {
+      const name = animation.getName();
+      if (args.clips && !args.clips.includes(name)) continue;
+      const target = doc.createAnimation(name);
+      let channels = 0;
+      for (const channel of animation.listChannels()) {
+        const sourceNode = channel.getTargetNode();
+        const node = nodesByName.get(sourceNode?.getName());
+        if (!node) { if (sourceNode) borrowed.missingBones.add(sourceNode.getName()); continue; }
+        const sampler = channel.getSampler();
+        const input = copyAccessor(sampler.getInput(), "time");
+        const output = copyAccessor(sampler.getOutput(), "value");
+        if (!input || !output) continue;
+        const copy = doc.createAnimationSampler().setInput(input).setOutput(output).setInterpolation(sampler.getInterpolation());
+        target.addSampler(copy);
+        target.addChannel(doc.createAnimationChannel().setTargetNode(node).setTargetPath(channel.getTargetPath()).setSampler(copy));
+        channels += 1;
+      }
+      if (channels) borrowed.copied.push({ clip: name, channels });
+      else borrowed.skipped.push(name);
+    }
+    borrowed.missingBones = [...borrowed.missingBones];
+  }
+
+  // Hair ships as separate rigged files carrying their own copy of the same 65-joint
+  // skeleton. Because the joint order is identical, the body's skin can drive the hair
+  // mesh directly: copy the geometry, reuse the body's skin, and match the material by
+  // name so the shared hair texture the body already has is reused rather than duplicated.
+  let hairMerged = null;
+  if (args.hair?.length) {
+    const bodySkin = root.listSkins()[0];
+    hairMerged = [];
+    for (const hairPath of args.hair) {
+      const hairDoc = await io.readBinary(fs.readFileSync(path.resolve(hairPath)));
+      const hairRoot = hairDoc.getRoot();
+      const hairSkin = hairRoot.listSkins()[0];
+      // The body's joints were renamed onto the canonical rig before this runs, so compare
+      // the hair against the names the body was authored with, not the ones we gave it.
+      const originalOf = (name) => Object.entries(rig.mapped).find(([canonical]) => canonical === name)?.[1] ?? name;
+      const bodyJoints = bodySkin.listJoints().map((joint) => originalOf(joint.getName()));
+      const hairJoints = hairSkin ? hairSkin.listJoints().map((joint) => joint.getName()) : [];
+      if (hairJoints.join() !== bodyJoints.join()) {
+        hairMerged.push({ file: path.basename(hairPath), merged: false, reason: "skeleton does not match the body, not merged" });
+        continue;
+      }
+      let added = 0;
+      const skippedMaterials = new Set();
+      for (const node of hairRoot.listNodes()) {
+        const mesh = node.getMesh();
+        if (!mesh) continue;
+        const target = doc.createMesh(`Hair_${mesh.getName() || added}`);
+        for (const primitive of mesh.listPrimitives()) {
+          const copy = doc.createPrimitive();
+          for (const semantic of primitive.listSemantics()) {
+            const accessor = primitive.getAttribute(semantic);
+            const array = accessor.getArray();
+            if (!array) continue;
+            copy.setAttribute(semantic, doc.createAccessor(semantic)
+              .setType(accessor.getType())
+              .setArray(array.slice())
+              .setNormalized(accessor.getNormalized()));
+          }
+          const indices = primitive.getIndices();
+          if (indices?.getArray()) copy.setIndices(doc.createAccessor("indices").setType("SCALAR").setArray(indices.getArray().slice()));
+          const materialName = primitive.getMaterial()?.getName();
+          const material = root.listMaterials().find((candidate) => candidate.getName() === materialName);
+          if (material) copy.setMaterial(material);
+          else if (materialName) skippedMaterials.add(materialName);
+          target.addPrimitive(copy);
+        }
+        const hairNode = doc.createNode(`Hair_${path.basename(hairPath, ".glb")}`);
+        hairNode.setMesh(target);
+        hairNode.setSkin(bodySkin);
+        (root.getDefaultScene() ?? root.listScenes()[0]).addChild(hairNode);
+        added += 1;
+      }
+      hairMerged.push({
+        file: path.basename(hairPath),
+        merged: added > 0,
+        meshes: added,
+        reason: added ? "merged onto the body's skin" : "no mesh found",
+        materialsMissingOnBody: [...skippedMaterials]
+      });
+    }
+  }
+
+  // Clothing, the cheap way that still keeps a face. Body, head and hands share one mesh
+  // and one material on these packs, so tinting the material darkens the face too. A
+  // vertex colour mask costs one attribute instead of a material split: dark fabric on
+  // the body, untouched skin above the neck and around the hands. glTF multiplies COLOR_0
+  // into the base colour, so the material and the textures are not touched at all.
+  let recolour = null;
+  if (args.recolour) {
+    const skinNodes = ["head", "neck", "hand_l", "hand_r"]
+      .map((name) => root.listNodes().find((node) => node.getName() === name))
+      .filter(Boolean);
+    const skinPoints = skinNodes.map((node) => node.getWorldTranslation());
+    const neckY = root.listNodes().find((node) => node.getName() === "neck")?.getWorldTranslation()[1] ?? null;
+    const handRadius = 0.16;
+    const fabric = [0.135, 0.15, 0.175];
+    let painted = 0;
+    let skinned = 0;
+    const candidates = root.listNodes().filter((node) => node.getMesh())
+      .map((node) => ({ node, tris: node.getMesh().listPrimitives().reduce((sum, p) => sum + (p.getIndices()?.getCount() ?? 0) / 3, 0) }))
+      .sort((a, b) => b.tris - a.tris);
+    const body = candidates[0]?.node;
+    if (body && neckY !== null) {
+      const matrix = body.getWorldMatrix();
+      for (const primitive of body.getMesh().listPrimitives()) {
+        const position = primitive.getAttribute("POSITION");
+        const array = position?.getArray();
+        if (!array) continue;
+        const colours = new Float32Array((array.length / 3) * 4);
+        for (let i = 0; i < array.length / 3; i += 1) {
+          const x = array[i * 3];
+          const y = array[i * 3 + 1];
+          const z = array[i * 3 + 2];
+          const wx = matrix[0] * x + matrix[4] * y + matrix[8] * z + matrix[12];
+          const wy = matrix[1] * x + matrix[5] * y + matrix[9] * z + matrix[13];
+          const wz = matrix[2] * x + matrix[6] * y + matrix[10] * z + matrix[14];
+          let isSkin = wy > neckY;
+          if (!isSkin) {
+            for (const point of skinPoints) {
+              const dx = wx - point[0];
+              const dy = wy - point[1];
+              const dz = wz - point[2];
+              if (dx * dx + dy * dy + dz * dz < handRadius * handRadius) { isSkin = true; break; }
+            }
+          }
+          const tone = isSkin ? [1, 1, 1] : fabric;
+          colours[i * 4] = tone[0];
+          colours[i * 4 + 1] = tone[1];
+          colours[i * 4 + 2] = tone[2];
+          colours[i * 4 + 3] = 1;
+          if (isSkin) skinned += 1; else painted += 1;
+        }
+        primitive.setAttribute("COLOR_0", doc.createAccessor("COLOR_0").setType("VEC4").setArray(colours));
+      }
+      recolour = { bodyMesh: body.getName(), fabric, verticesFabric: painted, verticesSkin: skinned, neckY };
+    }
+  }
+
   const families = loadFamilies(repoRoot);
   const clips = normalizeClips(doc, root, families.families, args.keepClips);
 
@@ -739,7 +953,9 @@ async function main() {
   if (outputBytes) {
     try {
       const checkDoc = await io.readBinary(outputBytes);
-      const bounds = worldBounds(checkDoc.getRoot());
+      // Hair rides above the skull, so measure the body itself or the check reports the
+      // haircut as a scale error.
+      const bounds = worldBounds(checkDoc.getRoot(), (node) => node.getName().startsWith("Hair_"));
       measuredHeight = bounds.max[1] - bounds.min[1];
     } catch { /* reported as a failed check below */ }
   }
@@ -755,7 +971,12 @@ async function main() {
   const resolved = Object.fromEntries(Object.entries(CANONICAL_CLIPS).map(([state, wanted]) => [state, resolveClip(observed.clips, wanted, families.families)]));
   // idle, walk and chase are what the AI asks for every frame; a missing scare clip
   // degrades to the previous clip, which is survivable, so it is reported not enforced.
-  checks.push({ name: "idle/walk/chase resolvable", ok: ["idle", "move", "hunt"].every((state) => resolved[state].clip), detail: Object.entries(resolved).map(([k, v]) => `${k}=${v.clip ?? "MISSING"}`).join(" ") });
+  const isStatic = observed.clips.length === 0;
+  checks.push({
+    name: "idle/walk/chase resolvable",
+    ok: isStatic || ["idle", "move", "hunt"].every((state) => resolved[state].clip),
+    detail: isStatic ? "static mesh, no clips: the body holds its bind pose" : Object.entries(resolved).map(([k, v]) => `${k}=${v.clip ?? "MISSING"}`).join(" ")
+  });
   checks.push({ name: "skin intact after decimation", ok: observed.skin.ok, detail: observed.skin.reason });
   checks.push({ name: "animation times carry min/max", ok: observed.animationInputsWithoutRange === 0, detail: `${observed.animationInputsWithoutRange} accessors without range` });
   checks.push({ name: "every animation channel has its sampler", ok: observed.animationChannelsWithoutSampler === 0, detail: `${observed.animationChannelsWithoutSampler} dangling channel(s)` });
@@ -805,6 +1026,9 @@ async function main() {
       // Exactly what the credits panel has to show on screen for this model.
       creditLine: `${registerRow.model_title} by ${registerRow.author}, ${registerRow.licence}, ${registerRow.licence_url}`
     } : null,
+    hair: hairMerged,
+    recolour,
+    borrowedClips: borrowed ? { from: borrowed.from, copied: borrowed.copied, skipped: borrowed.skipped, bonesWithNoMatch: borrowed.missingBones } : null,
     decimation,
     clips: {
       vocabulary: families.source,
@@ -828,7 +1052,7 @@ async function main() {
   console.log(`[import] ${id}: ${before.triangles} -> ${observed.triangles} tris, ${(before.bytes / 1024).toFixed(0)} -> ${(observed.bytes / 1024).toFixed(0)} kB`);
   console.log(`[import] rig ${Object.keys(rig.mapped).length}/${CANONICAL_BONES.length} mapped, ${observed.joints.length} joints; ${missingRequired.length ? `missing ${missingRequired.join(",")}` : "humanoid ok"}`);
   console.log(`[import] facing ${transform.facing} -> ${transform.yawDeg} deg; height ${transform.rawHeight.toFixed(2)} -> ${transform.targetHeight.toFixed(2)} m (${transform.scaleReason})`);
-  console.log(`[import] clips ${observed.clips.join(", ")}${clips.derived.length ? ` (derived ${clips.derived.map((d) => d.clip).join(",")})` : ""}`);
+  console.log(`[import] clips ${observed.clips.length ? observed.clips.join(", ") : "none (static mesh, bind pose)"}${clips.derived.length ? ` (derived ${clips.derived.map((d) => d.clip).join(",")})` : ""}`);
   console.log(`[import] textures ${observed.textures.map((t) => `${t.width ?? "?"}x${t.height ?? "?"}`).join(" ") || "none"}`);
   console.log(`[import] report ${path.relative(repoRoot, reportPath)}`);
   if (failed.length) {
