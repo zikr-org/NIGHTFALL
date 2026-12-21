@@ -481,6 +481,12 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
       new pc.Vec3(4.65, 1.25, -41.55), new pc.Vec3(0.26, 0.035, 0.32),
       material(new pc.Color(0.7, 0.65, 0.48)), new pc.Color(0.72, 0.58, 0.28),
       "اقرا تقرير الحادثة", 1.0
+    ),
+    addPickup(
+      app, "Story_NightShiftLog", "night-shift-log",
+      new pc.Vec3(5.2, 1.84, 1.9), new pc.Vec3(0.24, 0.035, 0.3),
+      material(new pc.Color(0.68, 0.64, 0.5)), new pc.Color(0.72, 0.58, 0.28),
+      "اقرا سجل الوردية الليلية", 1.0
     )
   );
 
