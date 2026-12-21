@@ -24,6 +24,11 @@ def sway(phase, amp, offset=0.0):
     return math.sin(TAU * (phase + offset)) * amp
 
 
+def rise(phase, power=0.6):
+    """A scare builds and releases across the clip instead of starting fully posed."""
+    return math.sin(math.pi * min(1.0, max(0.0, phase))) ** power
+
+
 def bone(name, parent, world, rot=(0.0, 0.0, 0.0)):
     return (name, parent, world, rot)
 
@@ -222,17 +227,34 @@ def stalker():
         loc = {"hips": (0.0, abs(math.sin(p)) * 0.022 * speed, 0.0)}
         return rot, loc
 
+    def scare_pose(phase, t):
+        """The arms come up and out until the creature is a cross, not a column.
+
+        The old scare raised the arms forward, which shortens the creature instead of
+        making it taller: the walk already reads 1.97 m tall and 0.85 m wide, so a scare
+        that reads the same shape is not a scare. Overhead the same arms add most of a
+        metre above the head and take the width past 1.5 m, and the sleeves follow them.
+        """
+        r = rise(phase)
+        rot = {
+            "hips": (-3.0 * r, 0.0, 0.0),
+            "spine": (-5.0 * r, 0.0, 0.0),
+            "chest": (-4.0 * r, 0.0, 0.0),
+            "neck": (-12.0 * r, 0.0, 0.0),
+            "head": (-16.0 * r, sway(phase, 5.0), 0.0),
+            "jaw": (-20.0 * r, 0.0, 0.0),
+            "arm_l": (-152.0 * r, 0.0, -46.0 * r - 4.0),
+            "arm_r": (-152.0 * r, 0.0, 46.0 * r + 4.0),
+            "fore_l": (12.0 * r, 0.0, 0.0), "fore_r": (12.0 * r, 0.0, 0.0),
+            "thigh_l": (-6.0 * r, 0.0, 0.0), "thigh_r": (-6.0 * r, 0.0, 0.0),
+        }
+        return rot, {"hips": (0.0, 0.0, 0.0)}
+
     clips = {
         "idle": {"duration": 5.0, "fps": 16, "pose": lambda ph, t: pose(ph, t, swing=0.12, lean=1.0)},
         "walk": {"duration": 2.3, "fps": 18, "pose": lambda ph, t: pose(ph, t, swing=1.0, lean=2.0)},
         "chase": {"duration": 1.1, "fps": 20, "pose": lambda ph, t: pose(ph, t, swing=1.7, lean=9.0, speed=1.6)},
-        "scare": {"duration": 1.3, "fps": 20, "pose": lambda ph, t: (
-            {"spine": (-12.0, 0, 0), "chest": (-10.0, 0, 0), "neck": (-14.0, 0, 0),
-             "head": (-10.0, 0, 0), "jaw": (-22.0, 0, 0),
-             "arm_l": (-96.0, 0, -18.0), "arm_r": (-96.0, 0, 18.0),
-             "fore_l": (26.0, 0, 0), "fore_r": (26.0, 0, 0),
-             "thigh_l": (-8.0, 0, 0), "thigh_r": (-8.0, 0, 0)},
-            {"hips": (0.0, 0.05 * math.sin(math.pi * ph), -0.08 * math.sin(math.pi * ph))})},
+        "scare": {"duration": 1.3, "fps": 20, "pose": scare_pose},
         "stun": {"duration": 1.4, "fps": 16, "pose": lambda ph, t: (
             {"spine": (14.0, 0, 0), "neck": (18.0, 0, 0), "head": (20.0, 0, 0),
              "arm_l": (-30.0, 0, -20.0), "arm_r": (-30.0, 0, 20.0)},
@@ -290,12 +312,50 @@ def crawler():
          "bone": "chest", "color": (0.66, 0.63, 0.58), "segs": 6},
         {"shape": "tube", "path": [(0, 0.44, -0.64), (0, 0.4, -0.74)], "radii": [(0.11, 0.1), (0.1, 0.09)],
          "bone": "neck", "color": (0.52, 0.47, 0.43), "segs": 12},
-        {"shape": "ellipsoid", "center": (0, 0.36, -0.83), "radii": (0.115, 0.1, 0.16),
-         "bone": "head", "color": (0.62, 0.58, 0.53), "segs": 16, "rings": 12},
-        {"shape": "box", "center": (0, 0.285, -0.9), "size": (0.16, 0.075, 0.15),
-         "bone": "jaw", "color": BLOOD},
-        {"shape": "box", "center": (0, 0.375, -0.95), "size": (0.13, 0.03, 0.06),
-         "bone": "head", "color": (0.2, 0.05, 0.05)},
+        # The head is the one part that has to read as a face at torch range, so it is
+        # built as bone rather than as a ball: a cranium, a brow ridge cocked to one
+        # side, sockets under it, cheekbones of different sizes, and a jaw that hangs
+        # lower on the right with a mouth that runs too far up that cheek. Nothing
+        # here is symmetric, and nothing is a circle.
+        {"shape": "ellipsoid", "center": (0, 0.365, -0.815), "radii": (0.112, 0.098, 0.15),
+         "bone": "head", "color": (0.6, 0.56, 0.51), "segs": 18, "rings": 14},
+        # Brow: a sweep across the front, higher on the right than the left.
+        {"shape": "tube",
+         "path": [(-0.096, 0.368, -0.912), (-0.052, 0.378, -0.948), (0.0, 0.392, -0.958),
+                  (0.056, 0.404, -0.946), (0.096, 0.386, -0.910)],
+         "radii": [(0.024, 0.018), (0.032, 0.026), (0.034, 0.028), (0.030, 0.024), (0.022, 0.016)],
+         "bone": "head", "color": (0.68, 0.64, 0.58), "segs": 12},
+        # Sockets, sunk under the brow and not the same size.
+        {"shape": "ellipsoid", "center": (-0.050, 0.350, -0.944), "radii": (0.034, 0.026, 0.022),
+         "bone": "head", "color": (0.07, 0.06, 0.06), "segs": 12, "rings": 9},
+        {"shape": "ellipsoid", "center": (0.048, 0.356, -0.939), "radii": (0.027, 0.021, 0.018),
+         "bone": "head", "color": (0.07, 0.06, 0.06), "segs": 12, "rings": 9},
+        # Cheekbones. The right one is swollen.
+        {"shape": "ellipsoid", "center": (-0.082, 0.330, -0.902), "radii": (0.040, 0.032, 0.048),
+         "bone": "head", "color": (0.64, 0.60, 0.55), "segs": 12, "rings": 9},
+        {"shape": "ellipsoid", "center": (0.078, 0.320, -0.896), "radii": (0.052, 0.044, 0.056),
+         "bone": "head", "color": (0.64, 0.60, 0.55), "segs": 12, "rings": 9},
+        # Teeth, at three heights, so the upper jaw is not a clean edge either.
+        {"shape": "box", "center": (-0.030, 0.286, -0.958), "size": (0.012, 0.018, 0.012),
+         "bone": "head", "color": (0.72, 0.70, 0.64)},
+        {"shape": "box", "center": (0.000, 0.283, -0.962), "size": (0.011, 0.022, 0.012),
+         "bone": "head", "color": (0.72, 0.70, 0.64)},
+        {"shape": "box", "center": (0.030, 0.291, -0.955), "size": (0.010, 0.015, 0.010),
+         "bone": "head", "color": (0.72, 0.70, 0.64)},
+        # Mandible: a line from ear to ear that dips lowest off-centre, so the jaw hangs.
+        {"shape": "tube",
+         "path": [(-0.072, 0.318, -0.880), (-0.030, 0.284, -0.932), (0.020, 0.272, -0.955),
+                  (0.062, 0.300, -0.900)],
+         "radii": [(0.028, 0.024), (0.024, 0.020), (0.020, 0.017), (0.024, 0.020)],
+         "bone": "jaw", "color": (0.58, 0.54, 0.50), "segs": 12},
+        # The mouth: a crooked slash that runs up the right cheek, plus the corner.
+        {"shape": "box", "center": (0.004, 0.296, -0.951), "size": (0.100, 0.030, 0.020),
+         "bone": "jaw", "color": (0.14, 0.03, 0.03), "rot_y": 6.0},
+        {"shape": "box", "center": (0.062, 0.304, -0.928), "size": (0.044, 0.014, 0.014),
+         "bone": "jaw", "color": (0.14, 0.03, 0.03), "rot_y": 24.0},
+        # A torn lip hanging at that corner.
+        {"shape": "ellipsoid", "center": (0.054, 0.276, -0.924), "radii": (0.016, 0.026, 0.014),
+         "bone": "jaw", "color": (0.6, 0.34, 0.31), "segs": 10, "rings": 7},
         {"shape": "tube", "path": [(0, 0.46, 0.48), (0, 0.36, 0.76), (0, 0.26, 0.98), (0, 0.22, 1.12)],
          "radii": [0.08, 0.058, 0.04, 0.014], "bone": ["tail1", "tail2", "tail3", "tail3"],
          "color": (0.5, 0.45, 0.41), "segs": 10},
@@ -357,8 +417,12 @@ def crawler():
             "hips": (46.0 * rise, 0.0, 0.0),
             "spine": (26.0 * rise, 0.0, 0.0),
             "chest": (18.0 * rise, 0.0, 0.0),
-            "neck": (34.0 * rise, 0.0, 0.0),
-            "head": (30.0 * rise, sway(phase, 6.0), 0.0),
+            # The chest is already 90 degrees up at the peak, so the neck and head have to
+            # come back the other way or the face ends up pointing at the ceiling behind
+            # the creature - which is what the first pass did, and it meant the player
+            # never saw the head at the moment the head matters.
+            "neck": (-30.0 * rise, 0.0, 0.0),
+            "head": (-24.0 * rise, sway(phase, 6.0), 0.0),
             "jaw": (-22.0 * rise, 0.0, 0.0),
             "arm_l": (-24.0 * rise, 0.0, -34.0 * rise - 6.0),
             "arm_r": (-24.0 * rise, 0.0, 34.0 * rise + 6.0),
@@ -606,16 +670,33 @@ def nurse():
         loc = {"hips": (0.0, abs(math.sin(TAU * phase)) * 0.012, 0.0)}
         return rot, loc
 
+    def scare_pose(phase, t):
+        """She does not lunge, she unfolds: straightens out of the hitch and reaches up.
+
+        Opening the arms sideways made her wider but no taller, which reads as opening up
+        rather than rearing. Raising them takes her well past her own 1.89 m, and the head
+        goes back with them so the face is still what the player sees.
+        """
+        r = rise(phase)
+        rot = {
+            "hips": (-2.0 * r, 0.0, 0.0),
+            "spine": (-6.0 * r, 0.0, 0.0),
+            "chest": (-5.0 * r, 0.0, 0.0),
+            "neck": (-10.0 * r, 0.0, 0.0),
+            "head": (-12.0 * r, sway(phase, 4.0), -6.0 * r),
+            "jaw": (-26.0 * r, 0.0, 0.0),
+            "arm_l": (150.0 * r, 0.0, -26.0 * r - 4.0),
+            "arm_r": (150.0 * r, 0.0, 26.0 * r + 4.0),
+            "fore_l": (14.0 * r, 0.0, 0.0), "fore_r": (14.0 * r, 0.0, 0.0),
+            "thigh_l": (-4.0 * r, 0.0, 0.0), "thigh_r": (-4.0 * r, 0.0, 0.0),
+        }
+        return rot, {"hips": (0.0, 0.0, 0.0)}
+
     clips = {
         "idle": {"duration": 5.2, "fps": 14, "pose": lambda ph, t: pose(ph, t, swing=0.08)},
         "walk": {"duration": 3.2, "fps": 16, "pose": lambda ph, t: pose(ph, t, swing=1.0)},
         "chase": {"duration": 0.9, "fps": 22, "pose": lambda ph, t: pose(ph, t, swing=1.5, haste=1.0)},
-        "scare": {"duration": 1.1, "fps": 20, "pose": lambda ph, t: (
-            {"neck": (14.0, 0, 0), "head": (18.0, 0, -6.0), "jaw": (-24.0, 0, 0),
-             "arm_l": (-16.0, 0, -26.0), "arm_r": (-16.0, 0, 26.0),
-             "fore_l": (12.0, 0, 0), "fore_r": (12.0, 0, 0),
-             "thigh_l": (-6.0, 0, 0), "thigh_r": (-6.0, 0, 0)},
-            {"hips": (0.0, 0.02 * math.sin(math.pi * ph), 0.0)})},
+        "scare": {"duration": 1.1, "fps": 20, "pose": scare_pose},
         "stun": {"duration": 1.5, "fps": 14, "pose": lambda ph, t: (
             {"neck": (-12.0, 0, 4.0), "head": (-14.0, 0, 6.0),
              "arm_l": (10.0, 0, -14.0), "arm_r": (10.0, 0, 14.0)},
@@ -713,15 +794,33 @@ def patient():
         loc = {"hips": (0.0, abs(math.sin(TAU * phase)) * 0.018, 0.0)}
         return rot, loc
 
+    def scare_pose(phase, t):
+        """It stops shuffling and comes up to its full height with its arms out.
+
+        The old scare hunched it further, which made it shorter than its own walk - a
+        thing shrinking at you. Straightening the hunched spine and lifting the arms
+        takes it past its walk height instead, and the head comes up off the chest.
+        """
+        r = rise(phase)
+        rot = {
+            "hips": (-4.0 * r, 0.0, 0.0),
+            "spine": (-16.0 * r, 0.0, 0.0),
+            "chest": (-10.0 * r, 0.0, 0.0),
+            "neck": (-14.0 * r, 0.0, 0.0),
+            "head": (-14.0 * r, sway(phase, 6.0), -8.0 * r),
+            "jaw": (-24.0 * r, 0.0, 0.0),
+            "arm_l": (-126.0 * r, 0.0, -34.0 * r - 6.0),
+            "arm_r": (-126.0 * r, 0.0, 34.0 * r + 6.0),
+            "fore_l": (10.0 * r, 0.0, 0.0), "fore_r": (10.0 * r, 0.0, 0.0),
+            "thigh_l": (-6.0 * r, 0.0, 0.0), "thigh_r": (-6.0 * r, 0.0, 0.0),
+        }
+        return rot, {"hips": (0.0, 0.0, 0.0)}
+
     clips = {
         "idle": {"duration": 5.6, "fps": 12, "pose": lambda ph, t: pose(ph, t, swing=0.1)},
         "walk": {"duration": 3.4, "fps": 14, "pose": lambda ph, t: pose(ph, t, swing=1.0)},
         "chase": {"duration": 1.2, "fps": 18, "pose": lambda ph, t: pose(ph, t, swing=1.4, haste=1.0)},
-        "scare": {"duration": 1.2, "fps": 18, "pose": lambda ph, t: (
-            {"spine": (-10.0, 0, 0), "neck": (-18.0, 0, 0), "head": (-16.0, 0, -8.0),
-             "jaw": (-20.0, 0, 0), "arm_l": (-40.0, 0, -16.0), "arm_r": (-40.0, 0, 16.0),
-             "fore_l": (16.0, 0, 0), "fore_r": (16.0, 0, 0)},
-            {"hips": (0.0, 0.03 * math.sin(math.pi * ph), -0.04 * math.sin(math.pi * ph))})},
+        "scare": {"duration": 1.2, "fps": 18, "pose": scare_pose},
         "stun": {"duration": 1.5, "fps": 12, "pose": lambda ph, t: (
             {"spine": (14.0, 0, 0), "neck": (16.0, 0, 0), "head": (20.0, 0, 0),
              "arm_l": (8.0, 0, -10.0), "arm_r": (8.0, 0, 10.0)},

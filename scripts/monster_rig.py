@@ -192,7 +192,7 @@ def build_monster(spec, out_path):
     })
 
     for clip_name, clip in spec["clips"].items():
-        g.animations.append(_sample_clip(g, rig, spec["id"], clip_name, clip))
+        g.animations.append(_sample_clip(g, rig, spec["id"], clip_name, clip, mb))
 
     data = g.build(mesh_node, [0, mesh_node])
     with open(out_path, "wb") as handle:
@@ -207,7 +207,56 @@ def build_monster(spec, out_path):
     }
 
 
-def _sample_clip(g, rig, monster_id, clip_name, clip):
+
+def _clip_lift(rig, mesh, samples):
+    """Metres the hips must move so the clip's lowest posed vertex sits on y 0.
+
+    Evaluates the skin exactly as the runtime does: bone locals from the clip's channels
+    (a rotation channel replaces the bind rotation, a translation channel is bind plus
+    offset), accumulated down the hierarchy, applied to the vertices with their own weights.
+    Positive lifts a clip that dips under the floor; negative brings down one that floats
+    above it. Constant for the whole clip, so the limbs move and the body does not.
+    """
+    rest_inverse = [mat_inverse(m) for m in rig.global_rest]
+    # Only vertices authored low enough to reach the floor; the head cannot.
+    low = [i for i, p in enumerate(mesh.positions) if p[1] < 0.75]
+    if not low:
+        return 0.0
+    lowest = float("inf")
+    for rot, loc in samples:
+        local = []
+        for i, name in enumerate(rig.names):
+            r = rot.get(name)
+            o = loc.get(name)
+            if r is None and o is None:
+                local.append(rig.local[i])
+                continue
+            t = list(rig.bind_translation[i])
+            if o:
+                t = [t[0] + o[0], t[1] + o[1], t[2] + o[2]]
+            local.append(mat_from_trs(t, r or (0.0, 0.0, 0.0)))
+        world = [None] * len(rig.names)
+        for i in range(len(rig.names)):
+            parent = rig.parent[i]
+            world[i] = local[i] if parent < 0 else mat_mul(world[parent], local[i])
+        skin = [mat_mul(world[i], rest_inverse[i]) for i in range(len(rig.names))]
+        for v in low:
+            px, py, pz = mesh.positions[v]
+            joints = mesh.joints[v]
+            weights = mesh.weights[v]
+            y = 0.0
+            for k in range(4):
+                w = weights[k]
+                if w <= 0.0:
+                    continue
+                m = skin[joints[k]]
+                y += w * (m[1] * px + m[5] * py + m[9] * pz + m[13])
+            if y < lowest:
+                lowest = y
+    return -lowest if math.isfinite(lowest) else 0.0
+
+
+def _sample_clip(g, rig, monster_id, clip_name, clip, mesh=None):
     duration = float(clip["duration"])
     fps = float(clip.get("fps", 18))
     frames = max(2, int(round(duration * fps)) + 1)
@@ -217,6 +266,13 @@ def _sample_clip(g, rig, monster_id, clip_name, clip):
         t = duration * f / (frames - 1)
         samples.append(pose(t / duration, t))
 
+    # Ground the clip before anything is written: the hips carry a constant lift so the
+    # pose's lowest vertex lands on y 0. Measured, never guessed.
+    hips_name = rig.names[0]
+    lift = _clip_lift(rig, mesh, samples) if mesh is not None else 0.0
+    if mesh is not None:
+        print(f"[ground] {monster_id} {clip_name}: hips {lift:+.3f} m")
+
     # Collect the bones this clip actually moves.
     touched = {}
     for rot, loc in samples:
@@ -224,6 +280,8 @@ def _sample_clip(g, rig, monster_id, clip_name, clip):
             touched.setdefault(name, {"rot": False, "loc": False})["rot"] = True
         for name in loc:
             touched.setdefault(name, {"rot": False, "loc": False})["loc"] = True
+
+    touched.setdefault(hips_name, {"rot": False, "loc": False})["loc"] = True
 
     channels = []
     samplers = []
@@ -244,9 +302,10 @@ def _sample_clip(g, rig, monster_id, clip_name, clip):
             # the floor, which is exactly what the merged scene caught.
             values = []
             bind = rig.bind_translation[bone]
+            shift = lift if name == hips_name else 0.0
             for _, loc in samples:
                 offset = loc.get(name, (0.0, 0.0, 0.0))
-                values.extend((bind[0] + offset[0], bind[1] + offset[1], bind[2] + offset[2]))
+                values.extend((bind[0] + offset[0], bind[1] + offset[1] + shift, bind[2] + offset[2]))
             acc = g.add_float_accessor(values, "VEC3")
             samplers.append({"input": acc_time, "output": acc, "interpolation": "LINEAR"})
             channels.append({"sampler": len(samplers) - 1, "target": {"node": bone, "path": "translation"}})
