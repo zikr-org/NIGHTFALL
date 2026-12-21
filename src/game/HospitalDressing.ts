@@ -147,7 +147,7 @@ export function dressHospital(app: pc.Application, level: GrayboxScene): number 
 
   // Nurses' station: monitor, keyboard and paper stack on the existing counter.
   d.box("Desk_Monitor", new pc.Vec3(5.1, 1.55, -0.32), new pc.Vec3(0.55, 0.34, 0.05), frame);
-  d.box("Desk_Monitor_Screen", new pc.Vec3(5.1, 1.55, -0.36), new pc.Vec3(0.48, 0.28, 0.01), flat(new pc.Color(0.12, 0.2, 0.24), 0.6));
+  d.box("Desk_Monitor_Screen", new pc.Vec3(5.1, 1.55, -0.36), new pc.Vec3(0.48, 0.28, 0.01), flat(new pc.Color(0.04, 0.09, 0.1), 0.1));
   d.box("Desk_Keyboard", new pc.Vec3(5.1, 1.32, -0.18), new pc.Vec3(0.5, 0.03, 0.16), plastic);
   d.box("Desk_Papers", new pc.Vec3(4.55, 1.29, -0.2), new pc.Vec3(0.3, 0.03, 0.22), paper);
   placed += 4;

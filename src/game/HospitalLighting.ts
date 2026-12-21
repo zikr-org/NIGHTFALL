@@ -7,12 +7,12 @@ import * as pc from "playcanvas";
  * and on coarse pointers, where the extra fill rate is not worth the cost.
  */
 
-function shaftMaterial(): pc.StandardMaterial {
+function shaftMaterial(opacity: number): pc.StandardMaterial {
   const mat = new pc.StandardMaterial();
   mat.diffuse = new pc.Color(0.02, 0.02, 0.02);
-  mat.emissive = new pc.Color(0.5, 0.5, 0.46);
-  mat.emissiveIntensity = 0.11;
-  mat.opacity = 0.028;
+  mat.emissive = new pc.Color(0.52, 0.52, 0.48);
+  mat.emissiveIntensity = 0.075;
+  mat.opacity = opacity;
   mat.blendType = pc.BLEND_ADDITIVE;
   mat.depthWrite = false;
   mat.cull = pc.CULLFACE_NONE;
@@ -37,7 +37,10 @@ export interface LightingPass {
 /** Adds the lighting dressing and returns the handles needed to respect Reduced Motion. */
 export function lightHospital(app: pc.Application): LightingPass {
   const coarsePointer = matchMedia("(pointer: coarse)").matches;
-  const shaftMat = shaftMaterial();
+  // Three nested cones per practical: the outer rings are wider and fainter, which fakes a
+  // soft edge far more cheaply than a real volumetric pass.
+  const shaftRings = [shaftMaterial(0.013), shaftMaterial(0.007), shaftMaterial(0.004)];
+  const shaftScales = [1, 1.45, 1.95];
   const fixtureMat = fixtureMaterial();
   const shafts: pc.Entity[] = [];
   const fixtures: pc.Entity[] = [];
@@ -50,6 +53,11 @@ export function lightHospital(app: pc.Application): LightingPass {
 
   for (const entity of practicals) {
     const position = (entity as pc.Entity).getPosition();
+    // Tighten each practical into a pool: the corridor should be bright under a fixture
+    // and genuinely dark between them, not evenly washed.
+    const practical = (entity as pc.Entity & { light: pc.LightComponent }).light;
+    practical.range = 6.5;
+    practical.intensity = 1.5;
 
     // Visible fixture plate just under the ceiling.
     const fixture = new pc.Entity("Light_Fixture");
@@ -61,13 +69,16 @@ export function lightHospital(app: pc.Application): LightingPass {
 
     if (coarsePointer) continue;
 
-    // Cheap volumetric suggestion: an additive cone under the fixture.
-    const shaft = new pc.Entity("Light_Shaft");
-    shaft.addComponent("render", { type: "cone", material: shaftMat });
-    shaft.setPosition(position.x, position.y - 1.1, position.z);
-    shaft.setLocalScale(2.3, 2.3, 2.3);
-    app.root.addChild(shaft);
-    shafts.push(shaft);
+    // Cheap volumetric suggestion: nested additive cones under the fixture.
+    shaftRings.forEach((ringMat, ring) => {
+      const shaft = new pc.Entity("Light_Shaft");
+      shaft.addComponent("render", { type: "cone", material: ringMat });
+      const scale = 1.9 * shaftScales[ring];
+      shaft.setPosition(position.x, position.y - 1.1, position.z);
+      shaft.setLocalScale(scale, scale, scale);
+      app.root.addChild(shaft);
+      shafts.push(shaft);
+    });
   }
 
   // Far-end fill: a dim practical and a hint of a lit surface past the gate, so the end of
@@ -76,8 +87,8 @@ export function lightHospital(app: pc.Application): LightingPass {
   fill.addComponent("light", {
     type: "point",
     color: new pc.Color(0.72, 0.73, 0.72),
-    intensity: 0.85,
-    range: 16,
+    intensity: 0.6,
+    range: 9,
     castShadows: false
   });
   fill.setPosition(0, 2.2, -13.5);

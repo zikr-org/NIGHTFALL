@@ -204,7 +204,7 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   const trim = material(new pc.Color(0.15, 0.19, 0.19));
   const frame = material(new pc.Color(0.28, 0.31, 0.33), 0.6);
   const linen = material(new pc.Color(0.52, 0.52, 0.48));
-  const desk = material(new pc.Color(0.24, 0.2, 0.16), 0.8);
+  const desk = material(new pc.Color(0.21, 0.25, 0.26), 0.72);
   const sign = glow(new pc.Color(0.18, 0.62, 0.42));
   const ceilingPanel = glow(new pc.Color(0.72, 0.8, 0.9));
 
@@ -322,7 +322,7 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   // Sprint 08: hospital visual pass — wall rails, conduits, bed details and workstation clutter.
   const rail = material(new pc.Color(0.24, 0.29, 0.31), 0.45);
   const porcelain = material(new pc.Color(0.62, 0.65, 0.62), 0.38);
-  const monitor = glow(new pc.Color(0.08, 0.42, 0.5));
+  const monitor = glow(new pc.Color(0.04, 0.16, 0.19));
   addBox(app, "Corridor_Handrail_Left", new pc.Vec3(-corridorWallX + 0.2, 0.92, 0), new pc.Vec3(0.12, 0.1, 28), rail);
   addBox(app, "Corridor_Handrail_Right", new pc.Vec3(corridorWallX - 0.2, 0.92, 0), new pc.Vec3(0.12, 0.1, 28), rail);
   addBox(app, "Corridor_Ceiling_Conduit", new pc.Vec3(-1.35, 3.08, 0), new pc.Vec3(0.1, 0.1, 29), rail);
@@ -595,8 +595,8 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   const ambient = new pc.Entity("AmbientLight");
   ambient.addComponent("light", {
     type: "directional",
-    color: new pc.Color(0.42, 0.48, 0.58),
-    intensity: 0.18,
+    color: new pc.Color(0.4, 0.46, 0.56),
+    intensity: 0.07,
     castShadows: false
   });
   ambient.setEulerAngles(42, 25, 0);
