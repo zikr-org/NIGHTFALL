@@ -23,6 +23,12 @@ export class SoundscapeSystem {
   private playerFootstepRemaining = 0;
   private readonly status = document.querySelector<HTMLElement>("#audio-status");
   private readonly button = document.querySelector<HTMLButtonElement>("#audio-action");
+  private voiceBed: GainNode | null = null;
+  private voiceBedSource: AudioBufferSourceNode | null = null;
+  private utterance: SpeechSynthesisUtterance | null = null;
+  private voice: SpeechSynthesisVoice | null | undefined = undefined;
+  private speaking = false;
+  private heartbeatRemaining = 0;
 
   private readonly unlockOnGesture = (): void => { void this.unlock(); };
   private readonly handleButtonPointerDown = (): void => {
@@ -124,8 +130,61 @@ export class SoundscapeSystem {
     }
   }
 
-  update(dt: number, state: StalkerState, playerHidden: boolean, playerRunning = false): void {
+  /**
+   * PLACEHOLDER VOICE — temporary, and clearly marked as such in the HUD.
+   *
+   * The survivor mutters in his own voice. Until a real performance is recorded, this uses
+   * the browser's speech synthesizer for the words (slow, quiet, pitch untouched: this is a
+   * man's own voice, never an effect) plus a procedural breath bed so the line is audible
+   * even when the browser ships no Arabic voice.
+   *
+   * It is never pitch-shifted, filtered, chopped into a stinger or layered under a scare:
+   * a scare stops it and it is picked up on the next line instead.
+   */
+  startVoice(text: string): void {
+    if (!this.enabled || !this.unlocked || !this.context || !this.master) return;
+    this.speaking = true;
+    this.startVoiceBed();
+    if (this.speakWithSynth(text)) return;
+    // No speech engine available: the breath bed alone carries the placeholder.
+  }
+
+  stopVoice(fadeSeconds = 0.35): void {
+    this.speaking = false;
+    const context = this.context;
+    if (this.voiceBed && context) {
+      this.voiceBed.gain.setTargetAtTime(0.0001, context.currentTime, Math.max(0.05, fadeSeconds / 3));
+    }
+    if (this.voiceBedSource) {
+      const source = this.voiceBedSource;
+      this.voiceBedSource = null;
+      const stopAt = (context?.currentTime ?? 0) + Math.max(0.2, fadeSeconds) + 0.1;
+      try { source.stop(stopAt); } catch { /* already stopped */ }
+    }
+    const synth = window.speechSynthesis;
+    if (synth && this.utterance) {
+      this.utterance = null;
+      synth.cancel();
+    }
+  }
+
+  get isSpeakingPlaceholder(): boolean { return this.speaking; }
+  /** True once a real player gesture has unlocked audio: the right moment to start speaking. */
+  get isReady(): boolean { return this.enabled && this.unlocked; }
+
+  update(dt: number, state: StalkerState, playerHidden: boolean, playerRunning = false, fear = 0.1): void {
     this.setMuffled(playerHidden);
+
+    // A frightened man's pulse, from the existing audio system rather than a new one.
+    if (fear > 0.55 && !playerHidden) {
+      this.heartbeatRemaining -= dt;
+      if (this.heartbeatRemaining <= 0) {
+        this.tone(52, 0.22, "sine", 0.06 + fear * 0.06, 38);
+        this.heartbeatRemaining = 1.15 - fear * 0.45;
+      }
+    } else {
+      this.heartbeatRemaining = 0;
+    }
 
     if (playerRunning && !playerHidden) {
       this.playerFootstepRemaining -= dt;
@@ -150,7 +209,7 @@ export class SoundscapeSystem {
     if (this.ambience && this.context) {
       this.ambience.gain.setTargetAtTime(state === "chase" ? 0.17 : playerHidden ? 0.12 : 0.28, this.context.currentTime, 0.3);
     }
-    if (state === "chase" || playerHidden) return;
+    if (state === "chase" || playerHidden || this.speaking) return;
     this.ambientEventRemaining -= dt;
     if (this.ambientEventRemaining <= 0) {
       this.playCue(Math.random() < 0.55 ? "whisper" : "metal");
@@ -164,11 +223,13 @@ export class SoundscapeSystem {
     this.button?.removeEventListener("pointerdown", this.handleButtonPointerDown);
     this.button?.removeEventListener("click", this.handleToggle);
 
+    this.stopVoice(0.1);
     const context = this.context;
     this.context = null;
     this.master = null;
     this.ambience = null;
     this.noiseFilter = null;
+    this.voiceBed = null;
     if (context && context.state !== "closed") void context.close();
   }
 
@@ -205,9 +266,14 @@ export class SoundscapeSystem {
     ambience.gain.value = 0.28;
     ambience.connect(master);
 
+    const voiceBed = context.createGain();
+    voiceBed.gain.value = 0.0001;
+    voiceBed.connect(master);
+
     this.context = context;
     this.master = master;
     this.ambience = ambience;
+    this.voiceBed = voiceBed;
     this.refreshUi();
   }
 
@@ -268,6 +334,68 @@ export class SoundscapeSystem {
     const now = this.context.currentTime;
     this.ambience.gain.setTargetAtTime(hidden ? 0.12 : 0.28, now, 0.22);
     this.noiseFilter.frequency.setTargetAtTime(hidden ? 115 : 260, now, 0.18);
+  }
+
+  /** A breathy, syllabic murmur under the synthesised words: the placeholder's body. */
+  private startVoiceBed(): void {
+    const context = this.context;
+    const bed = this.voiceBed;
+    if (!context || !bed) return;
+    if (this.voiceBedSource) {
+      bed.gain.setTargetAtTime(0.12, context.currentTime, 0.12);
+      return;
+    }
+
+    const length = Math.floor(context.sampleRate * 3);
+    const buffer = context.createBuffer(1, length, context.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < length; i += 1) {
+      // Syllables: a slow amplitude wobble over filtered noise reads as whispered speech.
+      const t = i / context.sampleRate;
+      const syllable = Math.max(0, Math.sin(t * Math.PI * 3.4)) ** 2;
+      data[i] = (Math.random() * 2 - 1) * (0.35 + 0.65 * syllable);
+    }
+
+    const source = context.createBufferSource();
+    source.buffer = buffer;
+    source.loop = true;
+
+    const filter = context.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.frequency.value = 720;
+    filter.Q.value = 0.9;
+
+    source.connect(filter);
+    filter.connect(bed);
+    source.start();
+    this.voiceBedSource = source;
+    bed.gain.setTargetAtTime(0.12, context.currentTime, 0.12);
+  }
+
+  private speakWithSynth(text: string): boolean {
+    const synth = window.speechSynthesis;
+    if (!synth || typeof SpeechSynthesisUtterance === "undefined") return false;
+    if (this.voice === undefined) this.voice = this.pickArabicVoice();
+    try {
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = this.voice?.lang ?? "ar-EG";
+      if (this.voice) utterance.voice = this.voice;
+      // Slow and quiet, like a man muttering to himself. Pitch stays at 1: never an effect.
+      utterance.rate = 0.82;
+      utterance.pitch = 1;
+      utterance.volume = 0.55;
+      utterance.onend = () => { if (this.utterance === utterance) this.utterance = null; };
+      this.utterance = utterance;
+      synth.speak(utterance);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  private pickArabicVoice(): SpeechSynthesisVoice | null {
+    const voices = window.speechSynthesis?.getVoices?.() ?? [];
+    return voices.find((voice) => /^ar(-|_)/i.test(voice.lang)) ?? null;
   }
 
   private tone(

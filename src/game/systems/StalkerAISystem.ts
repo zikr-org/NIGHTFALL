@@ -2,7 +2,16 @@ import * as pc from "playcanvas";
 import { resolveMovement, raycastBoxes, type BoxCollider } from "./Collision";
 
 export type StalkerState = "dormant" | "patrol" | "investigate" | "chase" | "search" | "stunned";
-export interface StalkerAwareness { playerHidden: boolean; playerRunning: boolean; flashlightOn: boolean; }
+export interface StalkerAwareness {
+  playerHidden: boolean;
+  playerRunning: boolean;
+  flashlightOn: boolean;
+  /**
+   * Hearing-range multiplier from the player's own noise (0.18 while whispering dhikr,
+   * up to ~1.25 when panic makes him breathe hard). Defaults to 1 for older callers.
+   */
+  playerNoise?: number;
+}
 export type StalkerAudioEvent = "chase" | "investigate" | "search" | "stunned" | "attack-windup" | "attack";
 
 /** Patrol, investigation, chase, search and short defensive-stun states for the first enemy. */
@@ -106,8 +115,10 @@ export class StalkerAISystem {
     const enemyPosition = this.stalker.getPosition();
     const playerPosition = this.player.getPosition();
     const distance = enemyPosition.distance(playerPosition);
+    const noise = Number.isFinite(awareness.playerNoise) ? Math.max(0.05, awareness.playerNoise as number) : 1;
     const canSee = distance <= (awareness.flashlightOn ? 15 : 9.5) && this.hasLineOfSight();
-    const canHear = distance <= (awareness.playerRunning ? 13 : awareness.flashlightOn ? 5.5 : 0);
+    const hearingRange = (awareness.playerRunning ? 13 : awareness.flashlightOn ? 5.5 : 0) * noise;
+    const canHear = hearingRange > 0 && distance <= hearingRange;
 
     if (canSee) {
       this.lastKnown.copy(playerPosition);

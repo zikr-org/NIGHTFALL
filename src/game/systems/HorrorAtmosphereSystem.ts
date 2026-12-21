@@ -22,7 +22,7 @@ export class HorrorAtmosphereSystem {
     this.flickerPhase = 0;
   }
 
-  update(dt: number, state: StalkerState, playerHidden: boolean): void {
+  update(dt: number, state: StalkerState, playerHidden: boolean, fear = 0): void {
     const light = this.flickerLight.light;
     if (!light) return;
 
@@ -47,7 +47,9 @@ export class HorrorAtmosphereSystem {
     }
 
     if (this.vignette) {
-      const opacity = state === "chase" ? 0.26 : playerHidden ? 0.17 : 0.055;
+      const base = state === "chase" ? 0.26 : playerHidden ? 0.17 : 0.055;
+      // Fear is visible: a calmer survivor sees a lighter vignette, never a heavier one.
+      const opacity = Math.max(0.03, base - Math.max(0, Math.min(1, fear)) * 0.06);
       this.vignette.style.opacity = String(opacity);
     }
   }

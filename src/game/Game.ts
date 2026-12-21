@@ -7,7 +7,8 @@ import { InteractionSystem } from "./systems/InteractionSystem";
 import { PlayerController } from "./systems/PlayerController";
 import { PlayerHealthSystem } from "./systems/PlayerHealthSystem";
 import { SecurityPuzzleSystem } from "./systems/SecurityPuzzleSystem";
-import { StalkerAISystem } from "./systems/StalkerAISystem";
+import { StalkerAISystem, type StalkerState } from "./systems/StalkerAISystem";
+import { DhikrSystem } from "./systems/DhikrSystem";
 import { ThirdPersonCamera } from "./systems/ThirdPersonCamera";
 import { DefenseSystem } from "./systems/DefenseSystem";
 import { CheckpointSystem } from "./systems/CheckpointSystem";
@@ -50,6 +51,13 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   const touchControls = new TouchControlsSystem(followCamera);
   const flashlight = new FlashlightSystem(app, camera);
   const health = new PlayerHealthSystem();
+  const dhikr = new DhikrSystem({
+    startVoice: (line) => soundscape.startVoice(line),
+    stopVoice: (fadeSeconds) => soundscape.stopVoice(fadeSeconds)
+  });
+  let voiceStarted = false;
+  let previousStalkerState: StalkerState = "dormant";
+  let wasHidden = false;
   const progress = { hasUtilityKey: false, batteriesCollected: 0, hasGeneratorFuse: false, substationOnline: false };
 
   const objectives = new ObjectiveSystem();
@@ -111,6 +119,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       if (health.takeDamage(damage)) {
         soundscape.playCue("damage");
         atmosphere.triggerFlicker(0.75);
+        dhikr.notify("hurt");
         refreshProgressHud();
       }
     },
@@ -132,6 +141,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       soundscape.playCue("gate");
       atmosphere.triggerFlicker(1.6);
       stalkerAI.start();
+      dhikr.notify("first-sighting");
     },
     refreshProgressHud
   );
@@ -204,9 +214,11 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     switch (target.id) {
       case "flashlight":
         flashlight.acquire();
+        dhikr.notify("found");
         break;
       case "utility-key":
         progress.hasUtilityKey = true;
+        dhikr.notify("found");
         break;
       case "battery":
         progress.batteriesCollected += 1;
@@ -220,6 +232,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
         break;
       case "generator-fuse":
         progress.hasGeneratorFuse = true;
+        dhikr.notify("found");
         break;
       case "patient-note":
         showStoryNote("PATIENT NOTE // WARD C", "They moved the night patients downstairs after the lights began answering back. The staff say it is a wiring fault. I can hear the generator stopping whenever it speaks.");
@@ -266,13 +279,35 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   };
   newRunButton?.addEventListener("click", handleNewRun);
 
-  app.on("update", (dt: number) => {
+  const updateGame = (dt: number): void => {
     inventory?.update();
     health.update(dt);
     const playerHidden = hiding?.isHidden ?? false;
-    soundscape.update(dt, stalkerAI.currentState, playerHidden, controller.isRunning);
+    const stalkerState = stalkerAI.currentState;
+    const stalkerDistance = player.getPosition().distance(level.stalker.getPosition());
+
+    // His voice is not an input: it starts once audio is live and then follows his state.
+    if (!voiceStarted && soundscape.isReady) {
+      voiceStarted = true;
+      dhikr.notify("start");
+    }
+    if (playerHidden && !wasHidden) dhikr.notify("hiding");
+    wasHidden = playerHidden;
+    if (!health.isDead && health.currentHealth <= 35) dhikr.notify("low-health");
+
+    dhikr.update(dt, {
+      stalkerState,
+      stalkerDistance,
+      hidden: playerHidden,
+      health: health.currentHealth,
+      canAct: !health.isDead && !objectives.isComplete
+    });
+    if (previousStalkerState === "chase" && stalkerState !== "chase") dhikr.notify("safe");
+    previousStalkerState = stalkerState;
+
+    soundscape.update(dt, stalkerState, playerHidden, controller.isRunning, dhikr.fearLevel);
     performance.update(dt);
-    atmosphere.update(dt, stalkerAI.currentState, playerHidden);
+    atmosphere.update(dt, stalkerState, playerHidden, dhikr.fearLevel);
 
     if (!health.isDead && !objectives.isComplete) {
       controller.setTouchInput(touchControls.moveForward, touchControls.moveStrafe, touchControls.isRunning);
@@ -286,11 +321,13 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       stalkerAI.update(dt, {
         playerHidden: hiding?.isHidden ?? false,
         playerRunning: controller.isRunning,
-        flashlightOn: flashlight.isOn
+        flashlightOn: flashlight.isOn,
+        playerNoise: dhikr.noiseFactor
       });
       characterRigs.update(dt, controller.isMoving, controller.isRunning, stalkerAI.currentState);
     }
-  });
+  };
+  app.on("update", updateGame);
   app.start();
 
   if (import.meta.env.DEV) {
@@ -298,9 +335,10 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       __nightfall: {
         app, player, camera, followCamera, flashlight, health, hiding, defense, interactions,
         securityPuzzle, stalkerAI, checkpoints, inventory, objectives, soundscape, atmosphere, accessibility, performance,
-        characterRigs, playerRig: level.playerRig, stalkerRig: level.stalkerRig, touchControls,
-        colliders: level.colliders, pickups: level.pickups, progress
-      }
+        characterRigs, playerRig: level.playerRig, stalkerRig: level.stalkerRig, touchControls, dhikr,
+        colliders: level.colliders, pickups: level.pickups, progress,
+        /** Dev-only: advance the simulation without waiting on the software renderer. */
+        step: (dt = 1 / 60, steps = 1) => { for (let i = 0; i < steps; i += 1) updateGame(dt); }      }
     });
   }
 
@@ -315,6 +353,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       objectives.destroy();
       accessibility.destroy();
       performance.destroy();
+      dhikr.destroy();
       soundscape.destroy();
       atmosphere.destroy();
       hiding?.destroy();

@@ -18,6 +18,9 @@ const accessibility = read("src/game/systems/AccessibilitySettingsSystem.ts");
 const packageJson = JSON.parse(read("package.json"));
 const characterRig = read("src/game/systems/CharacterRigSystem.ts");
 const stalkerAi = read("src/game/systems/StalkerAISystem.ts");
+const dhikr = read("src/game/systems/DhikrSystem.ts");
+const dhikrLines = read("src/game/content/dhikrLines.ts");
+const soundscape = read("src/game/systems/SoundscapeSystem.ts");
 
 for (const id of [
   "application-canvas", "story-note", "story-note-title", "story-note-body",
@@ -26,6 +29,10 @@ for (const id of [
   "performance-status", "generator-fuse"
 ]) {
   assert.ok(html.includes(`id="${id}"`) || level.includes(`"${id}"`), `Missing UI/level element: ${id}`);
+}
+
+for (const id of ["fear-track", "fear-fill", "fear-value", "voice-line", "voice-text", "voice-mode", "voice-status"]) {
+  assert.ok(html.includes(`id="${id}"`), `Missing voice/fear HUD element: ${id}`);
 }
 
 for (const id of ["generator-fuse", "generator-console", "checkpoint-undercroft", "patient-note", "incident-report"]) {
@@ -75,6 +82,19 @@ assert.ok(bootClearance(0.9, 1, -0.25, 0.62 * 48) > 0, "Player boots must clear 
 assert.ok(bootClearance(0.95, 1.1, -0.25, 0.76 * 48) > 0, "Stalker boots must clear the floor throughout a chase stride.");
 assert.ok(bootClearance(0.45, 0.58, -0.25, 0.05 * 48) > 0, "Stalker boots must remain grounded while stunned.");
 assert.equal(packageJson.scripts["verify:content"], "node scripts/verify-content.mjs", "Content verification script is not registered.");
+
+// The survivor's voice is automatic: no key, no button, no input path at all.
+assert.ok(!dhikr.includes("addEventListener(\"click\"") && !dhikr.includes("addEventListener(\"pointerdown\""), "The dhikr voice must not have an input control.");
+assert.ok(!/pc\.KEY_[A-Z]/.test(dhikr), "The dhikr voice must not be bound to a key.");
+assert.ok(!html.includes('id="dhikr-action"'), "The dhikr hold button must stay removed.");
+assert.match(dhikr, /fear >= DHIKR_TUNING\.calmThreshold/, "Muttering must be driven by the fear state.");
+assert.match(dhikr, /calmPerSecond/, "Muttering must calm the survivor down.");
+assert.match(dhikr, /scareSilenceRemaining/, "The voice must stop for a scare instead of playing under it.");
+assert.ok(dhikrLines.includes("DHIKR_CYCLE") && (dhikrLines.match(/id: "dhikr-/g) ?? []).length >= 5, "The dhikr cycle is missing or too short.");
+assert.match(soundscape, /utterance\.pitch = 1/, "The placeholder voice must never pitch-shift the words.");
+assert.ok(soundscape.includes("PLACEHOLDER VOICE"), "The placeholder voice must stay labelled in the code.");
+assert.ok(stalkerAi.includes("playerNoise"), "The voice must reach the Stalker's hearing as a subtle noise factor.");
+read("docs/ARABIC-VOICE-SCRIPT.md");
 
 for (let sprint = 8; sprint <= 15; sprint += 1) {
   const path = `docs/SPRINT-${String(sprint).padStart(2, "0")}.md`;

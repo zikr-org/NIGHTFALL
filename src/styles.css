@@ -70,6 +70,27 @@ body { color: #e7e9ec; font-family: Inter, ui-sans-serif, system-ui, sans-serif;
 }
 
 
+#fear-status { display: flex; align-items: center; gap: 9px; margin-top: 10px; width: 255px; color: #d8e0e6; font-size: 9px; letter-spacing: .12em; }
+#fear-track { width: 132px; height: 7px; overflow: hidden; border: 1px solid rgba(220,230,238,.28); border-radius: 5px; background: rgba(12,14,17,.8); }
+#fear-fill { width: 12%; height: 100%; background: #7d6fa8; transition: width .28s ease-out; }
+#fear-value { color: #d8e0e6; font-variant-numeric: tabular-nums; }
+#voice-status { margin-top: 8px; color: #b6a9d6; font-size: 9px; letter-spacing: .12em; }
+#voice-line {
+  position: fixed; left: 50%; bottom: 108px; transform: translateX(-50%); z-index: 3;
+  max-width: min(620px, calc(100% - 32px)); padding: 10px 16px 8px;
+  border: 1px solid rgba(190, 178, 214, .28); border-radius: 4px;
+  background: rgba(7, 9, 13, .74); color: #efe9f4; text-align: center;
+  font: 15px/1.7 "Noto Naskh Arabic", "Amiri", Georgia, serif; pointer-events: none;
+}
+#voice-text { display: block; direction: rtl; unicode-bidi: plaintext; }
+#voice-mode { display: block; margin-top: 4px; color: #8f86a3; font: 700 8px/1 ui-sans-serif, system-ui, sans-serif; letter-spacing: .18em; }
+html[data-high-contrast="true"] #voice-line { color: #fff; border-color: rgba(255,255,255,.5); }
+@media (max-width: 700px), (pointer: coarse) {
+  #fear-status { width: 235px; gap: 7px; }
+  #fear-track { width: 105px; }
+  #voice-line { bottom: 132px; font-size: 13px; padding: 8px 12px 6px; }
+}
+
 #defense-status { color: #9bc9e8; }
 #defense-action { border-color: rgba(92, 167, 208, .65); color: #cceeff; }
 #defense-action:disabled { opacity: .4; }

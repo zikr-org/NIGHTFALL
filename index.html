@@ -41,6 +41,14 @@
           </div>
           <span id="health-value">100 / 100</span>
         </div>
+        <div id="fear-status">
+          <span class="hud-label">FEAR</span>
+          <div id="fear-track" role="progressbar" aria-label="Fear level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="12">
+            <div id="fear-fill"></div>
+          </div>
+          <span id="fear-value">12</span>
+        </div>
+        <div id="voice-status">VOICE: QUIET</div>
         <div id="hide-status">HIDE: FIND A WARDROBE OR BED</div>
         <div id="enemy-state">THREAT: DORMANT</div>
         <div id="defense-status">FLASH BURST: NOT FOUND</div>
@@ -65,6 +73,10 @@
 
       <div id="crosshair" aria-hidden="true">+</div>
       <div id="interaction-prompt" role="status" aria-live="polite" hidden></div>
+      <div id="voice-line" role="status" aria-live="polite" hidden>
+        <span id="voice-text" lang="ar" dir="rtl"></span>
+        <span id="voice-mode">PLACEHOLDER VOICE</span>
+      </div>
       <div id="threat-warning" role="alert" aria-live="assertive" hidden></div>
 
       <nav id="touch-controls" aria-label="Touch game controls">
