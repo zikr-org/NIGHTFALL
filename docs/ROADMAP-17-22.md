@@ -59,7 +59,7 @@ The initial entry and Game code are now separate from PlayCanvas and optional co
 ## Sprint 20 — Specialized creature behavior
 
 - Separate perception, movement, encounter rules and voice from shared rendering.
-- Nurse: first sound-led investigation prototype delivered (running/flashlight stimulus → last-known position → line-of-sight reacquisition/timeout); final route denial and safe distraction windows remain.
+- Nurse: first running/flashlight-stimulus investigation prototype delivered (running/flashlight stimulus → last-known position → line-of-sight reacquisition/timeout); final route denial and safe distraction windows remain.
 - Patient: deceptive stationary presentation and readable movement trigger.
 - Crawler: low-profile movement with a clear light/height counterplay.
 - Warden: multi-phase encounter, environmental counterplay and clear recovery windows.
