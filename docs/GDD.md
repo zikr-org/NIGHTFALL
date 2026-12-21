@@ -43,7 +43,7 @@ The long-term vision may include multiple locations, specialized creatures, expa
 - The protagonist is unnamed.
 - THE STALKER's origin stays unresolved in the first chapter.
 - The hospital incident is uncovered through evidence, not exposition.
-- The two implemented documents are the Patient Note in Ward C and the Substation Incident Report.
+- The three implemented documents are the Patient Note in Ward C, the Night Shift Log at the nurses' station and the Substation Incident Report.
 - Additional chapter beats are tracked in docs/STORY-BIBLE.md and are not gameplay content until their rooms, pickups and tests are implemented.
 
 ## Current quality boundaries
