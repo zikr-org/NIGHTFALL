@@ -10,11 +10,12 @@
 - [x] Stalker attack line-of-sight safety correction was merged by PR #18.
 - [x] Prior main release typecheck, production build and content verification passed.
 - [x] Prior production deployment reached Vercel READY.
-- [ ] Integration stabilization branch CI passes npm ci, typecheck, build and verify:content.
+- [x] Candidate head e658de22eb56905f6c811341b881bf6704f1b987 passed GitHub Actions run #235: npm ci, typecheck, production build and verify:content.
 - [ ] All six public/models/*.glb files load in the runtime; a forced/missing-file failure leaves the primitive fallback visible.
 - [ ] All six hospital texture files and the Arabic font return successfully; failed texture load falls back to flat materials.
 - [ ] Asset-source records and project-wide license decision are resolved before redistribution.
-- [ ] Vercel preview for the candidate reaches READY and is tested at its preview URL.
+- [x] Candidate preview deployment dpl_FT3cLQhEe4CLLcYnNTrJ1yLFoUhY reached READY at https://nightfall-1ji3ft9r4-zikr1.vercel.app.
+- [ ] Open the preview in a browser and complete manual runtime inspection.
 
 ## Desktop browser — manual sign-off required
 
