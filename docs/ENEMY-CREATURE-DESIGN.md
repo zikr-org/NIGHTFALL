@@ -24,20 +24,25 @@ The director uses distance/line-of-sight checks, a 9 m zone leash, generated ani
 
 | Creature | Distinct design | Intended first zone | Current candidate status |
 |---|---|---|---|
-| THE CRAWLER | Low crawl, nails and body drag; light/height counterplay | Laundry/service ducts | GLB + generic creature loop |
-| THE PRESENCE | Silent glide, beating tonal drone; uncertainty over direct visibility | Ward transition / dark corridor | GLB + generic creature loop |
-| THE NURSE | Paired heel clicks; hears running or nearby flashlight stimulus, investigates last known position, reacquires by sight | Nurses' station / wards | GLB + first sound/light-led investigation prototype |
-| THE PATIENT | Hunched gait, apologetic voice and deceptive stillness | Patient rooms | GLB + generic creature loop |
+| THE CRAWLER | Low crawl, nails and body drag; recoils from a directly visible flashlight beam | Laundry/service ducts (route not built) | GLB + light-cone recoil prototype; no bespoke duct route |
+| THE PRESENCE | Silent glide, continuous beating tonal drone; uncertain direct visibility | Ward transition / dark corridor | GLB + no-footstep audio identity; final role pending |
+| THE NURSE | Paired heel clicks; investigates running/nearby flashlight stimulus and last-known position | Nurses' station / wards | GLB + bounded investigation with hard timeout |
+| THE PATIENT | Hunched gait, apologetic voice and deceptive stillness | Patient rooms | GLB + freezes in player view, advances outside it |
 | THE WARDEN | Broad heavy silhouette and multi-phase environmental challenge | Secured sublevel | GLB + generic creature loop |
 
-## Nurse investigation prototype
+## Specialized behavior prototypes
 
-- Running within 12 m or active flashlight within 5 m can wake the Nurse's investigation.
-- She records the last known player position and moves toward it even when the stimulus was heard around a corner.
-- If she sees the player in her notice radius, she escalates into her regular pursuit loop.
-- If she reaches the sound position without reacquiring the player, she waits briefly and returns to her zone.
-- Hiding suppresses her perception and forces active encounters to retreat.
-- These are prototype distance thresholds; they require actual gameplay tuning and are not a physical sound simulation.
+### Nurse — investigation
+Running within 12 m or an active flashlight within 5 m can trigger investigation beyond direct sight. She moves toward the last known player position, reacquires by sight, or returns to her zone when a hard five-second timer expires. Collision cannot leave her investigating forever. This is distance-gated stimulus logic, not physical sound propagation.
+
+### Crawler — light recoil
+The Crawler only reacts when the flashlight is on, the creature lies within the forward 25-degree beam (22 m range), and AABB line of sight is clear. It moves away from the player for a short recoil window. A duct route and crouch-only traversal are not present in the current level.
+
+### Patient — gaze deception
+Within 24 m and a 32-degree half-angle of the player's camera, with clear AABB line of sight, the Patient freezes. It cancels its notice wind-up when observed again, advances only outside the player's view, and cannot scare while directly watched. This uses camera direction as an approximation, not eye tracking.
+
+### Presence — audio identity
+The Presence no longer generates footstep transients. Its identity is the continuous spatial drone and rising tonal notice cue. Its final gameplay role remains unapproved; it still uses the shared encounter loop.
 
 ## Model and animation pipeline
 
@@ -49,8 +54,9 @@ The director uses distance/line-of-sight checks, a 9 m zone leash, generated ani
 
 ## What is not complete
 
-- Bespoke AI/perception for Patient, Crawler, Presence and Warden.
-- Final Nurse encounter pacing, distraction options and state-specific voice timing.
+- Warden multi-phase AI and environmental counterplay; final Presence role and encounter decision.
+- Final Nurse pacing, safe distractions, route and state-specific voice timing.
+- Manual balance and player-escape checks for Crawler light recoil and Patient gaze deception.
 - Actual damage/attack balance for every creature.
 - Navigation mesh, pathfinding and crowd avoidance.
 - Dedicated encounter rooms and authored story triggers.
