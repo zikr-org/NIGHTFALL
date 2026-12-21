@@ -15,29 +15,35 @@
 
 ## Sprint 17 — Integration and stabilization
 
-**Purpose:** unify the candidate implementation and establish a truthful source-of-record.
+**Delivered in the candidate:** Arabic HUD, dynamic touch movement/camera, movement and breath model, hospital dressing/lighting/PBR loader, generated six-model creature pipeline, MonsterDirector/MonsterVoices, dhikr placeholder, Night Shift Log story pickup, updated project bibles and release checklists.
 
-- Integrate the Arabic HUD, touch movement/camera, movement model, breath feedback, monster GLB loader/director, generated monster models, hospital dressing and lighting, and automatic survivor-voice prototype.
-- Correct lifecycle defects, path drift, duplicate listeners/disposal and stale docs.
-- Verify all referenced static paths, model files, texture files and font assets.
-- Confirm fallback behavior if any model or texture fails to load.
-- Validate that the five roaming creature prototypes are distinct but do not falsely claim fully independent advanced AI.
-- Verify current version-1 local saves still load.
+**Stabilization fixes:** duplicate touch disposal removed; roaming creatures now respect hiding; touch layer sits under clickable HUD controls; service-worker cache v3 precaches Arabic font; found notes preserve paragraph breaks; content verifier guards assets and wiring.
 
-**Acceptance:** typecheck, production build, content verification, Vercel preview READY, and recorded desktop/touch QA.  
-**Current state:** integration candidate assembled; static verification expanded; lifecycle cleanup fixed. CI and manual QA are still required.
+**Automated acceptance:** GitHub Actions runs #235, #240, #243, #247 and #255 passed the documented checks at their respective heads. Vercel previews reached READY. Manual QA and asset-license gates remain open.
 
 ## Sprint 18 — Performance and asset pipeline
 
-- Analyze the first-load JS bundle and identify PlayCanvas/game systems safe to lazy-load.
-- Split non-critical content without delaying game initialization.
-- Set explicit budgets for GLB, texture, font and total first-load size.
-- Confirm mobile texture resolution, mipmaps, filtering and memory use.
-- Ensure the Service Worker caches the app shell and versioned essential assets, but does not eagerly download every large optional model.
-- Confirm runtime caching of optional models on a successful online visit and test offline behavior afterward.
-- Add load-failure telemetry that does not reveal secrets or personal data.
+**Initial code-splitting pass delivered and verified.**
 
-**Acceptance:** measured before/after bundle sizes, stable first frame, mobile frame-time report, and offline/PWA test evidence.
+- main.ts renders the HTML/CSS intro before dynamically importing Game.ts.
+- Game.ts defers HospitalDressing, HospitalLighting, HospitalLook, MonsterDirector, MonsterModelSystem and MonsterRoster until after app.start().
+- Optional load failures preserve the graybox/procedural fallbacks; async imports check the destroyed lifecycle.
+- vite.config.ts isolates PlayCanvas into its own vendor chunk.
+- verify:content checks the deferred imports, teardown guards and manual chunk configuration.
+
+**Measured output from CI run #255, commit 27d74e6b28f0a15a78f3abf736e23b2e4ba6212e:**
+
+| Output | Minified | Gzip |
+|---|---:|---:|
+| Initial JS entry | 1.78 KB | 0.98 KB |
+| Game module | 94.78 KB | 28.87 KB |
+| PlayCanvas vendor | 2,185.98 KB | 564.82 KB |
+| MonsterDirector | 14.46 KB | 4.81 KB |
+| Other hospital / creature chunks | 1.04–4.05 KB | 0.58–1.78 KB |
+
+The initial entry and Game code are now separate from PlayCanvas and optional content. This improves loading boundaries and independent cacheability; it does **not** eliminate the engine transfer. PlayCanvas still exceeds Vite's 500 KB advisory and the total game payload remains large.
+
+**Remaining work:** browser waterfall, FCP/first-playable-frame, physical phone frame-time/memory, texture/model budgets and full PWA offline validation. Do not claim a measured real-device speed-up until these are recorded.
 
 ## Sprint 19 — Story and environmental narrative
 
