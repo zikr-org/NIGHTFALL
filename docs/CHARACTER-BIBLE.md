@@ -44,7 +44,7 @@ The integration candidate includes five additional GLB-backed creatures managed 
 - **Silhouette:** upright clinical uniform, rigid posture and interrupted step rhythm.
 - **Signature:** paired heel clicks separated by unnaturally long silence.
 - **Planned counterplay:** listen, avoid careless running, and use distractions.
-- **Status:** model/data and generic creature loop exist in the candidate. Dedicated sound-led AI and story encounter remain future work.
+- **Status:** GLB/model data and an initial sound-led investigation rule exist in the candidate: running/flashlight stimulus stores a last-known position, with line-of-sight reacquisition and timeout. Final distraction design, route pacing, voice timing and encounter balance remain future work.
 
 ### THE PATIENT
 - **Silhouette:** hunched gait and uneven movement.
