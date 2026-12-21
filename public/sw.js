@@ -1,6 +1,15 @@
 const CACHE_PREFIX = "nightfall-shell-";
 const CACHE_NAME = CACHE_PREFIX + "v2";
-const APP_SHELL = ["/", "/index.html", "/manifest.webmanifest", "/nightfall-icon.svg"];
+const APP_SHELL = [
+  "/",
+  "/index.html",
+  "/manifest.webmanifest",
+  "/nightfall-icon.svg",
+  // The Arabic UI face is referenced from the stylesheet, not from index.html, so it is
+  // not picked up by the built-asset scan below. Without this the first offline run has
+  // to fall back to whatever Arabic face the device happens to ship.
+  "/fonts/noto-sans-arabic.woff2"
+];
 
 /**
  * Cache the production JS/CSS entrypoints as part of installation.
