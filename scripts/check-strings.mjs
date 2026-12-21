@@ -30,26 +30,45 @@ function walk(path, out = []) {
   return out;
 }
 
-/** Arabic string literals in a file: template text, quoted strings, and HTML text nodes. */
+/**
+ * Arabic strings in a file.
+ *
+ * Scanned line by line on purpose. The first version matched quote pairs across the whole
+ * file, and GrayboxLevel.ts is full of comments with apostrophes ("the corridor's clutter",
+ * "the player's own box"); one apostrophe there re-paired every quote after it, so real
+ * strings between two comments were invisible. Nineteen level prompts were never collected
+ * that way, and six strings that were sitting in the file were reported as gone.
+ *
+ * Only double quotes and backticks are delimiters here: Arabic text in this codebase is
+ * written in those, and single quotes are what comments use.
+ */
 function arabicStrings(file) {
   const text = readFileSync(file, "utf8");
   const found = new Map();
   const CODEY = /[;{}=]|=>|\bconst\b|\bpc\.|\bnew\b|\/\//;
   const add = (value) => {
     const cleaned = value.replace(/\s+/g, " ").trim();
-    // A player-facing string is short prose. Anything long or code-shaped is a comment block
-    // or a minified span that happened to contain Arabic, and it is not a string we ship.
-    if (cleaned.length === 0 || cleaned.length > 220) return;
+    if (cleaned.length === 0 || cleaned.length > 400) return;
     if (!ARABIC.test(cleaned) || CODEY.test(cleaned)) return;
     found.set(cleaned, true);
   };
 
-  // Quoted and template literals, including ones that are Arabic only in part.
-  for (const match of text.matchAll(/(["'`])((?:\\.|(?!\1)[\s\S])*?)\1/g)) add(match[2]);
-  // HTML text nodes and attribute values (placeholder, aria-label, title).
+  for (const line of text.split("\n")) {
+    let matched = false;
+    for (const m of line.matchAll(/"((?:\\.|[^"\\])*)"|`((?:\\.|[^`\\])*)`/g)) {
+      matched = true;
+      add(m[1] ?? m[2] ?? "");
+    }
+    // A line of a multi-line template literal carries Arabic with no quotes around it.
+    if (!matched && ARABIC.test(line)) {
+      const trimmed = line.replace(/^\s*\*?\s*/, "").replace(/\s*[,;]\s*$/, "");
+      add(trimmed);
+    }
+  }
+
   if (file.endsWith(".html")) {
-    for (const match of text.matchAll(/>([^<]+)</g)) add(match[1]);
-    for (const match of text.matchAll(/(?:aria-label|placeholder|title|alt)="([^"]+)"/g)) add(match[1]);
+    for (const m of text.matchAll(/>([^<]+)</g)) add(m[1]);
+    for (const m of text.matchAll(/(?:aria-label|placeholder|title|alt)="([^"]+)"/g)) add(m[1]);
   }
   return [...found.keys()];
 }
@@ -88,7 +107,20 @@ function latinLeaks(root) {
     const text = readFileSync(file, "utf8");
     for (const match of text.matchAll(/\bprompt\s*:\s*"([^"$]{3,})"/g)) {
       const value = match[1].trim();
-      if (/^[A-Za-z][A-Za-z ,.'!?-]*$/.test(value)) leaks.push(`${rel}: prompt "${value}"`);
+      // Any prompt a level hands to the HUD has to be Arabic. A character-class test missed
+      // "PRY THE DOOR OPEN · IT WILL BE LOUD" because of the middle dot; "no Arabic at all"
+      // cannot miss.
+      if (!ARABIC.test(value)) leaks.push(`${rel}: prompt "${value}"`);
+    }
+    // Most level prompts are positional arguments to addPickup(), not `prompt:` fields, so
+    // the rule above cannot see them. In a level file any quoted string that reads as prose -
+    // it has a space in it and no Arabic - is player-facing text, because identifiers and
+    // entity names are single tokens.
+    for (const match of text.matchAll(/(["'])((?:(?!\1)[^\\\n]){3,})\1/g)) {
+      const value = match[2].trim();
+      if (!/\s/.test(value) || ARABIC.test(value)) continue;
+      if (!/^[A-Za-z][A-Za-z0-9 ,.'!?:;·()+-]*$/.test(value)) continue;
+      leaks.push(`${rel}: prose "${value}"`);
     }
   }
   const html = readFileSync(join(root, "index.html"), "utf8");

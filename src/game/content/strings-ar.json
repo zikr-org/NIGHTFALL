@@ -14,7 +14,79 @@
       ]
     },
     {
+      "text": "<h2>إعدادات</h2>",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "<h3>الأنظمة</h3>",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "<h3>التحكم</h3>",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "<h3>الشنطة</h3>",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "<h3>قايمة المهام</h3>",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "<p>الإعدادات بتتحفظ على الجهاز ده.</p>",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "<p>الوحش لقاك في الضلمة.</p>",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "<p>باب الطوارئ اتفتح. المستشفى سكت وراك.</p>",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "<span>الحالة</span>",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "<title>نايتفول | المستشفى</title>",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "I أو TAB الحالة · Q تخرج من الاستخباء · ESC تحرر الماوس",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
       "text": "WASD حركة · E استخدم · TAB الحالة · F كشاف · R وميض",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "WASD حركة · SHIFT جري · الماوس للبص · E استخدم · F كشاف · R وميض ·",
       "where": [
         "index.html"
       ]
@@ -32,9 +104,33 @@
       ]
     },
     {
+      "text": "آه… يا رب.",
+      "where": [
+        "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
       "text": "أزرار اللمس",
       "where": [
         "index.html"
+      ]
+    },
+    {
+      "text": "أستغفر الله العظيم وأتوب إليه",
+      "where": [
+        "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
+      "text": "أعوذ بالله من الشيطان الرجيم",
+      "where": [
+        "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
+      "text": "أنا آسف… أنا آسف… مكانش قصدي.",
+      "where": [
+        "src/game/content/dhikrLines.ts"
       ]
     },
     {
@@ -50,9 +146,39 @@
       ]
     },
     {
+      "text": "أنا مش هموت هنا… مش هموت هنا.",
+      "where": [
+        "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
+      "text": "أنا مش هنا…",
+      "where": [
+        "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
+      "text": "أنا مش هنا… أنا مش هنا…",
+      "where": [
+        "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
       "text": "أنا وراك.",
       "where": [
         "src/game/systems/CompanionVoice.ts"
+      ]
+    },
+    {
+      "text": "أنت… أنت اللي… فاضل.",
+      "where": [
+        "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
+      "text": "أيوه… أيوه! الحمد لله.",
+      "where": [
+        "src/game/content/dhikrLines.ts"
       ]
     },
     {
@@ -65,6 +191,18 @@
       "text": "إعدادات الوصول",
       "where": [
         "index.html"
+      ]
+    },
+    {
+      "text": "إغلاق",
+      "where": [
+        "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
+      "text": "إيه ده… فين الناس؟",
+      "where": [
+        "src/game/content/dhikrLines.ts"
       ]
     },
     {
@@ -83,6 +221,30 @@
       "text": "اجري يا ليل! متبصش ورا!",
       "where": [
         "src/game/systems/CompanionVoice.ts"
+      ]
+    },
+    {
+      "text": "احفظ — صالة الأمن",
+      "where": [
+        "src/game/scenes/GrayboxLevel.ts"
+      ]
+    },
+    {
+      "text": "احفظ — عنبر التمريض",
+      "where": [
+        "src/game/scenes/GrayboxLevel.ts"
+      ]
+    },
+    {
+      "text": "احفظ — غرفة المولّد",
+      "where": [
+        "src/game/scenes/GrayboxLevel.ts"
+      ]
+    },
+    {
+      "text": "احفظ — ممر الخدمة",
+      "where": [
+        "src/game/scenes/GrayboxLevel.ts"
       ]
     },
     {
@@ -131,6 +293,18 @@
       ]
     },
     {
+      "text": "استعاذة",
+      "where": [
+        "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
+      "text": "استغفار",
+      "where": [
+        "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
       "text": "استنى… استنى، أنا ورا الباب.",
       "where": [
         "src/game/systems/CompanionVoice.ts"
@@ -143,15 +317,81 @@
       ]
     },
     {
+      "text": "اعتذار",
+      "where": [
+        "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
       "text": "اعدي لوحدك",
       "where": [
         "index.html"
       ]
     },
     {
+      "text": "افتح الباب بالعافية · هيبقى فيه صوت",
+      "where": [
+        "src/game/scenes/GrayboxLevel.ts"
+      ]
+    },
+    {
+      "text": "افتح باب المخزن اللي تحت",
+      "where": [
+        "src/game/scenes/GrayboxLevel.ts"
+      ]
+    },
+    {
       "text": "افتح بوابة الأمن",
       "where": [
         "src/game/systems/ObjectiveSystem.ts"
+      ]
+    },
+    {
+      "text": "افتح دفتر الدخول",
+      "where": [
+        "src/game/scenes/GrayboxLevel.ts"
+      ]
+    },
+    {
+      "text": "اقرا بطاقة العزل",
+      "where": [
+        "src/game/scenes/GrayboxLevel.ts"
+      ]
+    },
+    {
+      "text": "اقرا تفريغ تسجيل الصيانة",
+      "where": [
+        "src/game/scenes/GrayboxLevel.ts"
+      ]
+    },
+    {
+      "text": "اقرا تقرير الحادثة",
+      "where": [
+        "src/game/scenes/GrayboxLevel.ts"
+      ]
+    },
+    {
+      "text": "اقرا سجل الأمن",
+      "where": [
+        "src/game/scenes/GrayboxLevel.ts"
+      ]
+    },
+    {
+      "text": "اقرا سجل الوردية الليلية",
+      "where": [
+        "src/game/scenes/GrayboxLevel.ts"
+      ]
+    },
+    {
+      "text": "اقرا سجل نقل المرضى",
+      "where": [
+        "src/game/scenes/GrayboxLevel.ts"
+      ]
+    },
+    {
+      "text": "اقرا ورقة المريض",
+      "where": [
+        "src/game/scenes/GrayboxLevel.ts"
       ]
     },
     {
@@ -258,8 +498,27 @@
       ]
     },
     {
+      "text": "التصريح… التصريح لو سمحت.",
+      "where": [
+        "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
+      "text": "التوبة ١٢٩",
+      "where": [
+        "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
+      "text": "الجرعة… الجرعة فاتت.",
+      "where": [
+        "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
       "text": "الحاضر",
       "where": [
+        "src/game/content/dhikrLines.ts",
         "src/game/systems/MonsterRoster.ts"
       ]
     },
@@ -307,6 +566,18 @@
       ]
     },
     {
+      "text": "الحمد لله… الحمد لله… لسه فيه روح.",
+      "where": [
+        "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
+      "text": "الحمد لله… بعد عني.",
+      "where": [
+        "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
       "text": "الخوف",
       "where": [
         "index.html"
@@ -327,6 +598,7 @@
     {
       "text": "الزاحف",
       "where": [
+        "src/game/content/dhikrLines.ts",
         "src/game/systems/MonsterRoster.ts"
       ]
     },
@@ -400,6 +672,12 @@
       ]
     },
     {
+      "text": "الظلام… الدم… الباب",
+      "where": [
+        "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
       "text": "العب بليل",
       "where": [
         "src/game/Game.ts"
@@ -421,6 +699,7 @@
     {
       "text": "الغفير",
       "where": [
+        "src/game/content/dhikrLines.ts",
         "src/game/systems/MonsterRoster.ts"
       ]
     },
@@ -428,6 +707,18 @@
       "text": "الغفير ساب المحطة",
       "where": [
         "src/game/systems/MonsterRoster.ts"
+      ]
+    },
+    {
+      "text": "الفاتحة ١",
+      "where": [
+        "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
+      "text": "الفريسة الهادية",
+      "where": [
+        "src/game/content/dhikrLines.ts"
       ]
     },
     {
@@ -486,6 +777,18 @@
       ]
     },
     {
+      "text": "اللسان المكسور + عربي مكسور",
+      "where": [
+        "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
+      "text": "اللسان المكسور فقط",
+      "where": [
+        "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
       "text": "اللعبة جاهزة — دوس عشان تتحكم",
       "where": [
         "src/main.ts"
@@ -537,6 +840,7 @@
     {
       "text": "المريض",
       "where": [
+        "src/game/content/dhikrLines.ts",
         "src/game/systems/MonsterRoster.ts"
       ]
     },
@@ -547,9 +851,21 @@
       ]
     },
     {
+      "text": "المستشفى ده مقطوع عن الدنيا… لازم ألاقي مخرج.",
+      "where": [
+        "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
       "text": "المستشفى فاضي، والليل لسه ما خلصش. لازم أطلع من هنا قبل الصبح.",
       "where": [
         "src/game/content/storyBeats.ts"
+      ]
+    },
+    {
+      "text": "المفتاح… المفتاح معايا أخيرًا.",
+      "where": [
+        "src/game/content/dhikrLines.ts"
       ]
     },
     {
@@ -561,6 +877,7 @@
     {
       "text": "الممرضة",
       "where": [
+        "src/game/content/dhikrLines.ts",
         "src/game/systems/MonsterRoster.ts"
       ]
     },
@@ -568,6 +885,12 @@
       "text": "الممرضة بتلف على الغرف",
       "where": [
         "src/game/systems/MonsterRoster.ts"
+      ]
+    },
+    {
+      "text": "المنطقة دي… مقفولة.",
+      "where": [
+        "src/game/content/dhikrLines.ts"
       ]
     },
     {
@@ -591,6 +914,7 @@
     {
       "text": "الوحش",
       "where": [
+        "src/game/content/dhikrLines.ts",
         "src/game/systems/MonsterRoster.ts"
       ]
     },
@@ -744,6 +1068,12 @@
       ]
     },
     {
+      "text": "بتنفس… بتنفس… سامعك.",
+      "where": [
+        "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
       "text": "بتودّيك",
       "where": [
         "src/game/systems/CompanionSystem.ts"
@@ -762,6 +1092,12 @@
       ]
     },
     {
+      "text": "بسم الله الرحمن الرحيم",
+      "where": [
+        "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
       "text": "بطاريات",
       "where": [
         "src/game/systems/InventorySystem.ts"
@@ -777,6 +1113,12 @@
       "text": "بنعرضه برضه، بس من غير ما نطلب ذكر.",
       "where": [
         "index.html"
+      ]
+    },
+    {
+      "text": "بنفس النبرة، بلا تهديد صريح",
+      "where": [
+        "src/game/content/dhikrLines.ts"
       ]
     },
     {
@@ -801,6 +1143,12 @@
       "text": "بيدوّر",
       "where": [
         "src/game/systems/HudSystem.ts"
+      ]
+    },
+    {
+      "text": "بيروقراطية",
+      "where": [
+        "src/game/content/dhikrLines.ts"
       ]
     },
     {
@@ -834,6 +1182,12 @@
       ]
     },
     {
+      "text": "تسمع الحركة",
+      "where": [
+        "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
       "text": "تفريغ تسجيل من موبايل، مش من دفتر الصيانة. الراجل بيقول إن المولّد بيفصل مع صوت معين، مش مع أي حمل. جرّب يشغّل حاجة بتصفّر جنبه، والمولّد فصل في نفس اللحظة. بيقول إنه سجّل الصوت ده تاني قبل ما يمشي.",
       "where": [
         "src/game/Game.ts"
@@ -852,15 +1206,81 @@
       ]
     },
     {
+      "text": "تهليل",
+      "where": [
+        "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
       "text": "ثابت",
       "where": [
         "src/game/systems/PerformanceMonitorSystem.ts"
       ]
     },
     {
+      "text": "ثلاث طبقات في نفس اللحظة، بلا تنفّس",
+      "where": [
+        "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
+      "text": "جوعك",
+      "where": [
+        "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
+      "text": "حسبي الله لا إله إلا هو عليه توكلت وهو رب العرش العظيم",
+      "where": [
+        "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
       "text": "حطّ إيده في الباب.",
       "where": [
         "src/game/systems/MonsterRoster.ts"
+      ]
+    },
+    {
+      "text": "خد الكشاف",
+      "where": [
+        "src/game/scenes/GrayboxLevel.ts"
+      ]
+    },
+    {
+      "text": "خد بطارية",
+      "where": [
+        "src/game/scenes/GrayboxLevel.ts"
+      ]
+    },
+    {
+      "text": "خد شنطة إسعاف (+40 صحة)",
+      "where": [
+        "src/game/scenes/GrayboxLevel.ts"
+      ]
+    },
+    {
+      "text": "خد فيوز المحطة",
+      "where": [
+        "src/game/scenes/GrayboxLevel.ts"
+      ]
+    },
+    {
+      "text": "خد مفتاح الخدمة",
+      "where": [
+        "src/game/scenes/GrayboxLevel.ts"
+      ]
+    },
+    {
+      "text": "خد نفس… خد نفس بالراحة.",
+      "where": [
+        "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
+      "text": "خد وميض (2 شحنة)",
+      "where": [
+        "src/game/scenes/GrayboxLevel.ts"
       ]
     },
     {
@@ -882,10 +1302,28 @@
       ]
     },
     {
+      "text": "خلاص… خلاص، الحمد لله.",
+      "where": [
+        "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
+      "text": "خَزْوَلَك…",
+      "where": [
+        "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
       "text": "دايرة الأمن مقفولة",
       "where": [
         "index.html",
         "src/game/systems/SecurityPuzzleSystem.ts"
+      ]
+    },
+    {
+      "text": "ده هيفتح الباب… الحمد لله.",
+      "where": [
+        "src/game/content/dhikrLines.ts"
       ]
     },
     {
@@ -968,6 +1406,12 @@
       ]
     },
     {
+      "text": "زفير طويل قبل الكلمة، ثم سحبها",
+      "where": [
+        "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
       "text": "ساكتة",
       "where": [
         "src/game/systems/CompanionSystem.ts"
@@ -977,6 +1421,24 @@
       "text": "ساكن",
       "where": [
         "src/game/systems/HudSystem.ts"
+      ]
+    },
+    {
+      "text": "سورة الإخلاص",
+      "where": [
+        "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
+      "text": "سَكِين… سَكِين…",
+      "where": [
+        "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
+      "text": "سَمْخَر… نَغْثُور… أُوبَال.",
+      "where": [
+        "src/game/content/dhikrLines.ts"
       ]
     },
     {
@@ -1013,6 +1475,7 @@
     {
       "text": "شغّل باب الطوارئ",
       "where": [
+        "src/game/scenes/GrayboxLevel.ts",
         "src/game/systems/ObjectiveSystem.ts"
       ]
     },
@@ -1043,6 +1506,12 @@
       ]
     },
     {
+      "text": "صوتك… صوتك عالي.",
+      "where": [
+        "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
       "text": "ضاعت",
       "where": [
         "src/game/systems/CompanionSystem.ts"
@@ -1055,9 +1524,45 @@
       ]
     },
     {
+      "text": "طبقة عالية يابسة، سريعة، تنتهي بطقّة",
+      "where": [
+        "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
       "text": "طلعت منها",
       "where": [
         "index.html"
+      ]
+    },
+    {
+      "text": "عربي إداري + اللسان المكسور",
+      "where": [
+        "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
+      "text": "عربي إكلينيكي مقتضب",
+      "where": [
+        "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
+      "text": "عربي طفولي مكرر",
+      "where": [
+        "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
+      "text": "عربي مكسور",
+      "where": [
+        "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
+      "text": "عربي هادئ معتذر",
+      "where": [
+        "src/game/content/dhikrLines.ts"
       ]
     },
     {
@@ -1076,6 +1581,12 @@
       "text": "غلط — الترتيب أزرق، أحمر، أخضر",
       "where": [
         "src/game/systems/SecurityPuzzleSystem.ts"
+      ]
+    },
+    {
+      "text": "فوق… أنا فوق… مش تحت.",
+      "where": [
+        "src/game/content/dhikrLines.ts"
       ]
     },
     {
@@ -1122,6 +1633,18 @@
       ]
     },
     {
+      "text": "قريب جدًا من الأذن اليمنى",
+      "where": [
+        "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
+      "text": "قل هو الله أحد، الله الصمد، لم يلد ولم يولد، ولم يكن له كفوا أحد",
+      "where": [
+        "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
       "text": "كان في الأوضة أصلًا.",
       "where": [
         "src/game/systems/MonsterRoster.ts"
@@ -1146,9 +1669,51 @@
       ]
     },
     {
+      "text": "كلمات متقطعة، كل كلمة على نَفَس",
+      "where": [
+        "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
       "text": "كمّل",
       "where": [
         "index.html"
+      ]
+    },
+    {
+      "text": "لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير",
+      "where": [
+        "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
+      "text": "لا إله إلا الله…",
+      "where": [
+        "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
+      "text": "لا حول ولا قوة إلا بالله.",
+      "where": [
+        "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
+      "text": "لا حول ولا قوة إلا بالله… أنا لسه واقف.",
+      "where": [
+        "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
+      "text": "لا يقدر يتوقف",
+      "where": [
+        "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
+      "text": "لغة عمل",
+      "where": [
+        "src/game/content/dhikrLines.ts"
       ]
     },
     {
@@ -1161,6 +1726,18 @@
       "text": "ليليان",
       "where": [
         "index.html"
+      ]
+    },
+    {
+      "text": "ليليان ضاعت — انت لوحدك هنا",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
+      "text": "ليليان معاك — بس مش بتجري",
+      "where": [
+        "src/game/Game.ts"
       ]
     },
     {
@@ -1194,9 +1771,21 @@
       ]
     },
     {
+      "text": "مسطّح، بلا نَفَس، نهاية الجملة مقطوعة",
+      "where": [
+        "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
       "text": "مش شرط ذكر — الترخيص مش بيطلبها.",
       "where": [
         "src/game/systems/MenuSystem.ts"
+      ]
+    },
+    {
+      "text": "مش عايز أمسكك… بس مش قادر أقف.",
+      "where": [
+        "src/game/content/dhikrLines.ts"
       ]
     },
     {
@@ -1209,6 +1798,12 @@
       "text": "مش موجود",
       "where": [
         "src/game/systems/InventorySystem.ts"
+      ]
+    },
+    {
+      "text": "مش هبص… أمشي وخلاص، أمشي وخلاص.",
+      "where": [
+        "src/game/content/dhikrLines.ts"
       ]
     },
     {
@@ -1227,6 +1822,12 @@
       "text": "معاك:",
       "where": [
         "src/game/Game.ts"
+      ]
+    },
+    {
+      "text": "معدني، بطيء، كإعلان تالف",
+      "where": [
+        "src/game/content/dhikrLines.ts"
       ]
     },
     {
@@ -1297,6 +1898,18 @@
       ]
     },
     {
+      "text": "من السقف",
+      "where": [
+        "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
+      "text": "ناعم، مبلول، يتلاشى في الآخر",
+      "where": [
+        "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
       "text": "نايتفول",
       "where": [
         "index.html"
@@ -1312,6 +1925,12 @@
       "text": "نايتفول — لعبة رعب من أولها لآخرها",
       "where": [
         "index.html"
+      ]
+    },
+    {
+      "text": "نفس المستوى، أقرب خطوة",
+      "where": [
+        "src/game/content/dhikrLines.ts"
       ]
     },
     {
@@ -1334,9 +1953,21 @@
       ]
     },
     {
+      "text": "نَفَس قصير بين كل مقطعين",
+      "where": [
+        "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
       "text": "هشيل النور… خلي عينك على الممر.",
       "where": [
         "src/game/systems/CompanionVoice.ts"
+      ]
+    },
+    {
+      "text": "همس بطيء، حنجرة مبلولة، بلا أي انفعال",
+      "where": [
+        "src/game/content/dhikrLines.ts"
       ]
     },
     {
@@ -1358,6 +1989,12 @@
       ]
     },
     {
+      "text": "وصّل الكهربا لشبكة الطوارئ",
+      "where": [
+        "src/game/scenes/GrayboxLevel.ts"
+      ]
+    },
+    {
       "text": "وقفة",
       "where": [
         "index.html"
@@ -1376,9 +2013,51 @@
       ]
     },
     {
+      "text": "يا رب استرني.",
+      "where": [
+        "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
+      "text": "يا رب استرني…",
+      "where": [
+        "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
+      "text": "يا رب لك الحمد… خد نفس بقى.",
+      "where": [
+        "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
+      "text": "يا رب… ده إيه ده؟",
+      "where": [
+        "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
+      "text": "يا رب… شد حيلك، لسه شوية.",
+      "where": [
+        "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
+      "text": "يا رب… يا رب سترك.",
+      "where": [
+        "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
       "text": "ياسين… أنا ليليان. افتح يا ياسين.",
       "where": [
         "src/game/systems/CompanionVoice.ts"
+      ]
+    },
+    {
+      "text": "يسمع النفس",
+      "where": [
+        "src/game/content/dhikrLines.ts"
       ]
     },
     {

@@ -868,7 +868,7 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
       app, "Station_Records", "records-ledger",
       new pc.Vec3(3.6, 1.18, 2.62), new pc.Vec3(0.46, 0.1, 0.3),
       glow(new pc.Color(0.62, 0.58, 0.4)), new pc.Color(0.8, 0.74, 0.5),
-      "OPEN THE ADMISSION LEDGER", 1.3, "interactive"
+      "افتح دفتر الدخول", 1.3, "interactive"
     )
   );
 
@@ -987,7 +987,7 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
     id: "linen-door",
     // The shelf is the target, not the leaf: it is what the player sees and what blocks the ray.
     entity: linenShelf,
-    prompt: "PRY THE DOOR OPEN · IT WILL BE LOUD",
+    prompt: "افتح الباب بالعافية · هيبقى فيه صوت",
     radius: 1.4,
     kind: "interactive"
   };
