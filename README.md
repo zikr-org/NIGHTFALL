@@ -6,7 +6,7 @@ Web-first third-person survival-horror vertical slice built with PlayCanvas, Typ
 
 - `main` is the stable production line.
 - `integration/playable` contains the combined visual, touch, creature and Arabic narrative prototype.
-- `release/integration-stabilization-2026-12-21` is the stabilization candidate. Current branch head `9030debb2ad8eb1da0d0cb529a14abc2b2fd168b` passed GitHub Actions run #325; runtime code commit `a3f06b03d8b30601bcf18c7b23bbc559badf3c1e` has a Vercel preview at READY. Later commits only update docs/QA; Vercel's build-rate limit blocked a fresh docs-only deployment. The candidate is **not production-approved** until manual QA and asset/licensing gates pass.
+- `release/integration-stabilization-2026-12-21` is the stabilization candidate. Current branch head is `09d277a20bfa6e291e68a5ad2c888ea0670df436`. GitHub Actions run #334 passed on `b4167fb94de106bfba6e533587822479aea68122`; commits after that validation are documentation-only. Runtime code commit `a3f06b03d8b30601bcf18c7b23bbc559badf3c1e` has a Vercel preview at READY. Later commits only update docs/QA; Vercel's build-rate limit blocked a fresh docs-only deployment. The candidate is **not production-approved** until manual QA and asset/licensing gates pass.
 - A successful build, green CI run or Vercel `READY` state is not a substitute for desktop, touch, audio and offline playtesting.
 
 ## What is in the integration candidate
