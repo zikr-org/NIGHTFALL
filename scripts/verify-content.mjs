@@ -117,14 +117,14 @@ assert.ok(game.includes('import("./HospitalDressing")') && game.includes('import
 assert.ok(game.includes("loadCreatureEnhancements") && game.includes("if (destroyed) return"), "Optional systems must respect the game lifecycle and not attach after destroy.");
 assert.ok(playerController.includes("this.touch?.moveInput"), "Touch movement must feed the shared player controller.");
 assert.equal(game.split("touch.destroy();").length - 1, 1, "Touch controls must be destroyed exactly once.");
-assert.ok(game.includes('import("./systems/MonsterDirector")') && game.includes("new directorModule.MonsterDirector") && game.includes("monsters?.update(dt, hiding?.isHidden ?? false)"), "Creature systems must be lazy-loaded and receive the current hiding state.");
+assert.ok(game.includes('import("./systems/MonsterDirector")') && game.includes("new directorModule.MonsterDirector") && game.includes("monsters?.update(dt, {"), "Creature systems must be lazy-loaded and receive the current awareness state.");
 assert.ok(monsterModels.includes("instantiateRenderEntity") && monsterModels.includes("buildFallback"), "Monster GLBs must keep a visible fallback while loading.");
 assert.ok(monsterDirector.includes("hasLineOfSight") && monsterDirector.includes("leash"), "Roaming creatures must retain visibility checks and zone leashes.");
 assert.ok(monsterDirector.includes("update(dt: number, awareness: MonsterAwareness") && monsterDirector.includes("!playerHidden && this.hasLineOfSight"), "Roaming creatures must not detect hidden players.");
 assert.ok(monsterDirector.includes("nurseStimulus") && monsterDirector.includes("case \"investigate\"") && monsterDirector.includes("lastKnown.copy(playerPosition)"), "The Nurse must investigate the last known source of running/flashlight noise.");
 assert.ok(monsterDirector.includes("lastKnown: new pc.Vec3(definition.spawn.x, 0, definition.spawn.z)") && monsterDirector.includes("lastKnown.y = entry.entity.getPosition().y"), "Nurse investigation targets must remain on the creature floor plane.");
 assert.ok(game.includes("playerRunning: controller.isRunning") && game.includes("flashlightOn: flashlight.isOn"), "Creature perception must receive current player running and flashlight states.");
-assert.ok(game.includes("monsters?.update(dt, hiding?.isHidden ?? false)"), "The game must pass the current hiding state after interactions into the optional roaming creature director.");
+assert.ok(game.includes("playerHidden: hiding?.isHidden ?? false") && game.includes("playerRunning: controller.isRunning") && game.includes("flashlightOn: flashlight.isOn"), "The game must pass current hiding, movement and flashlight awareness into the roaming creature director.");
 for (const id of ["stalker", "crawler", "presence", "nurse", "patient", "warden"]) {
   assert.ok(monsterRoster.includes(id), `Monster roster is missing ${id}.`);
   assert.ok(existsSync(`public/models/${id}.glb`), `Monster model is missing: public/models/${id}.glb`);
