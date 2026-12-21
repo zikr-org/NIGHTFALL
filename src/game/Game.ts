@@ -34,10 +34,10 @@ import type { MonsterModelSystem, MonsterMotion } from "./systems/MonsterModelSy
 const STALKER_MOTION: Record<StalkerState, MonsterMotion> = {
   dormant: "idle",
   patrol: "move",
-  investigate: "move",
+  investigate: "search",
   chase: "hunt",
-  search: "move",
-  stunned: "idle"
+  search: "search",
+  stunned: "stun"
 };
 
 export interface NightfallGame { destroy(): void; }
@@ -84,6 +84,9 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   });
   let voiceStarted = false;
   let previousStalkerState: StalkerState = "dormant";
+  // Overlay the authored attack clip during the AI's wind-up and impact.
+  let stalkerActionOverride: "attack" | null = null;
+  let stalkerActionRemaining = 0;
   let wasHidden = false;
   const progress = { hasUtilityKey: false, batteriesCollected: 0, hasGeneratorFuse: false, substationOnline: false };
 
@@ -152,6 +155,13 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     },
     (event) => {
       soundscape.playCue(event);
+      if (event === "attack-windup") {
+        stalkerActionOverride = "attack";
+        stalkerActionRemaining = 0.92;
+      } else if (event === "chase" || event === "investigate" || event === "search" || event === "stunned") {
+        stalkerActionOverride = null;
+        stalkerActionRemaining = 0;
+      }
       if (event === "chase" || event === "stunned" || event === "attack-windup" || event === "attack") {
         atmosphere.triggerFlicker(event === "attack" ? 0.45 : 1.1);
       }
@@ -362,7 +372,17 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
         playerNoise: dhikr.noiseFactor
       });
       characterRigs.update(dt, controller.isMoving, controller.isRunning);
-      stalkerModel?.setMotion("stalker", STALKER_MOTION[stalkerAI.currentState]);
+      if (stalkerActionRemaining > 0) {
+        stalkerActionRemaining = Math.max(0, stalkerActionRemaining - dt);
+        if (stalkerAI.currentState !== "chase" || stalkerActionRemaining <= 0) {
+          stalkerActionOverride = null;
+          stalkerActionRemaining = 0;
+        }
+      }
+      stalkerModel?.setMotion(
+        "stalker",
+        stalkerActionOverride ?? STALKER_MOTION[stalkerAI.currentState]
+      );
       // Keep the separately mounted Stalker model grounded during its own animated clips.
       stalkerModel?.update(dt);
       monsters?.update(dt, {
