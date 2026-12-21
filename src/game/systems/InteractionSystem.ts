@@ -21,7 +21,8 @@ export type PickupId =
   | "generator-console"
   | "checkpoint-undercroft"
   | "patient-note"
-  | "incident-report";
+  | "incident-report"
+  | "night-shift-log";
 
 export type InteractionKind = "pickup" | "interactive";
 export interface PickupTarget {
