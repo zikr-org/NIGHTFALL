@@ -107,7 +107,7 @@ assert.ok(game.includes("new MonsterDirector") && game.includes("monsters.update
 assert.ok(monsterModels.includes("instantiateRenderEntity") && monsterModels.includes("buildFallback"), "Monster GLBs must keep a visible fallback while loading.");
 assert.ok(monsterDirector.includes("hasLineOfSight") && monsterDirector.includes("leash"), "Roaming creatures must retain visibility checks and zone leashes.");
 assert.ok(monsterDirector.includes("update(dt: number, playerHidden = false)") && monsterDirector.includes("!playerHidden && this.hasLineOfSight"), "Roaming creatures must not detect hidden players.");
-assert.ok(game.includes("monsters.update(dt, playerHidden)"), "The game must pass the hiding state into the roaming creature director.");
+assert.ok(game.includes("monsters.update(dt, hiding?.isHidden ?? false)"), "The game must pass the current hiding state after interactions into the roaming creature director.");
 for (const id of ["stalker", "crawler", "presence", "nurse", "patient", "warden"]) {
   assert.ok(monsterRoster.includes(id), `Monster roster is missing ${id}.`);
   assert.ok(existsSync(`public/models/${id}.glb`), `Monster model is missing: public/models/${id}.glb`);
