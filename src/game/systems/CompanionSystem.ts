@@ -47,6 +47,7 @@ export class CompanionSystem {
   private readonly animator = new CompanionRigAnimator();
   private footstepRemaining = 0;
   private readonly panel = document.querySelector<HTMLElement>("#companion-panel");
+  private readonly hud = document.querySelector<HTMLElement>("#hud");
   private readonly stateLabel = document.querySelector<HTMLElement>("#companion-state");
   private readonly waitDistanceTime = { elapsed: 0 };
   private metLinePlayed = false;
@@ -380,7 +381,12 @@ export class CompanionSystem {
   }
 
   private refreshPanel(): void {
-    if (this.panel) this.panel.hidden = this.state === "trapped";
+    if (this.panel) {
+      this.panel.hidden = this.state === "trapped";
+      // Her bar takes the band just above the dock on a phone, which is where the interaction
+      // prompt and the toast live, so the message lane lifts clear of it while she is on screen.
+      this.hud?.classList.toggle("has-companion", !this.panel.hidden);
+    }
     if (!this.stateLabel) return;
     const labels: Record<CompanionState, string> = {
       trapped: "قافلة ورا الباب",
@@ -399,5 +405,6 @@ export class CompanionSystem {
 
   destroy(): void {
     if (this.panel) this.panel.hidden = true;
+    this.hud?.classList.remove("has-companion");
   }
 }

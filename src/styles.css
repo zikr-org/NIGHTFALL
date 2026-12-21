@@ -459,8 +459,12 @@ body { color: var(--ink); font-family: Inter, ui-sans-serif, system-ui, sans-ser
 #chapter-card {
   position: fixed;
   inset-inline: 0;
-  bottom: 16%;
-  z-index: 11;
+  /* Clear of Lilian's subtitle (bottom: 112px, up to ~72px tall), which is also centred and
+     can be on screen at the same moment. Both used to sit in the same band. */
+  bottom: calc(16% + 88px);
+  /* Above the HUD, below the drawer (7), settings (9) and the end cards: a chapter beat that
+     happens to be up when the player opens the status drawer must not print over it. */
+  z-index: 6;
   display: grid;
   gap: 4px;
   justify-items: center;
@@ -838,7 +842,8 @@ html[data-high-contrast="true"] #companion-state { color: #fff2a8; }
   /* On a phone the keyboard hint line is dead weight and the companion strip needs the space. */
   .controls { display: none; }
   #companion-panel {
-    top: auto; right: 12px; left: 12px; bottom: 10px; width: auto;
+    /* Above the action dock, which is the last row of the HUD grid, not on top of it. */
+    top: auto; right: 12px; left: 12px; bottom: 64px; width: auto;
     display: flex; align-items: center; gap: 8px; padding: 6px 8px;
   }
   #companion-name { font-size: 10px; }
@@ -846,6 +851,9 @@ html[data-high-contrast="true"] #companion-state { color: #fff2a8; }
   #companion-state { margin-top: 0; font-size: 7px; white-space: nowrap; }
   #companion-orders { flex: 1; margin-top: 0; flex-wrap: nowrap; }
   #companion-orders button { min-height: 30px; padding: 0 6px; font-size: 7px; }
+  /* Her bar sits above the dock, in the band the message lane uses: lift the lane clear of it
+     so the interaction prompt and the toast stay readable while she is with you. */
+  #hud.has-companion #message-lane { padding-bottom: 56px; }
   #companion-line { bottom: 168px; padding: 10px 12px; }
   #companion-line-text { font-size: 13px; }
 }
@@ -1057,4 +1065,16 @@ html[data-high-contrast="true"] #exit-choice-body { color: #fff; }
   direction: ltr;
   unicode-bidi: isolate;
   white-space: nowrap;
+}
+
+/* A phone has no keyboard: the key list was the block that pushed the drawer past the bottom
+   edge, so on touch it gives way to what a touch player actually has. */
+#panel-touch-hint { display: none; }
+@media (max-width: 700px), (pointer: coarse) {
+  #keyboard-controls { display: none; }
+  #panel-touch-hint { display: block; margin: 0; color: #c2ccd4; font-size: 12px; line-height: 1.8; }
+  /* Tighter sections so every line of the drawer is on screen at 390x844 without scrolling. */
+  #inventory-panel { padding: 14px 16px 20px; }
+  #inventory-panel .panel-section { margin-top: 12px; }
+  #inventory-panel .panel-lines { line-height: 1.7; }
 }
