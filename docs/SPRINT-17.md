@@ -30,16 +30,16 @@ Bring the separate integration work into one coherent release candidate without 
 - Added STORY-BIBLE.md, ROADMAP-17-22.md and SPRINT-17.md.
 - Updated character, creature, AI, animation, architecture, GDD, asset, deployment and QA docs to match the candidate's real implementation and limits.
 
-## Automated verification — passed
+## Latest automated verification — passed
 
-- Candidate head: e658de22eb56905f6c811341b881bf6704f1b987.
-- GitHub Actions run #235 / run ID 50793142460: **success**.
+- Candidate head: 47a4286bf973e1500e5ed2e04529226dcddeee8a.
+- GitHub Actions run #240 / run ID 50793577770: **success**.
 - Passed steps: npm ci, TypeScript typecheck, Vite production build and verify:content.
-- Vercel preview deployment: dpl_FT3cLQhEe4CLLcYnNTrJ1yLFoUhY.
-- Preview URL: https://nightfall-1ji3ft9r4-zikr1.vercel.app
+- Vercel preview deployment: dpl_DM8bHPkhTGK2djXBY97Ro1nTSJDM.
+- Preview URL: https://nightfall-ss66yim53-zikr1.vercel.app
 - Preview state: **READY**.
+- PR #24 remains open and in draft; production main has not been changed.
 - This verifies dependency installation, static/build validation and deployment readiness. It does not constitute a manual game-play QA sign-off.
-- Main/production remains unchanged on its existing release.
 
 ## Limits and open gates
 
@@ -50,14 +50,14 @@ Bring the separate integration work into one coherent release candidate without 
 - The Arabic font's exact upstream license notice must be verified and retained.
 - The repository has no root LICENSE file; the project owner must approve a license before redistribution claims.
 - Final human voice recording and review of religious text have not been completed.
-- The main JS bundle is approximately 2.3 MB minified (about 602 KB gzip) in the integration candidate and requires measured code-splitting/performance work.
+- The main JS bundle is approximately 2.3 MB minified (about 602 KB gzip) and needs measured code-splitting/performance work.
 - Actual browser rendering, individual model loads, audio behavior, physical touch controls and offline behavior remain manual test items.
 
 ## Acceptance
 
 1. [x] npm ci, typecheck, production build and verify:content pass on the candidate.
 2. [x] Vercel preview reaches READY.
-3. [ ] Open and manually inspect the preview in desktop browser.
+3. [ ] Open and manually inspect the preview in a browser.
 4. [ ] Test Stalker LOS/attack, creature counterplay, full route and save/reload.
 5. [ ] Physical touch-device route passes without keyboard fallback.
 6. [ ] Audio, Reduced Motion, PWA and offline tests are recorded.
