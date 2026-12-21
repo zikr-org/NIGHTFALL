@@ -49,8 +49,17 @@ export interface MonsterDefinition {
   spawn: { x: number; z: number };
   /** Facing at spawn, degrees around Y. */
   yaw: number;
-  /** Uniform scale applied to the generated rig. */
+  /**
+   * Uniform scale applied to the model as authored.
+   *
+   * The swap point for a replacement body is this plus `modelUrl`: drop the GLB in
+   * public/models, point modelUrl at it, and leave every behaviour field alone.
+   */
   scale: number;
+  /** Optional: rescale the loaded model so its measured height is this many metres. */
+  targetHeight?: number;
+  /** Optional: yaw correction in degrees for a model whose forward axis differs from ours. */
+  modelYawDeg?: number;
   /** Height of the eyes, used for line-of-sight and audio placement. */
   eyeHeight: number;
   /** Eye position in the head bone's local space: the threat cue, not baked geometry. */

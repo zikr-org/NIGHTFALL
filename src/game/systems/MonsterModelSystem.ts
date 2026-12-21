@@ -1,5 +1,6 @@
 import * as pc from "playcanvas";
 import type { MonsterDefinition } from "./MonsterRoster";
+import { resolveClipName } from "./clipNames";
 
 export type MonsterMotion = "idle" | "move" | "hunt" | "scare";
 
@@ -102,7 +103,20 @@ export class MonsterModelSystem {
       model.name = `${definition.id}_model`;
       model.setLocalPosition(0, offsetY, 0);
       model.setLocalScale(definition.scale, definition.scale, definition.scale);
+      if (definition.modelYawDeg) model.setLocalEulerAngles(0, definition.modelYawDeg, 0);
       root.addChild(model);
+      // A replacement body rarely arrives at the right size. Fitting by measured height
+      // keeps a swap to one number in the definition instead of a guessing game.
+      if (definition.targetHeight) {
+        const measured = this.measureModelHeight(model);
+        if (measured > 0.01) {
+          const fit = definition.scale * (definition.targetHeight / measured);
+          model.setLocalScale(fit, fit, fit);
+          console.info(`[monsters] ${definition.id}: fitted to ${definition.targetHeight} m from ${measured.toFixed(2)} m`);
+        } else {
+          console.warn(`[monsters] ${definition.id}: could not measure the model to fit ${definition.targetHeight} m, keeping scale ${definition.scale}`);
+        }
+      }
       this.groundModel(model, definition);
 
       model.addComponent("anim", { activate: true });
@@ -130,7 +144,17 @@ export class MonsterModelSystem {
       const wanted = this.pending.get(definition.id) ?? "idle";
       this.pending.delete(definition.id);
       this.playClip(definition, entry, wanted);
-      console.info(`[monsters] ${definition.id}: loaded clips ${names.join(", ")}`);
+      // Say out loud what each behaviour state will actually play. A replacement model
+      // with foreign clip names is the most common silent failure, and it used to fall
+      // through to "first clip" with no evidence anywhere.
+      const mapping = (["idle", "move", "hunt", "scare"] as const).map((motion) => {
+        const resolved = resolveClipName(names, this.wantedClip(definition, motion));
+        if (!resolved.clip) {
+          console.warn(`[monsters] ${definition.id}: no "${motion}" clip in ${names.join(", ") || "an unanimated model"}; it will hold its pose for that state`);
+        }
+        return `${motion}=${resolved.clip ?? "MISSING"}`;
+      });
+      console.info(`[monsters] ${definition.id}: clips ${mapping.join(" ")}`);
     });
   }
 
@@ -155,6 +179,27 @@ export class MonsterModelSystem {
       if (box) minWorldY = Math.min(minWorldY, box.getMin().y);
     }
     return minWorldY;
+  }
+
+  /** World-space vertical extent of the model, used to fit a replacement body. */
+  private measureModelHeight(model: pc.Entity): number {
+    let minY = Infinity;
+    let maxY = -Infinity;
+    const walk = (entity: pc.Entity): void => {
+      if (entity.render?.meshInstances) {
+        for (const instance of entity.render.meshInstances) {
+          const box = instance.aabb;
+          if (!box) continue;
+          minY = Math.min(minY, box.getMin().y);
+          maxY = Math.max(maxY, box.getMax().y);
+        }
+      }
+      for (const child of entity.children) {
+        if (child instanceof pc.Entity) walk(child);
+      }
+    };
+    walk(model);
+    return Number.isFinite(maxY - minY) ? maxY - minY : 0;
   }
 
   /**
@@ -364,13 +409,21 @@ export class MonsterModelSystem {
     this.playClip(this.definitions.find((d) => d.id === id)!, entry, motion, speed);
   }
 
-  private playClip(definition: MonsterDefinition, entry: LoadedMonster, motion: MonsterMotion, speed = 1): void {
+  /** Which clip the definition asks for in a given state. */
+  private wantedClip(definition: MonsterDefinition, motion: MonsterMotion): string {
     const gait = definition.gait;
-    const wanted = motion === "hunt" ? gait.huntClip
+    return motion === "hunt" ? gait.huntClip
       : motion === "move" ? gait.moveClip
         : motion === "scare" ? gait.scareClip
           : gait.idleClip;
-    const clipName = entry.clips.includes(wanted) ? wanted : entry.clips[0];
+  }
+
+  private playClip(definition: MonsterDefinition, entry: LoadedMonster, motion: MonsterMotion, speed = 1): void {
+    // Resolve by meaning, so a swapped-in model keeps its behaviour without renaming
+    // its clips to ours. An unmatched state falls back to idle rather than to whichever
+    // clip happens to be first.
+    const clipName = resolveClipName(entry.clips, this.wantedClip(definition, motion)).clip
+      ?? resolveClipName(entry.clips, this.wantedClip(definition, "idle")).clip;
     if (!clipName) return;
     // Reduced Motion calms the animation instead of removing it: the creature still
     // moves, it just stops being busy about it.
