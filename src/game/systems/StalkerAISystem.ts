@@ -129,10 +129,12 @@ export class StalkerAISystem {
       if (!canSee && !canHear) this.lostSightRemaining += dt;
       this.moveToward(this.lastKnown, 3.7, dt);
       const attackDistance = this.stalker.getPosition().distance(this.player.getPosition());
-      if (attackDistance <= 1.6) {
+      const hasAttackLineOfSight = this.hasLineOfSight();
+      if (attackDistance <= 1.6 && hasAttackLineOfSight) {
         if (this.attackWindupRemaining > 0) {
           this.attackWindupRemaining = Math.max(0, this.attackWindupRemaining - dt);
-          if (this.attackWindupRemaining <= 0 && attackDistance <= 1.85) {
+          // Re-check visibility at impact; a player who reaches cover during wind-up must not be hit.
+          if (this.attackWindupRemaining <= 0 && attackDistance <= 1.85 && this.hasLineOfSight()) {
             this.onAudioEvent("attack");
             this.onAttack(18);
             this.attackCooldownRemaining = 1.8;
@@ -144,6 +146,7 @@ export class StalkerAISystem {
           this.setThreat("THE STALKER IS WINDING UP — BREAK CONTACT!");
         }
       } else {
+        // Cancel a stale wind-up as soon as cover or distance breaks the attack.
         this.attackWindupRemaining = 0;
       }
       if (this.lostSightRemaining > 3.2) {

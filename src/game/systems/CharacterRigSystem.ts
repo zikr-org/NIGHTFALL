@@ -49,14 +49,22 @@ function limb(
   pivot.setLocalPosition(x, y, 0);
   root.addChild(pivot);
   const length = isArm ? 0.53 : 0.4;
+  // The shoulder/hip ball sits on the pivot so the limb reads as attached to the torso
+  // instead of floating beside it.
+  addPart(pivot, `${name}_socket`, "sphere", upper, new pc.Vec3(0, 0, 0),
+    new pc.Vec3(isArm ? 0.22 : 0.26, isArm ? 0.22 : 0.24, isArm ? 0.22 : 0.26));
   addPart(pivot, `${name}_upper`, "capsule", upper, new pc.Vec3(0, -length * 0.4, 0),
     new pc.Vec3(isArm ? 0.17 : 0.23, isArm ? 0.55 : 0.4, isArm ? 0.17 : 0.22));
   addPart(pivot, `${name}_joint`, "sphere", lower, new pc.Vec3(0, -length * 0.83, 0),
     new pc.Vec3(isArm ? 0.16 : 0.22, isArm ? 0.17 : 0.2, isArm ? 0.16 : 0.21));
   if (!isArm) {
-    addPart(pivot, `${name}_boot`, "box", lower, new pc.Vec3(0, -length, 0.09), new pc.Vec3(0.28, 0.16, 0.42));
+    addPart(pivot, `${name}_boot`, "box", lower, new pc.Vec3(0, -length, -0.09), new pc.Vec3(0.28, 0.16, 0.42));
   } else {
-    addPart(pivot, `${name}_hand`, "sphere", lower, new pc.Vec3(0, -length, 0.03), new pc.Vec3(0.16, 0.2, 0.16));
+    // Overlap the wrist with the forearm so the hand is part of the arm, not a loose sphere.
+    addPart(pivot, `${name}_cuff`, "sphere", upper, new pc.Vec3(0, -length * 0.94, -0.01),
+      new pc.Vec3(0.18, 0.14, 0.18));
+    addPart(pivot, `${name}_hand`, "sphere", lower, new pc.Vec3(0, -length * 1.02, -0.03),
+      new pc.Vec3(0.17, 0.2, 0.18));
   }
   return pivot;
 }
@@ -103,8 +111,8 @@ export function createProceduralCharacter(root: pc.Entity, archetype: "player" |
     addPart(head, "Player_Nose", "box", faceMaterial, new pc.Vec3(0, 0.045, -0.31), new pc.Vec3(0.055, 0.1, 0.07));
   }
 
-  const leftArm = limb(root, player ? "Player_Left_Arm" : "Stalker_Left_Arm", -0.34, 0.43, cloth, skin, true);
-  const rightArm = limb(root, player ? "Player_Right_Arm" : "Stalker_Right_Arm", 0.34, 0.43, cloth, skin, true);
+  const leftArm = limb(root, player ? "Player_Left_Arm" : "Stalker_Left_Arm", -0.3, 0.4, cloth, skin, true);
+  const rightArm = limb(root, player ? "Player_Right_Arm" : "Stalker_Right_Arm", 0.3, 0.4, cloth, skin, true);
   const leftLeg = limb(root, player ? "Player_Left_Leg" : "Stalker_Left_Leg", -0.16, -0.25, clothDark, trim, false);
   const rightLeg = limb(root, player ? "Player_Right_Leg" : "Stalker_Right_Leg", 0.16, -0.25, clothDark, trim, false);
   if (!player) {
