@@ -1,0 +1,250 @@
+import "./touch-controls.css";
+
+export interface TouchMoveInput {
+  /** -1 .. 1, positive is right. */
+  strafe: number;
+  /** -1 .. 1, positive is forward. */
+  forward: number;
+  sprint: boolean;
+}
+
+/** How far the thumb has to travel for full deflection, in CSS pixels. */
+const STICK_RADIUS = 58;
+/** Beyond this fraction of the radius the stick asks for a run. */
+const SPRINT_THRESHOLD = 0.86;
+/** Radians of camera rotation per CSS pixel dragged on the look side. */
+const LOOK_SENSITIVITY = 0.0062;
+/** Distance from the screen edges where the stick may not be placed. */
+const STICK_EDGE_MARGIN = 8;
+
+/**
+ * Thumbstick and camera-drag layer for touch devices.
+ *
+ * The stick is dynamic: it appears wherever the thumb lands inside the movement zone and
+ * stays there for the length of the touch, which is far more forgiving than a fixed
+ * stick on a phone. Movement and look use separate pointers, so dragging the camera with
+ * the right thumb never cancels or re-aims the walk on the left.
+ */
+export class TouchControls {
+  readonly moveInput: TouchMoveInput = { strafe: 0, forward: 0, sprint: false };
+  /** Set by the camera: called with the pixel delta of a look drag. */
+  onLook: (dx: number, dy: number) => void = () => undefined;
+
+  readonly isActive: boolean;
+  private root: HTMLDivElement | null = null;
+  private stick: HTMLDivElement | null = null;
+  private knob: HTMLDivElement | null = null;
+  private movePointer: number | null = null;
+  private lookPointer: number | null = null;
+  private originX = 0;
+  private originY = 0;
+  private lastLookX = 0;
+  private lastLookY = 0;
+
+  constructor() {
+    const forced = new URLSearchParams(window.location.search).has("touch");
+    this.isActive = forced || window.matchMedia("(pointer: coarse)").matches;
+    if (!this.isActive) return;
+    this.build();
+  }
+
+  destroy(): void {
+    window.removeEventListener("resize", this.handleResize);
+    window.removeEventListener("orientationchange", this.handleResize);
+    this.root?.remove();
+    this.root = null;
+    this.stick = null;
+    this.knob = null;
+    this.movePointer = null;
+    this.lookPointer = null;
+  }
+
+  private build(): void {
+    const root = document.createElement("div");
+    root.id = "nf-touch";
+    root.setAttribute("aria-hidden", "true");
+
+    const moveZone = document.createElement("div");
+    moveZone.className = "nf-touch__zone nf-touch__zone--move";
+
+    const stick = document.createElement("div");
+    stick.className = "nf-touch__stick";
+    const ring = document.createElement("div");
+    ring.className = "nf-touch__ring";
+    const knob = document.createElement("div");
+    knob.className = "nf-touch__knob";
+    stick.append(ring, knob);
+
+    const lookZone = document.createElement("div");
+    lookZone.className = "nf-touch__zone nf-touch__zone--look";
+
+    root.append(lookZone, moveZone);
+    moveZone.append(stick);
+    document.body.append(root);
+
+    this.root = root;
+    this.stick = stick;
+    this.knob = knob;
+
+    moveZone.addEventListener("pointerdown", this.handleMoveDown);
+    moveZone.addEventListener("pointermove", this.handleMoveMove);
+    moveZone.addEventListener("pointerup", this.handleMoveUp);
+    moveZone.addEventListener("pointercancel", this.handleMoveUp);
+    lookZone.addEventListener("pointerdown", this.handleLookDown);
+    lookZone.addEventListener("pointermove", this.handleLookMove);
+    lookZone.addEventListener("pointerup", this.handleLookUp);
+    lookZone.addEventListener("pointercancel", this.handleLookUp);
+    this.layout();
+    window.addEventListener("resize", this.handleResize);
+    window.addEventListener("orientationchange", this.handleResize);
+  }
+
+  private readonly handleResize = (): void => {
+    this.layout();
+  };
+
+  /**
+   * The movement zone sits above the HUD's action buttons instead of under them, so a
+   * thumb on the stick never lands on INTERACT by accident. The strip is measured rather
+   * than hard-coded, so it keeps working if the HUD moves its buttons.
+   */
+  private layout(): void {
+    const moveZone = this.root?.querySelector<HTMLElement>(".nf-touch__zone--move");
+    if (!moveZone) return;
+    const actions = document.querySelector<HTMLElement>("#touch-controls");
+    let offset = 0;
+    if (actions && window.getComputedStyle(actions).display !== "none") {
+      const rect = actions.getBoundingClientRect();
+      // Only lift the zone when the action strip actually reaches into the lower left, and
+      // never by more than the strip is tall: a full-height HUD grid must not shove the
+      // stick to the middle of the screen.
+      const reachesLeft = rect.left < window.innerWidth * 0.5;
+      if (reachesLeft && rect.height > 0 && rect.top < window.innerHeight * 0.9) {
+        offset = Math.min(220, Math.max(0, Math.round(window.innerHeight - rect.top + 12)));
+      }
+    }
+    moveZone.style.bottom = `${offset}px`;
+    moveZone.style.height = `${Math.min(300, Math.max(200, window.innerHeight * 0.46 - offset * 0.35))}px`;
+    this.restStick();
+  }
+
+  /**
+   * Places the stick from a point in viewport coordinates.
+   *
+   * The stick is absolutely positioned inside the movement zone, so its left/top must be
+   * expressed in the zone's own coordinates. Passing clientX/clientY straight through adds
+   * the zone's offset twice and puts the control off the bottom of the screen.
+   */
+  private placeStick(clientX: number, clientY: number): void {
+    const zone = this.root?.querySelector<HTMLElement>(".nf-touch__zone--move");
+    const bounds = zone?.getBoundingClientRect();
+    if (!bounds || !this.stick || bounds.width < 1 || bounds.height < 1) return;
+
+    const half = STICK_RADIUS + 12;
+    const maxX = Math.max(half, bounds.width - half);
+    const maxY = Math.max(half, bounds.height - half);
+    const localX = Math.min(Math.max(clientX - bounds.left, half), maxX);
+    const localY = Math.min(Math.max(clientY - bounds.top, half), maxY);
+
+    this.stick.style.left = `${Math.round(localX)}px`;
+    this.stick.style.top = `${Math.round(localY)}px`;
+    this.originX = bounds.left + localX;
+    this.originY = bounds.top + localY;
+  }
+
+  private readonly handleMoveDown = (event: PointerEvent): void => {
+    if (this.movePointer !== null) return;
+    event.preventDefault();
+    this.movePointer = event.pointerId;
+    this.placeStick(event.clientX, event.clientY);
+    this.stick?.classList.add("is-active");
+    this.applyStick(0, 0);
+    (event.target as HTMLElement).setPointerCapture?.(event.pointerId);
+  };
+
+  private readonly handleMoveMove = (event: PointerEvent): void => {
+    if (event.pointerId !== this.movePointer) return;
+    event.preventDefault();
+    this.applyStick(event.clientX - this.originX, event.clientY - this.originY);
+  };
+
+  private readonly handleMoveUp = (event: PointerEvent): void => {
+    if (event.pointerId !== this.movePointer) return;
+    this.movePointer = null;
+    this.stick?.classList.remove("is-active");
+    this.moveInput.strafe = 0;
+    this.moveInput.forward = 0;
+    this.moveInput.sprint = false;
+    this.resetStickVisual();
+    this.restStick();
+  };
+
+  private readonly handleLookDown = (event: PointerEvent): void => {
+    if (this.lookPointer !== null) return;
+    event.preventDefault();
+    this.lookPointer = event.pointerId;
+    this.lastLookX = event.clientX;
+    this.lastLookY = event.clientY;
+    (event.target as HTMLElement).setPointerCapture?.(event.pointerId);
+  };
+
+  private readonly handleLookMove = (event: PointerEvent): void => {
+    if (event.pointerId !== this.lookPointer) return;
+    event.preventDefault();
+    const dx = event.clientX - this.lastLookX;
+    const dy = event.clientY - this.lastLookY;
+    this.lastLookX = event.clientX;
+    this.lastLookY = event.clientY;
+    if (dx !== 0 || dy !== 0) this.onLook(dx * LOOK_SENSITIVITY, dy * LOOK_SENSITIVITY);
+  };
+
+  private readonly handleLookUp = (event: PointerEvent): void => {
+    if (event.pointerId !== this.lookPointer) return;
+    this.lookPointer = null;
+  };
+
+  private applyStick(dx: number, dy: number): void {
+    const length = Math.hypot(dx, dy);
+    const clampedLength = Math.min(length, STICK_RADIUS);
+    const nx = length > 0.001 ? (dx / length) * clampedLength : 0;
+    const ny = length > 0.001 ? (dy / length) * clampedLength : 0;
+
+    if (this.knob) {
+      this.knob.style.transform = `translate(-50%, -50%) translate(${nx}px, ${ny}px)`;
+    }
+
+    const magnitude = clampedLength / STICK_RADIUS;
+    if (magnitude < 0.06) {
+      this.moveInput.strafe = 0;
+      this.moveInput.forward = 0;
+      this.moveInput.sprint = false;
+      this.stick?.classList.remove("is-sprint");
+      return;
+    }
+
+    this.moveInput.strafe = nx / STICK_RADIUS;
+    this.moveInput.forward = -ny / STICK_RADIUS;
+    this.moveInput.sprint = magnitude >= SPRINT_THRESHOLD;
+    this.stick?.classList.toggle("is-sprint", this.moveInput.sprint);
+  }
+
+  private resetStickVisual(): void {
+    if (this.knob) this.knob.style.transform = "translate(-50%, -50%)";
+    this.stick?.classList.remove("is-sprint");
+  }
+
+  /** Resting position, in the movement zone's own coordinates. */
+  private restStick(): void {
+    const zone = this.root?.querySelector<HTMLElement>(".nf-touch__zone--move");
+    const bounds = zone?.getBoundingClientRect();
+    if (!bounds || !this.stick || bounds.width < 1 || bounds.height < 1) return;
+
+    const half = STICK_RADIUS + 12;
+    const localX = half + STICK_EDGE_MARGIN;
+    const localY = Math.max(half, bounds.height - half - STICK_EDGE_MARGIN);
+    this.stick.style.left = `${Math.round(localX)}px`;
+    this.stick.style.top = `${Math.round(localY)}px`;
+    this.originX = bounds.left + localX;
+    this.originY = bounds.top + localY;
+  }
+}

@@ -18,6 +18,7 @@ import { HorrorAtmosphereSystem } from "./systems/HorrorAtmosphereSystem";
 import { AccessibilitySettingsSystem } from "./systems/AccessibilitySettingsSystem";
 import { PerformanceMonitorSystem } from "./systems/PerformanceMonitorSystem";
 import { CharacterRigSystem } from "./systems/CharacterRigSystem";
+import { TouchControls } from "./systems/TouchControls";
 
 export interface NightfallGame { destroy(): void; }
 
@@ -44,8 +45,9 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   const player = level.player;
   const camera = level.camera;
   const characterRigs = new CharacterRigSystem(level.playerRig, level.stalkerRig);
-  const followCamera = new ThirdPersonCamera(app, camera, player, level.colliders);
-  const controller = new PlayerController(app, player, () => followCamera.getYaw(), level.colliders);
+  const touch = new TouchControls();
+  const followCamera = new ThirdPersonCamera(app, camera, player, level.colliders, touch);
+  const controller = new PlayerController(app, player, () => followCamera.getYaw(), level.colliders, touch);
   const flashlight = new FlashlightSystem(app, camera);
   const health = new PlayerHealthSystem();
   const progress = { hasUtilityKey: false, batteriesCollected: 0, hasGeneratorFuse: false, substationOnline: false };
@@ -268,13 +270,20 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     inventory?.update();
     health.update(dt);
     const playerHidden = hiding?.isHidden ?? false;
-    soundscape.update(dt, stalkerAI.currentState, playerHidden, controller.isRunning);
+    const breath = {
+      stamina: controller.stamina,
+      exhausted: controller.isExhausted,
+      stumbling: controller.isStumbling,
+      warning: controller.breathWarning
+    };
+    soundscape.update(dt, stalkerAI.currentState, playerHidden, controller.isRunning, breath);
     performance.update(dt);
-    atmosphere.update(dt, stalkerAI.currentState, playerHidden);
+    atmosphere.update(dt, stalkerAI.currentState, playerHidden, 0, breath);
 
     if (!health.isDead && !objectives.isComplete) {
       if (!hiding?.isHidden) controller.update(dt);
-      followCamera.update(dt);
+      else controller.halt();
+      followCamera.update(dt, controller.sprintAmount);
       flashlight.update(dt);
       if (!hiding?.isHidden) interactions?.update();
       hiding?.update();
@@ -293,7 +302,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   if (import.meta.env.DEV) {
     Object.assign(window, {
       __nightfall: {
-        app, player, camera, followCamera, flashlight, health, hiding, defense, interactions,
+        app, player, camera, followCamera, controller, touch, flashlight, health, hiding, defense, interactions,
         securityPuzzle, stalkerAI, checkpoints, inventory, objectives, soundscape, atmosphere, accessibility, performance,
         characterRigs, playerRig: level.playerRig, stalkerRig: level.stalkerRig,
         colliders: level.colliders, pickups: level.pickups, progress
@@ -319,6 +328,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       health.destroy();
       securityPuzzle?.destroy();
       stalkerAI.destroy();
+      touch.destroy();
       app.destroy();
     }
   };

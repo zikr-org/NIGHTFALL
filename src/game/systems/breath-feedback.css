@@ -1,0 +1,32 @@
+/*
+ * Breath feedback for the existing #horror-vignette element.
+ *
+ * The element has no styling of its own on this branch, so the fear vignette the
+ * atmosphere system was driving was invisible. This gives it a real radial falloff;
+ * HorrorAtmosphereSystem drives its opacity from the threat state and from breath.
+ */
+#horror-vignette {
+  /* The clear centre shrinks as breath runs out; --nf-vignette-inner is driven from JS. */
+  --nf-vignette-inner: 46%;
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    ellipse at 50% 50%,
+    rgba(0, 0, 0, 0) var(--nf-vignette-inner),
+    rgba(4, 6, 9, 0.5) 82%,
+    rgba(2, 3, 5, 0.96) 100%
+  );
+  will-change: opacity;
+}
+
+html[data-high-contrast="true"] #horror-vignette {
+  background: radial-gradient(
+    ellipse at 50% 50%,
+    rgba(0, 0, 0, 0) var(--nf-vignette-inner),
+    rgba(0, 0, 0, 0.55) 82%,
+    rgba(0, 0, 0, 0.98) 100%
+  );
+}

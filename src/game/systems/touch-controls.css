@@ -1,0 +1,110 @@
+/*
+ * Touch controls layer. Kept in its own stylesheet and its own DOM so it never fights
+ * the HUD: the layer sits below the HUD buttons in the stack and only the two input
+ * zones accept pointer events.
+ */
+#nf-touch {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.nf-touch__zone {
+  position: absolute;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+/* Left thumb: movement. Covers the lower-left corner, clear of the HUD column. */
+.nf-touch__zone--move {
+  left: 0;
+  bottom: 0;
+  width: 46vw;
+  max-width: 260px;
+  height: 46vh;
+  max-height: 300px;
+}
+
+/* Right thumb: camera. Full height so a drag can start anywhere that is not a button. */
+.nf-touch__zone--look {
+  right: 0;
+  top: 0;
+  width: 50vw;
+  height: 100%;
+}
+
+.nf-touch__stick {
+  position: absolute;
+  left: 80px;
+  top: 200px;
+  width: 0;
+  height: 0;
+  opacity: 0.55;
+  transition: opacity 120ms ease-out;
+}
+
+.nf-touch__stick.is-active {
+  opacity: 0.92;
+}
+
+.nf-touch__ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 116px;
+  height: 116px;
+  margin: -58px 0 0 -58px;
+  border: 1px solid rgba(220, 230, 238, 0.5);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(10, 14, 19, 0.5) 0%, rgba(10, 14, 19, 0.22) 62%, rgba(10, 14, 19, 0) 100%);
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.5);
+}
+
+.nf-touch__stick.is-sprint .nf-touch__ring {
+  border-color: rgba(200, 116, 92, 0.85);
+  box-shadow: inset 0 0 22px rgba(140, 48, 32, 0.5), 0 0 12px rgba(150, 60, 40, 0.35);
+}
+
+.nf-touch__knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 54px;
+  height: 54px;
+  margin: -27px 0 0 -27px;
+  border: 1px solid rgba(226, 234, 240, 0.55);
+  border-radius: 50%;
+  background: rgba(26, 33, 41, 0.82);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+  transform: translate(-50%, -50%);
+  transition: transform 60ms linear;
+}
+
+.nf-touch__stick.is-sprint .nf-touch__knob {
+  border-color: rgba(214, 132, 104, 0.9);
+  background: rgba(46, 28, 24, 0.88);
+}
+
+html[data-high-contrast="true"] .nf-touch__ring {
+  border-color: rgba(255, 255, 255, 0.8);
+}
+
+html[data-high-contrast="true"] .nf-touch__knob {
+  border-color: #fff;
+  background: rgba(12, 16, 21, 0.95);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nf-touch__knob {
+    transition: none;
+  }
+}
+
+html[data-reduced-motion="true"] .nf-touch__knob {
+  transition: none;
+}
