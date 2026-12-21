@@ -80,6 +80,7 @@ export class CinematicRender {
   private casterBudget = 0;
   private shadowResolution = 512;
   private readonly casterLights: Array<{ entity: pc.Entity; light: pc.LightComponent }> = [];
+  private readonly bounceLights: pc.Entity[] = [];
   private readonly lightBase = new Map<string, { color: pc.Color; intensity: number; range: number }>();
 
   constructor(
@@ -94,6 +95,7 @@ export class CinematicRender {
     this.gradeScene();
     this.collectCasters();
     this.addCharacterFill();
+    this.addBounceLighting();
     this.setTier(this.tier);
   }
 
@@ -152,6 +154,72 @@ export class CinematicRender {
     this.camera.addChild(fill);
   }
 
+  /**
+   * Bounce light, faked.
+   *
+   * There is no global illumination here: every surface is lit by the practicals directly, so the
+   * ceiling between two fixtures is black and a corner is as dark as a hole. In a real corridor
+   * the floor throws a good part of that light back up. This puts a wide, weak spot on each
+   * practical aimed at the ceiling, plus a very dim directional from below to lift undersides -
+   * the same cheat every cheap engine uses, and the one that stops a lit room reading as a set of
+   * black slabs above the lights.
+   */
+  private addBounceLighting(): void {
+    const bounce = new pc.Entity("Bounce_Fill");
+    bounce.addComponent("light", {
+      type: "directional",
+      color: new pc.Color(0.5, 0.55, 0.62),
+      intensity: 0.09,
+      castShadows: false
+    });
+    // A directional light travels along its entity's -Z, so +90 about X aims it straight up:
+    // this is the floor's contribution arriving from below.
+    bounce.setEulerAngles(90, 0, 0);
+    this.app.root.addChild(bounce);
+
+    this.app.root.forEach((node) => {
+      const entity = node as pc.Entity & { light?: pc.LightComponent };
+      const light = entity.light;
+      if (!light || light.type !== "point") return;
+      if (!/^(CeilingLight_|WardLight_|Undercroft_Light_|Generator_Room_Light|Laundry_Light_|Records_Light_|Control_Light_)/.test(entity.name)) return;
+      const position = entity.getPosition();
+      const up = new pc.Entity(`${entity.name}_bounce`);
+      up.addComponent("light", {
+        type: "spot",
+        color: light.color.clone(),
+        intensity: 1.6,
+        range: 5.2,
+        innerConeAngle: 70,
+        outerConeAngle: 100,
+        castShadows: false,
+        falloffMode: pc.LIGHTFALLOFF_INVERSESQUARED
+      });
+      up.setPosition(position.x, position.y + 0.1, position.z);
+      up.setEulerAngles(90, 0, 0);
+      this.app.root.addChild(up);
+      this.bounceLights.push(up);
+    });
+  }
+
+  /**
+   * A bounce light only matters while the player is near it: each one is another light in the
+   * forward pass. Radius rather than a nearest-N list, because the nearest lights are usually
+   * behind the camera and the ceiling the player is looking at is the one ahead.
+   */
+  private updateBounceBudget(): void {
+    const radius = this.tier === "high" ? 20 : this.tier === "balanced" ? 16 : 12;
+    const origin = this.camera.getPosition();
+    let enabled = 0;
+    const ranked = this.bounceLights
+      .map((entity) => ({ entity, distance: entity.getPosition().distance(origin) }))
+      .sort((a, b) => a.distance - b.distance);
+    for (const item of ranked) {
+      const wanted = item.distance <= radius && enabled < 10;
+      if (wanted) enabled += 1;
+      if (item.entity.enabled !== wanted) item.entity.enabled = wanted;
+    }
+  }
+
   private setTier(tier: RenderTier): void {
     this.tier = tier;
     const settings = TIERS[tier];
@@ -203,6 +271,7 @@ export class CinematicRender {
     frame.volumetricFog.enabled = false;
 
     this.applyShadows(settings.shadowAtlas, settings.shadowCasters);
+    this.updateBounceBudget();
     console.info(`[render] tier ${tier}: ssao ${settings.ssao ? settings.ssaoSamples + " taps @" + settings.ssaoRadius + "m" : "off"}, ` +
       `bloom on, scale ${settings.renderScale}, ${settings.shadowCasters} shadow caster(s) at ${this.shadowResolution}px`);
   }
@@ -287,6 +356,7 @@ export class CinematicRender {
 
     // The player moves; the shadow budget follows, at most once per window.
     this.selectCasters();
+    this.updateBounceBudget();
 
     if (fps < 42) {
       this.slowWindows += 1;

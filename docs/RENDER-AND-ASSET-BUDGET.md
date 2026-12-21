@@ -2,6 +2,18 @@
 
 Numbers below are measured in this build (PlayCanvas 2.25, WebGL2, 1280x720), not estimated.
 
+## Bounce light, and what it costs
+
+There is no global illumination. Each practical gets a wide, weak spot aimed at the ceiling, and a
+single dim directional from below lifts undersides; that is the floor's contribution, faked. The
+bounce lights are switched by distance (20 m high, 16 balanced, 12 low, at most ten at once), so a
+room the player is not in costs nothing.
+
+What it buys: the ceiling stops being black between fixtures, which was the single most
+"unfinished" thing in a lit room. What it does not buy: real inter-reflection. Light does not
+bounce off the floor onto the far wall, colour does not bleed, and a corner is still darker than
+it would be in a photograph.
+
 ## What the scene costs now
 
 | | before this pass (9d9a095) | after (5 casters) |
