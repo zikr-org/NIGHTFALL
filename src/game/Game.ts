@@ -109,7 +109,10 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   const health = new PlayerHealthSystem();
   const dhikr = new DhikrSystem({
     startVoice: (line) => soundscape.startVoice(line),
-    stopVoice: (fadeSeconds) => soundscape.stopVoice(fadeSeconds)
+    stopVoice: (fadeSeconds) => soundscape.stopVoice(fadeSeconds),
+    // Lilian's presence damps his fear and losing her sharpens it; the dhikr system reads
+    // her own getter rather than keeping a second opinion about whether she is there.
+    fearMultiplier: () => companion.fearMultiplier
   });
   let voiceStarted = false;
   let previousStalkerState: StalkerState = "dormant";

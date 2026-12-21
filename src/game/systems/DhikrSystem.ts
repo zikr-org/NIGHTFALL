@@ -49,6 +49,13 @@ export interface DhikrDeps {
   startVoice: (line: string) => void;
   /** Fades the voice out; a trailing off, never a cut. */
   stopVoice: (fadeSeconds: number) => void;
+  /**
+   * CompanionSystem.fearMultiplier: 0.85 when Lilian is close and talking, 1 when she is
+   * quiet or silent, 1.15 when she is absent or dead. Her presence is what makes the
+   * corridor survivable, and losing her is what makes the rest of the run harder. The fear
+   * model reads her own getter instead of keeping a second opinion about whether she is there.
+   */
+  fearMultiplier?: () => number;
 }
 
 interface QueuedLine {
@@ -171,7 +178,10 @@ export class DhikrSystem {
     const proximity = Math.max(0, Math.min(1, 1 - frame.stalkerDistance / 12)) * 0.28;
     const wounds = (1 - Math.max(0, Math.min(100, frame.health)) / 100) * 0.22;
     const hidingCalm = frame.hidden ? -0.12 : 0;
-    const target = Math.max(0, Math.min(1, threat + proximity + wounds + hidingCalm));
+    const companion = this.deps.fearMultiplier?.() ?? 1;
+    const scale = Number.isFinite(companion) ? Math.max(0.5, Math.min(1.5, companion)) : 1;
+    // Her voice damps everything the corridor is doing to him; losing her sharpens it.
+    const target = Math.max(0, Math.min(1, (threat + proximity + wounds + hidingCalm) * scale));
 
     if (this.speaking) {
       // His own voice is what settles him: fear falls toward the calm floor while he murmurs.
