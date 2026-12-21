@@ -19,6 +19,7 @@ import { AccessibilitySettingsSystem } from "./systems/AccessibilitySettingsSyst
 import { PerformanceMonitorSystem } from "./systems/PerformanceMonitorSystem";
 import { CharacterRigSystem } from "./systems/CharacterRigSystem";
 import { TouchControlsSystem } from "./systems/TouchControlsSystem";
+import { applyHospitalLook, loadHospitalTextures } from "./HospitalLook";
 
 export interface NightfallGame { destroy(): void; }
 
@@ -291,6 +292,10 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       characterRigs.update(dt, controller.isMoving, controller.isRunning, stalkerAI.currentState);
     }
   });
+  void loadHospitalTextures(app).then((textures) => {
+    if (textures) applyHospitalLook(app, level, textures);
+  });
+
   app.start();
 
   if (import.meta.env.DEV) {

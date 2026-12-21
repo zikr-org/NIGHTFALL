@@ -16,6 +16,8 @@ export interface GrayboxScene {
   stalkerRig: ProceduralCharacterRig;
   horrorLight: pc.Entity;
   switches: Record<PowerSwitchId, pc.Entity>;
+  /** Shared surface materials, upgraded to textured PBR after the textures load. */
+  materials: { wall: pc.StandardMaterial; floor: pc.StandardMaterial; concrete: pc.StandardMaterial; trim: pc.StandardMaterial };
 }
 
 const WALL_THICKNESS = 0.3;
@@ -600,5 +602,8 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   ambient.setEulerAngles(42, 25, 0);
   app.root.addChild(ambient);
 
-  return { player, camera, colliders, pickups, securityDoor, securityDoorCollider, stalker, playerRig, stalkerRig, horrorLight, switches };
+  return {
+    player, camera, colliders, pickups, securityDoor, securityDoorCollider, stalker, playerRig, stalkerRig, horrorLight, switches,
+    materials: { wall, floor: corridorFloor, concrete, trim }
+  };
 }
