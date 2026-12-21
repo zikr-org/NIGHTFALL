@@ -54,7 +54,12 @@ export const GAME_CONFIG = {
   cameraRigFadeEnd: 0.45,
   /** Shoulder offset applied when the boom is fully collapsed, in metres. */
   cameraShoulderRight: 0.6,
-  cameraShoulderUp: 0.22,
+  /**
+   * Shoulder rise at full collapse. Raised from 0.22: at a 1.07 m boom a head-height camera puts
+   * the player's skull in the middle of the frame and hides the doorway ahead, so the camera looks
+   * over the skull instead. Costs a strip of ceiling at the top of the frame, which is the trade.
+   */
+  cameraShoulderUp: 0.55,
   cameraFov: 68,
   fogStart: 8,
   fogEnd: 42,
