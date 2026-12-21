@@ -1,3 +1,5 @@
+import type { VoicePlayer } from "./VoicePlayer";
+
 export type CompanionLineId =
   | "meet" | "pry" | "names" | "stalker-first" | "chase" | "calm"
   | "wait" | "follow" | "light" | "leave" | "revived" | "dying";
@@ -80,10 +82,12 @@ export class CompanionVoice {
   private lastSpokenAt = 0;
   private readonly clips = new Map<CompanionLineId, HTMLAudioElement>();
 
-  constructor() {
+  constructor(private readonly voice?: VoicePlayer) {
     if (this.tagElement) this.tagElement.textContent = PLACEHOLDER_TAG;
     if (this.lineElement) this.lineElement.hidden = true;
-    // Generated clips first, browser speech only if a clip is missing.
+    // With the shared player her lines go through the game's voice bus, so the one mute and
+    // the one limiter cover her too. Without it, the old per-line Audio elements stand in.
+    if (this.voice) return;
     for (const id of Object.keys(LINES) as CompanionLineId[]) {
       const audio = new Audio(CLIP_BASE + id + ".wav");
       audio.preload = "auto";
@@ -128,12 +132,18 @@ export class CompanionVoice {
   }
 
   private play(id: CompanionLineId, fallbackText: string): void {
-    const audioButton = document.querySelector<HTMLButtonElement>("#audio-action");
-    if (audioButton?.getAttribute("aria-pressed") === "false") return;
     const now = performance.now();
     if (now - this.lastSpokenAt < 900) return;
     this.lastSpokenAt = now;
 
+    if (this.voice) {
+      // Her clips live in the same table as everyone else's, so one mute covers the game.
+      void this.voice.play(`lilian.${id}`, { volume: 0.95 });
+      return;
+    }
+
+    const audioButton = document.querySelector<HTMLButtonElement>("#audio-action");
+    if (audioButton?.getAttribute("aria-pressed") === "false") return;
     const clip = this.clips.get(id);
     if (!clip) {
       this.speak(fallbackText);

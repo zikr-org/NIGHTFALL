@@ -1,0 +1,446 @@
+import { AudioEngine } from "./AudioEngine";
+
+/**
+ * Per-room room tone.
+ *
+ * Every space in the level has its own bed, built from the thing that is actually making
+ * the noise in it: fluorescents and air handling in the corridor, water and pipe in the
+ * undercroft, three washers and a sluice in the laundry, paper and a clock in the records
+ * room, a fan and relays in the control room, a diesel set in the generator room, the exit
+ * sign and wind through the door in the vestibule. Zones crossfade by the player's position,
+ * so walking from the corridor into the laundry hands the room over instead of cutting.
+ */
+
+export type AmbienceBed =
+  | "corridor" | "ward" | "service" | "undercroft" | "laundry"
+  | "records" | "control" | "generator" | "vestibule";
+
+interface AmbienceZone {
+  bed: AmbienceBed;
+  label: string;
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
+}
+
+const ZONES: AmbienceZone[] = [
+  { bed: "ward", label: "ward (west)", minX: -8.9, maxX: -1.9, minZ: -15, maxZ: 15 },
+  { bed: "ward", label: "ward (east)", minX: 1.9, maxX: 8.9, minZ: -15, maxZ: 15 },
+  { bed: "corridor", label: "main corridor", minX: -1.9, maxX: 1.9, minZ: -15, maxZ: 15 },
+  { bed: "service", label: "service passage", minX: -2.1, maxX: 2.1, minZ: -23.2, maxZ: -15.3 },
+  { bed: "undercroft", label: "undercroft corridor", minX: -2.1, maxX: 2.1, minZ: -37.9, maxZ: -23.2 },
+  { bed: "laundry", label: "laundry", minX: -11.1, maxX: -2.1, minZ: -33.4, maxZ: -26.6 },
+  { bed: "records", label: "records and isolation", minX: 2.1, maxX: 10.1, minZ: -37.5, maxZ: -31.8 },
+  { bed: "control", label: "control sublevel", minX: 5.1, maxX: 13.1, minZ: -48.8, maxZ: -41.5 },
+  { bed: "generator", label: "generator room", minX: -5.1, maxX: 5.1, minZ: -48.8, maxZ: -37.7 },
+  { bed: "vestibule", label: "exit vestibule", minX: -2.6, maxX: 2.6, minZ: -54.6, maxZ: -48.8 }
+];
+
+/** How far outside a zone its bed is still audible, in metres. */
+const BLEED = 2.6;
+
+interface Bed {
+  gain: GainNode;
+  /** Runs while the zone is audible; the bed decides what to schedule. */
+  next: number;
+  kind: AmbienceBed;
+  /** Generator only: steady when the substation is online, sputtering when it is not. */
+  extra?: GainNode;
+}
+
+function inside(zone: AmbienceZone, x: number, z: number): number {
+  const dx = Math.max(zone.minX - x, 0, x - zone.maxX);
+  const dz = Math.max(zone.minZ - z, 0, z - zone.maxZ);
+  const distance = Math.hypot(dx, dz);
+  if (distance >= BLEED) return 0;
+  return 1 - distance / BLEED;
+}
+
+export class RoomAmbience {
+  private readonly beds = new Map<AmbienceBed, Bed>();
+  private started = false;
+  private powerOn = false;
+  private currentBed: AmbienceBed | null = null;
+  private elapsed = 0;
+
+  constructor(private readonly engine: AudioEngine) {}
+
+  get zone(): AmbienceBed | null {
+    return this.currentBed;
+  }
+
+  /** The substation coming back changes the generator room from sputtering to running. */
+  setPower(on: boolean): void {
+    this.powerOn = on;
+    const bed = this.beds.get("generator");
+    const ctx = this.engine.context;
+    if (!bed || !ctx || !bed.extra) return;
+    bed.extra.gain.setTargetAtTime(on ? 1 : 0.35, ctx.currentTime, 1.2);
+  }
+
+  start(): void {
+    const ctx = this.engine.context;
+    const bus = this.engine.bus("ambience");
+    if (!ctx || !bus || this.started) return;
+    this.started = true;
+    for (const bed of ["corridor", "ward", "service", "undercroft", "laundry", "records", "control", "generator", "vestibule"] as AmbienceBed[]) {
+      const gain = ctx.createGain();
+      gain.gain.value = 0;
+      gain.connect(bus);
+      const entry: Bed = { gain, next: 0.6 + Math.random() * 4, kind: bed, extra: undefined };
+      this.buildBed(entry, ctx, gain);
+      this.beds.set(bed, entry);
+    }
+    this.setPower(this.powerOn);
+  }
+
+  update(dt: number, position: { x: number; z: number }): void {
+    const ctx = this.engine.context;
+    if (!ctx || !this.started) return;
+    this.elapsed += dt;
+    const weights = new Map<AmbienceBed, number>();
+    let best: AmbienceBed | null = null;
+    let bestWeight = 0;
+    for (const zone of ZONES) {
+      const weight = inside(zone, position.x, position.z);
+      if (weight <= 0) continue;
+      weights.set(zone.bed, Math.max(weights.get(zone.bed) ?? 0, weight));
+      if (weight > bestWeight) {
+        bestWeight = weight;
+        best = zone.bed;
+      }
+    }
+    this.currentBed = best;
+    const now = ctx.currentTime;
+    for (const [kind, bed] of this.beds) {
+      const target = weights.get(kind) ?? 0;
+      bed.gain.gain.setTargetAtTime(target, now, 0.55);
+      if (target > 0.04) this.schedule(bed, dt);
+    }
+  }
+
+  destroy(): void {
+    for (const bed of this.beds.values()) {
+      try { bed.gain.disconnect(); } catch { /* already gone */ }
+    }
+    this.beds.clear();
+    this.started = false;
+  }
+
+  /** One-off events inside a bed: drips, ticks, relays, paper. */
+  private schedule(bed: Bed, dt: number): void {
+    bed.next -= dt;
+    if (bed.next > 0) return;
+    const ctx = this.engine.context;
+    if (!ctx) return;
+    switch (bed.kind) {
+      case "undercroft":
+        this.drip(bed.gain, 0.35);
+        bed.next = 2.2 + Math.random() * 6;
+        if (Math.random() < 0.18) this.knock(bed.gain);
+        break;
+      case "ward":
+        this.drip(bed.gain, 0.18);
+        bed.next = 5 + Math.random() * 9;
+        break;
+      case "laundry":
+        if (Math.random() < 0.5) this.tick(bed.gain, 0.5, 2400);
+        bed.next = 1.4 + Math.random() * 3.4;
+        break;
+      case "records":
+        this.rustle(bed.gain);
+        bed.next = 3 + Math.random() * 7;
+        break;
+      case "control":
+        this.relay(bed.gain);
+        bed.next = 2.5 + Math.random() * 8;
+        break;
+      case "generator":
+        if (Math.random() < 0.4) this.knock(bed.gain);
+        bed.next = 1.6 + Math.random() * 5;
+        break;
+      case "vestibule":
+        this.tick(bed.gain, 0.3, 1800);
+        bed.next = 4 + Math.random() * 8;
+        break;
+      default:
+        bed.next = 4 + Math.random() * 8;
+        break;
+    }
+  }
+
+  private buildBed(bed: Bed, ctx: AudioContext, out: GainNode): void {
+    const noise = (): AudioBufferSourceNode | null => {
+      const buffer = this.engine.noise(2);
+      if (!buffer) return null;
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      source.loop = true;
+      source.start();
+      return source;
+    };
+    const osc = (frequency: number, type: OscillatorType, level: number): OscillatorNode => {
+      const node = ctx.createOscillator();
+      node.type = type;
+      node.frequency.value = frequency;
+      const gain = ctx.createGain();
+      gain.gain.value = level;
+      node.connect(gain);
+      gain.connect(out);
+      node.start();
+      return node;
+    };
+    const filtered = (source: AudioBufferSourceNode | null, type: BiquadFilterType, frequency: number, level: number, q = 0.7): void => {
+      if (!source) return;
+      const filter = ctx.createBiquadFilter();
+      filter.type = type;
+      filter.frequency.value = frequency;
+      filter.Q.value = q;
+      const gain = ctx.createGain();
+      gain.gain.value = level;
+      source.connect(filter);
+      filter.connect(gain);
+      gain.connect(out);
+    };
+    const slow = (target: AudioNode | AudioParam, rate: number, depth: number): void => {
+      const lfo = ctx.createOscillator();
+      lfo.type = "sine";
+      lfo.frequency.value = rate;
+      const amount = ctx.createGain();
+      amount.gain.value = depth;
+      lfo.connect(amount);
+      amount.connect(target as AudioParam);
+      lfo.start();
+    };
+
+    switch (bed.kind) {
+      case "corridor": {
+        const hum = ctx.createGain();
+        hum.gain.value = 0.4;
+        hum.connect(out);
+        const a = ctx.createOscillator();
+        a.type = "sine";
+        a.frequency.value = 100;
+        const b = ctx.createOscillator();
+        b.type = "sine";
+        b.frequency.value = 201;
+        const bGain = ctx.createGain();
+        bGain.gain.value = 0.35;
+        a.connect(hum);
+        b.connect(bGain);
+        bGain.connect(hum);
+        a.start();
+        b.start();
+        slow(hum.gain, 0.37, 0.12);
+        filtered(noise(), "lowpass", 520, 0.1);
+        break;
+      }
+      case "ward": {
+        osc(98, "sine", 0.16);
+        osc(196, "sine", 0.05);
+        filtered(noise(), "lowpass", 380, 0.07);
+        break;
+      }
+      case "service": {
+        osc(46, "sine", 0.22);
+        filtered(noise(), "lowpass", 280, 0.09);
+        break;
+      }
+      case "undercroft": {
+        osc(43, "sine", 0.24);
+        osc(86, "triangle", 0.07);
+        filtered(noise(), "lowpass", 340, 0.12);
+        filtered(noise(), "bandpass", 1200, 0.02, 1.4);
+        break;
+      }
+      case "laundry": {
+        const washer = ctx.createGain();
+        washer.gain.value = 0.3;
+        washer.connect(out);
+        const drum = ctx.createOscillator();
+        drum.type = "triangle";
+        drum.frequency.value = 57;
+        const drumGain = ctx.createGain();
+        drumGain.gain.value = 0.5;
+        drum.connect(drumGain);
+        drumGain.connect(washer);
+        drum.start();
+        const motor = ctx.createOscillator();
+        motor.type = "sawtooth";
+        motor.frequency.value = 86;
+        const motorGain = ctx.createGain();
+        motorGain.gain.value = 0.16;
+        motor.connect(motorGain);
+        motorGain.connect(washer);
+        motor.start();
+        slow(washer.gain, 0.8, 0.18);
+        filtered(noise(), "bandpass", 1500, 0.05, 1.1);
+        break;
+      }
+      case "records": {
+        filtered(noise(), "lowpass", 520, 0.05);
+        osc(60, "sine", 0.08);
+        // A clock, a metre away, still going.
+        const tick = ctx.createOscillator();
+        tick.type = "square";
+        tick.frequency.value = 1180;
+        const tickGain = ctx.createGain();
+        tickGain.gain.value = 0.008;
+        tick.connect(tickGain);
+        tickGain.connect(out);
+        tick.start();
+        slow(tickGain.gain, 1, 0.006);
+        break;
+      }
+      case "control": {
+        filtered(noise(), "lowpass", 700, 0.11);
+        osc(50, "sine", 0.13);
+        osc(6800, "sine", 0.006);
+        break;
+      }
+      case "generator": {
+        const engineGain = ctx.createGain();
+        engineGain.gain.value = 1;
+        engineGain.connect(out);
+        bed.extra = engineGain;
+        const rumble = ctx.createOscillator();
+        rumble.type = "sawtooth";
+        rumble.frequency.value = 36;
+        const rumbleFilter = ctx.createBiquadFilter();
+        rumbleFilter.type = "lowpass";
+        rumbleFilter.frequency.value = 170;
+        const rumbleGain = ctx.createGain();
+        rumbleGain.gain.value = 0.3;
+        rumble.connect(rumbleFilter);
+        rumbleFilter.connect(rumbleGain);
+        rumbleGain.connect(engineGain);
+        rumble.start();
+        const harmonic = ctx.createOscillator();
+        harmonic.type = "sine";
+        harmonic.frequency.value = 72;
+        const harmonicGain = ctx.createGain();
+        harmonicGain.gain.value = 0.14;
+        harmonic.connect(harmonicGain);
+        harmonicGain.connect(engineGain);
+        harmonic.start();
+        const air = noise();
+        if (air) {
+          const airFilter = ctx.createBiquadFilter();
+          airFilter.type = "bandpass";
+          airFilter.frequency.value = 420;
+          airFilter.Q.value = 0.8;
+          const airGain = ctx.createGain();
+          airGain.gain.value = 0.1;
+          air.connect(airFilter);
+          airFilter.connect(airGain);
+          airGain.connect(engineGain);
+        }
+        // The set is not smooth: it surges a little, all the time.
+        slow(rumbleGain.gain, 0.23, 0.06);
+        break;
+      }
+      case "vestibule": {
+        osc(120, "sine", 0.2);
+        osc(240, "sine", 0.07);
+        osc(1000, "square", 0.004);
+        const wind = noise();
+        if (wind) {
+          const windFilter = ctx.createBiquadFilter();
+          windFilter.type = "lowpass";
+          windFilter.frequency.value = 620;
+          const windGain = ctx.createGain();
+          windGain.gain.value = 0.07;
+          wind.connect(windFilter);
+          windFilter.connect(windGain);
+          windGain.connect(out);
+          slow(windGain.gain, 0.06, 0.05);
+        }
+        break;
+      }
+    }
+  }
+
+  /** A drop of water hitting a hard floor, somewhere. */
+  private drip(out: AudioNode, level: number): void {
+    const ctx = this.engine.context;
+    if (!ctx) return;
+    const osc = ctx.createOscillator();
+    osc.type = "sine";
+    const gain = ctx.createGain();
+    const now = ctx.currentTime;
+    const frequency = 700 + Math.random() * 900;
+    osc.frequency.setValueAtTime(frequency, now);
+    osc.frequency.exponentialRampToValueAtTime(frequency * 0.45, now + 0.09);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(level * 0.12, now + 0.004);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
+    osc.connect(gain);
+    gain.connect(out);
+    osc.start(now);
+    osc.stop(now + 0.13);
+  }
+
+  /** A pipe taking the strain, two rooms away. */
+  private knock(out: AudioNode): void {
+    const ctx = this.engine.context;
+    if (!ctx) return;
+    const osc = ctx.createOscillator();
+    osc.type = "triangle";
+    const gain = ctx.createGain();
+    const now = ctx.currentTime;
+    osc.frequency.setValueAtTime(180 + Math.random() * 90, now);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.05, now + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.35);
+    osc.connect(gain);
+    gain.connect(out);
+    osc.start(now);
+    osc.stop(now + 0.4);
+  }
+
+  private tick(out: AudioNode, level: number, frequency: number): void {
+    const ctx = this.engine.context;
+    if (!ctx) return;
+    const osc = ctx.createOscillator();
+    osc.type = "square";
+    const gain = ctx.createGain();
+    const now = ctx.currentTime;
+    osc.frequency.value = frequency * (0.94 + Math.random() * 0.12);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(level * 0.02, now + 0.002);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.03);
+    osc.connect(gain);
+    gain.connect(out);
+    osc.start(now);
+    osc.stop(now + 0.04);
+  }
+
+  /** Paper, moved by something that is not a person. */
+  private rustle(out: AudioNode): void {
+    const ctx = this.engine.context;
+    const noise = this.engine.noise(0.5);
+    if (!ctx || !noise) return;
+    const source = ctx.createBufferSource();
+    source.buffer = noise;
+    const filter = ctx.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.frequency.value = 2600;
+    filter.Q.value = 0.9;
+    const gain = ctx.createGain();
+    const now = ctx.currentTime;
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.035, now + 0.03);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+    source.connect(filter);
+    filter.connect(gain);
+    gain.connect(out);
+    source.start(now, Math.random() * 0.3, 0.26);
+  }
+
+  /** A relay closing in the control room. */
+  private relay(out: AudioNode): void {
+    this.tick(out, 1.2, 620);
+    window.setTimeout(() => this.tick(out, 0.8, 480), 70 + Math.random() * 60);
+  }
+}

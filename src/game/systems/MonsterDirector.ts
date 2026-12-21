@@ -3,6 +3,8 @@ import { resolveMovement, raycastBoxes, type BoxCollider } from "./Collision";
 import { MONSTERS, type MonsterDefinition, type MonsterId } from "./MonsterRoster";
 import { MonsterModelSystem, type MonsterMotion } from "./MonsterModelSystem";
 import { MonsterVoices, type VoiceState } from "./MonsterVoices";
+import { AudioEngine } from "./AudioEngine";
+import { MONSTER_LINE_IDS, type VoicePlayer } from "./VoicePlayer";
 
 export type DirectorState = "asleep" | "present" | "notice" | "hunt" | "scare" | "retreat";
 
@@ -37,18 +39,30 @@ export interface MonsterStatus {
 export class MonsterDirector {
   private readonly runtime: MonsterRuntime[] = [];
   private readonly models: MonsterModelSystem;
-  readonly voices = new MonsterVoices();
+  readonly voices: MonsterVoices;
   private elapsed = 0;
   private readonly leash = 9;
   private readonly playerVelocity = new pc.Vec3();
   private readonly lastPlayerPosition = new pc.Vec3();
+  /**
+   * Voices owned outside the roaming cast: the AI-driven Stalker, which is not one of the
+   * six the director spawns. The game fills this in every frame so the creature the player
+   * actually meets has a stride, a drag and a breath like the rest.
+   */
+  readonly extraVoices: VoiceState[] = [];
+
+  /** The last line each creature said, so it does not repeat itself twice in a row. */
+  private readonly lastLine = new Map<string, string>();
 
   constructor(
     app: pc.Application,
     private readonly player: pc.Entity,
     private readonly camera: pc.Entity,
-    private readonly colliders: BoxCollider[]
+    private readonly colliders: BoxCollider[],
+    engine: AudioEngine,
+    private readonly voice: VoicePlayer
   ) {
+    this.voices = new MonsterVoices(engine);
     this.models = new MonsterModelSystem(app, MONSTERS);
     const entities = this.models.createEntities();
     for (const definition of MONSTERS) {
@@ -137,6 +151,7 @@ export class MonsterDirector {
             this.enter(entry, "notice");
             this.dispatch("nightfall:monster-notice", definition, definition.threatLine);
             this.voices.cue(definition.id, "notice");
+            this.speakLine(entry);
           }
           break;
         case "notice":
@@ -166,6 +181,7 @@ export class MonsterDirector {
             this.enter(entry, "scare");
             this.dispatch("nightfall:monster-scare", definition, definition.scareLine);
             this.voices.cue(definition.id, "scare");
+            this.speakLine(entry);
           }
           break;
         }
@@ -203,6 +219,8 @@ export class MonsterDirector {
         active: entry.state !== "asleep"
       });
     }
+
+    for (const extra of this.extraVoices) voices.push(extra);
 
     const cameraPosition = this.camera.getPosition().clone();
     cameraPosition.y -= 0.1;
@@ -354,6 +372,22 @@ export class MonsterDirector {
     if (state === "retreat") entry.timer = 2.2;
     if (state === "present") entry.timer = behavior.resetRadius * 0.1;
     entry.lastCueAt = this.elapsed;
+  }
+
+  /**
+   * The creature's own words, from its position, in its own generated voice. Only the six
+   * have treated lines; the survivor's are played untouched by VoicePlayer.
+   */
+  private speakLine(entry: MonsterRuntime): void {
+    const ids = MONSTER_LINE_IDS[entry.definition.id] ?? [];
+    if (ids.length === 0) return;
+    const previous = this.lastLine.get(entry.definition.id);
+    const choices = ids.filter((id) => id !== previous);
+    const id = (choices.length > 0 ? choices : ids)[Math.floor(Math.random() * (choices.length > 0 ? choices.length : ids.length))];
+    this.lastLine.set(entry.definition.id, id);
+    const position = entry.entity.getPosition().clone();
+    position.y += entry.definition.eyeHeight * 0.9;
+    void this.voice.play(id, { position, volume: entry.state === "scare" ? 1 : 0.85, duck: false });
   }
 
   private dispatch(name: string, definition: MonsterDefinition, line: string): void {

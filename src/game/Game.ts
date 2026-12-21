@@ -17,6 +17,10 @@ import { ChapterSystem } from "./systems/ChapterSystem";
 import { ENDING_LINE } from "./content/storyBeats";
 import { ObjectiveSystem } from "./systems/ObjectiveSystem";
 import { SoundscapeSystem } from "./systems/SoundscapeSystem";
+import { AudioEngine } from "./systems/AudioEngine";
+import { FootstepSystem } from "./systems/FootstepSystem";
+import { RoomAmbience } from "./systems/RoomAmbience";
+import { VoicePlayer } from "./systems/VoicePlayer";
 import { HorrorAtmosphereSystem } from "./systems/HorrorAtmosphereSystem";
 import { AccessibilitySettingsSystem } from "./systems/AccessibilitySettingsSystem";
 import { HudSystem } from "./systems/HudSystem";
@@ -43,6 +47,13 @@ const STALKER_MOTION: Record<StalkerState, MonsterMotion> = {
   stunned: "idle"
 };
 
+/** The three fear thresholds that get a sound of their own. */
+const FEAR_STEPS = [
+  { at: 0.55, cue: "fear-warn" },
+  { at: 0.75, cue: "fear-panic" },
+  { at: 0.92, cue: "fear-critical" }
+] as const;
+
 export interface NightfallGame { destroy(): void; }
 
 export function createGame(canvas: HTMLCanvasElement): NightfallGame {
@@ -66,7 +77,13 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   // The camera frame and the practicals' shadow and colour grade. Created before the atmosphere
   // so the flicker light remembers the intensity the grade leaves it at.
   const render = new CinematicRender(app, level.camera, isMobile);
-  const soundscape = new SoundscapeSystem();
+  // One audio graph for the whole game: cues, breath, footsteps, room beds, creatures and
+  // the spoken lines all share a master level, a limiter and the single mute.
+  const audio = new AudioEngine();
+  const soundscape = new SoundscapeSystem(audio);
+  const voice = new VoicePlayer(audio);
+  const footsteps = new FootstepSystem(audio);
+  const ambience = new RoomAmbience(audio);
   const atmosphere = new HorrorAtmosphereSystem(level.horrorLight);
   const accessibility = new AccessibilitySettingsSystem();
   const hud = new HudSystem();
@@ -74,7 +91,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   const player = level.player;
   const camera = level.camera;
   const characterRigs = new CharacterRigSystem(level.playerRig);
-  const companionVoice = new CompanionVoice();
+  const companionVoice = new CompanionVoice(voice);
   let persistCheckpoint = (_id: string): boolean => false;
   const companion = new CompanionSystem(level.companion, level.companionRig, player, level.colliders, companionVoice, {
     onCue: (cue) => soundscape.playCue(cue),
@@ -95,7 +112,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       }
     }
   });
-  const monsters = new MonsterDirector(app, player, camera, level.colliders);
+  const monsters = new MonsterDirector(app, player, camera, level.colliders, audio, voice);
   // There is one stalker: the antagonist the AI drives, wearing the generated model. It is
   // not one of the director's roaming creatures, so it is mounted here rather than spawned.
   // The entity's origin is at hip height for the AI, so the model sits 0.95 m lower inside it.
@@ -108,13 +125,16 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   const flashlight = new FlashlightSystem(app, camera);
   const health = new PlayerHealthSystem();
   const dhikr = new DhikrSystem({
-    startVoice: (line) => soundscape.startVoice(line),
-    stopVoice: (fadeSeconds) => soundscape.stopVoice(fadeSeconds),
+    // His lines are the generated performances, played untouched. The id is the file.
+    startVoice: (lineId) => voice.play(lineId),
+    stopVoice: (fadeSeconds) => voice.stop(fadeSeconds),
     // Lilian's presence damps his fear and losing her sharpens it; the dhikr system reads
     // her own getter rather than keeping a second opinion about whether she is there.
     fearMultiplier: () => companion.fearMultiplier
   });
   let voiceStarted = false;
+  let previousFear = 0;
+  let completedSteps = 0;
   let previousStalkerState: StalkerState = "dormant";
   let wasHidden = false;
   const progress = { hasUtilityKey: false, batteriesCollected: 0, hasGeneratorFuse: false, substationOnline: false };
@@ -145,6 +165,10 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   closeStoryButton?.addEventListener("click", closeStory);
 
   const refreshProgressHud = (): void => {
+    const done = [flashlight.hasFlashlight, progress.hasUtilityKey, securityPuzzle?.powerRestored ?? false,
+      securityPuzzle?.doorOpen ?? false, progress.hasGeneratorFuse, progress.substationOnline, escaped].filter(Boolean).length;
+    if (done > completedSteps) soundscape.playCue("objective");
+    completedSteps = done;
     objectives.update({
       flashlightFound: flashlight.hasFlashlight,
       utilityKeyFound: progress.hasUtilityKey,
@@ -255,7 +279,8 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
           if (warning) { warning.hidden = false; warning.textContent = "الفيوز مش موجود — دوّر في غرفة المولّد"; }
         } else {
           progress.substationOnline = true;
-          soundscape.playCue("gate");
+          soundscape.playCue("power");
+          ambience.setPower(true);
           atmosphere.triggerFlicker(1.8);
           const warning = document.querySelector<HTMLElement>("#threat-warning");
           if (warning) { warning.hidden = false; warning.textContent = "المحطة شغالة — باب الطوارئ بقى شغال"; }
@@ -393,9 +418,14 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     // His voice is not an input: it starts once audio is live and then follows his state.
     if (!voiceStarted && soundscape.isReady) {
       voiceStarted = true;
+      ambience.start();
+      void voice.preload();
       dhikr.notify("start");
     }
-    if (playerHidden && !wasHidden) dhikr.notify("hiding");
+    if (playerHidden && !wasHidden) {
+      dhikr.notify("hiding");
+      soundscape.playCue("hiding");
+    }
     wasHidden = playerHidden;
     if (!health.isDead && health.currentHealth <= 35) dhikr.notify("low-health");
 
@@ -418,6 +448,12 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     const playerPosition = player.getPosition();
     chapters.update(dt, playerPosition.x, playerPosition.z);
     soundscape.update(dt, stalkerState, playerHidden, controller.isRunning, dhikr.fearLevel, breath);
+    // Fear crossing a line is a sound event, not a HUD change: he hears it before he reads it.
+    for (const step of FEAR_STEPS) {
+      if (previousFear < step.at && dhikr.fearLevel >= step.at) soundscape.playCue(step.cue);
+    }
+    previousFear = dhikr.fearLevel;
+    ambience.update(dt, player.getPosition());
     performance.update(dt);
     render.update(dt, performance.fps);
     atmosphere.update(dt, stalkerState, playerHidden, dhikr.fearLevel, breath);
@@ -426,6 +462,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     if (!health.isDead && !objectives.isComplete) {
       if (!hiding?.isHidden) controller.update(dt);
       else controller.halt();
+      footsteps.update(dt, player.getPosition(), controller.speed, controller.sprintAmount, (hiding?.isHidden ?? false) || health.isDead);
       followCamera.update(dt, controller.sprintAmount);
       characterRigs.setPlayerOpacity(followCamera.rigOpacity);
       level.playerBody.setOpacity(followCamera.rigOpacity);
@@ -451,6 +488,17 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
         playerMoving: controller.isMoving
       });
       stalkerModel.setMotion(STALKER.id, STALKER_MOTION[stalkerAI.currentState]);
+      // The Stalker is not one of the director's roaming cast, so its voice is handed in
+      // here: the same six-family engine, keyed to its own state and stride.
+      const stalkerPosition = level.stalker.getPosition();
+      monsters.extraVoices[0] = {
+        id: "stalker",
+        position: stalkerPosition.clone(),
+        motion: stalkerState === "chase" ? "hunt" : stalkerState === "dormant" || stalkerState === "stunned" ? "idle" : "move",
+        footfallInterval: STALKER.gait.footfallInterval,
+        distance: stalkerDistance,
+        active: stalkerState !== "dormant"
+      };
       monsters.update(dt);
     }
   };
@@ -498,6 +546,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
         securityPuzzle, stalkerAI, checkpoints, inventory, objectives, chapters, soundscape, atmosphere, accessibility, performance, render,
         companion, companionVoice, companionRig: level.companionRig, linenDoor: level.linenDoor, openLinenDoor,
         characterRigs, playerRig: level.playerRig, stalkerModel, dhikr, hud, monsters,
+        audio, footsteps, ambience, voice,
         colliders: level.colliders, pickups: level.pickups, progress,
         /** Dev-only: advance the simulation without waiting on the software renderer. */
         step: (dt = 1 / 60, steps = 1) => { for (let i = 0; i < steps; i += 1) updateGame(dt); }      }
@@ -519,7 +568,10 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       hud.destroy();
       performance.destroy();
       dhikr.destroy();
+      voice.stop(0.1);
+      ambience.destroy();
       soundscape.destroy();
+      audio.destroy();
       atmosphere.destroy();
       render.destroy();
       hiding?.destroy();

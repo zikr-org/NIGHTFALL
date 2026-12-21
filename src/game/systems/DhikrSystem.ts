@@ -1,5 +1,5 @@
 import type { StalkerState } from "./StalkerAISystem";
-import { DHIKR_CYCLE, PLAYER_BARKS, WHISPER_BARKS, type PlayerBark } from "../content/dhikrLines";
+import { DHIKR_CYCLE, PLAYER_BARKS, WHISPER_BARKS, type BarkLine, type PlayerBark } from "../content/dhikrLines";
 
 /**
  * Tuning for the automatic muttering. There is no button: his fear drives when he speaks,
@@ -16,7 +16,11 @@ export const DHIKR_TUNING = {
   calmPerSecond: 0.55,
   /** Silence between two lines, and the longest a single line can hold the channel. */
   gapSeconds: 1.15,
-  maxLineSeconds: 6.5,
+  /**
+   * A ceiling only for the fallback estimate: a real performance holds the channel for
+   * exactly as long as the clip runs. The longest line in the set is under ten seconds.
+   */
+  maxLineSeconds: 10.5,
   /** A chase or attack cue fades the voice out: the Quran is never layered under a scare. */
   scareFadeSeconds: 0.35,
   scareSilenceSeconds: 1.4,
@@ -45,8 +49,11 @@ export interface DhikrFrame {
 }
 
 export interface DhikrDeps {
-  /** Placeholder voice: one line in the survivor's own voice, never processed. */
-  startVoice: (line: string) => void;
+  /**
+   * Plays one line in the survivor's own voice, never processed, and resolves to its
+   * length in seconds (0 when the clip is unavailable, which falls back to an estimate).
+   */
+  startVoice: (lineId: string, text: string) => Promise<number>;
   /** Fades the voice out; a trailing off, never a cut. */
   stopVoice: (fadeSeconds: number) => void;
   /**
@@ -59,6 +66,8 @@ export interface DhikrDeps {
 }
 
 interface QueuedLine {
+  /** Id of the generated line; the text is only used for the subtitle and the estimate. */
+  id: string;
   text: string;
   kind: PlayerBark | "cycle";
   /** Higher wins when several triggers land at once. */
@@ -101,6 +110,7 @@ export class DhikrSystem {
   private fired = { start: false, "first-sighting": false };
   private spokenCount = 0;
   private clock = 0;
+  private lineToken = 0;
   private readonly history: string[] = [];
 
   constructor(private readonly deps: DhikrDeps) {
@@ -123,10 +133,10 @@ export class DhikrSystem {
     if (cooldown > 0) return;
     const lines = PLAYER_BARKS[kind];
     if (!lines || lines.length === 0) return;
-    const text = lines[Math.floor(Math.random() * lines.length)];
+    const chosen = lines[Math.floor(Math.random() * lines.length)];
     this.cooldowns.set(kind, COOLDOWNS[kind]);
     const priority = kind === "hurt" ? 3 : kind === "safe" || kind === "first-sighting" ? 2 : 1;
-    this.queue.push({ text, kind, priority, expiresAt: this.clock + 6 });
+    this.queue.push({ id: chosen.id, text: chosen.text, kind, priority, expiresAt: this.clock + 6 });
     if (this.queue.length > 3) this.queue.sort((a, b) => b.priority - a.priority).splice(3);
   }
 
@@ -234,18 +244,19 @@ export class DhikrSystem {
     if (!wantsCycle) return null;
 
     if (frame.hidden && Math.random() < 0.35) {
-      const text = WHISPER_BARKS[Math.floor(Math.random() * WHISPER_BARKS.length)];
-      return { text, kind: "cycle", priority: 0, expiresAt: this.clock + 6 };
+      const whisper: BarkLine = WHISPER_BARKS[Math.floor(Math.random() * WHISPER_BARKS.length)];
+      return { id: whisper.id, text: whisper.text, kind: "cycle", priority: 0, expiresAt: this.clock + 6 };
     }
 
     const line = DHIKR_CYCLE[this.cycleIndex % DHIKR_CYCLE.length];
     this.cycleIndex = (this.cycleIndex + 1) % DHIKR_CYCLE.length;
-    return { text: line.arabic, kind: "cycle", priority: 0, expiresAt: this.clock + 6 };
+    return { id: line.id, text: line.arabic, kind: "cycle", priority: 0, expiresAt: this.clock + 6 };
   }
 
   private speak(line: QueuedLine, frame: DhikrFrame): void {
     const words = line.text.split(/\s+/).filter(Boolean).length;
-    const seconds = Math.min(DHIKR_TUNING.maxLineSeconds, Math.max(1.6, 1.1 + words * 0.42));
+    const estimate = Math.min(DHIKR_TUNING.maxLineSeconds, Math.max(1.6, 1.1 + words * 0.42));
+    const seconds = estimate;
     this.speaking = true;
     this.currentLine = line.text;
     this.currentKind = line.kind;
@@ -253,7 +264,13 @@ export class DhikrSystem {
     this.spokenCount += 1;
     this.history.push(line.text);
     if (this.history.length > 24) this.history.shift();
-    this.deps.startVoice(line.text);
+    // The clip's real length takes over as soon as it is known, so the subtitle and the
+    // fear system hold for exactly as long as he is speaking.
+    const token = ++this.lineToken;
+    void this.deps.startVoice(line.id, line.text).then((length) => {
+      if (token !== this.lineToken || !this.speaking || length <= 0) return;
+      this.lineRemaining = Math.min(DHIKR_TUNING.maxLineSeconds, length + 0.12);
+    });
     if (this.subtitleText) this.subtitleText.textContent = line.text;
     if (this.subtitle) this.subtitle.hidden = false;
     if (this.status) this.status.textContent = frame.hidden ? "الصوت: بيهمس (مستخبي)" : "الصوت: بيتمتم";

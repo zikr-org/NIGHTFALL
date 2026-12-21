@@ -25,6 +25,12 @@ const stalkerAi = read("src/game/systems/StalkerAISystem.ts");
 const dhikr = read("src/game/systems/DhikrSystem.ts");
 const dhikrLines = read("src/game/content/dhikrLines.ts");
 const soundscape = read("src/game/systems/SoundscapeSystem.ts");
+const audioEngine = read("src/game/systems/AudioEngine.ts");
+const voicePlayer = read("src/game/systems/VoicePlayer.ts");
+const voiceLines = JSON.parse(read("src/game/content/voice-lines.json"));
+const footstepSystem = read("src/game/systems/FootstepSystem.ts");
+const roomAmbience = read("src/game/systems/RoomAmbience.ts");
+const monsterVoices = read("src/game/systems/MonsterVoices.ts");
 
 for (const id of [
   "application-canvas", "story-note", "story-note-title", "story-note-body",
@@ -153,8 +159,39 @@ assert.match(dhikr, /fear >= DHIKR_TUNING\.calmThreshold/, "Muttering must be dr
 assert.match(dhikr, /calmPerSecond/, "Muttering must calm the survivor down.");
 assert.match(dhikr, /scareSilenceRemaining/, "The voice must stop for a scare instead of playing under it.");
 assert.ok(dhikrLines.includes("DHIKR_CYCLE") && (dhikrLines.match(/id: "dhikr-/g) ?? []).length >= 5, "The dhikr cycle is missing or too short.");
-assert.match(soundscape, /utterance\.pitch = 1/, "The placeholder voice must never pitch-shift the words.");
-assert.ok(soundscape.includes("PLACEHOLDER VOICE"), "The placeholder voice must stay labelled in the code.");
+// The spoken layer is a generated performance, not the browser's robot voice.
+assert.ok(!soundscape.includes("speechSynthesis"), "The placeholder browser voice must be gone from the sound system.");
+assert.ok(!voicePlayer.includes("speechSynthesis"), "The placeholder browser voice must be gone from the voice player.");
+assert.ok((voiceLines.lines ?? []).length >= 40, "The spoken script is missing lines.");
+for (const line of voiceLines.lines) {
+  assert.ok(existsSync(`public/audio/voice/${line.id}.ogg`), `Missing generated voice clip: ${line.id}`);
+  assert.ok(typeof line.text === "string", `Voice line has no text field: ${line.id}`);
+  assert.ok(line.text.length > 0 || line.speaker === "lilian", `Voice line has no text: ${line.id}`);
+}
+for (const group of ["stalker", "crawler", "presence", "nurse", "patient", "warden"]) {
+  assert.ok(voiceLines.lines.some((line) => line.group === group), `No spoken line for the ${group}.`);
+}
+// The hard line from the script document: the survivor's lines and the dhikr are played
+// exactly as generated. Only the six creatures are treated.
+assert.match(voicePlayer, /survivor: "none"/, "The survivor's lines must never be treated.");
+assert.match(voicePlayer, /dhikr: "none"/, "The dhikr must never be treated.");
+// One audio graph for the whole game: one context, one limiter, one mute.
+const contextCreations = ["AudioEngine", "SoundscapeSystem", "MonsterVoices", "RoomAmbience", "FootstepSystem", "VoicePlayer"]
+  .map((name) => ({ name, count: (read(`src/game/systems/${name}.ts`).match(/new AudioContext|new Ctor\(\)/g) ?? []).length }));
+assert.equal(contextCreations.filter((entry) => entry.count > 0).length, 1, "Exactly one module may create an AudioContext.");
+assert.match(audioEngine, /createDynamicsCompressor/, "The master chain must end in a limiter.");
+assert.match(audioEngine, /toggleMuted|setMuted/, "The mix needs a single mute.");
+// Footsteps and room tone have to be real systems, not a single cue.
+for (const surface of ["tile", "concrete", "metal", "carpet", "wet-tile", "grating"]) {
+  assert.ok(footstepSystem.includes(`"${surface}"`), `Footsteps have no ${surface} surface.`);
+}
+for (const room of ["corridor", "undercroft", "laundry", "records", "control", "generator", "vestibule"]) {
+  assert.ok(roomAmbience.includes(`"${room}"`), `Room ambience is missing the ${room}.`);
+}
+// Every creature keeps its own sound family.
+for (const creature of ["stalker", "crawler", "presence", "nurse", "patient", "warden"]) {
+  assert.ok(monsterVoices.includes(`case "${creature}"`), `The ${creature} has no voice.`);
+}
 assert.ok(stalkerAi.includes("playerNoise"), "The voice must reach the Stalker's hearing as a subtle noise factor.");
 read("docs/ARABIC-VOICE-SCRIPT.md");
 

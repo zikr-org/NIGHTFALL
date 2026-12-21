@@ -74,49 +74,58 @@ export const DHIKR_CYCLE: DhikrLine[] = [
 
 export type PlayerBark = "start" | "first-sighting" | "hiding" | "hurt" | "found" | "safe" | "low-health";
 
+/**
+ * A spoken line, by id. The id is the file in public/audio/voice and the entry in
+ * src/game/content/voice-lines.json, so the text and the performance cannot drift apart.
+ */
+export interface BarkLine {
+  id: string;
+  text: string;
+}
+
 /** His lines by situation. One is picked at random for each trigger. */
-export const PLAYER_BARKS: Record<PlayerBark, string[]> = {
+export const PLAYER_BARKS: Record<PlayerBark, BarkLine[]> = {
   start: [
-    "يا رب… يا رب سترك.",
-    "إيه ده… فين الناس؟",
-    "المستشفى ده مقطوع عن الدنيا… لازم ألاقي مخرج."
+    { id: "bark-start-1", text: "يا رب… يا رب سترك." },
+    { id: "bark-start-2", text: "إيه ده… فين الناس؟" },
+    { id: "bark-start-3", text: "المستشفى ده مقطوع عن الدنيا… لازم ألاقي مخرج." }
   ],
   "first-sighting": [
-    "يا رب… ده إيه ده؟",
-    "لا حول ولا قوة إلا بالله.",
-    "مش هبص… أمشي وخلاص، أمشي وخلاص."
+    { id: "bark-first-sighting-1", text: "يا رب… ده إيه ده؟" },
+    { id: "bark-first-sighting-2", text: "لا حول ولا قوة إلا بالله." },
+    { id: "bark-first-sighting-3", text: "مش هبص… أمشي وخلاص، أمشي وخلاص." }
   ],
   hiding: [
-    "أنا مش هنا… أنا مش هنا…",
-    "خد نفس… خد نفس بالراحة.",
-    "يا رب استرني."
+    { id: "bark-hiding-1", text: "أنا مش هنا… أنا مش هنا…" },
+    { id: "bark-hiding-2", text: "خد نفس… خد نفس بالراحة." },
+    { id: "bark-hiding-3", text: "يا رب استرني." }
   ],
   hurt: [
-    "آه… يا رب.",
-    "لا حول ولا قوة إلا بالله… أنا لسه واقف.",
-    "الحمد لله… الحمد لله… لسه فيه روح."
+    { id: "bark-hurt-1", text: "آه… يا رب." },
+    { id: "bark-hurt-2", text: "لا حول ولا قوة إلا بالله… أنا لسه واقف." },
+    { id: "bark-hurt-3", text: "الحمد لله… الحمد لله… لسه فيه روح." }
   ],
   found: [
-    "أيوه… أيوه! الحمد لله.",
-    "المفتاح… المفتاح معايا أخيرًا.",
-    "ده هيفتح الباب… الحمد لله."
+    { id: "bark-found-1", text: "أيوه… أيوه! الحمد لله." },
+    { id: "bark-found-2", text: "المفتاح… المفتاح معايا أخيرًا." },
+    { id: "bark-found-3", text: "ده هيفتح الباب… الحمد لله." }
   ],
   safe: [
-    "الحمد لله… بعد عني.",
-    "خلاص… خلاص، الحمد لله.",
-    "يا رب لك الحمد… خد نفس بقى."
+    { id: "bark-safe-1", text: "الحمد لله… بعد عني." },
+    { id: "bark-safe-2", text: "خلاص… خلاص، الحمد لله." },
+    { id: "bark-safe-3", text: "يا رب لك الحمد… خد نفس بقى." }
   ],
   "low-health": [
-    "أنا مش هموت هنا… مش هموت هنا.",
-    "يا رب… شد حيلك، لسه شوية."
+    { id: "bark-low-health-1", text: "أنا مش هموت هنا… مش هموت هنا." },
+    { id: "bark-low-health-2", text: "يا رب… شد حيلك، لسه شوية." }
   ]
 };
 
 /** He murmurs these while hiding and while the Stalker is searching near him. */
-export const WHISPER_BARKS: string[] = [
-  "أنا مش هنا…",
-  "يا رب استرني…",
-  "لا إله إلا الله…"
+export const WHISPER_BARKS: BarkLine[] = [
+  { id: "whisper-1", text: "أنا مش هنا…" },
+  { id: "whisper-2", text: "يا رب استرني…" },
+  { id: "whisper-3", text: "لا إله إلا الله…" }
 ];
 
 export interface MonsterLine {

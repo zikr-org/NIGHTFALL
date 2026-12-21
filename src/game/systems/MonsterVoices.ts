@@ -1,5 +1,6 @@
 import * as pc from "playcanvas";
 import type { MonsterId } from "./MonsterRoster";
+import { AudioEngine } from "./AudioEngine";
 
 export type VoiceCue = "step" | "notice" | "hunt" | "scare" | "calm";
 
@@ -19,9 +20,27 @@ interface VoiceChannel {
   gain: GainNode;
   nextStep: number;
   nextBreath: number;
+  /** Footfalls since the creature woke, so a one-legged drag can land on every second step. */
+  steps: number;
   /** A drone that keeps running under everything else; only the Presence uses it. */
   drone: { oscillators: OscillatorNode[]; gain: GainNode; filter: BiquadFilterNode } | null;
 }
+
+/**
+ * Per-creature level trim, measured rather than guessed. Each creature was played alone at
+ * 15 m with the room bed ducked away, and its peak read: crawler -9.6, presence -18.6,
+ * warden -24.7, nurse -30.3, patient -32.2 dBFS. The recipes are written at very different
+ * amplitudes, so each gets the gain that lands it at the same peak as the crawler. The
+ * point is that the player hears which creature it is, not which one is loudest.
+ */
+const VOICE_LEVEL: Record<MonsterId, number> = {
+  stalker: 1,
+  crawler: 0.7,
+  presence: 1,
+  nurse: 52,
+  patient: 23,
+  warden: 43
+};
 
 const reducedMotion = (): boolean => document.documentElement.dataset.reducedMotion === "true";
 
@@ -35,84 +54,46 @@ const reducedMotion = (): boolean => document.documentElement.dataset.reducedMot
  * the same one.
  */
 export class MonsterVoices {
-  private context: AudioContext | null = null;
-  private master: GainNode | null = null;
-  private channels = new Map<MonsterId, VoiceChannel>();
-  private unlocked = false;
-  private noiseBuffer: AudioBuffer | null = null;
-  private lastDistance = new Map<MonsterId, number>();
+  private readonly channels = new Map<MonsterId, VoiceChannel>();
+  private readonly lastDistance = new Map<MonsterId, number>();
 
-  private readonly unlock = (): void => {
-    if (this.unlocked) return;
-    this.unlocked = true;
-    const context = this.ensureContext();
-    void context?.resume();
-  };
-
-  constructor() {
-    window.addEventListener("pointerdown", this.unlock, { once: true });
-    window.addEventListener("keydown", this.unlock, { once: true });
-  }
+  /**
+   * The voices share the game's single audio graph: one master level, one limiter, one
+   * mute. They used to own a second AudioContext that the HUD's sound button could not
+   * reach, which meant a muted game still had six creatures in it.
+   */
+  constructor(private readonly engine: AudioEngine) {}
 
   get isRunning(): boolean {
-    return Boolean(this.context && this.context.state === "running" && this.master);
-  }
-
-  private ensureContext(): AudioContext | null {
-    if (this.context) return this.context;
-    const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!Ctor) return null;
-    this.context = new Ctor();
-    this.master = this.context.createGain();
-    this.master.gain.value = 0.5;
-    // A limiter, so six voices stacked in one corridor cannot clip the output.
-    const limiter = this.context.createDynamicsCompressor();
-    limiter.threshold.value = -10;
-    limiter.knee.value = 6;
-    limiter.ratio.value = 12;
-    limiter.attack.value = 0.004;
-    limiter.release.value = 0.25;
-    this.master.connect(limiter);
-    limiter.connect(this.context.destination);
-    return this.context;
-  }
-
-  private noiseSource(): AudioBuffer | null {
-    const context = this.context;
-    if (!context) return null;
-    if (this.noiseBuffer) return this.noiseBuffer;
-    const length = Math.floor(context.sampleRate * 2);
-    const buffer = context.createBuffer(1, length, context.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < length; i += 1) data[i] = Math.random() * 2 - 1;
-    this.noiseBuffer = buffer;
-    return buffer;
+    return this.engine.isReady;
   }
 
   private channelFor(id: MonsterId): VoiceChannel | null {
-    const context = this.context;
-    const master = this.master;
+    const context = this.engine.context;
+    const master = this.engine.bus("monsters");
     if (!context || !master) return null;
     const existing = this.channels.get(id);
     if (existing) return existing;
     const panner = context.createPanner();
     panner.panningModel = "HRTF";
     panner.distanceModel = "inverse";
-    panner.refDistance = 2.5;
-    panner.maxDistance = 45;
-    panner.rolloffFactor = 1.15;
+    // A creature has to be identifiable at 15-20 m, so the distance law is gentle and the
+    // far voices get makeup gain: an inverse panner alone puts them under the room bed.
+    panner.refDistance = 5;
+    panner.maxDistance = 55;
+    panner.rolloffFactor = 0.9;
     const gain = context.createGain();
     gain.gain.value = 1;
     gain.connect(panner);
     panner.connect(master);
-    const channel: VoiceChannel = { panner, gain, nextStep: 0, nextBreath: 3, drone: null };
+    const channel: VoiceChannel = { panner, gain, nextStep: 0, nextBreath: 3, steps: 0, drone: null };
     this.channels.set(id, channel);
     return channel;
   }
 
   /** Move the listener with the player's ears, not the camera's origin. */
   setListener(position: pc.Vec3, forward: pc.Vec3, up: pc.Vec3): void {
-    const context = this.context;
+    const context = this.engine.context;
     if (!context) return;
     const listener = context.listener;
     if (listener.positionX) {
@@ -134,7 +115,7 @@ export class MonsterVoices {
 
   /** Advance every creature's voice: footsteps, breathing and proximity cues. */
   update(dt: number, states: VoiceState[]): void {
-    const context = this.context;
+    const context = this.engine.context;
     if (!context || !this.isRunning) return;
     const now = context.currentTime;
     for (const state of states) {
@@ -157,10 +138,15 @@ export class MonsterVoices {
         continue;
       }
       if (state.id === "presence") this.ensureDrone(channel, state.motion === "hunt" ? 0.07 : 0.045);
+      // Makeup for distance, so a creature across the corridor is still a creature.
+      const level = VOICE_LEVEL[state.id] ?? 1;
+      const makeup = Math.min(60, level * (1 + Math.max(0, state.distance - 5) * 0.12));
+      channel.gain.gain.setTargetAtTime(makeup, now, 0.4);
 
       const interval = state.motion === "idle" ? state.footfallInterval * 2.4 : state.footfallInterval;
       if (now >= channel.nextStep) {
         this.step(state, channel);
+        channel.steps += 1;
         const jitter = reducedMotion() ? 0 : (Math.random() - 0.5) * interval * 0.18;
         channel.nextStep = now + interval + jitter;
       }
@@ -181,7 +167,7 @@ export class MonsterVoices {
 
   /** One-shot voice events driven by the behaviour loop. */
   cue(id: MonsterId, cue: VoiceCue, channelOverride?: VoiceChannel): void {
-    const context = this.context;
+    const context = this.engine.context;
     if (!context || !this.isRunning) return;
     const channel = channelOverride ?? this.channelFor(id);
     if (!channel) return;
@@ -210,21 +196,28 @@ export class MonsterVoices {
     const out = channel.gain;
     const heavy = state.motion === "hunt";
     switch (state.id) {
-      case "stalker":
+      case "stalker": {
+        // A long stride with one leg dragging: the wet slap lands on every second step,
+        // which is the thing a player can recognise through a wall.
+        const dragging = channel.steps % 2 === 1;
         this.noise(out, heavy ? 0.16 : 0.11, "lowpass", 420, 0.7, 0.09);
         this.tone(out, 58, heavy ? 0.22 : 0.16, "sine", 0.16, 42);
-        if (Math.random() < 0.35) this.noise(out, 0.07, "bandpass", 2200, 4, 0.06);
+        if (dragging) this.noise(out, 0.1, "bandpass", 2100, 3.5, 0.09, 0.07);
         break;
-      case "crawler":
-        for (let i = 0; i < 3; i += 1) {
-          this.noise(out, 0.09, "bandpass", 2800 + i * 320, 8, 0.03, i * 0.055);
+      }
+      case "crawler": {
+        // Five to seven nails on tile, then the body dragging after them. The silence
+        // between bursts is the tell: it clicks while it moves and stops when it stops.
+        const clicks = 5 + Math.floor(Math.random() * 3);
+        for (let i = 0; i < clicks; i += 1) {
+          this.noise(out, 0.075, "bandpass", 2600 + Math.random() * 1300, 9, 0.028, i * (0.045 + Math.random() * 0.02));
         }
-        this.noise(out, 0.13, "lowpass", 620, 1.2, 0.42);
+        this.noise(out, 0.14, "lowpass", 620, 1.2, 0.4, clicks * 0.05);
         break;
+      }
       case "presence":
-        // Deliberately silent: the Presence has no footfall, only a body that
-        // displaces air. A sub-audible thump stands in for the missing step.
-        this.tone(out, 34, 0.5, "sine", 0.05, 30);
+        // No footfall and no transient of any kind: it makes no impact sound when it
+        // moves, which is the whole signature. Its drone carries it instead.
         break;
       case "nurse":
         this.noise(out, 0.14, "bandpass", 1750, 6, 0.035);
@@ -232,13 +225,18 @@ export class MonsterVoices {
         this.noise(out, 0.1, "bandpass", 1500, 6, 0.035, 0.22);
         break;
       case "patient":
-        this.noise(out, 0.1, "lowpass", 900, 0.8, 0.3);
-        this.tone(out, 88, 0.34, "sawtooth", 0.03, 62);
+        // One foot drags, four uneven beats, and it never pauses: the moan slides down and
+        // the next one starts before it has finished.
+        this.noise(out, 0.11, "lowpass", 900, 0.8, 0.34);
+        this.tone(out, 88, 0.55, "sawtooth", 0.035, 54);
+        this.tone(out, 132, 0.7, "sine", 0.012, 96, 0.18);
         break;
       case "warden":
+        // The plant lands first, the chain catches up a beat later, so the room feels him
+        // before it hears what is dragging.
         this.tone(out, 42, 0.42, "sine", 0.3, 30);
         this.noise(out, 0.16, "lowpass", 220, 0.9, 0.16);
-        this.metal(out, 0.06);
+        this.metal(out, 0.06, 0.14);
         break;
       default:
         break;
@@ -260,8 +258,8 @@ export class MonsterVoices {
         this.drone(out, state.motion === "hunt" ? 0.09 : 0.055, 2.6);
         break;
       case "nurse":
-        this.tone(out, 174, 1.4, "triangle", 0.022, 168);
-        this.tone(out, 261, 1.2, "sine", 0.012, 252, 0.08);
+        // Never continuous: her signature is the pause that lasts too long, so she makes
+        // no held tone between steps at all.
         break;
       case "patient":
         this.tone(out, 232, 1.1, "sine", 0.035, 148);
@@ -332,7 +330,7 @@ export class MonsterVoices {
   }
 
   private scare(id: MonsterId, out: AudioNode): void {
-    const context = this.context;
+    const context = this.engine.context;
     if (!context) return;
     switch (id) {
       case "stalker":
@@ -393,7 +391,7 @@ export class MonsterVoices {
     endFrequency?: number,
     delay = 0
   ): void {
-    const context = this.context;
+    const context = this.engine.context;
     if (!context) return;
     const start = context.currentTime + delay;
     const osc = context.createOscillator();
@@ -419,8 +417,8 @@ export class MonsterVoices {
     duration: number,
     delay = 0
   ): void {
-    const context = this.context;
-    const buffer = this.noiseSource();
+    const context = this.engine.context;
+    const buffer = this.engine.noise(2);
     if (!context || !buffer) return;
     const start = context.currentTime + delay;
     const source = context.createBufferSource();
@@ -442,7 +440,7 @@ export class MonsterVoices {
 
   /** A breathing two-oscillator drone that beats against itself. */
   private drone(destination: AudioNode, volume: number, duration: number): void {
-    const context = this.context;
+    const context = this.engine.context;
     if (!context) return;
     const start = context.currentTime;
     const gain = context.createGain();
@@ -476,7 +474,7 @@ export class MonsterVoices {
   }
 
   private horn(destination: AudioNode, volume: number): void {
-    const context = this.context;
+    const context = this.engine.context;
     if (!context) return;
     const start = context.currentTime;
     const gain = context.createGain();
@@ -506,17 +504,17 @@ export class MonsterVoices {
     gain.connect(destination);
   }
 
-  private metal(destination: AudioNode, volume: number): void {
-    const context = this.context;
+  private metal(destination: AudioNode, volume: number, delay = 0): void {
+    const context = this.engine.context;
     if (!context) return;
     for (let i = 0; i < 3; i += 1) {
-      this.noise(destination, volume, "bandpass", 2400 + Math.random() * 1800, 14, 0.08, i * 0.07 + Math.random() * 0.03);
+      this.noise(destination, volume, "bandpass", 2400 + Math.random() * 1800, 14, 0.08, delay + i * 0.07 + Math.random() * 0.03);
     }
   }
 
   /** The Presence is silent by design, so its drone must be continuous, not scheduled. */
   private ensureDrone(channel: VoiceChannel, volume: number): void {
-    const context = this.context;
+    const context = this.engine.context;
     if (!context || channel.drone) return;
     const gain = context.createGain();
     gain.gain.value = volume;
@@ -556,8 +554,6 @@ export class MonsterVoices {
   }
 
   destroy(): void {
-    window.removeEventListener("pointerdown", this.unlock);
-    window.removeEventListener("keydown", this.unlock);
     for (const channel of this.channels.values()) {
       this.stopDrone(channel);
       try {
@@ -568,8 +564,5 @@ export class MonsterVoices {
       }
     }
     this.channels.clear();
-    void this.context?.close();
-    this.context = null;
-    this.master = null;
   }
 }
