@@ -56,7 +56,7 @@ The integration candidate includes five additional GLB-backed creatures managed 
 - **Silhouette:** broad, upright, heavy movement.
 - **Signature:** low thud, chain drag and distorted horn-like tone.
 - **Planned counterplay:** environmental puzzle and multi-phase escape, not shooting.
-- **Status:** model/data and generic creature loop exist in the candidate. A bespoke boss encounter is not implemented.
+- **Status:** model/data and an initial telegraphed charge/recovery prototype exist. It warns for 1.5 seconds, charges the last-known player position, then opens a 1.35-second recovery window. The full environmental boss route and final encounter balance are not implemented.
 
 ## Human staff and NPCs
 
