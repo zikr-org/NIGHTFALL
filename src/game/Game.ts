@@ -399,7 +399,16 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
 
   app.start();
 
-  if (import.meta.env.DEV) {
+  // The harness that lets a build be posed from a debugger: teleport the player, force a
+  // render tier, step the simulation. It is stripped from a production bundle - `vite build`
+  // evaluates MODE to "production" and the block falls out - but a build with
+  // `--mode harness` keeps it in an otherwise production bundle, so a packaged app can be
+  // verified in place instead of only in the dev server.
+  const harnessEnabled = import.meta.env.DEV || import.meta.env.MODE === "harness";
+  if (harnessEnabled) {
+    if (import.meta.env.PROD) {
+      console.warn("NIGHTFALL: debug harness build - the __nightfall handle is exposed. Not for release.");
+    }
     Object.assign(window, {
       __nightfall: {
         pc, app, player, camera, followCamera, controller, touch, flashlight, health, hiding, defense, interactions,

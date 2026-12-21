@@ -86,6 +86,14 @@ assert.ok(serviceWorker.includes('CACHE_NAME = CACHE_PREFIX + "v3"'), "Offline c
 assert.ok(serviceWorker.includes("async function precacheAppShell") && serviceWorker.includes("html.matchAll"), "Built JS/CSS entrypoints must be pre-cached during install.");
 assert.ok(serviceWorker.includes("skipWaiting") && serviceWorker.includes("clients.claim"), "Service worker lifecycle is incomplete.");
 
+// The debug harness must never reach a production bundle: it exposes teleport, tier
+// forcing and simulation stepping to anything that can reach the window.
+const builtScripts = [...builtHtml.matchAll(/(?:src|href)\s*=\s*["'](\/assets\/[^"']+\.m?js)["']/gi)].map((m) => m[1]);
+assert.ok(builtScripts.length > 0, "Production JS entrypoint is missing from dist/index.html.");
+for (const script of builtScripts) {
+  assert.ok(!readFileSync(`dist${script}`, "utf8").includes("__nightfall"), "The debug harness leaked into the production bundle.");
+}
+
 const builtAssets = [...builtHtml.matchAll(/(?:src|href)\s*=\s*["'](\/assets\/[^"']+\.(?:m?js|css))["']/gi)]
   .map((match) => match[1]);
 assert.ok(builtAssets.some((asset) => /\.m?js$/i.test(asset)), "Production JS entrypoint is missing from dist/index.html.");

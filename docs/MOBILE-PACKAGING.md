@@ -107,3 +107,19 @@ The fix is not a smaller app, it is smaller models: meshopt or Draco compression
 1K textures usually takes a 30 MB scanned creature to a few megabytes with no visible
 difference on a phone screen. That work belongs with the visual overhaul task, which owns
 the creature budget; this document only records where the ceiling is.
+
+## Verifying a real package, not just the dev server
+
+The debug handle that poses the player (`window.__nightfall`: teleport, force a render
+tier, step the simulation) is stripped from production builds, which meant a packaged app
+could only be inspected where it spawned. A harness build closes that gap:
+
+```
+npm run android:apk:harness     # build --mode harness, sync, assembleDebug
+```
+
+`--mode harness` keeps the harness inside an otherwise production bundle, so the APK
+carries the real built game and can still be posed anywhere. It is a debug tool and never
+a release artifact: the build prints a warning, and `verify:content` fails if
+`__nightfall` ever appears in a production `dist`, so the stripped bundle is enforced in
+CI rather than remembered.
