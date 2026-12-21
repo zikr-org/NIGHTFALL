@@ -34,7 +34,16 @@ asleep → present → notice → hunt → scare → retreat
 
 The director checks distance and line of sight, moves each creature with the shared collision resolver, and leashes it to a 9 m zone around its authored spawn. MonsterVoices produces a different spatial Web Audio sound family for each definition. MonsterModelSystem provides GLB animation clips and a primitive fallback.
 
-Important limits:
+### Hiding and counterplay
+
+- Game.ts passes the hiding state into MonsterDirector every frame.
+- When the player hides, the roaming creatures stop visual detection; an asleep creature does not wake solely from a hidden player's proximity.
+- Any active notice/hunt/scare encounter transitions to retreat and returns toward its authored zone.
+- This is a basic safe-hiding rule, not a simulation of sound propagation or creature search behavior around furniture.
+- A manual check is still required for each hiding anchor, camera position, and creature spawn zone.
+
+### Important limits
+
 - This is a shared encounter prototype, not five fully independent AI systems.
 - A scare event is not a finished combat/damage encounter for each monster.
 - Nurse's sound-led search, Patient's deception, Crawler's low-route behavior and Warden's multi-phase encounter still need dedicated logic.
@@ -47,6 +56,7 @@ Important limits:
 - Attack through wall and cover-during-wind-up regressions.
 - Hiding and flashlight/noise perception tests.
 - Search timeout and return-to-patrol behavior.
+- Each roaming creature must ignore hidden-player detection and retreat from an active encounter.
 - All five creature spawn zones and leash limits.
 - Fallback rendering when an individual GLB request fails.
 - Clip lookup by name and state changes after model load.
