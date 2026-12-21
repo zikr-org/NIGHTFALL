@@ -28,7 +28,7 @@ The director uses distance/line-of-sight checks, a 9 m zone leash, generated ani
 | THE PRESENCE | Silent glide, continuous beating tonal drone; uncertain direct visibility | Ward transition / dark corridor | GLB + no-footstep audio identity; final role pending |
 | THE NURSE | Paired heel clicks; investigates running/nearby flashlight stimulus and last-known position | Nurses' station / wards | GLB + bounded investigation with hard timeout |
 | THE PATIENT | Hunched gait, apologetic voice and deceptive stillness | Patient rooms | GLB + freezes in player view, advances outside it |
-| THE WARDEN | Broad heavy silhouette and multi-phase environmental challenge | Secured sublevel | GLB + generic creature loop |
+| THE WARDEN | Broad heavy silhouette; telegraphed charge toward last-known position followed by recovery window | Generator room / secured sublevel | GLB + bounded charge/recover prototype; full environmental boss sequence not built |
 
 ## Specialized behavior prototypes
 
@@ -40,6 +40,9 @@ The Crawler only reacts when the flashlight is on, the creature lies within the 
 
 ### Patient — gaze deception
 Within 24 m and a 32-degree half-angle of the player's camera, with clear AABB line of sight, the Patient freezes. It cancels its notice wind-up when observed again, advances only outside the player's view, and cannot scare while directly watched. This uses camera direction as an approximation, not eye tracking.
+
+### Warden — charge and recovery
+On clear sight inside its notice radius, the Warden announces itself and holds a 1.5-second telegraph. It then charges the last-known player position at 1.7 times its authored hunt speed. It does not continuously home onto the moving player. The charge is time-bounded and zone-leashed; collision or leaving the 9 m leash can terminate it. Reaching the target or timing out opens a 1.35-second recovery state before it returns to present. This offers a readable dodge window, but it is not a complete multi-room environmental boss encounter.
 
 ### Presence — audio identity
 The Presence no longer generates footstep transients. Its identity is the continuous spatial drone and rising tonal notice cue. Its final gameplay role remains unapproved; it still uses the shared encounter loop.
@@ -57,6 +60,7 @@ The Presence no longer generates footstep transients. Its identity is the contin
 - Warden multi-phase AI and environmental counterplay; final Presence role and encounter decision.
 - Final Nurse pacing, safe distractions, route and state-specific voice timing.
 - Manual balance and player-escape checks for Crawler light recoil and Patient gaze deception.
+- Full Warden environmental puzzle/route and escape sequence; current charge/recover behavior is a prototype only.
 - Actual damage/attack balance for every creature.
 - Navigation mesh, pathfinding and crowd avoidance.
 - Dedicated encounter rooms and authored story triggers.
