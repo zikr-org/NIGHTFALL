@@ -131,46 +131,65 @@ export function createProceduralCharacter(root: pc.Entity, archetype: "player" |
  */
 export class CharacterRigSystem {
   private elapsed = 0;
-  private readonly playerMaterials: pc.StandardMaterial[] = [];
-  private playerOpacity = 1;
+  private readonly rigMaterials = new Map<pc.Entity, pc.StandardMaterial[]>();
+  private readonly rigOpacity = new Map<pc.Entity, number>();
 
   constructor(private readonly playerRig: ProceduralCharacterRig) {
-    // Collect the rig's own materials once. They are created per rig, so fading them cannot
-    // touch any other character.
+    this.materialsFor(playerRig.root);
+    this.rigOpacity.set(playerRig.root, 1);
+  }
+
+  /**
+   * A rig's own materials, collected once. Each character builds its own, so fading one rig
+   * cannot touch another.
+   */
+  private materialsFor(root: pc.Entity): pc.StandardMaterial[] {
+    const existing = this.rigMaterials.get(root);
+    if (existing) return existing;
+    const materials: pc.StandardMaterial[] = [];
     const collect = (entity: pc.Entity): void => {
       const render = entity.render;
       if (render) {
         for (const meshInstance of render.meshInstances) {
           const material = meshInstance.material as pc.StandardMaterial;
-          if (material && this.playerMaterials.indexOf(material) === -1) this.playerMaterials.push(material);
+          if (material && materials.indexOf(material) === -1) materials.push(material);
         }
       }
       for (const child of entity.children) collect(child as pc.Entity);
     };
-    collect(playerRig.root);
+    collect(root);
+    this.rigMaterials.set(root, materials);
+    return materials;
   }
 
   /**
-   * Fades the player rig, 1 = fully visible, 0 = gone. Used when the camera boom collapses
-   * so close that the character would fill the frame; driven by boom length, never by pose.
+   * Fades one character rig, 1 = fully visible, 0 = gone. Used when the camera ends up so close
+   * to a body that it would fill the frame. Every character goes through this, so a second body
+   * beside the player cannot stay opaque while the player's fades.
    */
-  setPlayerOpacity(value: number): void {
+  setRigOpacity(rig: { root: pc.Entity }, value: number): void {
     const clamped = Math.max(0, Math.min(1, value));
-    if (Math.abs(clamped - this.playerOpacity) < 0.01) return;
-    this.playerOpacity = clamped;
+    const current = this.rigOpacity.get(rig.root) ?? 1;
+    if (Math.abs(clamped - current) < 0.01) return;
+    this.rigOpacity.set(rig.root, clamped);
     const solid = clamped >= 0.995;
-    for (const material of this.playerMaterials) {
+    for (const material of this.materialsFor(rig.root)) {
       material.opacity = clamped;
       material.blendType = solid ? pc.BLEND_NONE : pc.BLEND_NORMAL;
       material.depthWrite = solid;
       material.update();
     }
-    this.playerRig.root.enabled = clamped > 0.02;
+  }
+
+  /** Fades the player rig, and stops drawing it entirely once it is gone. */
+  setPlayerOpacity(value: number): void {
+    this.setRigOpacity(this.playerRig, value);
+    this.playerRig.root.enabled = (this.rigOpacity.get(this.playerRig.root) ?? 1) > 0.02;
   }
 
   /** Current rig opacity, for tests. */
   get playerOpacityValue(): number {
-    return this.playerOpacity;
+    return this.rigOpacity.get(this.playerRig.root) ?? 1;
   }
 
   update(dt: number, playerMoving: boolean, playerRunning: boolean): void {

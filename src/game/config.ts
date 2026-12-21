@@ -6,7 +6,12 @@ export const GAME_CONFIG = {
   playerHeight: 1.8,
   cameraDistance: 4.4,
   cameraHeight: 2.2,
-  cameraMinDistance: 0.35,
+  /**
+   * Clearance the camera itself keeps from a collider, in metres. The boom shortens until its
+   * endpoint is this far clear of every wall instead of stopping at a fixed minimum distance,
+   * which is what used to leave the camera sitting inside doorway walls.
+   */
+  cameraBodyClearance: 0.12,
   cameraSensitivity: 0.0022,
   /** Orbit angles follow input at this rate; high enough to feel direct, low enough to de-jitter touch drag. */
   cameraLookRate: 30,
@@ -28,14 +33,21 @@ export const GAME_CONFIG = {
    * wall around the opening fills the frame; sampling the camera's own height catches it.
    */
   cameraOcclusionFanHeight: 0.9,
-  /** Boom length below which the camera slides over the player's shoulder instead of into it. */
-  cameraShoulderBoom: 1.2,
+  /**
+   * Boom length below which the camera slides over the shoulder instead of into the body. It
+   * starts while the boom is still longer than a person is tall, so the camera looks past the
+   * body in doorways and vestibules and the body stays on screen.
+   */
+  cameraShoulderBoom: 1.5,
+  /** Boom length at which the shoulder slide is at full strength; below it the full offset holds,
+   * so a body at 1.0 m is already well out of the middle of the frame. */
+  cameraShoulderFullBoom: 1.0,
   /** Boom length at which the player rig starts to fade out, and where it is gone. */
   cameraRigFadeStart: 0.85,
   cameraRigFadeEnd: 0.45,
   /** Shoulder offset applied when the boom is fully collapsed, in metres. */
-  cameraShoulderRight: 0.35,
-  cameraShoulderUp: 0.15,
+  cameraShoulderRight: 0.6,
+  cameraShoulderUp: 0.22,
   cameraFov: 68,
   fogStart: 8,
   fogEnd: 42,

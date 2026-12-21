@@ -1,6 +1,6 @@
 import * as pc from "playcanvas";
 import { GAME_CONFIG } from "../config";
-import { BoxCollider, isInsideBoxes, raycastBoxes } from "./Collision";
+import { BoxCollider, raycastBoxes } from "./Collision";
 import type { TouchControls } from "./TouchControls";
 
 /**
@@ -28,11 +28,17 @@ export class ThirdPersonCamera {
   private readonly fanTarget = new pc.Vec3();
   private readonly fanDirection = new pc.Vec3();
   private readonly shoulder = new pc.Vec3();
+  /** Scratch point for the boom clearance search; never read outside that loop. */
+  private readonly clearProbe = new pc.Vec3();
   /** 1 = full boom, less when a wall sits between the camera and the player. */
   private boomScale = 1;
   private fov = GAME_CONFIG.cameraFov;
   private initialised = false;
   private rigFade = 1;
+  /** Last boom length, for tests and the pose sweep. */
+  private boomValue = 0;
+  /** How far the shoulder slide is actually applied, 0..1, after the walls have their say. */
+  private shoulderValue = 0;
 
   constructor(
     app: pc.Application,
@@ -56,6 +62,16 @@ export class ThirdPersonCamera {
   /** Horizontal orbit angle, used by the player controller to move relative to the view. */
   getYaw(): number {
     return this.yaw;
+  }
+
+  /** Boom length after collision pull-in, before any shoulder offset. */
+  get boomLength(): number {
+    return this.boomValue;
+  }
+
+  /** How far the shoulder offset is currently blended in, 0..1. */
+  get shoulderAmount(): number {
+    return this.shoulderValue;
   }
 
   /** 1 while the rig should be visible, 0 when the boom is too close to show it. */
@@ -119,7 +135,10 @@ export class ThirdPersonCamera {
       const alongBoom = (fanHit - GAME_CONFIG.cameraCollisionPadding) * (length / fanLength);
       allowed = Math.min(allowed, alongBoom);
     }
-    allowed = Math.max(GAME_CONFIG.cameraMinDistance, allowed);
+    // Shorten the boom until the camera itself is clear of every wall, down to the player's own
+    // head if that is all the room there is. A fixed minimum distance here is what let the camera
+    // sit inside a doorway wall: the geometry said 0.05 m and the floor said 0.35 m.
+    allowed = Math.max(0, this.clearBoomDistance(this.direction, allowed));
     const targetScale = allowed / length;
 
     if (targetScale < this.boomScale) {
@@ -131,41 +150,101 @@ export class ThirdPersonCamera {
 
     this.lookPoint.copy(this.lookAt);
     const boomLength = length * this.boomScale;
+    this.boomValue = boomLength;
     this.position.copy(this.lookAt).add(this.direction.clone().mulScalar(boomLength));
 
-    // A collapsed boom puts the camera inside the character's head. Slide it over the
-    // shoulder instead, only once the boom is shorter than a person is tall.
-    const collapse = Math.max(0, Math.min(1, (GAME_CONFIG.cameraShoulderBoom - boomLength) / GAME_CONFIG.cameraShoulderBoom));
+    // A collapsed boom puts the camera inside the character's head. Slide it over the shoulder
+    // instead, from the moment the boom drops below a person's height, so the camera looks past
+    // the body rather than through it. The slide is applied as far as the walls allow: a doorway
+    // narrows it rather than cancelling it, which is what used to put the camera back in the face.
+    const shoulderSpan = Math.max(0.01, GAME_CONFIG.cameraShoulderBoom - GAME_CONFIG.cameraShoulderFullBoom);
+    const collapse = Math.max(0, Math.min(1, (GAME_CONFIG.cameraShoulderBoom - boomLength) / shoulderSpan));
+    let applied = 0;
     if (collapse > 0) {
       const rightX = Math.cos(this.yaw);
       const rightZ = -Math.sin(this.yaw);
-      this.shoulder.set(
-        rightX * GAME_CONFIG.cameraShoulderRight * collapse,
-        GAME_CONFIG.cameraShoulderUp * collapse,
-        rightZ * GAME_CONFIG.cameraShoulderRight * collapse
-      );
-      this.position.add(this.shoulder);
-      // Never let the shoulder offset itself push the camera into geometry.
-      if (isInsideBoxes(this.position, this.colliders)) {
+      for (const scale of [1, 0.75, 0.5, 0.25]) {
+        this.shoulder.set(
+          rightX * GAME_CONFIG.cameraShoulderRight * collapse * scale,
+          GAME_CONFIG.cameraShoulderUp * collapse * scale,
+          rightZ * GAME_CONFIG.cameraShoulderRight * collapse * scale
+        );
+        this.position.add(this.shoulder);
+        // The offset itself must not push the camera into geometry, and must not cross a wall to
+        // reach the far side of it.
+        const distance = this.shoulder.length();
+        const clear =
+          this.isClear(this.position) &&
+          raycastBoxes(this.lookAt, this.shoulder.clone().mulScalar(1 / distance), distance + GAME_CONFIG.cameraCollisionPadding * 0.5, this.colliders) === null;
+        if (clear) {
+          applied = scale;
+          break;
+        }
         this.position.sub(this.shoulder);
-      } else {
-        // Aim from the shoulder too, but never move the look point itself: it is the state
-        // the spring is built on, and offsetting it in place would drift off the player.
-        this.lookPoint.copy(this.lookAt).add(this.shoulder);
       }
+      // Aim from the shoulder too, but never move the look point itself: it is the state
+      // the spring is built on, and offsetting it in place would drift off the player.
+      if (applied > 0) this.lookPoint.copy(this.lookAt).add(this.shoulder);
     }
+    this.shoulderValue = collapse * applied;
 
     // Fade the character only when the boom is shorter than the character is wide, so
     // ordinary play, doorways and corridors at normal boom length never trigger it.
-    const fadeTarget = Math.max(0, Math.min(1,
-      (boomLength - GAME_CONFIG.cameraRigFadeEnd) / (GAME_CONFIG.cameraRigFadeStart - GAME_CONFIG.cameraRigFadeEnd)
-    ));
+    const fadeTarget = this.fadeFor(boomLength);
     this.rigFade += (fadeTarget - this.rigFade) * (1 - Math.exp(-10 * dt));
 
     this.camera.setPosition(this.position);
     this.camera.lookAt(this.lookPoint);
 
     this.updateFov(dt, sprintAmount);
+  }
+
+  /**
+   * The longest distance along the boom whose endpoint keeps the camera out of geometry. Starts
+   * from what the raycast allowed and bisects down until the point is clear, so a boom that would
+   * end inside a wall shortens until it does not.
+   */
+  private clearBoomDistance(direction: pc.Vec3, allowed: number): number {
+    const point = this.clearProbe;
+    const clear = (distance: number): boolean => {
+      point.copy(this.lookAt);
+      point.x += direction.x * distance;
+      point.y += direction.y * distance;
+      point.z += direction.z * distance;
+      return this.isClear(point);
+    };
+    if (allowed <= 0 || clear(allowed)) return allowed;
+    let low = 0;
+    let high = allowed;
+    for (let i = 0; i < 12; i += 1) {
+      const mid = (low + high) * 0.5;
+      if (clear(mid)) low = mid;
+      else high = mid;
+    }
+    return low;
+  }
+
+  /** True when a point keeps the camera's own clearance from every collider. */
+  private isClear(point: pc.Vec3): boolean {
+    const margin = GAME_CONFIG.cameraBodyClearance;
+    for (const collider of this.colliders) {
+      if (
+        point.x > collider.min.x - margin && point.x < collider.max.x + margin &&
+        point.y > collider.min.y - margin && point.y < collider.max.y + margin &&
+        point.z > collider.min.z - margin && point.z < collider.max.z + margin
+      ) return false;
+    }
+    return true;
+  }
+
+  /**
+   * Opacity a character rig should have at a given camera distance. One rule for every body:
+   * the player's boom and any other rig standing close to the camera fade on the same curve.
+   */
+  fadeFor(distance: number): number {
+    const span = GAME_CONFIG.cameraRigFadeStart - GAME_CONFIG.cameraRigFadeEnd;
+    if (span <= 0) return distance <= GAME_CONFIG.cameraRigFadeEnd ? 0 : 1;
+    return Math.max(0, Math.min(1, (distance - GAME_CONFIG.cameraRigFadeEnd) / span));
   }
 
   /** A slight widening at a run; skipped entirely when the player asked for reduced motion. */

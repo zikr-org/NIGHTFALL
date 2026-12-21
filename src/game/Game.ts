@@ -575,6 +575,20 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       footsteps.update(dt, player.getPosition(), controller.speed, controller.sprintAmount, (hiding?.isHidden ?? false) || health.isDead);
       followCamera.update(dt, controller.sprintAmount);
       characterRigs.setPlayerOpacity(followCamera.rigOpacity);
+      // The companion walks beside the player, so a collapsed boom can pin the camera onto her
+      // instead. Same rule, applied to every other body: fade by distance from the camera.
+      if (level.companionRig) {
+        const cameraPosition = camera.getPosition();
+        const companionPosition = level.companionRig.root.getPosition();
+        characterRigs.setRigOpacity(
+          level.companionRig,
+          followCamera.fadeFor(Math.hypot(
+            cameraPosition.x - companionPosition.x,
+            cameraPosition.y - companionPosition.y,
+            cameraPosition.z - companionPosition.z
+          ))
+        );
+      }
       level.playerBody.setOpacity(followCamera.rigOpacity);
       flashlight.update(dt);
       if (!hiding?.isHidden) interactions?.update();
