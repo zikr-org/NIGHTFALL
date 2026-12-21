@@ -89,7 +89,7 @@ export class MonsterDirector {
     this.enter(entry, state);
   }
 
-  update(dt: number): void {
+  update(dt: number, playerHidden = false): void {
     this.elapsed += dt;
     const playerPosition = this.player.getPosition();
     const voices: VoiceState[] = [];
@@ -102,7 +102,7 @@ export class MonsterDirector {
       eye.y += definition.eyeHeight;
       const target = playerPosition.clone();
       target.y += 0.9;
-      const canSee = this.hasLineOfSight(eye, target);
+      const canSee = !playerHidden && this.hasLineOfSight(eye, target);
 
       if (entry.frozen) {
         this.face(entry, playerPosition);
@@ -118,9 +118,15 @@ export class MonsterDirector {
         continue;
       }
 
+      // A hiding spot is a hard break in creature awareness, just like it is for the Stalker.
+      // Active encounters retreat to their authored zone instead of chasing/scaring the hidden player.
+      if (playerHidden && entry.state !== "asleep" && entry.state !== "retreat") {
+        this.enter(entry, "retreat");
+      }
+
       switch (entry.state) {
         case "asleep":
-          if (distance <= definition.behavior.awakenRadius) {
+          if (!playerHidden && distance <= definition.behavior.awakenRadius) {
             this.enter(entry, "present");
             this.voices.cue(definition.id, "calm");
           }
