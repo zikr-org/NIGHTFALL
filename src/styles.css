@@ -464,14 +464,17 @@ body { color: var(--ink); font-family: Inter, ui-sans-serif, system-ui, sans-ser
   display: grid;
   gap: 4px;
   justify-items: center;
-  padding: 0 18px;
+  padding: 16px 18px 18px;
   text-align: center;
   pointer-events: none;
+  background: radial-gradient(ellipse 70% 120% at 50% 50%, rgba(3, 5, 8, .78), rgba(3, 5, 8, 0) 72%);
   opacity: 0;
   transform: translateY(6px);
   transition: opacity .45s ease, transform .45s ease;
 }
 #chapter-card.is-shown { opacity: 1; transform: translateY(0); }
+/* A card owns the middle of the screen while it is up; the reticle would print on top of it. */
+html:has(#chapter-card.is-shown) #crosshair { opacity: 0; }
 #chapter-card-kicker {
   margin: 0;
   color: #8d8a7c;
@@ -490,6 +493,7 @@ body { color: var(--ink); font-family: Inter, ui-sans-serif, system-ui, sans-ser
 #chapter-card-line {
   margin: 0;
   max-width: 34em;
+  text-wrap: balance;
   color: #cfc7b4;
   font: 13px/1.75 Georgia, serif;
   text-shadow: 0 2px 10px rgba(0, 0, 0, .9);
@@ -498,12 +502,12 @@ html[data-high-contrast="true"] #chapter-card-title,
 html[data-high-contrast="true"] #chapter-card-line { color: #fff2a8; }
 html[data-reduced-motion="true"] #chapter-card { transition: none; transform: none; }
 @media (max-width: 700px), (pointer: coarse) {
-  #chapter-card { bottom: 24%; }
+  #chapter-card { bottom: 40%; }
   #chapter-card-title { font-size: 17px; }
   #chapter-card-line { font-size: 12px; }
 }
 @media (max-height: 520px) {
-  #chapter-card { bottom: 30%; }
+  #chapter-card { bottom: 44%; }
   #chapter-card-line { font-size: 11px; }
 }
 
@@ -538,6 +542,9 @@ html[data-reduced-motion="true"] #chapter-card { transition: none; transform: no
   letter-spacing: .12em;
   cursor: pointer;
 }
+#victory .game-over-panel p,
+#game-over .game-over-panel p { text-wrap: pretty; }
+
 #game-over,
 #victory {
   position: fixed;
