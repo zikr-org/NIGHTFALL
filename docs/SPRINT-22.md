@@ -11,7 +11,7 @@
 - GitHub Actions run #325 / run ID `50803310763` passed npm ci, TypeScript typecheck, production build and `verify:content`.
 - Runtime code commit `a3f06b03d8b30601bcf18c7b23bbc559badf3c1e` has a Vercel preview `dpl_6jLH22Uhoujh8viPERFg2X6UEdp9` in READY state: https://nightfall-as76hpzjz-zikr1.vercel.app.
 - The later branch commits update documentation and QA checklists only. Vercel reported a build-rate limit for the docs-only deployments; the READY preview still reflects the runtime code commit.
-- The preview shell was fetched successfully with HTTP 200. This proves the HTML shell is served; it does not prove gameplay, model rendering, touch behavior or offline operation.
+- The preview shell, PWA manifest, service-worker script, all six creature GLBs, all six hospital texture maps and the Arabic font were fetched successfully with HTTP 200 and expected MIME types. This proves delivery endpoints are available; it does not prove runtime decoding, scene rendering, touch behavior or offline operation.
 
 ## Automated gates
 
