@@ -81,6 +81,7 @@ export class CinematicRender {
   private shadowResolution = 512;
   private readonly casterLights: Array<{ entity: pc.Entity; light: pc.LightComponent }> = [];
   private readonly bounceLights: pc.Entity[] = [];
+  private frameIndex = 0;
   private readonly lightBase = new Map<string, { color: pc.Color; intensity: number; range: number }>();
 
   constructor(
@@ -345,10 +346,36 @@ export class CinematicRender {
   }
 
   /**
+   * Throttles the shadow maps instead of re-rendering them every frame.
+   *
+   * The rooms do not move, but the survivor and the creatures do, so the maps cannot simply be
+   * frozen - a frozen map leaves a walking creature's shadow behind. What they can do is refresh
+   * every third frame for the light the player is standing under and not at all for the rest. At
+   * 60 fps that is a 50 ms stale shadow on a creature that is barely moving, and it takes the
+   * depth pass from once per light per frame to a third of that.
+   */
+  private paceShadows(): void {
+    const origin = this.camera.getPosition();
+    for (const { entity, light } of this.casterLights) {
+      if (!light.castShadows || entity.getPosition().distance(origin) > 18) {
+        if (light.shadowUpdateMode !== pc.SHADOWUPDATE_NONE) light.shadowUpdateMode = pc.SHADOWUPDATE_NONE;
+        continue;
+      }
+      if (this.frameIndex % 3 === 0 && light.shadowUpdateMode !== pc.SHADOWUPDATE_THISFRAME) {
+        light.shadowUpdateMode = pc.SHADOWUPDATE_THISFRAME;
+      }
+    }
+  }
+
+  /**
    * Feeds the frame budget back into the tier. Two seconds of slow frames drops a tier; a long
    * stretch of comfortable ones earns one back, but never above the tier the device started on.
    */
   update(dt: number, fps: number): void {
+    // Per-frame work first: the fps guard below only lets the tier logic run twice a second.
+    this.frameIndex = (this.frameIndex + 1) % 600;
+    this.paceShadows();
+
     if (!Number.isFinite(fps) || fps <= 0) return;
     this.elapsed += dt;
     if (this.elapsed < 2) return;
