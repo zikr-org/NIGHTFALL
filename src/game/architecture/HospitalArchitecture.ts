@@ -82,6 +82,7 @@ export interface ArchitectureMaterials {
   fittingShell: pc.StandardMaterial;
   diffuser: pc.StandardMaterial;
   vinyl: pc.StandardMaterial;
+  floorService: pc.StandardMaterial;
   pipe: pc.StandardMaterial;
   signBack: pc.StandardMaterial;
 }
@@ -130,6 +131,8 @@ export function createArchitectureMaterials(): ArchitectureMaterials {
     fittingShell: surfaceMaterial(new pc.Color(0.3, 0.32, 0.31), 0.45, 0.35),
     diffuser,
     vinyl: surfaceMaterial(new pc.Color(0.44, 0.46, 0.44), 0.42),
+    // The undercroft was never terrazzo: sealed concrete over a screed.
+    floorService: surfaceMaterial(new pc.Color(0.3, 0.32, 0.31), 0.35),
     pipe: surfaceMaterial(new pc.Color(0.44, 0.4, 0.34), 0.3, 0.6),
     signBack: surfaceMaterial(new pc.Color(0.07, 0.16, 0.13), 0.3)
   };
@@ -809,6 +812,56 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
     kit.luminaire(new pc.Vec3(0, ceilingY - 0.01, z));
   }
 
+  // The undercroft: the spine a player actually walks, and the first space after the corridor to be
+  // built from the kit. Same modules, different parameters - that is the whole point of the kit.
+  const UNDERCROFT = { halfWidth: 2.1, from: -37.9, to: -23.2, laundry: -30, records: -35 };
+  app.root.findByName("Undercroft_Corridor_Floor")?.destroy();
+  kit.piece(
+    "Floor_Undercroft",
+    new pc.Vec3(UNDERCROFT.halfWidth * 2, 0.02, UNDERCROFT.to - UNDERCROFT.from),
+    new pc.Vec3(0, 0.005, (UNDERCROFT.from + UNDERCROFT.to) / 2),
+    mats.floorService
+  );
+  kit.wallRun({
+    axis: "z",
+    at: -UNDERCROFT.halfWidth,
+    from: UNDERCROFT.from,
+    to: UNDERCROFT.to,
+    inward: 1,
+    height: CORRIDOR.wallHeight,
+    doors: [{ center: UNDERCROFT.laundry, width: CORRIDOR.doorWidth }],
+    open: [0],
+    rail: true,
+    labels: { 0: ["LAUNDRY"] }
+  });
+  kit.wallRun({
+    axis: "z",
+    at: UNDERCROFT.halfWidth,
+    from: UNDERCROFT.from,
+    to: UNDERCROFT.to,
+    inward: -1,
+    height: CORRIDOR.wallHeight,
+    doors: [{ center: UNDERCROFT.records, width: CORRIDOR.doorWidth }],
+    labels: { 0: ["RECORDS"] }
+  });
+  // The threshold from the service passage, with the doorway the player comes through.
+  kit.wallRun({
+    axis: "x",
+    at: UNDERCROFT.to,
+    from: -UNDERCROFT.halfWidth,
+    to: UNDERCROFT.halfWidth,
+    inward: -1,
+    height: CORRIDOR.wallHeight,
+    doors: [{ center: 0, width: 1.96 }]
+  });
+  const undercroftRect = { minX: -UNDERCROFT.halfWidth, maxX: UNDERCROFT.halfWidth, minZ: UNDERCROFT.from, maxZ: UNDERCROFT.to };
+  kit.ceiling(undercroftRect, ceilingY);
+  kit.services(undercroftRect, ceilingY);
+  for (let z = UNDERCROFT.to - 2.5; z > UNDERCROFT.from + 1; z -= 3.2) {
+    kit.luminaire(new pc.Vec3(0, ceilingY - 0.01, z));
+  }
+  kit.sign(["LAUNDRY", "RECORDS"], new pc.Vec3(-UNDERCROFT.halfWidth + 0.02, 2.35, UNDERCROFT.to - 1.6), 90, { w: 0.9, h: 0.34 }, { arrow: "right" });
+
   // Directional signage at the corridor mouth, and a fire exit plate over the security gate.
   kit.sign(["WARD 1 - 3", "THEATRE"], new pc.Vec3(-half + 0.02, 2.35, end - 2.2), 90, { w: 0.9, h: 0.34 }, { arrow: "right" });
   kit.sign(["FIRE EXIT"], new pc.Vec3(0.0, 2.62, -end - CORRIDOR.wallThickness / 2 + 0.03), 0, { w: 0.7, h: 0.26 }, { invert: true });
@@ -837,6 +890,7 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
       // Tiles 141 is a 2 m tile field, so one repeat is 2 m.
       applySurface(mats.dado, dado, 2.0, { gloss: 0.34, metalness: 0.02, tint: new pc.Color(0.88, 0.88, 0.85) });
       applySurface(mats.ceilingTile, ceiling, 2.4, { gloss: 0.1, metalness: 0.0, tint: new pc.Color(0.74, 0.74, 0.71) });
+      applySurface(mats.floorService, wall, 2.4, { gloss: 0.3, metalness: 0.02, tint: new pc.Color(0.42, 0.43, 0.4) });
       applySurface(mats.vinyl, floorSurface, 2.0, { gloss: 0.5, metalness: 0.02, tint: new pc.Color(0.76, 0.78, 0.75) });
       // The leaf, frame and skirting reuse those sets with their own paint, so nothing reads plastic.
       applySurface(mats.doorLeaf, wall, 1.2, { gloss: 0.24, metalness: 0.0, tint: new pc.Color(0.46, 0.51, 0.47) });
