@@ -472,9 +472,12 @@ export class MonsterModelSystem {
     // A 12 mm dead zone prevents tiny numerical changes from moving the model.
     if (penetration <= 0.012 || penetration > 0.25) return;
 
-    // The known crawler crawl-pose dip is ~65 mm. Cap a single correction so a
-    // damaged or incorrectly authored rig cannot teleport vertically.
-    const correction = Math.min(penetration, 0.08);
+    // The crawler's crawl and hunt poses dip ~150 mm in the clip itself, and the previous
+    // 80 mm cap left it visibly 70 mm under the floor. The 0.25 m bound above is what keeps
+    // a damaged or incorrectly authored rig from teleporting vertically, so the cap here
+    // only has to clear a real pose dip. This is a mitigation, not a fix: the dip belongs
+    // to the animation data, and the right repair is in the crawler's crawl clip.
+    const correction = Math.min(penetration, 0.18);
     const position = entry.model.getLocalPosition();
     entry.model.setLocalPosition(position.x, position.y + correction, position.z);
 
