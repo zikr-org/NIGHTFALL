@@ -26,6 +26,7 @@
   },
   "devDependencies": {
     "@types/node": "^22.13.0",
+    "puppeteer-core": "^26.3.0",
     "typescript": "^5.7.3",
     "vite": "^6.1.0",
     "@gltf-transform/core": "^4.2.0",

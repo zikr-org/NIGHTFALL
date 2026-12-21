@@ -31,6 +31,7 @@ import { CompanionSystem, type CompanionOrder } from "./systems/CompanionSystem"
 import { CompanionVoice } from "./systems/CompanionVoice";
 import { applyHospitalLook, loadHospitalTextures } from "./HospitalLook";
 import { dressHospital } from "./HospitalDressing";
+import { installHospitalArchitecture } from "./architecture/HospitalArchitecture";
 import { lightHospital } from "./HospitalLighting";
 import { CinematicRender } from "./RenderQuality";
 import { TouchControls } from "./systems/TouchControls";
@@ -74,6 +75,14 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
 
   const level = createGrayboxLevel(app);
   dressHospital(app, level);
+  // The corridor shell: modular walls, door sets, ceiling grid and signage.
+  console.info("[arch] build start");
+  try {
+    installHospitalArchitecture(app, level, isMobile);
+  } catch (error) {
+    console.warn("[arch] build failed", error);
+  }
+  console.info("[arch] build done");
   const lighting = lightHospital(app);
   // The camera frame and the practicals' shadow and colour grade. Created before the atmosphere
   // so the flicker light remembers the intensity the grade leaves it at.

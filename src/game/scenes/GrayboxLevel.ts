@@ -42,6 +42,21 @@ const ROOM_END = 15;
 const WARD_CENTERS = [-10, 0, 10];
 
 /**
+ * The corridor's dimensions, exported so the architecture kit clads the same wall the level
+ * collides against. One source of truth: a module that disagrees with the collision by a
+ * centimetre is a wall you can see through.
+ */
+export const CORRIDOR = {
+  halfWidth: CORRIDOR_HALF_WIDTH,
+  end: ROOM_END,
+  wallHeight: WALL_HEIGHT,
+  wallThickness: WALL_THICKNESS,
+  doorHeight: DOOR_HEIGHT,
+  doorWidth: DOOR_WIDTH,
+  wardCenters: WARD_CENTERS
+} as const;
+
+/**
  * Chapter 04-06 spaces, built off the undercroft so nothing already verified moves.
  * Coordinates are the room footprints in level space; the doorway centres sit on the
  * walls the rooms share with the corridors that lead to them.
