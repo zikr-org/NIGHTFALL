@@ -22,6 +22,11 @@ const stalkerAi = read("src/game/systems/StalkerAISystem.ts");
 const dhikr = read("src/game/systems/DhikrSystem.ts");
 const dhikrLines = read("src/game/content/dhikrLines.ts");
 const soundscape = read("src/game/systems/SoundscapeSystem.ts");
+const monsterRoster = read("src/game/systems/MonsterRoster.ts");
+const monsterDirector = read("src/game/systems/MonsterDirector.ts");
+const monsterModels = read("src/game/systems/MonsterModelSystem.ts");
+const playerController = read("src/game/systems/PlayerController.ts");
+const touchControls = read("src/game/systems/TouchControls.ts");
 
 for (const id of [
   "application-canvas", "story-note", "story-note-title", "story-note-body",
@@ -95,6 +100,25 @@ assert.ok(dhikrLines.includes("DHIKR_CYCLE") && (dhikrLines.match(/id: "dhikr-/g
 assert.match(soundscape, /utterance\.pitch = 1/, "The placeholder voice must never pitch-shift the words.");
 assert.ok(soundscape.includes("PLACEHOLDER VOICE"), "The placeholder voice must stay labelled in the code.");
 assert.ok(stalkerAi.includes("playerNoise"), "The voice must reach the Stalker's hearing as a subtle noise factor.");
+assert.ok(game.includes("new TouchControls()") && game.includes("touch.destroy()"), "Touch controls must be created and destroyed by the game lifecycle.");
+assert.ok(playerController.includes("this.touch?.moveInput"), "Touch movement must feed the shared player controller.");
+assert.equal(game.split("touch.destroy();").length - 1, 1, "Touch controls must be destroyed exactly once.");
+assert.ok(game.includes("new MonsterDirector") && game.includes("monsters.update(dt)"), "The roaming monster director must be wired into the game loop.");
+assert.ok(monsterModels.includes("instantiateRenderEntity") && monsterModels.includes("buildFallback"), "Monster GLBs must keep a visible fallback while loading.");
+assert.ok(monsterDirector.includes("hasLineOfSight") && monsterDirector.includes("leash"), "Roaming creatures must retain visibility checks and zone leashes.");
+for (const id of ["stalker", "crawler", "presence", "nurse", "patient", "warden"]) {
+  assert.ok(monsterRoster.includes(id), `Monster roster is missing ${id}.`);
+  assert.ok(existsSync(`public/models/${id}.glb`), `Monster model is missing: public/models/${id}.glb`);
+}
+for (const asset of [
+  "public/textures/concrete-color.jpg", "public/textures/concrete-normal.jpg",
+  "public/textures/metal-color.jpg", "public/textures/metal-normal.jpg",
+  "public/textures/tiles-color.jpg", "public/textures/tiles-normal.jpg",
+  "public/fonts/noto-sans-arabic.woff2"
+]) {
+  assert.ok(existsSync(asset), `Integrated visual asset is missing: ${asset}`);
+}
+assert.ok(touchControls.includes("pointerdown") && touchControls.includes("onLook"), "Touch controls must support separate movement and camera pointers.");
 read("docs/ARABIC-VOICE-SCRIPT.md");
 
 for (let sprint = 8; sprint <= 15; sprint += 1) {
