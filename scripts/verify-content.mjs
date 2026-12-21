@@ -58,6 +58,9 @@ assert.match(characterRig, /Stalker_Left_Leg.*-0\.25/);
 assert.match(characterRig, /new pc\.Vec3\(x, 0\.115, -0\.292\)/, "Facial details must face local -Z, the PlayCanvas lookAt direction.");
 assert.match(characterRig, /eye\.enabled = state === "chase"/, "The Stalker chase cue must remain visible when motion is reduced.");
 assert.match(characterRig, /this\.stalkerRig\.root\.enabled = state !== "dormant"/, "Reduced Motion must not hide an active Stalker.");
+assert.match(stalkerAi, /const hasAttackLineOfSight = this\.hasLineOfSight\(\)/, "Stalker attacks must require a clear line of sight.");
+assert.match(stalkerAi, /attackDistance <= 1\.6 && hasAttackLineOfSight/, "Stalker wind-up must not begin through cover.");
+assert.match(stalkerAi, /attackDistance <= 1\.85 && this\.hasLineOfSight\(\)/, "Stalker impact must re-check line of sight.");
 assert.match(stalkerAi, /crouchedPosition\.y = 0\.45/);
 assert.match(stalkerAi, /recoveredPosition\.y = 0\.95/);
 const bootClearance = (rootY, rootScaleY, pivotY, angleDegrees) => {
