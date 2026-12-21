@@ -59,7 +59,7 @@ export class MonsterDirector {
       if (!entity) continue;
       this.runtime.push({
         definition, entity, state: "asleep", timer: 0, speed: 0, lastCueAt: 0,
-        lastKnown: new pc.Vec3(definition.spawn.x, 0.9, definition.spawn.z),
+        lastKnown: new pc.Vec3(definition.spawn.x, 0, definition.spawn.z),
         frozen: null
       });
     }
@@ -150,11 +150,13 @@ export class MonsterDirector {
         case "present":
           if (distance <= definition.behavior.noticeRadius && canSee) {
             entry.lastKnown.copy(playerPosition);
+            entry.lastKnown.y = entry.entity.getPosition().y;
             this.enter(entry, "notice");
             this.dispatch("nightfall:monster-notice", definition, definition.threatLine);
             this.voices.cue(definition.id, "notice");
           } else if (canHearNurse) {
             entry.lastKnown.copy(playerPosition);
+            entry.lastKnown.y = entry.entity.getPosition().y;
             this.enter(entry, "investigate");
             this.dispatch("nightfall:monster-notice", definition, "الممرضة سمعت حركة — دورها جاي");
             this.voices.cue(definition.id, "notice");
@@ -164,6 +166,7 @@ export class MonsterDirector {
           this.face(entry, entry.lastKnown);
           if (canSee && distance <= definition.behavior.noticeRadius) {
             entry.lastKnown.copy(playerPosition);
+            entry.lastKnown.y = entry.entity.getPosition().y;
             this.enter(entry, "notice");
             this.dispatch("nightfall:monster-notice", definition, definition.threatLine);
             this.voices.cue(definition.id, "notice");
