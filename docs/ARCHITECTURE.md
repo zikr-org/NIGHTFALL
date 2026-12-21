@@ -2,7 +2,8 @@
 
 ## Current client architecture
 
-- Vite + TypeScript bootstraps the web application.
+- Vite + TypeScript bootstraps the web application. The HTML/CSS intro is available before main.ts dynamically imports Game.ts.
+- vite.config.ts isolates PlayCanvas in a dedicated vendor chunk for independent caching; this does not remove the engine's transfer cost.
 - PlayCanvas renders the third-person game and owns scene entities, camera, lights and input devices.
 - Game.ts is the composition root. It constructs the level and wires player, camera, interaction, objective, save, audio, accessibility and enemy systems.
 - GrayboxLevel.ts owns level geometry, pickups, colliders and spawn positions.
@@ -37,7 +38,10 @@ The content verifier checks source wiring, required documentation, built entrypo
 - The renderer uses WebGL2.
 - PerformanceMonitorSystem reports FPS/frame time and sustained low-frame-rate warnings.
 - The current project does not automatically adapt render resolution to measured FPS.
-- PBR maps, six GLB models and a large main JS chunk require a measured asset/bundle budget and mobile testing.
+- The initial code-splitting pass dynamically imports the game module after the HTML intro, defers optional hospital/creature modules until after app startup, and isolates PlayCanvas as a vendor chunk.
+- The latest CI #255 output measured initial JS 1.78 KB minified, Game module 94.78 KB, and PlayCanvas vendor 2,185.98 KB (564.82 KB gzip). This is improved cache separation, not a reduction of the total required engine payload.
+- Vite still reports a >500 KB vendor chunk warning. Real-device performance and memory measurements are still required.
+- PBR maps, six GLB models and an Arabic font require an explicit asset budget and mobile testing.
 
 ## Deferred online services
 
