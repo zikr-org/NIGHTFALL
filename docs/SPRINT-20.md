@@ -1,16 +1,37 @@
 # Sprint 20 — Specialized Creature Behavior
 
-**Status:** first specialized behavior prototype delivered for THE NURSE; automated CI and Vercel preview pass. This sprint is not complete.
+**Status:** four creature-specific prototype rules are now represented in code (Nurse, Crawler, Patient, Presence audio). Warden remains on the shared loop. Automated checks are being rerun on this revision; manual balancing is still open.
 
-## Delivered — THE NURSE
+## Delivered prototypes
 
-- MonsterDirector accepts current awareness state for hidden status, sustained running and flashlight activation.
-- Running within 12 m or an active flashlight within 5 m can trigger investigation even without direct line of sight.
-- The Nurse stores the last-known player position on the creature's floor plane and approaches it at a measured investigation pace.
-- If she regains line of sight within her notice radius, she escalates into the existing notice/hunt/scare loop.
-- If she reaches the remembered position without reacquiring the player, the investigation times out and returns to her authored zone.
-- Hiding suppresses perception and moves an active encounter into retreat.
-- verify:content checks the distinct Nurse stimulus, investigate state, last-known capture and ground-plane invariant.
+### THE NURSE
+- Running within 12 m or an active flashlight within 5 m can trigger investigation beyond direct sight.
+- The Nurse stores the last-known player position on the creature floor plane and approaches it.
+- Line-of-sight reacquisition inside notice radius escalates into notice/hunt.
+- A hard five-second timeout returns the Nurse to her authored zone even if collision blocks the route.
+- Hiding suppresses perception and moves active encounters into retreat.
+
+### THE CRAWLER
+- Uses the player's camera-forward 25-degree outer flashlight cone at up to 22 m, including AABB occlusion.
+- A directly illuminated Crawler recoils away from the player, then returns to the bounded shared loop.
+- No crawl-space route or crouch-only passage has been added.
+
+### THE PATIENT
+- Freezes while within 24 m and the player's 32-degree camera view cone with clear AABB sight.
+- Cancels a notice wind-up when the player looks back; advances only when outside the player's view.
+- Cannot trigger its scare while directly watched. This is camera-cone approximation, not eye tracking.
+
+### THE PRESENCE
+- Periodic step transients are suppressed; its spatial drone and rising tonal cue carry the character identity.
+- Its final gameplay role is still pending; it continues to share the bounded encounter loop.
+
+## Remaining within Sprint 20
+
+- Warden multi-phase environmental behavior and counterplay.
+- Final role decision for the Presence.
+- Manual balance of Crawler recoil and Patient deception, including clear escape windows.
+- Route, distraction and voice pacing for the Nurse.
+- Distinct encounter and escape tests for all five roaming creatures.
 
 ## Honest boundaries
 
