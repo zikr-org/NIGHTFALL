@@ -21,13 +21,20 @@
 - Cancels a notice wind-up when the player looks back; advances only when outside the player's view.
 - Cannot trigger its scare while directly watched. This is camera-cone approximation, not eye tracking.
 
+### THE WARDEN
+- On clear sight, the Warden gives a dedicated 1.5-second wind-up cue.
+- It charges the player's last-known floor-plane position instead of homing onto the moving player.
+- The charge has a bounded timer and remains inside its 9 m zone leash.
+- Completing or timing out the charge enters a 1.35-second recovery window.
+- The complete environmental boss route and final balance remain unfinished.
+
 ### THE PRESENCE
 - Periodic step transients are suppressed; its spatial drone and rising tonal cue carry the character identity.
 - Its final gameplay role is still pending; it continues to share the bounded encounter loop.
 
 ## Remaining within Sprint 20
 
-- Warden multi-phase environmental behavior and counterplay.
+- Warden's full environmental boss route, player-triggered environmental counterplay and final balance (telegraphed charge/recovery prototype now exists).
 - Final role decision for the Presence.
 - Manual balance of Crawler recoil and Patient deception, including clear escape windows.
 - Route, distraction and voice pacing for the Nurse.
