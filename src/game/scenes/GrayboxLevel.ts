@@ -191,16 +191,23 @@ function addPickup(
       part.setLocalScale(partScale);
       entity.addChild(part);
     };
-    // Deliberately oversized: a real key at this scale is unreadable from standing height.
-    addPart("Shaft", new pc.Vec3(0.06, 0, 0), new pc.Vec3(0.34, 0.04, 0.075));
-    addPart("Bow", new pc.Vec3(-0.15, 0, 0), new pc.Vec3(0.2, 0.045, 0.2), "cylinder");
-    addPart("Tooth_A", new pc.Vec3(0.19, -0.1, 0), new pc.Vec3(0.05, 0.12, 0.07));
-    addPart("Tooth_B", new pc.Vec3(0.09, -0.08, 0), new pc.Vec3(0.05, 0.09, 0.07));
-    // A dim halo on the counter so the eye lands on it before the prompt appears.
-    const halo = new pc.Entity(`${name}_Halo`);
-    halo.addComponent("render", { type: "cylinder", material: mat });
-    halo.setLocalPosition(0, -0.045, 0);
-    halo.setLocalScale(0.62, 0.006, 0.62);
+    // A believable key, scaled up only enough to read from standing height.
+    addPart("Shaft", new pc.Vec3(0.03, 0, 0), new pc.Vec3(0.15, 0.018, 0.032));
+    addPart("Bow", new pc.Vec3(-0.07, 0, 0), new pc.Vec3(0.085, 0.02, 0.085), "cylinder");
+    addPart("Tooth_A", new pc.Vec3(0.085, -0.042, 0), new pc.Vec3(0.022, 0.05, 0.028));
+    addPart("Tooth_B", new pc.Vec3(0.04, -0.034, 0), new pc.Vec3(0.022, 0.04, 0.028));
+    // A faint warm sheen on the counter, not a marker: just enough for the eye to catch it.
+    const sheenMat = new pc.StandardMaterial();
+    sheenMat.diffuse = new pc.Color(0.04, 0.03, 0.02);
+    sheenMat.emissive = new pc.Color(0.26, 0.19, 0.08);
+    sheenMat.emissiveIntensity = 0.45;
+    sheenMat.blendType = pc.BLEND_ADDITIVE;
+    sheenMat.depthWrite = false;
+    sheenMat.update();
+    const halo = new pc.Entity(`${name}_Sheen`);
+    halo.addComponent("render", { type: "cylinder", material: sheenMat });
+    halo.setLocalPosition(0, -0.02, 0);
+    halo.setLocalScale(0.26, 0.004, 0.26);
     entity.addChild(halo);
     entity.setLocalPosition(position);
     entity.setLocalScale(1, 1, 1);
