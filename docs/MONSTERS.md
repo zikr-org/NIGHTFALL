@@ -101,3 +101,21 @@
 - القياس يستخدم مواضع العظام ومصفوفات inverse-bind للـGLB المولّد بالمشروع، مع الرجوع إلى AABB إذا تعذر قياس الجلد.
 
 هذه حماية runtime وليست بديلًا عن تعديل أصول الحركة. ما زال يلزم فحص بصري لكل مقطع للـCrawler وبقية النماذج.
+
+
+## 9. ربط موديل Stalker المجهّز
+
+يدعم `MonsterRoster.ts` متغير البناء `VITE_STALKER_MODEL_URL` لاختيار نسخة NIGHTFALL rigged من CDN/Storage، مع الرجوع تلقائيًا إلى `/models/stalker.glb` إذا لم يُضبط المتغير. بقية الوحوش لا تتأثر.
+
+يحل `MonsterModelSystem.ts` أسماء المقاطع بالمعنى بدل ترتيبها:
+- Idle → `Stalker_Idle`
+- Patrol → `Stalker_Walk`
+- Investigate/Search → `Stalker_Search`
+- Chase → `Stalker_Run`
+- Attack wind-up → `Stalker_Attack`
+- Stunned → `Stalker_Stun`
+- Death → `Stalker_Death` (جاهز للاستخدام عند إضافة حالة موت للـAI)
+
+يُعاد استخدام `Stalker_Chase_Eyes` الموجود داخل الموديل ويظل مخفيًا خارج المطاردة/الهجوم. لا تُنشأ عينان إضافيتان فوقه. ويظل الـGLB الحالي بديلًا تلقائيًا عند فشل تحميل الأصل الخارجي.
+
+**متطلب النشر:** يجب أن يشير `VITE_STALKER_MODEL_URL` إلى رابط HTTPS عام لملف GLB النهائي. ملف GLB الكبير لم يُضمَّن داخل Git في هذا التغيير؛ لذلك لا نعلن استبدال الأصل في نسخة الإنتاج قبل رفع الملف إلى CDN/Storage وضبط المتغير وإجراء اختبار لعب بصري.
