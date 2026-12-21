@@ -37,6 +37,7 @@
 - Stabilization fixes include single TouchControls disposal, hiding-aware roaming creature behavior, touch/HUD z-index correction, service-worker cache v3, Arabic font precache and extended content verification.
 - Specialized creature passes: Nurse last-known investigation with a hard timeout; Crawler recoil inside the active flashlight cone with AABB occlusion; Patient freezes while directly viewed and cannot enter notice while watched; Warden telegraphs for 1.5 seconds, charges the last-known position and recovers for 1.35 seconds; Presence has no footstep transients and keeps its spatial drone identity.
 - Creature rules remain prototypes pending route, fairness and physical gameplay tests. Warden has no full multi-room environmental boss sequence; Presence's final narrative/gameplay role remains unapproved.
+- Remote preview endpoint checks returned HTTP 200 for the shell, manifest, service worker, all six GLBs, all six texture files and Arabic font with expected MIME types. This confirms HTTP delivery only, not 3D decoding or visible in-game rendering.
 - CI/READY evidence is not a manual QA certificate. No physical-device testing or hands-on route completion is claimed.
 - Exact source asset IDs/pages for the bundled PBR textures are absent from the asset register. The Arabic font's upstream license notice also remains unverified.
 - There is no root LICENSE file. Do not imply project-wide redistribution permission until the owner approves and commits a license.
