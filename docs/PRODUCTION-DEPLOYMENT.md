@@ -27,8 +27,8 @@
 - Base at integration review: integration/playable, then 21 commits ahead of main and 0 commits behind.
 - Candidate branch comparison against main: **127 commits ahead, 0 behind**; main remains the merge base and has not been changed by this work.
 - Draft integration PR: https://github.com/zikr-org/NIGHTFALL/pull/24.
-- Latest branch head (includes source, QA and documentation): `9030debb2ad8eb1da0d0cb529a14abc2b2fd168b`.
-- GitHub Actions run #325 / run ID `50803310763`: **success** for npm ci, TypeScript typecheck, Vite production build and verify:content.
+- Latest branch head (includes source, QA and documentation): `09d277a20bfa6e291e68a5ad2c888ea0670df436`.
+- GitHub Actions run #334 / run ID `50803679090`: **success** for npm ci, TypeScript typecheck, Vite production build and verify:content on ancestor commit `b4167fb94de106bfba6e533587822479aea68122`; subsequent commits are documentation-only.
 - Runtime code commit: `a3f06b03d8b30601bcf18c7b23bbc559badf3c1e`.
 - Vercel preview deployment: `dpl_6jLH22Uhoujh8viPERFg2X6UEdp9`, **READY**.
 - Preview URL: https://nightfall-as76hpzjz-zikr1.vercel.app.
