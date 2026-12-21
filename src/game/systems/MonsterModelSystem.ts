@@ -14,6 +14,8 @@ interface LoadedMonster {
   groundingElapsed: number;
   /** Keep floor-correction telemetry to one info line per model. */
   groundingCorrections: number;
+  /** The model's local Y as the load-time grounding left it: the pose baseline. */
+  groundBaseY: number;
 }
 
 const reducedMotion = (): boolean => document.documentElement.dataset.reducedMotion === "true";
@@ -138,7 +140,8 @@ export class MonsterModelSystem {
         model,
         eyes,
         groundingElapsed: 0,
-        groundingCorrections: 0
+        groundingCorrections: 0,
+        groundBaseY: model.getLocalPosition().y
       };
       this.loaded.set(definition.id, entry);
       const wanted = this.pending.get(definition.id) ?? "idle";
@@ -465,26 +468,31 @@ export class MonsterModelSystem {
    * left alone, and a severely misplaced rig is not hidden by a large automatic offset.
    */
   private correctAnimatedGroundPenetration(id: string, entry: LoadedMonster): void {
+    const position = entry.model.getLocalPosition();
+    const base = entry.groundBaseY;
+
+    // Measure from the load-time baseline, never from wherever the last correction left the
+    // model. Adding to the current Y made the correction a ratchet: a pose that dipped once
+    // left the creature hovering for the rest of the run, because nothing ever put it back.
+    if (Math.abs(position.y - base) > 1e-4) {
+      entry.model.setLocalPosition(position.x, base, position.z);
+    }
+
     const minWorldY = this.measureMinWorldY(entry.model);
     if (!Number.isFinite(minWorldY)) return;
 
     const penetration = -minWorldY;
-    // A 12 mm dead zone prevents tiny numerical changes from moving the model.
+    // A 12 mm dead zone keeps numerical noise from moving the model. The upper bound is the
+    // guard against a damaged or wrongly authored rig teleporting vertically; a real pose
+    // dip on this cast is about 150 mm.
     if (penetration <= 0.012 || penetration > 0.25) return;
 
-    // The crawler's crawl and hunt poses dip ~150 mm in the clip itself, and the previous
-    // 80 mm cap left it visibly 70 mm under the floor. The 0.25 m bound above is what keeps
-    // a damaged or incorrectly authored rig from teleporting vertically, so the cap here
-    // only has to clear a real pose dip. This is a mitigation, not a fix: the dip belongs
-    // to the animation data, and the right repair is in the crawler's crawl clip.
-    const correction = Math.min(penetration, 0.18);
-    const position = entry.model.getLocalPosition();
-    entry.model.setLocalPosition(position.x, position.y + correction, position.z);
+    entry.model.setLocalPosition(position.x, base + penetration, position.z);
 
     entry.groundingCorrections += 1;
     if (entry.groundingCorrections === 1) {
       console.info(
-        `[monsters] ${id}: animated floor penetration corrected by ${correction.toFixed(3)} m (measured ${penetration.toFixed(3)} m)`
+        `[monsters] ${id}: animated floor penetration corrected by ${penetration.toFixed(3)} m from the ${base.toFixed(3)} m baseline`
       );
     }
   }
