@@ -17,6 +17,7 @@ import { ObjectiveSystem } from "./systems/ObjectiveSystem";
 import { SoundscapeSystem } from "./systems/SoundscapeSystem";
 import { HorrorAtmosphereSystem } from "./systems/HorrorAtmosphereSystem";
 import { AccessibilitySettingsSystem } from "./systems/AccessibilitySettingsSystem";
+import { HudSystem } from "./systems/HudSystem";
 import { PerformanceMonitorSystem } from "./systems/PerformanceMonitorSystem";
 import { CharacterRigSystem } from "./systems/CharacterRigSystem";
 import { TouchControlsSystem } from "./systems/TouchControlsSystem";
@@ -42,6 +43,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   const soundscape = new SoundscapeSystem();
   const atmosphere = new HorrorAtmosphereSystem(level.horrorLight);
   const accessibility = new AccessibilitySettingsSystem();
+  const hud = new HudSystem();
   const performance = new PerformanceMonitorSystem();
   const player = level.player;
   const camera = level.camera;
@@ -280,6 +282,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   newRunButton?.addEventListener("click", handleNewRun);
 
   const updateGame = (dt: number): void => {
+    hud.update();
     inventory?.update();
     health.update(dt);
     const playerHidden = hiding?.isHidden ?? false;
@@ -335,7 +338,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       __nightfall: {
         app, player, camera, followCamera, flashlight, health, hiding, defense, interactions,
         securityPuzzle, stalkerAI, checkpoints, inventory, objectives, soundscape, atmosphere, accessibility, performance,
-        characterRigs, playerRig: level.playerRig, stalkerRig: level.stalkerRig, touchControls, dhikr,
+        characterRigs, playerRig: level.playerRig, stalkerRig: level.stalkerRig, touchControls, dhikr, hud,
         colliders: level.colliders, pickups: level.pickups, progress,
         /** Dev-only: advance the simulation without waiting on the software renderer. */
         step: (dt = 1 / 60, steps = 1) => { for (let i = 0; i < steps; i += 1) updateGame(dt); }      }
@@ -352,6 +355,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       checkpoints?.destroy();
       objectives.destroy();
       accessibility.destroy();
+      hud.destroy();
       performance.destroy();
       dhikr.destroy();
       soundscape.destroy();

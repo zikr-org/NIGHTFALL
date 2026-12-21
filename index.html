@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#080a0d" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -12,50 +12,126 @@
   <body>
     <main id="game-shell">
       <canvas id="application-canvas" aria-label="NIGHTFALL 3D game viewport"></canvas>
-      <button id="audio-action" type="button" aria-pressed="true">SOUND: TAP TO ENABLE</button>
-      <button id="settings-action" type="button" aria-expanded="false" aria-controls="settings-panel">ACCESSIBILITY</button>
+      <div id="horror-vignette" aria-hidden="true"></div>
+
+      <!--
+        The HUD is one grid. Every block owns its own cell, so nothing can overlap
+        another block at any width: the player reads health, fear, threat, the current
+        objective and the prompt in front of them, and nothing else.
+      -->
+      <div id="hud">
+        <div id="objective-block">
+          <div id="intro">
+            <div class="brand">NIGHTFALL <span>HOSPITAL // UNDERCROFT</span></div>
+            <div id="status">INITIALIZING ENVIRONMENT…</div>
+          </div>
+          <div class="objective-kicker">
+            <span class="kicker-label">OBJECTIVE</span>
+            <span id="objective-count">0 / 7</span>
+          </div>
+          <div id="objective">FIND THE FLASHLIGHT</div>
+        </div>
+
+        <div id="threat-chip" data-threat="dormant">
+          <span class="threat-dot" aria-hidden="true"></span>
+          <span id="enemy-state">THREAT: DORMANT</span>
+        </div>
+
+        <div id="hud-controls">
+          <button id="audio-action" type="button" aria-pressed="true">SOUND: ON</button>
+          <button id="settings-action" type="button" aria-expanded="false" aria-controls="settings-panel" aria-label="Accessibility settings">
+            <span class="label-full">ACCESSIBILITY</span><span class="label-short">ACCESS</span>
+          </button>
+        </div>
+
+        <div id="alert-lane">
+          <div id="threat-warning" role="alert" aria-live="assertive" hidden></div>
+        </div>
+
+        <div id="vitals">
+          <div id="survival-status">
+            <span class="hud-label">HEALTH</span>
+            <div id="health-track" role="progressbar" aria-label="Player health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+              <div id="health-fill"></div>
+            </div>
+            <span id="health-value">100 / 100</span>
+          </div>
+          <div id="fear-status">
+            <span class="hud-label">FEAR</span>
+            <div id="fear-track" role="progressbar" aria-label="Fear level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="12">
+              <div id="fear-fill"></div>
+            </div>
+            <span id="fear-value">12</span>
+          </div>
+        </div>
+
+        <div id="message-lane">
+          <div id="hud-toast" role="status" aria-live="polite" hidden></div>
+          <div id="voice-line" role="status" aria-live="polite" hidden>
+            <span id="voice-text" lang="ar" dir="rtl"></span>
+            <span id="voice-mode">PLACEHOLDER VOICE</span>
+          </div>
+          <div id="interaction-prompt" role="status" aria-live="polite" hidden></div>
+        </div>
+
+        <div id="action-dock">
+          <div class="controls">WASD MOVE · E INTERACT · TAB STATUS · F LIGHT · R FLARE</div>
+          <nav id="touch-controls" aria-label="Touch game controls">
+            <button id="interact-action" type="button" disabled>NO TARGET</button>
+            <button id="flashlight-action" type="button" disabled>LIGHT ON</button>
+            <button id="defense-action" type="button" disabled>NO FLARE</button>
+            <button id="inventory-action" type="button" aria-expanded="false" aria-controls="inventory-panel">INVENTORY</button>
+            <button id="hide-action" type="button" hidden>EXIT HIDING</button>
+          </nav>
+        </div>
+
+        <div id="crosshair" aria-hidden="true">+</div>
+      </div>
+
       <aside id="settings-panel" aria-label="Accessibility settings" hidden>
         <h2>ACCESSIBILITY</h2>
         <label><input id="setting-reduced-motion" type="checkbox" /> REDUCED MOTION</label>
         <label><input id="setting-high-contrast" type="checkbox" /> HIGH CONTRAST HUD</label>
         <p>Settings are saved on this device.</p>
       </aside>
-      <div id="audio-status" role="status">AUDIO: READY</div>
-      <div id="horror-vignette" aria-hidden="true"></div>
 
-      <section id="hud" aria-live="polite">
-        <div class="brand">NIGHTFALL <span>HOSPITAL // UNDERCROFT</span></div>
-        <div id="status">INITIALIZING ENVIRONMENT…</div>
-        <div id="objective">OBJECTIVE: FIND THE FLASHLIGHT</div>
-        <div id="objective-count">OBJECTIVES: 0 / 7</div>
-        <div id="objective-progress" aria-label="Objective checklist">[ ] Find the flashlight</div>
-        <div id="inventory-status">INVENTORY: EMPTY</div>
-        <div id="flashlight-status">FLASHLIGHT: NOT FOUND</div>
-        <div id="puzzle-hint" hidden>CIRCUIT ROUTE: BLUE → RED → GREEN</div>
-        <div id="puzzle-status">SECURITY CIRCUIT OFFLINE</div>
-
-        <div id="survival-status">
-          <span class="hud-label">HEALTH</span>
-          <div id="health-track" role="progressbar" aria-label="Player health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
-            <div id="health-fill"></div>
-          </div>
-          <span id="health-value">100 / 100</span>
+      <!-- Everything that is not needed at a glance lives here, one Tab away. -->
+      <aside id="inventory-panel" aria-label="Status, carried items and controls" hidden>
+        <div class="panel-head">
+          <span>STATUS</span>
+          <button id="inventory-close" type="button">CLOSE</button>
         </div>
-        <div id="fear-status">
-          <span class="hud-label">FEAR</span>
-          <div id="fear-track" role="progressbar" aria-label="Fear level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="12">
-            <div id="fear-fill"></div>
+        <section class="panel-section">
+          <h3>OBJECTIVE CHECKLIST</h3>
+          <div id="objective-progress" aria-label="Objective checklist">[ ] Find the flashlight</div>
+        </section>
+        <section class="panel-section">
+          <h3>CARRIED</h3>
+          <pre id="inventory-items"></pre>
+        </section>
+        <section class="panel-section">
+          <h3>SYSTEMS</h3>
+          <div class="panel-lines">
+            <div id="flashlight-status">FLASHLIGHT: NOT FOUND</div>
+            <div id="defense-status">FLASH BURST: EMPTY</div>
+            <div id="puzzle-status">SECURITY CIRCUIT OFFLINE</div>
+            <div id="puzzle-hint" hidden>CIRCUIT ROUTE: BLUE → RED → GREEN</div>
+            <div id="undercroft-status">SUBSTATION: OFFLINE</div>
+            <div id="save-status">CHECKPOINT: NO SAVE YET</div>
+            <div id="hide-status">HIDE: FIND A WARDROBE OR BED</div>
+            <div id="voice-status">VOICE: QUIET</div>
+            <div id="audio-status" role="status">AUDIO: READY</div>
+            <div id="performance-status" aria-live="off">PERFORMANCE: MEASURING…</div>
           </div>
-          <span id="fear-value">12</span>
-        </div>
-        <div id="voice-status">VOICE: QUIET</div>
-        <div id="hide-status">HIDE: FIND A WARDROBE OR BED</div>
-        <div id="enemy-state">THREAT: DORMANT</div>
-        <div id="defense-status">FLASH BURST: NOT FOUND</div>
-        <div id="save-status">CHECKPOINT: NO SAVE YET</div>
-        <div id="undercroft-status" aria-live="polite">SUBSTATION: OFFLINE</div>
-        <div id="performance-status" aria-live="off">PERFORMANCE: MEASURING…</div>
-      </section>
+        </section>
+        <section class="panel-section">
+          <h3>CONTROLS</h3>
+          <div class="panel-lines">
+            WASD MOVE · SHIFT RUN · MOUSE LOOK · E INTERACT · F FLASHLIGHT · R FLASH BURST ·
+            I OR TAB STATUS · Q EXIT HIDING · ESC RELEASE POINTER
+          </div>
+        </section>
+      </aside>
 
       <aside id="story-note" aria-labelledby="story-note-title" hidden>
         <div class="story-note-panel">
@@ -65,29 +141,6 @@
           <button id="story-note-close" type="button">CLOSE DOCUMENT</button>
         </div>
       </aside>
-
-      <aside id="inventory-panel" aria-label="Player inventory" hidden>
-        <div class="inventory-heading">CARRIED ITEMS <span>PRESS I TO CLOSE</span></div>
-        <pre id="inventory-items"></pre>
-      </aside>
-
-      <div id="crosshair" aria-hidden="true">+</div>
-      <div id="interaction-prompt" role="status" aria-live="polite" hidden></div>
-      <div id="voice-line" role="status" aria-live="polite" hidden>
-        <span id="voice-text" lang="ar" dir="rtl"></span>
-        <span id="voice-mode">PLACEHOLDER VOICE</span>
-      </div>
-      <div id="threat-warning" role="alert" aria-live="assertive" hidden></div>
-
-      <nav id="touch-controls" aria-label="Touch game controls">
-        <button id="interact-action" type="button" disabled>NO TARGET</button>
-        <button id="flashlight-action" type="button" disabled>LIGHT ON</button>
-        <button id="defense-action" type="button" disabled>NO FLARE</button>
-        <button id="inventory-action" type="button" aria-expanded="false">INVENTORY</button>
-        <button id="hide-action" type="button" hidden>EXIT HIDING</button>
-      </nav>
-
-      <div class="controls">WASD MOVE · SHIFT RUN · MOUSE LOOK · E INTERACT · F FLASHLIGHT · R FLASH BURST · I INVENTORY · Q EXIT HIDING · ACCESSIBILITY · ESC RELEASE POINTER</div>
 
       <section id="victory" role="alertdialog" aria-modal="true" aria-labelledby="victory-title" hidden>
         <div class="game-over-panel victory-panel">

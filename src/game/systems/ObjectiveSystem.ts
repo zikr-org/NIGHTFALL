@@ -46,7 +46,7 @@ export class ObjectiveSystem {
     const next = STEPS.find((_, index) => !completed[index]);
 
     if (this.activeElement) {
-      this.activeElement.textContent = next ? "OBJECTIVE: " + next.title.toUpperCase() : "OBJECTIVE: HOSPITAL ESCAPED";
+      this.activeElement.textContent = next ? next.title.toUpperCase() : "HOSPITAL ESCAPED";
     }
     if (this.progressElement) {
       this.progressElement.textContent = STEPS.map((step, index) =>
@@ -57,7 +57,7 @@ export class ObjectiveSystem {
     this.complete = state.escaped;
     if (this.victory) this.victory.hidden = !this.complete;
     const counter = document.querySelector<HTMLElement>("#objective-count");
-    if (counter) counter.textContent = "OBJECTIVES: " + done + " / " + STEPS.length;
+    if (counter) counter.textContent = done + " / " + STEPS.length;
   }
 
   destroy(): void {

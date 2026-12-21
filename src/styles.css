@@ -1,184 +1,624 @@
+/* NIGHTFALL HUD — one grid, five things at a glance, everything else one Tab away.
+   Palette: bone ink on near-black, ward gold for the objective, blood for damage,
+   pale violet for fear. Type stays letterspaced caps so it reads as hospital
+   wayfinding, not a dashboard. */
+
+:root {
+  --ink: #e7e9ec;
+  --ink-dim: #9fabb5;
+  --ink-faint: #71808b;
+  --gold: #d9c28c;
+  --blood: #b84b45;
+  --blood-bright: #ff8d84;
+  --fear: #8f81c4;
+  --pale: #b9d7e5;
+  --hud-x: 22px;
+  --hud-y: 18px;
+}
+
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html, body, #game-shell { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #080a0d; }
-body { color: #e7e9ec; font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
+body { color: var(--ink); font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
 #application-canvas { width: 100%; height: 100%; display: block; outline: none; }
-#hud { position: fixed; inset: 20px 22px auto; z-index: 2; pointer-events: none; text-shadow: 0 2px 12px #000; }
-.brand { font-size: 14px; letter-spacing: .28em; font-weight: 800; }
-.brand span { margin-left: 10px; color: #a2aab3; font-size: 9px; letter-spacing: .16em; }
-#status { margin-top: 12px; color: #b7c1c9; font-size: 10px; letter-spacing: .18em; }
-#objective, #objective-count, #objective-progress, #inventory-status, #flashlight-status, #puzzle-hint, #puzzle-status, #hide-status, #enemy-state, #defense-status, #save-status {
-  margin-top: 8px;
-  width: fit-content;
-  color: #d8e0e6;
+
+/* ---------------------------------------------------------------- HUD grid */
+
+#hud {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  padding: var(--hud-y) var(--hud-x);
+  gap: 10px 18px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
+  grid-template-rows: auto auto 1fr auto;
+  grid-template-areas:
+    "objective threat  controls"
+    "alert     alert   alert"
+    ".         .       ."
+    "vitals    message actions";
+  pointer-events: none;
+  text-shadow: 0 2px 10px #000, 0 0 3px rgba(0, 0, 0, .85);
+  transition: opacity .4s ease-out;
+}
+/* Behind the death or victory card the HUD steps back instead of shouting through it. */
+#hud.is-paused { opacity: .18; }
+
+/* Soft scrims keep the type legible over a lit corridor without becoming cards. */
+#hud::before,
+#hud::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+}
+#hud::before {
+  inset: 0 0 auto 0; height: 132px;
+  background: linear-gradient(180deg, rgba(5, 7, 10, .72), rgba(5, 7, 10, 0));
+}
+#hud::after {
+  inset: auto 0 0 0; height: 148px;
+  background: linear-gradient(0deg, rgba(5, 7, 10, .74), rgba(5, 7, 10, 0));
+}
+
+/* ------------------------------------------------------- objective, top left */
+
+#objective-block {
+  grid-area: objective;
+  justify-self: start;
+  align-self: start;
+  max-width: min(420px, 100%);
+  min-width: 0;
+}
+#intro { transition: opacity .7s ease-out; }
+#intro.is-gone { opacity: 0; }
+.brand { font-size: 13px; letter-spacing: .3em; font-weight: 800; color: var(--ink); }
+.brand span { margin-left: 8px; color: var(--ink-faint); font-size: 8px; letter-spacing: .18em; font-weight: 600; }
+#status { margin-top: 6px; color: var(--ink-dim); font-size: 9px; letter-spacing: .16em; }
+#intro:not(.is-gone) + .objective-kicker { margin-top: 16px; }
+
+.objective-kicker {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--gold);
+  font-size: 8px;
+  letter-spacing: .26em;
+  font-weight: 800;
+  opacity: .85;
+}
+.objective-kicker #objective-count { color: var(--ink-faint); letter-spacing: .16em; font-weight: 600; }
+#objective {
+  margin-top: 5px;
+  max-width: 100%;
+  color: var(--gold);
+  font-size: 12px;
+  line-height: 1.35;
+  letter-spacing: .1em;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+/* ---------------------------------------------------------- threat, top centre */
+
+#threat-chip {
+  grid-area: threat;
+  justify-self: center;
+  align-self: start;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px 5px 9px;
+  border: 1px solid rgba(180, 200, 214, .18);
+  border-radius: 999px;
+  background: rgba(6, 9, 13, .58);
+  color: var(--ink-faint);
+  font-size: 9px;
+  letter-spacing: .2em;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.threat-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: .8;
+}
+#threat-chip[data-threat="patrol"] { color: #9fb3bf; border-color: rgba(159, 179, 191, .3); }
+#threat-chip[data-threat="investigate"] { color: #e0b567; border-color: rgba(224, 181, 103, .45); background: rgba(20, 14, 6, .62); }
+#threat-chip[data-threat="search"] { color: #e0b567; border-color: rgba(224, 181, 103, .45); background: rgba(20, 14, 6, .62); }
+#threat-chip[data-threat="stunned"] { color: var(--pale); border-color: rgba(185, 215, 229, .45); }
+#threat-chip[data-threat="chase"] {
+  color: var(--blood-bright);
+  border-color: rgba(255, 120, 110, .6);
+  background: rgba(36, 7, 8, .72);
+  animation: threatPulse 1.1s ease-in-out infinite alternate;
+}
+@keyframes threatPulse { from { opacity: .68; } to { opacity: 1; } }
+
+/* ---------------------------------------------------- audio + options, top right */
+
+#hud-controls {
+  grid-area: controls;
+  justify-self: end;
+  align-self: start;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  pointer-events: auto;
+}
+#hud-controls button {
+  min-height: 30px;
+  padding: 0 10px;
+  border: 1px solid rgba(190, 205, 214, .26);
+  border-radius: 3px;
+  background: rgba(6, 9, 13, .62);
+  color: var(--ink-dim);
+  font: 700 8px/1 ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: .14em;
+  cursor: pointer;
+}
+#hud-controls button:hover { color: var(--ink); border-color: rgba(190, 205, 214, .45); }
+#audio-action.is-quiet { color: var(--ink-faint); border-color: rgba(190, 205, 214, .14); }
+#audio-action.needs-tap { color: var(--gold); border-color: rgba(217, 194, 140, .5); }
+#settings-action .label-short { display: none; }
+
+/* --------------------------------------------------------------- alert lane */
+
+#alert-lane {
+  grid-area: alert;
+  justify-self: center;
+  align-self: start;
+  display: flex;
+  justify-content: center;
+  width: min(560px, 100%);
+  min-height: 0;
+}
+#threat-warning {
+  width: 100%;
+  padding: 9px 14px;
+  border: 1px solid rgba(180, 55, 45, .6);
+  border-radius: 3px;
+  background: rgba(38, 7, 9, .82);
+  color: #ffd9d3;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .16em;
+  line-height: 1.45;
+  text-align: center;
+  transition: opacity .45s ease-out;
+}
+#threat-warning.is-fading { opacity: 0; }
+
+/* ------------------------------------------------------------------ vitals */
+
+#vitals {
+  grid-area: vitals;
+  align-self: end;
+  justify-self: start;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+#survival-status,
+#fear-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 218px;
+  max-width: 100%;
+  color: var(--ink);
+  font-size: 8px;
+  letter-spacing: .16em;
+  font-weight: 700;
+}
+.hud-label { width: 42px; color: var(--blood); font-weight: 800; }
+#fear-status .hud-label { color: var(--fear); }
+#health-track,
+#fear-track {
+  flex: 1 1 auto;
+  height: 6px;
+  overflow: hidden;
+  border: 1px solid rgba(220, 230, 238, .26);
+  border-radius: 3px;
+  background: rgba(10, 12, 16, .72);
+}
+#health-fill { width: 100%; height: 100%; background: var(--blood); transition: width .18s ease-out; }
+#fear-fill { width: 12%; height: 100%; background: var(--fear); transition: width .28s ease-out; }
+#health-value,
+#fear-value {
+  min-width: 30px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  letter-spacing: .06em;
+}
+#vitals[data-health="critical"] #health-fill { background: #ff6f66; }
+#vitals[data-health="critical"] #health-value { color: var(--blood-bright); }
+#vitals[data-fear="high"] #fear-value { color: #b9a7ff; }
+
+/* ------------------------------------------------------------ message lane */
+
+#message-lane {
+  grid-area: message;
+  align-self: end;
+  justify-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+#hud-toast {
+  max-width: 100%;
+  padding: 6px 11px;
+  border-left: 2px solid rgba(217, 194, 140, .55);
+  background: rgba(6, 9, 13, .68);
+  color: #ded6c2;
+  font-size: 9px;
+  letter-spacing: .14em;
+  font-weight: 700;
+  line-height: 1.4;
+  transition: opacity .4s ease-out;
+}
+#hud-toast.is-fading { opacity: 0; }
+#voice-line {
+  max-width: min(560px, 100%);
+  padding: 8px 14px 6px;
+  border: 1px solid rgba(190, 178, 214, .26);
+  border-radius: 3px;
+  background: rgba(6, 9, 13, .72);
+  color: #efe9f4;
+  text-align: center;
+}
+#voice-text {
+  display: block;
+  direction: rtl;
+  unicode-bidi: plaintext;
+  font: 16px/1.7 "Noto Naskh Arabic", "Amiri", Georgia, serif;
+}
+#voice-mode {
+  display: block;
+  margin-top: 4px;
+  color: #9a90b0;
+  font: 700 8px/1 ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: .18em;
+}
+#interaction-prompt {
+  max-width: 100%;
+  padding: 9px 14px;
+  border: 1px solid rgba(220, 230, 238, .22);
+  border-radius: 3px;
+  background: rgba(6, 9, 13, .74);
+  color: #f0e6c9;
   font-size: 10px;
   letter-spacing: .13em;
+  font-weight: 700;
+  text-align: center;
+  line-height: 1.4;
+}
+
+/* --------------------------------------------------------------- action dock */
+
+#action-dock {
+  grid-area: actions;
+  align-self: end;
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.controls {
+  color: var(--ink-faint);
+  font-size: 8px;
+  letter-spacing: .12em;
   line-height: 1.5;
+  text-align: right;
+  transition: opacity .8s ease-out;
 }
-#objective { color: #d9c28c; }
-#inventory-status { color: #aeb9c1; }
-#flashlight-status { color: #b9d7e5; }
-#puzzle-hint { color: #e1c98b; }
-#puzzle-status { color: #a8c4b2; }
-#hide-status { color: #83cbd0; }
-#enemy-state { color: #d58c84; }
-#survival-status { display: flex; align-items: center; gap: 9px; margin-top: 12px; width: 255px; color: #d8e0e6; font-size: 9px; letter-spacing: .12em; }
-.hud-label { color: #d58c84; font-weight: 800; }
-#health-track { width: 132px; height: 7px; overflow: hidden; border: 1px solid rgba(220,230,238,.28); border-radius: 5px; background: rgba(12,14,17,.8); }
-#health-fill { width: 100%; height: 100%; background: #b84b45; transition: width .18s ease-out; }
-#health-value { color: #d8e0e6; font-variant-numeric: tabular-nums; }
-#threat-warning {
-  position: fixed; top: 27%; left: 50%; transform: translateX(-50%); max-width: calc(100% - 28px);
-  padding: 12px 16px; border: 1px solid rgba(180, 55, 45, .65); border-radius: 4px;
-  background: rgba(38, 7, 9, .86); color: #ffd9d3; font-size: 11px; font-weight: 800;
-  letter-spacing: .16em; text-align: center; text-shadow: 0 2px 12px #000; pointer-events: none;
-  animation: threatPulse 1.4s ease-in-out infinite alternate;
-}
-@keyframes threatPulse { from { opacity: .72; } to { opacity: 1; } }
-.controls { position: fixed; left: 22px; bottom: 18px; color: #a2aab3; font-size: 9px; letter-spacing: .12em; text-shadow: 0 2px 12px #000; }
-#crosshair { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); color: #d9e0e6; opacity: .65; font-size: 18px; pointer-events: none; }
-#interaction-prompt {
-  position: fixed; left: 50%; bottom: 58px; transform: translateX(-50%); padding: 10px 14px;
-  border: 1px solid rgba(220, 230, 238, .24); border-radius: 4px; background: rgba(7, 10, 14, .78);
-  color: #f0e6c9; font-size: 10px; letter-spacing: .13em; text-align: center; pointer-events: none;
-  white-space: nowrap; text-shadow: 0 1px 8px #000;
-}
-[hidden] { display: none !important; }
+.controls.is-gone { opacity: 0; }
+
 #touch-controls { display: none; }
-#touch-controls button, #restart-game {
-  min-width: 92px; min-height: 44px; padding: 0 12px; border: 1px solid rgba(220, 230, 238, .3);
-  border-radius: 5px; background: rgba(8, 12, 17, .88); color: #e7e9ec;
-  font: 700 10px/1 ui-sans-serif, system-ui, sans-serif; letter-spacing: .12em;
+#touch-controls button,
+#restart-game,
+#new-run,
+#inventory-close {
+  min-width: 92px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid rgba(220, 230, 238, .28);
+  border-radius: 4px;
+  background: rgba(6, 10, 14, .82);
+  color: var(--ink);
+  font: 700 10px/1 ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: .1em;
+  cursor: pointer;
 }
-#touch-controls button:disabled { opacity: .4; }
-#game-over {
-  position: fixed; inset: 0; z-index: 10; display: grid; place-items: center;
-  background: rgba(5, 6, 9, .88); backdrop-filter: blur(5px);
-}
-.game-over-panel { width: min(440px, calc(100% - 32px)); padding: 32px 26px; border: 1px solid rgba(184,75,69,.45); background: rgba(15,12,15,.96); text-align: center; }
-.game-over-kicker { color: #b84b45; font-size: 9px; letter-spacing: .24em; }
-.game-over-panel h1 { margin: 18px 0 12px; font-size: clamp(22px, 5vw, 32px); letter-spacing: .08em; }
-.game-over-panel p { color: #b7c1c9; font-size: 12px; }
-#restart-game { margin-top: 22px; padding: 0 22px; border-color: rgba(184,75,69,.7); cursor: pointer; }
-@media (max-width: 700px), (pointer: coarse) {
-  #hud { inset: 14px; }
-  #survival-status { width: 235px; gap: 7px; }
-  #health-track { width: 105px; }
-  .controls { left: 14px; right: 14px; bottom: 12px; font-size: 8px; line-height: 1.6; }
-  #interaction-prompt { bottom: 84px; max-width: calc(100% - 24px); font-size: 9px; }
-  #threat-warning { top: 30%; font-size: 9px; padding: 10px 12px; }
-  #touch-controls { position: fixed; right: 14px; bottom: 48px; z-index: 4; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+#touch-controls button:disabled { opacity: .42; }
+#touch-controls button { pointer-events: auto; }
+
+#crosshair {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  z-index: 3;
+  transform: translate(-50%, -50%);
+  color: #d9e0e6;
+  opacity: .55;
+  font-size: 16px;
+  pointer-events: none;
 }
 
+/* ------------------------------------------------------ status drawer (Tab) */
 
-#fear-status { display: flex; align-items: center; gap: 9px; margin-top: 10px; width: 255px; color: #d8e0e6; font-size: 9px; letter-spacing: .12em; }
-#fear-track { width: 132px; height: 7px; overflow: hidden; border: 1px solid rgba(220,230,238,.28); border-radius: 5px; background: rgba(12,14,17,.8); }
-#fear-fill { width: 12%; height: 100%; background: #7d6fa8; transition: width .28s ease-out; }
-#fear-value { color: #d8e0e6; font-variant-numeric: tabular-nums; }
-#voice-status { margin-top: 8px; color: #b6a9d6; font-size: 9px; letter-spacing: .12em; }
-#voice-line {
-  position: fixed; left: 50%; bottom: 108px; transform: translateX(-50%); z-index: 3;
-  max-width: min(620px, calc(100% - 32px)); padding: 10px 16px 8px;
-  border: 1px solid rgba(190, 178, 214, .28); border-radius: 4px;
-  background: rgba(7, 9, 13, .74); color: #efe9f4; text-align: center;
-  font: 15px/1.7 "Noto Naskh Arabic", "Amiri", Georgia, serif; pointer-events: none;
-}
-#voice-text { display: block; direction: rtl; unicode-bidi: plaintext; }
-#voice-mode { display: block; margin-top: 4px; color: #8f86a3; font: 700 8px/1 ui-sans-serif, system-ui, sans-serif; letter-spacing: .18em; }
-html[data-high-contrast="true"] #voice-line { color: #fff; border-color: rgba(255,255,255,.5); }
-@media (max-width: 700px), (pointer: coarse) {
-  #fear-status { width: 235px; gap: 7px; }
-  #fear-track { width: 105px; }
-  #voice-line { bottom: 132px; font-size: 13px; padding: 8px 12px 6px; }
-}
-
-#defense-status { color: #9bc9e8; }
-#defense-action { border-color: rgba(92, 167, 208, .65); color: #cceeff; }
-#defense-action:disabled { opacity: .4; }
-
-#objective-count { margin-top: 5px; color: #a7b3be; font-size: 9px; letter-spacing: .12em; }
-#objective-progress {
-  margin-top: 6px; color: #8796a1; font-size: 9px; letter-spacing: .04em;
-  line-height: 1.55; white-space: pre-line;
-}
-#save-status { margin-top: 6px; color: #80c9a7; font-size: 9px; letter-spacing: .1em; }
-#inventory-action { pointer-events: auto; }
 #inventory-panel {
-  position: fixed; top: 170px; right: 22px; z-index: 5; width: min(280px, calc(100% - 28px));
-  padding: 16px 18px; border: 1px solid rgba(150, 183, 194, .32);
-  border-radius: 4px; background: rgba(7, 11, 15, .94); color: #e7e9ec;
-  box-shadow: 0 12px 36px rgba(0,0,0,.45); pointer-events: auto;
+  position: fixed;
+  top: 56px;
+  right: 0;
+  bottom: 0;
+  z-index: 7;
+  width: min(368px, 92vw);
+  padding: 16px 20px 32px;
+  overflow-y: auto;
+  border-left: 1px solid rgba(150, 183, 194, .2);
+  background: linear-gradient(180deg, rgba(6, 9, 12, .97), rgba(6, 9, 12, .93));
+  box-shadow: -18px 0 44px rgba(0, 0, 0, .55);
+  color: var(--ink);
+  pointer-events: auto;
+  -webkit-overflow-scrolling: touch;
 }
-.inventory-heading { display: flex; justify-content: space-between; gap: 8px; color: #c8d7df; font-size: 10px; font-weight: 800; letter-spacing: .16em; }
-.inventory-heading span { color: #7f8b94; font-size: 8px; font-weight: 500; }
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(150, 183, 194, .18);
+  color: var(--pale);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .22em;
+}
+#inventory-close {
+  min-width: 0;
+  min-height: 30px;
+  padding: 0 10px;
+  font-size: 8px;
+  letter-spacing: .14em;
+  color: var(--ink-dim);
+}
+.panel-section { margin-top: 18px; }
+.panel-section h3 {
+  margin: 0 0 8px;
+  color: var(--ink-faint);
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .24em;
+}
+.panel-lines,
+#objective-progress,
 #inventory-items {
-  margin: 14px 0 0; color: #aebec8; font: 10px/2 ui-monospace, SFMono-Regular, Menlo, monospace;
-  white-space: pre-wrap;
+  color: #c2ccd4;
+  font: 10px/1.8 ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: .02em;
+  overflow-wrap: anywhere;
 }
-#victory {
-  position: fixed; inset: 0; z-index: 11; display: grid; place-items: center;
-  background: rgba(5, 8, 10, .88); backdrop-filter: blur(5px);
-}
-.victory-panel { border-color: rgba(84, 167, 126, .5); }
-.victory-panel .game-over-kicker { color: #78bd98; }
-#new-run { margin-top: 22px; padding: 0 22px; border-color: rgba(84, 167, 126, .7); cursor: pointer; }
-@media (max-width: 700px), (pointer: coarse) {
-  #inventory-panel { top: 165px; left: 14px; right: auto; width: min(280px, calc(100% - 28px)); }
-  #objective-progress { max-width: min(260px, calc(100vw - 28px)); }
-}
+.panel-lines > * + * { margin-top: 6px; }
+#objective-progress { white-space: pre-line; }
+#inventory-items { white-space: pre-wrap; }
+#objective-progress { color: #b6c2cb; }
+#objective-progress::first-line { color: var(--gold); }
+#puzzle-hint { color: var(--gold); }
+#save-status { color: #80c9a7; }
+#undercroft-status { color: #8ac9a6; }
+#voice-status { color: #b6a9d6; }
+#performance-status { color: #5f6c76; font-size: 9px; }
 
-#crosshair { z-index: 3; }
+/* The drawer is a deliberate overlay: while it is open the message lane steps
+   aside so the prompt and the survivor's voice stay readable beside it. */
+#hud.is-drawer-open #message-lane { padding-right: 388px; }
+#hud.is-drawer-open .controls { opacity: 0; }
 
-#interaction-prompt, .controls { z-index: 3; }
-#threat-warning { z-index: 4; }
+/* --------------------------------------------------------------- settings */
 
-
-/* Sprint 08 environmental readability and Sprint 12 accessibility settings. */
-#undercroft-status { margin-top: 6px; color: #8ac9a6; font-size: 9px; letter-spacing: .1em; }
-#performance-status { margin-top: 5px; color: #74828c; font-size: 8px; letter-spacing: .09em; }
-#settings-action {
-  position: fixed; top: 18px; right: 20px; z-index: 8; min-height: 34px; padding: 0 12px;
-  border: 1px solid rgba(190, 205, 214, .35); border-radius: 4px; background: rgba(7, 10, 14, .88);
-  color: #dce3e8; font: 700 9px/1 ui-sans-serif, system-ui, sans-serif; letter-spacing: .12em;
-}
 #settings-panel {
-  position: fixed; top: 60px; right: 20px; z-index: 8; width: min(280px, calc(100% - 32px));
-  padding: 16px; border: 1px solid rgba(190, 205, 214, .3); border-radius: 4px;
-  background: rgba(7, 10, 14, .96); color: #e7e9ec; box-shadow: 0 12px 36px rgba(0,0,0,.5);
+  position: fixed;
+  top: 56px;
+  right: var(--hud-x);
+  z-index: 9;
+  width: min(300px, calc(100% - 28px));
+  padding: 16px;
+  border: 1px solid rgba(190, 205, 214, .28);
+  border-radius: 4px;
+  background: rgba(6, 9, 13, .97);
+  color: var(--ink);
+  box-shadow: 0 16px 44px rgba(0, 0, 0, .6);
+  pointer-events: auto;
 }
 #settings-panel h2 { margin: 0 0 14px; font-size: 11px; letter-spacing: .18em; }
 #settings-panel label { display: flex; align-items: center; gap: 9px; margin: 12px 0; color: #c5d0d8; font-size: 10px; letter-spacing: .08em; }
 #settings-panel input { accent-color: #8ac9a6; width: 16px; height: 16px; }
 #settings-panel p { margin: 12px 0 0; color: #85929b; font-size: 9px; }
+
+/* ---------------------------------------------------- story note and cards */
+
 #story-note {
-  position: fixed; inset: 0; z-index: 12; display: grid; place-items: center;
-  padding: 20px; background: rgba(3, 5, 8, .82); backdrop-filter: blur(4px);
+  position: fixed;
+  inset: 0;
+  z-index: 12;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(3, 5, 8, .82);
+  backdrop-filter: blur(4px);
 }
 .story-note-panel {
-  width: min(480px, 100%); padding: 26px; border: 1px solid rgba(190, 170, 120, .38);
-  background: rgba(15, 15, 14, .98); box-shadow: 0 18px 50px rgba(0,0,0,.56);
+  width: min(480px, 100%);
+  padding: 26px;
+  border: 1px solid rgba(190, 170, 120, .38);
+  background: rgba(15, 15, 14, .98);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, .56);
 }
 .story-note-kicker { color: #ad9a6b; font-size: 8px; letter-spacing: .2em; }
 .story-note-panel h2 { margin: 14px 0; color: #e0d5b7; font-size: 17px; letter-spacing: .1em; }
 #story-note-body { color: #b8b7ad; font: 12px/1.8 Georgia, serif; }
 #story-note-close {
-  margin-top: 18px; min-height: 38px; padding: 0 16px; border: 1px solid rgba(190,170,120,.48);
-  background: rgba(40,35,25,.72); color: #e3d5af; font-size: 9px; letter-spacing: .12em;
+  margin-top: 18px;
+  min-height: 38px;
+  padding: 0 16px;
+  border: 1px solid rgba(190, 170, 120, .48);
+  background: rgba(40, 35, 25, .72);
+  color: #e3d5af;
+  font-size: 9px;
+  letter-spacing: .12em;
+  cursor: pointer;
 }
-html[data-reduced-motion="true"] *, html[data-reduced-motion="true"] *::before, html[data-reduced-motion="true"] *::after {
-  animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important;
+#game-over,
+#victory {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(5, 6, 9, .88);
+  backdrop-filter: blur(5px);
 }
+#game-over { z-index: 10; }
+#victory { z-index: 11; background: rgba(5, 8, 10, .88); }
+.game-over-panel {
+  width: min(440px, calc(100% - 32px));
+  padding: 32px 26px;
+  border: 1px solid rgba(184, 75, 69, .45);
+  background: rgba(15, 12, 15, .96);
+  text-align: center;
+}
+.game-over-kicker { color: var(--blood); font-size: 9px; letter-spacing: .24em; }
+.game-over-panel h1 { margin: 18px 0 12px; font-size: clamp(22px, 5vw, 32px); letter-spacing: .08em; }
+.game-over-panel p { color: #b7c1c9; font-size: 12px; }
+#restart-game { margin-top: 22px; padding: 0 22px; border-color: rgba(184, 75, 69, .7); }
+.victory-panel { border-color: rgba(84, 167, 126, .5); }
+.victory-panel .game-over-kicker { color: #78bd98; }
+#new-run { margin-top: 22px; padding: 0 22px; border-color: rgba(84, 167, 126, .7); }
+
+/* ------------------------------------------------------------ preferences */
+
+html[data-reduced-motion="true"] *,
+html[data-reduced-motion="true"] *::before,
+html[data-reduced-motion="true"] *::after {
+  animation-duration: .01ms !important;
+  animation-iteration-count: 1 !important;
+  scroll-behavior: auto !important;
+  transition-duration: .01ms !important;
+}
+
 html[data-high-contrast="true"] #hud,
-html[data-high-contrast="true"] #interaction-prompt,
+html[data-high-contrast="true"] #inventory-panel,
 html[data-high-contrast="true"] #settings-panel {
-  color: #fff; text-shadow: 0 2px 5px #000, 0 0 2px #000;
+  color: #fff;
+  text-shadow: 0 2px 5px #000, 0 0 2px #000;
 }
 html[data-high-contrast="true"] #objective,
-html[data-high-contrast="true"] #puzzle-hint,
-html[data-high-contrast="true"] #inventory-status,
-html[data-high-contrast="true"] #undercroft-status { color: #fff2a8; }
+html[data-high-contrast="true"] .objective-kicker,
+html[data-high-contrast="true"] #hud-toast,
+html[data-high-contrast="true"] #voice-line,
+html[data-high-contrast="true"] #interaction-prompt {
+  color: #fff2a8;
+}
+html[data-high-contrast="true"] #hud-toast,
+html[data-high-contrast="true"] #voice-line,
+html[data-high-contrast="true"] #interaction-prompt,
+html[data-high-contrast="true"] #threat-chip,
+html[data-high-contrast="true"] #hud-controls button {
+  border-color: rgba(255, 255, 255, .62);
+  background: rgba(0, 0, 0, .9);
+}
+html[data-high-contrast="true"] #health-track,
+html[data-high-contrast="true"] #fear-track { border-color: rgba(255, 255, 255, .7); background: #000; }
+html[data-high-contrast="true"] .hud-label,
+html[data-high-contrast="true"] #health-value,
+html[data-high-contrast="true"] #fear-value { color: #fff; }
+html[data-high-contrast="true"] #inventory-panel { background: #000; }
+
+/* --------------------------------------------------------------- phone */
+
 @media (max-width: 700px), (pointer: coarse) {
-  #settings-action { top: 12px; right: 12px; min-height: 38px; }
-  #settings-panel { top: 58px; right: 12px; }
+  :root { --hud-x: 14px; --hud-y: 12px; }
+  #hud {
+    gap: 8px 10px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto auto 1fr auto;
+    grid-template-areas:
+      "objective controls"
+      "vitals    threat"
+      "alert     alert"
+      "message   message"
+      "actions   actions";
+  }
+  #hud::before { height: 116px; }
+  #hud::after { height: 168px; }
+
+  .brand { font-size: 11px; letter-spacing: .24em; }
+  .brand span { display: none; }
+  #status { font-size: 8px; letter-spacing: .12em; }
+  #intro:not(.is-gone) + .objective-kicker { margin-top: 10px; }
+  #objective { font-size: 11px; letter-spacing: .08em; }
+  #objective-block { max-width: 100%; }
+
+  #hud-controls { flex-direction: column; align-items: flex-end; gap: 5px; }
+  #hud-controls button { min-height: 26px; padding: 0 8px; font-size: 7px; }
+  #settings-action .label-full { display: none; }
+  #settings-action .label-short { display: inline; }
+
+  #vitals { align-self: start; justify-self: stretch; gap: 5px; }
+  #survival-status, #fear-status { width: 100%; font-size: 7px; letter-spacing: .1em; gap: 6px; }
+  .hud-label { width: 38px; }
+  #health-track, #fear-track { height: 5px; }
+  #health-value, #fear-value { min-width: 26px; font-size: 7px; }
+
+  #threat-chip { align-self: center; justify-self: end; padding: 4px 9px; font-size: 8px; letter-spacing: .14em; }
+
+  #alert-lane { width: 100%; }
+  #threat-warning { font-size: 9px; letter-spacing: .1em; padding: 8px 10px; }
+
+  /* Keep the message lane clear of the virtual stick on the left. */
+  #message-lane { padding-left: 136px; align-items: flex-end; gap: 6px; }
+  #hud-toast { font-size: 8px; letter-spacing: .08em; text-align: right; }
+  #voice-line { padding: 6px 10px 5px; }
+  #voice-text { font-size: 14px; }
+  #interaction-prompt { font-size: 9px; letter-spacing: .1em; padding: 8px 11px; text-align: right; }
+
+  .controls { display: none; }
+  #action-dock { justify-self: stretch; }
+  #touch-controls {
+    display: flex;
+    gap: 5px;
+    width: 100%;
+    z-index: 5;
+  }
+  #touch-controls button {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 4px;
+    font-size: 8px;
+    letter-spacing: .04em;
+  }
+
+  /* Full-width sheet on a phone: opaque, so nothing shows through it. */
+  #inventory-panel { top: 0; width: 100%; padding: 14px 16px 28px; background: #07090c; }
+  #hud.is-drawer-open #message-lane { padding-right: 0; }
+  #settings-panel { top: 48px; right: 12px; width: min(320px, calc(100% - 24px)); }
   #story-note { padding: 12px; }
   .story-note-panel { padding: 20px; }
+}
+
+/* Short landscape phones: the vitals and the dock need less room. */
+@media (max-height: 520px) and (pointer: coarse) {
+  #hud { grid-template-rows: auto 1fr auto; grid-template-areas: "objective controls" "vitals threat" "message actions"; }
+  #alert-lane { display: none; }
+  #message-lane { padding-left: 120px; }
 }
