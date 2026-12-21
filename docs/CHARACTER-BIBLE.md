@@ -32,25 +32,25 @@ The integration candidate includes five additional GLB-backed creatures managed 
 - **Silhouette:** low, arm-led crawl with a dragging body.
 - **Signature:** nails on tile followed by a body drag.
 - **Planned counterplay:** light management, height awareness and narrow service routes.
-- **Status:** GLB/model data and prototype presence/notice/hunt/scare/retreat behavior exist in the candidate. The dedicated laundry encounter and full behavior are not yet implemented.
+- **Status:** GLB/model data and the shared bounded encounter loop exist. The Crawler now recoils only when directly illuminated by the player's flashlight cone with clear line of sight. A dedicated laundry encounter, crawl-space route and full behavior are not yet implemented.
 
 ### THE PRESENCE
 - **Silhouette:** upright gliding figure; intentionally little or no footfall.
 - **Signature:** close-frequency tones that beat against one another.
 - **Planned role:** atmospheric threat and spatial uncertainty, rather than another ordinary chase enemy.
-- **Status:** model/data and procedural voice exist in the candidate. Narrative role and final use are not approved.
+- **Status:** model/data and procedural voice exist. Periodic footstep transients are suppressed so its identity is the continuous spatial drone and rising tonal cue. Narrative role and final use remain unapproved.
 
 ### THE NURSE
 - **Silhouette:** upright clinical uniform, rigid posture and interrupted step rhythm.
 - **Signature:** paired heel clicks separated by unnaturally long silence.
 - **Planned counterplay:** listen, avoid careless running, and use distractions.
-- **Status:** GLB/model data and an initial running/flashlight-stimulus investigation rule exist in the candidate: running/flashlight stimulus stores a last-known position, with line-of-sight reacquisition and timeout. Final distraction design, route pacing, voice timing and encounter balance remain future work.
+- **Status:** GLB/model data and a running/flashlight-stimulus investigation rule exist: running/flashlight stimulus stores a last-known position, reacquires by line of sight and has a hard five-second timeout, including blocked paths. Final distraction design, route pacing, voice timing and encounter balance remain future work.
 
 ### THE PATIENT
 - **Silhouette:** hunched gait and uneven movement.
 - **Signature:** dragging foot and a falling-pitch groan.
 - **Planned counterplay:** verify the route and do not approach every apparently helpless figure.
-- **Status:** model/data and generic creature loop exist in the candidate. The patient-note author is not confirmed to be this creature.
+- **Status:** model/data and a gaze-deception prototype exist. It freezes while inside the player's camera view cone with clear line of sight, cancels notice while watched and advances outside view. This is not eye tracking and still needs balancing. The patient-note author is not confirmed to be this creature.
 
 ### THE WARDEN
 - **Silhouette:** broad, upright, heavy movement.
