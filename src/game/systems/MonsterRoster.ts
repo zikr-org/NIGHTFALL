@@ -71,12 +71,14 @@ export interface MonsterDefinition {
  * Its definition lives here so the same generator, loader and material path dress it, and
  * so it is available to anything else that wants the stalker's silhouette.
  */
+const STALKER_MODEL_URL = import.meta.env.VITE_STALKER_MODEL_URL?.trim() || "/models/stalker.glb";
+
 export const STALKER: MonsterDefinition = {
     id: "stalker",
     name: "الوحش",
     signature: "wet bare feet, one dragging behind the other, over a sub-bass breath",
     movement: "long slow stride, shoulders high, head tilted as if listening",
-    modelUrl: "/models/stalker.glb",
+    modelUrl: STALKER_MODEL_URL,
     spawn: { x: 0, z: -21.2 },
     yaw: 0,
     scale: 1,
