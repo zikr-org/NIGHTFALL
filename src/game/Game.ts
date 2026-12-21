@@ -405,7 +405,6 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       stalkerAI.destroy();
       stalkerModel.destroy();
       monsters.destroy();
-      touch.destroy();
       app.destroy();
     }
   };
