@@ -1,22 +1,30 @@
 # Sprint 16 — Procedural Character Pass
 
-## الهدف
+## Goal
 
-استبدال كبسولتي اللاعب والـStalker بهيئات أصلية منخفضة المضلع قابلة للتحريك، دون إضافة أصل خارجي أو تغيير أنظمة اللعب القائمة.
+Replace the original player and Stalker capsules with original low-poly procedural humanoid assemblies without adding an external model asset or changing the core gameplay systems.
 
-## ما تغير
+## Delivered in Sprint 16
 
-- إضافة `CharacterRigSystem.ts` لبناء نموذج اللاعب والـStalker من مجسمات PlayCanvas البدائية وخامات مشتركة.
-- تحريك الذراعين والساقين والرأس وفق مدخلات اللاعب وحالات المطارد.
-- توجيه الوجه نحو محور PlayCanvas الأمامي المحلي `-Z`، وضبط هندسة الساقين كي لا تغوص الأحذية تحت أرضية المستوى.
-- تقييد توهج عيني المطارد بحالة المطاردة مع إبقاء الإشارة الثابتة في Reduced Motion.
-- إيقاف التحريك الإجرائي عند تفعيل Reduced Motion دون إخفاء المطارد النشط أو إشارة المطاردة.
-- تسجيل حدود النموذج الإجرائي وعدم نسبته إلى rig نهائي.
+- CharacterRigSystem builds the player and Stalker from PlayCanvas primitives and shared runtime materials.
+- Arms, legs and head move procedurally from player input and Stalker state.
+- Local forward axis (-Z), footwear direction and foot clearance were corrected.
+- Shoulder sockets, wrist cuffs and overlapping hands improve the arm attachment read.
+- Stalker eyes are state-driven and appear only during chase.
+- Reduced Motion stops procedural limb/head motion without hiding an active Stalker.
+- Static content checks guard character orientation, footwear clearance and Reduced Motion behavior.
 
-## خارج النطاق
+## Deliberate scope boundaries
 
-لم تُنفذ وحوش Nurse وPatient وCrawler وWarden ولا شخصيات NPC، ولا نظام ملاحة جديد أو ملفات صوت/نماذج خارجية. تبقى قصص الشخصيات المقترحة غير مثبتة.
+Sprint 16 did not deliver realistic final character art, motion capture, a player skeletal GLB, a full authored state graph, or the four expansion enemies as finished gameplay encounters.
 
-## التحقق
+## Subsequent integration candidate — separate from Sprint 16
 
-تتضمن `verify:content` حراس رجوع للمحور والقدمين وإشارة Reduced Motion. تُشغّل أوامر التحقق القياسية قبل الدمج. ويلزم اختبار بصري ولعبي يدوي على الكمبيوتر والهاتف للتأكد من مفاصل الأطراف، الرسوم، التصادم، الأداء وReduced Motion؛ لا يُستبدل هذا بفحص TypeScript أو نجاح البناء.
+The later integration/playable candidate adds a generated GLB pipeline for six creatures, named animation clips, a model fallback system, five roaming-creature prototypes, a touch controller, hospital dressing/lighting, Arabic HUD and the automatic survivor voice prototype. These additions are not part of the historical Sprint 16 acceptance criteria and are not production-approved until the current integration PR passes CI and manual QA.
+
+## Required validation
+
+- Verify body-part attachment and floor contact at idle/walk/run.
+- Inspect the Stalker GLB/fallback and eye-state cue under flashlight and low light.
+- Confirm Reduced Motion behavior for the player and loaded creature clips.
+- Test collision, camera clearance and performance on desktop and touch hardware.
