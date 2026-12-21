@@ -9,6 +9,13 @@
 
 export type MonsterId = "stalker" | "crawler" | "presence" | "nurse" | "patient" | "warden";
 
+/**
+ * How a creature closes on the player. The state machine is shared; this is what makes
+ * the approach itself different, so a player can name the creature by the way it moves
+ * before they ever see it.
+ */
+export type MonsterTrait = "skitter" | "gaze" | "patrol" | "relentless" | "interceptor";
+
 export interface MonsterGait {
   /** Metres per second while unaware / while hunting. */
   patrolSpeed: number;
@@ -29,6 +36,8 @@ export interface MonsterBehavior {
   awakenRadius: number;
   /** Distance at which it notices and turns to the player. */
   noticeRadius: number;
+  /** Half-angle of the cone it can notice you in, degrees. 180 hears you from anywhere. */
+  noticeCone: number;
   /** Distance at which it commits and closes in. */
   huntRadius: number;
   /** Distance at which the scare fires. */
@@ -68,6 +77,8 @@ export interface MonsterDefinition {
   /** Multiplied with the atlas texture. The torch is bright; this keeps cloth off white. */
   tone: number;
   gait: MonsterGait;
+  /** How it closes on the player. The stalker's approach belongs to StalkerAISystem. */
+  trait: MonsterTrait;
   behavior: MonsterBehavior;
   /** Threat line shown when the creature commits. */
   threatLine: string;
@@ -103,7 +114,10 @@ export const STALKER: MonsterDefinition = {
       clipSpeedReference: 1.5,
       footfallInterval: 1.15
     },
-    behavior: { awakenRadius: 22, noticeRadius: 13, huntRadius: 9, scareRadius: 1.7, resetRadius: 11 },
+    // Unused by the director: StalkerAISystem drives the antagonist. Kept so the
+    // definition stays one shape.
+    trait: "patrol",
+    behavior: { awakenRadius: 22, noticeRadius: 13, noticeCone: 180, huntRadius: 9, scareRadius: 1.7, resetRadius: 11 },
     threatLine: "الوحش شافك — اجري!",
     scareLine: "بقى فوقك."
 };
@@ -133,7 +147,8 @@ export const MONSTERS: MonsterDefinition[] = [
       clipSpeedReference: 0.9,
       footfallInterval: 1.5
     },
-    behavior: { awakenRadius: 16, noticeRadius: 9, huntRadius: 6.5, scareRadius: 1.3, resetRadius: 8 },
+    trait: "skitter",
+    behavior: { awakenRadius: 16, noticeRadius: 9, noticeCone: 180, huntRadius: 6.5, scareRadius: 1.3, resetRadius: 8 },
     threatLine: "في حاجة واطية جاية في الممر",
     scareLine: "زحف على رجلك."
   },
@@ -160,7 +175,8 @@ export const MONSTERS: MonsterDefinition[] = [
       clipSpeedReference: 0.8,
       footfallInterval: 2.6
     },
-    behavior: { awakenRadius: 14, noticeRadius: 11, huntRadius: 8, scareRadius: 1.8, resetRadius: 9 },
+    trait: "gaze",
+    behavior: { awakenRadius: 14, noticeRadius: 11, noticeCone: 180, huntRadius: 8, scareRadius: 1.8, resetRadius: 9 },
     threatLine: "الهوا اتغيّر",
     scareLine: "كان في الأوضة أصلًا."
   },
@@ -187,7 +203,8 @@ export const MONSTERS: MonsterDefinition[] = [
       clipSpeedReference: 0.85,
       footfallInterval: 1.6
     },
-    behavior: { awakenRadius: 15, noticeRadius: 10, huntRadius: 7, scareRadius: 1.5, resetRadius: 8 },
+    trait: "patrol",
+    behavior: { awakenRadius: 15, noticeRadius: 10, noticeCone: 70, huntRadius: 7, scareRadius: 1.5, resetRadius: 8 },
     threatLine: "الممرضة بتلف على الغرف",
     scareLine: "كانت واقفة ساكنة طول الوقت."
   },
@@ -214,7 +231,8 @@ export const MONSTERS: MonsterDefinition[] = [
       clipSpeedReference: 0.6,
       footfallInterval: 1.9
     },
-    behavior: { awakenRadius: 15, noticeRadius: 8, huntRadius: 6, scareRadius: 1.4, resetRadius: 7 },
+    trait: "relentless",
+    behavior: { awakenRadius: 15, noticeRadius: 8, noticeCone: 180, huntRadius: 6, scareRadius: 1.4, resetRadius: 7 },
     threatLine: "في مريض خرج من سريره",
     scareLine: "كان مستني حد يعدي."
   },
@@ -241,7 +259,8 @@ export const MONSTERS: MonsterDefinition[] = [
       clipSpeedReference: 1.2,
       footfallInterval: 1.35
     },
-    behavior: { awakenRadius: 20, noticeRadius: 14, huntRadius: 10, scareRadius: 2.0, resetRadius: 12 },
+    trait: "interceptor",
+    behavior: { awakenRadius: 20, noticeRadius: 14, noticeCone: 110, huntRadius: 10, scareRadius: 2.0, resetRadius: 12 },
     threatLine: "الغفير ساب المحطة",
     scareLine: "حطّ إيده في الباب."
   }

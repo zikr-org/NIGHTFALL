@@ -15,6 +15,8 @@ interface MonsterRuntime {
   lastCueAt: number;
   /** Capture-only: hold the creature still so a screenshot can be framed. */
   frozen: MonsterMotion | null;
+  /** Seconds spent in the current state, for the trait-specific approach cycles. */
+  phase: number;
 }
 
 export interface MonsterStatus {
@@ -38,6 +40,8 @@ export class MonsterDirector {
   readonly voices = new MonsterVoices();
   private elapsed = 0;
   private readonly leash = 9;
+  private readonly playerVelocity = new pc.Vec3();
+  private readonly lastPlayerPosition = new pc.Vec3();
 
   constructor(
     app: pc.Application,
@@ -50,7 +54,7 @@ export class MonsterDirector {
     for (const definition of MONSTERS) {
       const entity = entities.get(definition.id);
       if (!entity) continue;
-      this.runtime.push({ definition, entity, state: "asleep", timer: 0, speed: 0, lastCueAt: 0, frozen: null });
+      this.runtime.push({ definition, entity, state: "asleep", timer: 0, speed: 0, lastCueAt: 0, frozen: null, phase: 0 });
     }
   }
 
@@ -92,10 +96,13 @@ export class MonsterDirector {
   update(dt: number): void {
     this.elapsed += dt;
     const playerPosition = this.player.getPosition();
+    this.playerVelocity.copy(playerPosition).sub(this.lastPlayerPosition).mulScalar(1 / Math.max(dt, 1e-4));
+    this.lastPlayerPosition.copy(playerPosition);
     const voices: VoiceState[] = [];
 
     for (const entry of this.runtime) {
       const definition = entry.definition;
+      entry.phase += dt;
       const position = entry.entity.getPosition();
       const distance = position.distance(playerPosition);
       const eye = position.clone();
@@ -126,7 +133,7 @@ export class MonsterDirector {
           }
           break;
         case "present":
-          if (distance <= definition.behavior.noticeRadius && canSee) {
+          if (this.noticed(entry, playerPosition, distance, canSee)) {
             this.enter(entry, "notice");
             this.dispatch("nightfall:monster-notice", definition, definition.threatLine);
             this.voices.cue(definition.id, "notice");
@@ -142,25 +149,29 @@ export class MonsterDirector {
           break;
         case "hunt": {
           this.face(entry, playerPosition);
-          const leashPosition = this.leashPosition(entry, position);
-          if (distance > definition.behavior.scareRadius) {
-            this.advance(entry, playerPosition, definition.gait.huntSpeed, dt);
-          }
-          if (leashPosition > this.leash) {
-            this.enter(entry, "retreat");
-            break;
+          if (distance > definition.behavior.scareRadius) this.approach(entry, playerPosition, dt);
+          else entry.speed = 0;
+          // The relentless one does not give up and does not go home.
+          if (definition.trait !== "relentless") {
+            if (this.leashPosition(entry, position) > this.leash) {
+              this.enter(entry, "retreat");
+              break;
+            }
+            if (distance > definition.behavior.huntRadius * 1.6) {
+              this.enter(entry, "retreat");
+              break;
+            }
           }
           if (distance <= definition.behavior.scareRadius && canSee) {
             this.enter(entry, "scare");
             this.dispatch("nightfall:monster-scare", definition, definition.scareLine);
             this.voices.cue(definition.id, "scare");
           }
-          if (distance > definition.behavior.huntRadius * 1.6) this.enter(entry, "retreat");
           break;
         }
         case "scare":
           entry.timer -= dt;
-          if (entry.timer <= 0) this.enter(entry, "retreat");
+          if (entry.timer <= 0) this.enter(entry, definition.trait === "relentless" ? "hunt" : "retreat");
           break;
         case "retreat": {
           const home = new pc.Vec3(definition.spawn.x, position.y, definition.spawn.z);
@@ -200,6 +211,80 @@ export class MonsterDirector {
     this.voices.setListener(cameraPosition, forward, up);
     this.voices.update(dt, voices);
     this.models.update(dt);
+  }
+
+  /** Does this creature notice the player right now, by sight inside its cone or by sound? */
+  private noticed(entry: MonsterRuntime, playerPosition: pc.Vec3, distance: number, canSee: boolean): boolean {
+    const behavior = entry.definition.behavior;
+    if (distance > behavior.noticeRadius) return false;
+    if (!canSee) return behavior.noticeCone >= 180; // ears only
+    return this.withinCone(entry, playerPosition, behavior.noticeCone);
+  }
+
+  private withinCone(entry: MonsterRuntime, target: pc.Vec3, halfAngleDeg: number): boolean {
+    if (halfAngleDeg >= 180) return true;
+    const forward = entry.entity.forward;
+    const toTarget = target.clone().sub(entry.entity.getPosition());
+    toTarget.y = 0;
+    if (toTarget.lengthSq() < 1e-6) return true;
+    toTarget.normalize();
+    const flatForward = new pc.Vec3(forward.x, 0, forward.z);
+    if (flatForward.lengthSq() < 1e-6) return true;
+    flatForward.normalize();
+    return flatForward.dot(toTarget) >= Math.cos((halfAngleDeg * Math.PI) / 180);
+  }
+
+  /** True when the player's camera is pointed at this creature closely enough to hold it still. */
+  private playerLooksAt(position: pc.Vec3): boolean {
+    const cameraPosition = this.camera.getPosition();
+    const toCreature = position.clone().sub(cameraPosition);
+    const distance = toCreature.length();
+    if (distance < 0.5 || distance > 30) return false;
+    toCreature.normalize();
+    return this.camera.forward.dot(toCreature) > 0.55;
+  }
+
+  /**
+   * The approach itself, which is what tells the creatures apart before they are visible.
+   *
+   * skitter     - bursts of speed with dead stops between them
+   * gaze        - only moves while the player is not looking at it
+   * patrol      - step, hitch, step: an uneven cycle with a pause in the middle
+   * relentless  - straight in at a constant speed, never lets up
+   * interceptor - heads for where the player is going rather than where they are
+   */
+  private approach(entry: MonsterRuntime, playerPosition: pc.Vec3, dt: number): void {
+    const definition = entry.definition;
+    const speed = definition.gait.huntSpeed;
+    switch (definition.trait) {
+      case "gaze":
+        if (this.playerLooksAt(entry.entity.getPosition())) {
+          entry.speed = 0;
+          return;
+        }
+        this.advance(entry, playerPosition, speed, dt);
+        return;
+      case "skitter": {
+        const cycle = entry.phase % 1.05;
+        if (cycle < 0.55) this.advance(entry, playerPosition, speed * 1.6, dt);
+        else entry.speed = 0;
+        return;
+      }
+      case "patrol": {
+        const cycle = entry.phase % 1.9;
+        const stepping = cycle < 0.95 || (cycle > 1.35 && cycle < 1.75);
+        if (stepping) this.advance(entry, playerPosition, speed, dt);
+        else entry.speed = 0;
+        return;
+      }
+      case "interceptor": {
+        const lead = this.playerVelocity.clone().mulScalar(1.1);
+        this.advance(entry, playerPosition.clone().add(lead), definition.gait.patrolSpeed * 1.6, dt);
+        return;
+      }
+      default:
+        this.advance(entry, playerPosition, speed, dt);
+    }
   }
 
   private motionFor(entry: MonsterRuntime): MonsterMotion {
@@ -262,6 +347,7 @@ export class MonsterDirector {
   private enter(entry: MonsterRuntime, state: DirectorState): void {
     if (entry.state === state) return;
     entry.state = state;
+    entry.phase = 0;
     const behavior = entry.definition.behavior;
     if (state === "notice") entry.timer = 1.1;
     if (state === "scare") entry.timer = 1.4;
