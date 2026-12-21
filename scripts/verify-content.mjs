@@ -42,7 +42,7 @@ for (const id of ["fear-track", "fear-fill", "fear-value", "voice-line", "voice-
   assert.ok(html.includes(`id="${id}"`), `Missing voice/fear HUD element: ${id}`);
 }
 
-for (const id of ["generator-fuse", "generator-console", "checkpoint-undercroft", "patient-note", "incident-report"]) {
+for (const id of ["generator-fuse", "generator-console", "checkpoint-undercroft", "patient-note", "incident-report", "night-shift-log"]) {
   assert.ok(level.includes(`"${id}"`), `Missing gameplay target: ${id}`);
 }
 assert.ok(game.includes("hasGeneratorFuse") && game.includes("substationOnline"), "Substation progression is not wired.");
