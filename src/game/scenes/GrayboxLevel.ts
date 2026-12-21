@@ -1,6 +1,7 @@
 import * as pc from "playcanvas";
 import { BoxCollider, boxCollider } from "../systems/Collision";
 import { createProceduralCharacter, type ProceduralCharacterRig } from "../systems/CharacterRigSystem";
+import { createCompanionRig, type CompanionRig } from "../systems/CompanionRig";
 import type { PickupId, PickupTarget } from "../systems/InteractionSystem";
 import type { PowerSwitchId } from "../systems/SecurityPuzzleSystem";
 
@@ -16,6 +17,13 @@ export interface GrayboxScene {
   stalker: pc.Entity;
   playerRig: ProceduralCharacterRig;
   horrorLight: pc.Entity;
+  companion: pc.Entity;
+  companionRig: CompanionRig;
+  linenDoor: PickupTarget;
+  linenDoorLeaf: pc.Entity;
+  linenDoorCollider: BoxCollider;
+  linenShelf: pc.Entity;
+  linenShelfCollider: BoxCollider;
   switches: Record<PowerSwitchId, pc.Entity>;
   /** Shared surface materials, upgraded to textured PBR after the textures load. */
   materials: { wall: pc.StandardMaterial; floor: pc.StandardMaterial; concrete: pc.StandardMaterial; trim: pc.StandardMaterial };
@@ -531,6 +539,39 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   addCeilingLight(app, "ExitVestibule_Light", 0, -51.6, ceilingPanel);
   addCeilingLight(app, "ExitVestibule_Light_End", 0, -53.9, ceilingPanel);
 
+  // Linen store off the undercroft corridor: a freestanding room whose door faces up the
+  // corridor, so the player meets it head on. A steel shelf has collapsed against the door.
+  const storeMat = material(new pc.Color(0.26, 0.28, 0.29));
+  addBox(app, "LinenStore_Floor", new pc.Vec3(-1.1, -0.14, -30.7), new pc.Vec3(1.9, 0.02, 2.6), concrete);
+  addWallAlongX(app, "LinenStore_South", -32.0, -2.05, -0.15, storeMat, colliders);
+  addWallAlongZ(app, "LinenStore_East", -0.15, -32.0, -29.4, [], storeMat, colliders);
+  // North face is split around the doorway.
+  addWallAlongX(app, "LinenStore_North_Left", -29.4, -2.05, -1.45, storeMat, colliders);
+  addWallAlongX(app, "LinenStore_North_Right", -29.4, -0.35, -0.15, storeMat, colliders);
+  addBox(app, "LinenStore_Door_Lintel", new pc.Vec3(-0.9, 2.78, -29.4), new pc.Vec3(1.1, 0.62, 0.12), storeMat, colliders);
+  addCeilingLight(app, "LinenStore_Light", -1.1, -30.7, ceilingPanel);
+  addBox(app, "LinenStore_Shelf_Unit", new pc.Vec3(-1.85, 0.95, -30.9), new pc.Vec3(0.42, 1.9, 1.9), trim);
+  addBox(app, "LinenStore_Shelf_Rail", new pc.Vec3(-1.85, 1.95, -30.9), new pc.Vec3(0.5, 0.1, 2.0), trim);
+
+  const linenDoorLeaf = addBox(
+    app,
+    "LinenStore_Door_Leaf",
+    new pc.Vec3(-0.9, 1.2, -29.4),
+    new pc.Vec3(1.1, 2.35, 0.11),
+    material(new pc.Color(0.15, 0.17, 0.18), 0.5),
+    colliders
+  );
+  const linenDoorCollider = colliders[colliders.length - 1];
+  const linenShelf = addBox(
+    app,
+    "LinenStore_Collapsed_Shelf",
+    new pc.Vec3(-0.9, 0.82, -28.82),
+    new pc.Vec3(1.25, 1.64, 0.6),
+    material(new pc.Color(0.2, 0.22, 0.23), 0.35),
+    colliders
+  );
+  const linenShelfCollider = colliders[colliders.length - 1];
+
   const securityDoor = addBox(
     app,
     "SecurityGate_DoorLeaf",
@@ -863,6 +904,23 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   app.root.addChild(player);
   const playerRig = createProceduralCharacter(player, "player");
 
+  // Lilian waits inside the linen store until the player pries the door open.
+  const companion = new pc.Entity("Lilian");
+  companion.setLocalScale(0.94, 0.94, 0.94);
+  companion.setLocalPosition(-1.1, 0.78, -30.6);
+  app.root.addChild(companion);
+  const companionRig = createCompanionRig(companion);
+  companion.lookAt(-1.1, 0.78, -26.0);
+  const linenDoor: PickupTarget = {
+    id: "linen-door",
+    // The shelf is the target, not the leaf: it is what the player sees and what blocks the ray.
+    entity: linenShelf,
+    prompt: "PRY THE DOOR OPEN · IT WILL BE LOUD",
+    radius: 1.4,
+    kind: "interactive"
+  };
+  pickups.push(linenDoor);
+
   const camera = new pc.Entity("ThirdPersonCamera");
   camera.addComponent("camera", {
     clearColor: new pc.Color(0.018, 0.025, 0.035),
@@ -886,6 +944,7 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
 
   return {
     player, camera, colliders, cameraBlockers, pickups, securityDoor, securityDoorCollider, stalker, playerRig, horrorLight, switches,
+    companion, companionRig, linenDoor, linenDoorLeaf, linenDoorCollider, linenShelf, linenShelfCollider,
     materials: { wall, floor: corridorFloor, concrete, trim }
   };
 }

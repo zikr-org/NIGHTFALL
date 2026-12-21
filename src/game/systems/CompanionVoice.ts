@@ -1,0 +1,135 @@
+export type CompanionLineId =
+  | "meet" | "pry" | "names" | "stalker-first" | "chase" | "calm"
+  | "wait" | "follow" | "light" | "leave";
+
+interface CompanionLine {
+  arabic: string;
+  english: string;
+}
+
+/**
+ * Lilian's spoken lines. Egyptian colloquial Arabic, her own register: low and level when
+ * it is safe, nothing at all when it is not. No Quran, ever, and no religious formula that
+ * belongs to Layl. The audio here is a browser voice, marked as placeholder on screen; the
+ * recorded performance replaces this file's speech path only, never the timing or the states.
+ */
+const LINES: Record<CompanionLineId, CompanionLine> = {
+  meet: {
+    arabic: "في حد؟ … أنا سامع نفس. لو انت بره، متجيش بسرعة. في حاجة في الممر.",
+    english: "Is someone there? I can hear breathing. If you're out there, don't come fast. There's something in the corridor."
+  },
+  pry: {
+    arabic: "استنى… استنى، أنا ورا الباب.",
+    english: "Wait… wait, I'm behind the door."
+  },
+  names: {
+    arabic: "أنا ليليان. أنا كنت شغالة هنا… الكهربا. وأنت شكلك تعبان أوي.",
+    english: "I'm Lilian. I worked here… electrical. You look like you've had a worse night than me."
+  },
+  "stalker-first": {
+    arabic: "شفت ده؟ … ده مش عيان. العيان مش بيمشي كده.",
+    english: "Did you see that? That's not a patient. A patient doesn't walk like that."
+  },
+  chase: {
+    arabic: "اجري يا ليل! متبصش ورا!",
+    english: "Run, Layl! Don't look back!"
+  },
+  calm: {
+    arabic: "خلاص يا ليل. أنا معاك. خد نفس، إحنا لسه هنا.",
+    english: "It's over, Layl. I'm with you. Breathe, we're still here."
+  },
+  wait: {
+    arabic: "ماشي، هستنى. بس متطولش… أنا مش هستنى كتير تاني.",
+    english: "Fine, I'll wait. Just don't take long. I'm not waiting long again."
+  },
+  follow: {
+    arabic: "أنا وراك.",
+    english: "I'm behind you."
+  },
+  light: {
+    arabic: "هشيل النور… خلي عينك على الممر.",
+    english: "I'll take the light… keep your eyes on the corridor."
+  },
+  leave: {
+    arabic: "لو سامعني… متسيبنيش.",
+    english: "If you can hear me… don't leave me here."
+  }
+};
+
+const PLACEHOLDER_TAG = "PLACEHOLDER VOICE";
+
+/**
+ * Subtitle-first companion voice. The subtitle is the source of truth for what she said;
+ * speech is best effort and never required for the line to count as spoken.
+ */
+export class CompanionVoice {
+  private readonly lineElement = document.querySelector<HTMLElement>("#companion-line");
+  private readonly textElement = document.querySelector<HTMLElement>("#companion-line-text");
+  private readonly glossElement = document.querySelector<HTMLElement>("#companion-line-gloss");
+  private readonly tagElement = document.querySelector<HTMLElement>("#companion-line-tag");
+  private hideTimer = 0;
+  private lastSpokenAt = 0;
+
+  constructor() {
+    if (this.tagElement) this.tagElement.textContent = PLACEHOLDER_TAG;
+    if (this.lineElement) this.lineElement.hidden = true;
+  }
+
+  /** True while a line is still on screen, so callers can avoid stepping on themselves. */
+  get isSpeaking(): boolean {
+    return this.hideTimer > 0;
+  }
+
+  say(id: CompanionLineId): void {
+    const line = LINES[id];
+    if (!line) return;
+    this.show(line);
+    this.speak(line.arabic);
+  }
+
+  /** Subtitles without speech, for states where she is heard but not talking (breath, a shout). */
+  whisper(id: CompanionLineId): void {
+    const line = LINES[id];
+    if (line) this.show(line);
+  }
+
+  private show(line: CompanionLine): void {
+    if (this.textElement) this.textElement.textContent = line.arabic;
+    if (this.glossElement) this.glossElement.textContent = line.english;
+    if (this.lineElement) this.lineElement.hidden = false;
+    // Rough read time: Arabic at about 11 characters a second, with a floor of 3 s.
+    this.hideTimer = Math.max(3, line.arabic.length / 11);
+  }
+
+  private speak(text: string): void {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    const audioButton = document.querySelector<HTMLButtonElement>("#audio-action");
+    if (audioButton?.getAttribute("aria-pressed") === "false") return;
+    const now = performance.now();
+    if (now - this.lastSpokenAt < 900) return;
+    this.lastSpokenAt = now;
+
+    const synthesis = window.speechSynthesis;
+    const utterance = new SpeechSynthesisUtterance(text);
+    const arabicVoice = synthesis.getVoices().find((voice) => voice.lang?.toLowerCase().startsWith("ar"));
+    if (arabicVoice) utterance.voice = arabicVoice;
+    utterance.lang = arabicVoice?.lang ?? "ar-EG";
+    // No pitch shift, no filter, no processing: the same rule as the recorded script.
+    utterance.rate = 0.86;
+    utterance.pitch = 1;
+    utterance.volume = 0.85;
+    synthesis.cancel();
+    synthesis.speak(utterance);
+  }
+
+  update(dt: number): void {
+    if (this.hideTimer <= 0) return;
+    this.hideTimer = Math.max(0, this.hideTimer - dt);
+    if (this.hideTimer === 0 && this.lineElement) this.lineElement.hidden = true;
+  }
+
+  destroy(): void {
+    if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
+    if (this.lineElement) this.lineElement.hidden = true;
+  }
+}

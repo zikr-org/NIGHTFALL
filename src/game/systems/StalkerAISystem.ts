@@ -56,6 +56,21 @@ export class StalkerAISystem {
     this.setThreat("خطوات ورا البوابة");
   }
 
+  /**
+   * Something loud happened here. The Stalker walks to it and searches, without needing
+   * to have seen or heard the player first. Used when the linen store door is forced.
+   */
+  disturb(position: pc.Vec3): void {
+    if (!this.started || this.state === "dormant" || this.state === "stunned") return;
+    this.lastKnown.copy(position);
+    this.lostSightRemaining = 0;
+    this.attackWindupRemaining = 0;
+    if (this.state !== "chase") {
+      this.setState("investigate");
+      this.setThreat("SOMETHING MOVED IN THE UNDERCROFT");
+    }
+  }
+
   /** The flash only affects a nearby Stalker with an unobstructed line of sight. */
   stunFrom(sourcePosition: pc.Vec3): boolean {
     if (!this.started || this.state === "dormant" || this.state === "stunned") return false;

@@ -22,6 +22,8 @@ import { AccessibilitySettingsSystem } from "./systems/AccessibilitySettingsSyst
 import { HudSystem } from "./systems/HudSystem";
 import { PerformanceMonitorSystem } from "./systems/PerformanceMonitorSystem";
 import { CharacterRigSystem } from "./systems/CharacterRigSystem";
+import { CompanionSystem, type CompanionOrder } from "./systems/CompanionSystem";
+import { CompanionVoice } from "./systems/CompanionVoice";
 import { applyHospitalLook, loadHospitalTextures } from "./HospitalLook";
 import { dressHospital } from "./HospitalDressing";
 import { lightHospital } from "./HospitalLighting";
@@ -72,6 +74,17 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   const player = level.player;
   const camera = level.camera;
   const characterRigs = new CharacterRigSystem(level.playerRig);
+  const companionVoice = new CompanionVoice();
+  const companion = new CompanionSystem(level.companion, level.companionRig, player, level.colliders, companionVoice, {
+    onCue: (cue) => soundscape.playCue(cue),
+    onRescued: () => {
+      const warning = document.querySelector<HTMLElement>("#threat-warning");
+      if (warning) {
+        warning.hidden = false;
+        warning.textContent = "LILIAN IS WITH YOU — SHE CANNOT RUN";
+      }
+    }
+  });
   const monsters = new MonsterDirector(app, player, camera, level.colliders);
   // There is one stalker: the antagonist the AI drives, wearing the generated model. It is
   // not one of the director's roaming creatures, so it is mounted here rather than spawned.
@@ -166,6 +179,25 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   );
   defense = new DefenseSystem(app, () => stalkerAI.stunFrom(player.getPosition()));
 
+  /** Forcing the linen store door is loud, and it is the moment Lilian joins the run. */
+  const openLinenDoor = (): void => {
+    if (!level.linenDoor.entity.enabled) return;
+    level.linenDoor.entity.enabled = false;
+    level.linenShelf.enabled = false;
+    level.linenDoorLeaf.enabled = false;
+    level.linenDoor.entity.setPosition(0, -40, 0);
+    level.linenShelf.setPosition(0, -40, 0);
+    level.linenDoorLeaf.setPosition(0, -40, 0);
+    for (const collider of [level.linenDoorCollider, level.linenShelfCollider]) {
+      collider.min.set(0, -100, 0);
+      collider.max.set(0, -99, 0);
+    }
+    soundscape.playCue("metal");
+    atmosphere.triggerFlicker(1.3);
+    companion.rescue();
+    stalkerAI.disturb(new pc.Vec3(0, 0.95, -30.7));
+  };
+
   securityPuzzle = new SecurityPuzzleSystem(
     level.securityDoor,
     level.securityDoorCollider,
@@ -183,7 +215,9 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
 
   interactions = new InteractionSystem(app, camera, player, level.pickups, (target) => {
     if (target.kind === "interactive") {
-      if (target.id === "hide-wardrobe" || target.id === "hide-under-bed") {
+      if (target.id === "linen-door") {
+        openLinenDoor();
+      } else if (target.id === "hide-wardrobe" || target.id === "hide-under-bed") {
         hiding?.toggle(target);
       } else if (
         target.id === "checkpoint-start" ||
@@ -370,6 +404,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     performance.update(dt);
     render.update(dt, performance.fps);
     atmosphere.update(dt, stalkerState, playerHidden, dhikr.fearLevel, breath);
+    companionVoice.update(dt);
 
     if (!health.isDead && !objectives.isComplete) {
       if (!hiding?.isHidden) controller.update(dt);
@@ -388,11 +423,38 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
         playerNoise: dhikr.noiseFactor
       });
       characterRigs.update(dt, controller.isMoving, controller.isRunning);
+      companion.update(dt, {
+        stalkerState: stalkerAI.currentState,
+        stalkerPosition: level.stalker.getPosition(),
+        playerHidden: hiding?.isHidden ?? false,
+        playerMoving: controller.isMoving
+      });
       stalkerModel.setMotion(STALKER.id, STALKER_MOTION[stalkerAI.currentState]);
       monsters.update(dt);
     }
   };
   app.on("update", updateGame);
+
+  const orderButtons: Array<[string, CompanionOrder]> = [
+    ["#companion-follow", "follow"],
+    ["#companion-wait", "wait"],
+    ["#companion-guide", "guide"]
+  ];
+  const refreshOrderButtons = (active: CompanionOrder | null): void => {
+    for (const [selector, order] of orderButtons) {
+      document.querySelector<HTMLButtonElement>(selector)?.setAttribute("aria-pressed", String(order === active));
+    }
+  };
+  const orderHandlers = orderButtons.map(([selector, order]) => {
+    const button = document.querySelector<HTMLButtonElement>(selector);
+    const handler = (): void => {
+      companion.setOrder(order);
+      refreshOrderButtons(order);
+    };
+    button?.addEventListener("click", handler);
+    return { button, handler };
+  });
+  refreshOrderButtons(null);
   void loadHospitalTextures(app).then((textures) => {
     if (textures) applyHospitalLook(app, level, textures);
   });
@@ -413,6 +475,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       __nightfall: {
         pc, app, player, camera, followCamera, controller, touch, flashlight, health, hiding, defense, interactions,
         securityPuzzle, stalkerAI, checkpoints, inventory, objectives, chapters, soundscape, atmosphere, accessibility, performance, render,
+        companion, companionVoice, companionRig: level.companionRig, linenDoor: level.linenDoor, openLinenDoor,
         characterRigs, playerRig: level.playerRig, stalkerModel, dhikr, hud, monsters,
         colliders: level.colliders, pickups: level.pickups, progress,
         /** Dev-only: advance the simulation without waiting on the software renderer. */
@@ -444,6 +507,9 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       health.destroy();
       securityPuzzle?.destroy();
       stalkerAI.destroy();
+      companion.destroy();
+      companionVoice.destroy();
+      for (const { button, handler } of orderHandlers) button?.removeEventListener("click", handler);
       stalkerModel.destroy();
       monsters.destroy();
       touch.destroy();

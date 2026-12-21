@@ -67,6 +67,22 @@
             <span class="hud-label">الخوف</span>
             <div id="fear-track" role="progressbar" aria-label="مستوى الخوف" aria-valuemin="0" aria-valuemax="100" aria-valuenow="12">
               <div id="fear-fill"></div>
+      <div id="companion-panel" hidden>
+        <div id="companion-name"><span lang="ar" dir="rtl">ليليان</span><span>LILIAN</span></div>
+        <div id="companion-state">TRAPPED BEHIND THE DOOR</div>
+        <div id="companion-orders">
+          <button id="companion-follow" type="button">FOLLOW</button>
+          <button id="companion-wait" type="button">WAIT</button>
+          <button id="companion-guide" type="button">GUIDE</button>
+        </div>
+      </div>
+
+      <div id="companion-line" role="status" aria-live="polite" hidden>
+        <p id="companion-line-text" lang="ar" dir="rtl"></p>
+        <p id="companion-line-gloss"></p>
+        <span id="companion-line-tag">PLACEHOLDER VOICE</span>
+      </div>
+
             </div>
             <span id="fear-value" dir="ltr">12</span>
           </div>

@@ -18,6 +18,9 @@ const accessibility = read("src/game/systems/AccessibilitySettingsSystem.ts");
 const packageJson = JSON.parse(read("package.json"));
 const characterRig = read("src/game/systems/CharacterRigSystem.ts");
 const monsterModel = read("src/game/systems/MonsterModelSystem.ts");
+const companionSystem = read("src/game/systems/CompanionSystem.ts");
+const companionRig = read("src/game/systems/CompanionRig.ts");
+const companionVoice = read("src/game/systems/CompanionVoice.ts");
 const stalkerAi = read("src/game/systems/StalkerAISystem.ts");
 const dhikr = read("src/game/systems/DhikrSystem.ts");
 const dhikrLines = read("src/game/content/dhikrLines.ts");
@@ -30,6 +33,19 @@ for (const id of [
   "performance-status", "generator-fuse"
 ]) {
   assert.ok(html.includes(`id="${id}"`) || level.includes(`"${id}"`), `Missing UI/level element: ${id}`);
+}
+
+for (const id of ["companion-panel", "companion-state", "companion-line", "companion-line-text", "companion-follow", "companion-wait", "companion-guide"]) {
+  assert.ok(html.includes(`id="${id}"`), `Missing companion UI element: ${id}`);
+}
+
+assert.ok(level.includes("createCompanionRig") && level.includes('"linen-door"'), "Lilian is not placed in the level.");
+assert.ok(game.includes("companion.update") && game.includes("openLinenDoor"), "The companion is not driven by the game loop.");
+assert.ok(companionSystem.includes("silenceGrade") && companionSystem.includes("fearMultiplier"), "Companion silence or fear coupling is missing.");
+assert.ok(companionRig.includes("dataset.reducedMotion"), "Companion motion must respect Reduced Motion.");
+assert.ok(companionVoice.includes("speechSynthesis") && companionVoice.includes("PLACEHOLDER VOICE"), "Companion voice must be marked as a placeholder.");
+for (const verse of ["بسم الله الرحمن الرحيم", "قل هو الله أحد", "حسبي الله لا إله إلا هو"]) {
+  assert.ok(!companionVoice.includes(verse), "Lilian must never speak Quran: the line belongs to Layl alone.");
 }
 
 for (const id of ["fear-track", "fear-fill", "fear-value", "voice-line", "voice-text", "voice-mode", "voice-status"]) {

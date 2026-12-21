@@ -17,6 +17,7 @@ export type PickupId =
   | "security-door"
   | "hide-wardrobe"
   | "hide-under-bed"
+ | "linen-door"
   | "generator-fuse"
   | "generator-console"
   | "checkpoint-undercroft"
