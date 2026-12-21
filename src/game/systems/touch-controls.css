@@ -1,12 +1,12 @@
 /*
  * Touch controls layer. Kept in its own stylesheet and its own DOM so it never fights
- * the HUD: the layer sits below the HUD buttons in the stack and only the two input
- * zones accept pointer events.
+ * the HUD: the game canvas is below this layer, while the HUD and its action buttons
+ * sit above it. Only the two input zones accept pointer events.
  */
 #nf-touch {
   position: fixed;
   inset: 0;
-  z-index: 3;
+  z-index: 1;
   pointer-events: none;
   touch-action: none;
   user-select: none;
