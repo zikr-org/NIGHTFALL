@@ -1,47 +1,60 @@
-# NIGHTFALL — Production Deployment
+# NIGHTFALL — Production Deployment and Candidate Status
 
-## Latest production release — 2026-12-21
+## Current live production — 2026-12-21
 
 - Platform: Vercel Hobby.
+- Project: nightfall.
+- Repository: zikr-org/NIGHTFALL.
 - Production aliases: https://nightfall-ochre.vercel.app and https://nightfall-zikr1.vercel.app.
-- Deployment status: `READY`.
-- Vercel deployment ID: `dpl_4xDyRokQcKgvwpqF3t2wvkn4CeEv`.
-- Deployment URL: https://nightfall-9jvkqh89o-zikr1.vercel.app.
-- Source repository: `zikr-org/NIGHTFALL`.
-- Source branch: `main`.
-- Source commit: `bed03aec92d5d64903d3d7ecb0fb77677b46f7cb`.
-- Release PR: [#17](https://github.com/zikr-org/NIGHTFALL/pull/17), merged 2026-12-21 00:59:30 UTC.
-- GitHub Actions run: [#157](https://github.com/zikr-org/NIGHTFALL/actions/runs/50704445948), completed successfully.
-- Production error scan: no runtime errors reported by Vercel for the selected 24-hour window at verification time.
-- Region: `iad1`.
+- Latest Vercel deployment observed: dpl_7CKT2Ae2jYi8Q8zFPYKQ74zFFcsT.
+- Deployment URL: https://nightfall-qd8g7wxm6-zikr1.vercel.app.
+- Deployment state: READY.
+- Source branch: main.
+- Source commit: cb739da271669445e52bcd9b3b3f2deef8c87f57.
+- The production gameplay code was promoted by PR #17 at commit bed03aec92d5d64903d3d7ecb0fb77677b46f7cb; PR #19 subsequently refreshed release/QA documentation.
+- Vercel runtime scan returned no errors in the selected 24-hour window at the time of verification. This is not a full gameplay test.
 
-The release includes the Sprint 16 procedural Player/Stalker rig, the follow-up shoulder/hand/boot attachment correction from PR #16, and the Stalker line-of-sight attack safety correction from PR #18. The latter requires visible line of sight both before the attack wind-up and again at damage impact; a pending wind-up is cancelled when distance or cover breaks the attack.
+## Production verification already recorded
 
-## Verification performed for this release
+- TypeScript typecheck, Vite production build and verify:content passed in the release workflow for the prior main release.
+- PR #18 added Stalker attack line-of-sight checks before wind-up and at impact.
+- PR #17 promoted the Sprint 16 player/Stalker procedural rig and safety fix.
+- The deployment reached READY and production aliases were assigned.
 
-- PR #18 CI passed TypeScript typecheck, production build and `verify:content`.
-- PR #18 Vercel preview reached `READY`.
-- PR #17 promotion checks passed on the current `develop` head before merge.
-- Production GitHub Actions run #157 completed with `success`.
-- Vercel production deployment reached `READY` and the canonical production aliases were assigned.
-- Vercel runtime error scan reported no errors in the selected 24-hour window.
+## Integration stabilization candidate — NOT production
 
-## Build and performance notes
+- Candidate branch: release/integration-stabilization-2026-12-21.
+- Base: integration/playable, which was verified as 21 commits ahead of main and 0 commits behind at integration review time.
+- The candidate combines the hospital dressing/lighting pass, Arabic HUD and font, dynamic touch controls, movement/breath model, six generated GLB creatures, MonsterDirector/MonsterVoices, automatic survivor voice/dhikr prototype and related docs.
+- Candidate-only maintenance already made: remove duplicate TouchControls.destroy() call, extend static validation, update README, character/AI/animation/asset architecture docs, add STORY-BIBLE and Sprints 17–22 roadmap.
+- Candidate is not deployed to production, has not received CI sign-off in this stabilization pass, and has not completed device/audio/offline QA.
+- A comment in HospitalLook.ts claims the bundled PBR textures are CC0 ambientCG assets, but the exact source asset IDs/pages are absent from the current repository asset register. This provenance gate remains open.
+- There is no root LICENSE file in the repository. Do not imply project-wide redistribution permission until the owner approves and commits a license.
 
-- Vite emitted a chunk-size warning: `dist/assets/index-CbXtcEWF.js` was 2,246.71 kB (582.62 kB gzip); the CSS bundle was 8.09 kB (2.41 kB gzip).
-- The build completed successfully. This is a performance optimization item, not a failed deployment.
-- Vercel's npm output also emitted environment/install-script warnings; `npm ci` completed and reported zero known vulnerabilities in its audit.
+## Build and performance risks
 
-## Manual QA status — not signed off
+- The last production report recorded a main JS chunk of approximately 2,246.71 kB uncompressed (582.62 kB gzip). It built successfully but needs splitting and performance work.
+- The integration candidate adds several GLBs, textures and a font. Its bundle, transfer size, first-frame time and mobile memory use must be measured independently.
+- The PWA service worker caches the app shell and built JS/CSS; optional model/texture cold-start offline behavior is not guaranteed until tested after an online asset load.
 
-The production deployment is live, but it is **not a completed manual QA certification**. The project owner explicitly accepted the release risk before the first production promotion (recorded in PR #13). That authorization is a release decision, not evidence that desktop, touch, accessibility/audio or offline tests passed.
+## Manual QA status — NOT signed off
 
-The remaining hands-on checks are tracked in [RELEASE-CHECKLIST.md](./RELEASE-CHECKLIST.md). Do not mark those checks complete based on successful CI, build output, a READY deployment or a clean runtime-error scan.
+The existing release promotion was authorized before all hands-on checks were complete. That was a release-risk decision, not a manual QA approval.
+
+The current checklist remains open for:
+- full desktop gameplay from fresh run to exit;
+- checkpoint/reload/death recovery;
+- touch movement and camera on an actual phone;
+- Stalker attack fairness and creature encounter counterplay;
+- audio, Arabic voice placeholder behavior and Reduced Motion;
+- PWA install, cache update and airplane-mode reload;
+- asset provenance and project license decision.
+
+Do not mark the candidate production-ready based only on a green CI result or Vercel READY state.
 
 ## Runtime and integrations
 
-- Existing checkpoint/save data remains browser-local.
-- Supabase, Cloudinary and Cloudflare resources are not configured as part of this release.
-- No external character, model or audio assets were added in Sprint 16.
-- No root `LICENSE` file is present; this document makes no claim about redistribution rights for project code.
-- The current Player and Stalker bodies are original PlayCanvas procedural primitives, not final skeletal models or AAA-quality assets.
+- Saves and accessibility preferences are browser-local.
+- Supabase, Cloudinary and Cloudflare are not configured as runtime dependencies.
+- Vercel remains the current hosting platform.
+- No final recorded human voice pack or motion-capture asset is included.
