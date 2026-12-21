@@ -39,7 +39,7 @@ const VOICE_LEVEL: Record<MonsterId, number> = {
   presence: 1,
   nurse: 52,
   patient: 23,
-  warden: 43
+  warden: 32
 };
 
 const reducedMotion = (): boolean => document.documentElement.dataset.reducedMotion === "true";
@@ -491,7 +491,9 @@ export class MonsterVoices {
       curve[i] = Math.tanh(x * 3.2);
     }
     shaper.curve = curve;
-    for (const frequency of [62, 93.5]) {
+    // 93.5 Hz sat on the stalker's dominant partial and the two share the deep corridor,
+    // so the horn moves up a fourth: same character, clear of the stalker's band.
+    for (const frequency of [82, 120]) {
       const osc = context.createOscillator();
       osc.type = "sawtooth";
       osc.frequency.value = frequency;

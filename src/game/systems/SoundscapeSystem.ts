@@ -153,14 +153,16 @@ export class SoundscapeSystem {
         this.tone(bus, 784, 1.3, "sine", 0.025, 784, 0.18);
         break;
       // Fear crossing a line. Three steps up, each one less musical than the last.
+      // The two low steps measured 25 dB under the rest of the cues, which is a sound
+      // nobody would notice: raised so each step is a step you hear.
       case "fear-warn":
-        this.tone(bus, 148, 0.5, "triangle", 0.05, 132);
-        this.tone(bus, 296, 0.4, "sine", 0.02, 270, 0.05);
+        this.tone(bus, 148, 0.5, "triangle", 0.19, 132);
+        this.tone(bus, 296, 0.4, "sine", 0.07, 270, 0.05);
         break;
       case "fear-panic":
-        this.tone(bus, 92, 0.7, "sawtooth", 0.07, 74);
-        this.tone(bus, 184, 0.55, "triangle", 0.03, 150, 0.04);
-        this.noiseBurst(bus, 0.3, 0.02, 3200);
+        this.tone(bus, 92, 0.7, "sawtooth", 0.26, 74);
+        this.tone(bus, 184, 0.55, "triangle", 0.1, 150, 0.04);
+        this.noiseBurst(bus, 0.3, 0.07, 3200);
         break;
       case "fear-critical":
         this.tone(bus, 48, 1.6, "sine", 0.16, 41);

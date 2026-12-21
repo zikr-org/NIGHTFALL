@@ -16,22 +16,34 @@ await page.evaluate(() => {
   const analyser = ctx.createAnalyser();
   analyser.fftSize = 2048;
   window.__nightfall.audio.connectTap(analyser);
+  window.__r = { rec: null, chunks: [], dest: null,
+    start() { const dest = ctx.createMediaStreamDestination(); window.__nightfall.audio.connectTap(dest);
+      this.dest = dest; this.chunks = []; this.rec = new MediaRecorder(dest.stream, { mimeType: "audio/webm;codecs=opus", audioBitsPerSecond: 160000 });
+      this.rec.ondataavailable = (e) => { if (e.data.size) this.chunks.push(e.data); }; this.rec.start(100); },
+    async stop() { const chunks = this.chunks; await new Promise((res) => { this.rec.onstop = () => res(); this.rec.stop(); });
+      const bytes = new Uint8Array(await new Blob(chunks, { type: "audio/webm" }).arrayBuffer()); try { this.dest.disconnect(); } catch {} return Array.from(bytes); } };
   window.__probe = { analyser, buf: new Float32Array(analyser.fftSize), peaks: [],
     run(ms) { this.peaks = []; return new Promise((resolve) => { const t0 = performance.now();
       const tick = () => { analyser.getFloatTimeDomainData(this.buf); let p = 0; for (const v of this.buf) { const a = Math.abs(v); if (a > p) p = a; } this.peaks.push(p);
         if (performance.now() - t0 < ms) setTimeout(tick, 25); else resolve(this.peaks); }; tick(); }); } };
 });
 const db = (v) => (v > 0 ? 20 * Math.log10(v) : -120);
-for (const id of ["crawler", "presence", "nurse", "patient", "warden"]) {
+const ids = process.argv.slice(2).filter((a) => !/^\d+$/.test(a));
+const durationMs = Number(process.argv.slice(2).find((a) => /^\d+$/.test(a)) ?? 8000);
+await page.evaluate((ms) => { window.__durationMs = ms; }, durationMs);
+for (const id of (ids.length ? ids : ["crawler", "presence", "nurse", "patient", "warden"])) {
   await page.evaluate((id) => {
     const n = window.__nightfall;
     n.player.setPosition(0, 0.9, 10);
-    n.audio.duck("ambience", 0.02, 30);
+    // Silence the bed and the spoken lines at the bus, not the duck stage: the voice
+    // player restores the duck when a line ends, which would put the bed back mid-window.
+    if (n.audio.bus("ambience")) n.audio.bus("ambience").gain.value = 0;
+    if (n.audio.bus("voice")) n.audio.bus("voice").gain.value = 0;
     n.monsters.entityFor(id).setPosition(0, 0.9, -5);
     n.monsters.force(id, "hunt");
   }, id);
   await page.evaluate(() => window.__r.start());
-  const peaks = await page.evaluate(() => window.__probe.run(3000));
+  const peaks = await page.evaluate(() => window.__probe.run(window.__durationMs));
   const bytes = await page.evaluate(() => window.__r.stop());
   fs.writeFileSync(`/downloads/audio-check/probe-${id}.webm`, Buffer.from(bytes));
   const status = await page.evaluate((id) => window.__nightfall.monsters.status.find((s) => s.id === id), id);
