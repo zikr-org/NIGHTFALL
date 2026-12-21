@@ -64,6 +64,20 @@ defects. The six generated creatures are all at 0.000 today. A replacement mesh 
 measured the same way before it goes in, because its skeleton and its clips are its own and
 none of the existing offsets apply to it.
 
+## A taller threat pose has to extend, not translate
+
+The generator normalises every clip's lowest vertex to the floor, so raising a creature's
+hips does nothing to its silhouette: the grounding pass takes the lift straight back out.
+Measured, on three attempts at the stalker, nurse and patient - hips up, spine straight,
+arms raised, and the pose envelope moved by 0% in height each time.
+
+If a threat pose has to read as a different shape from the walk, the change has to come
+from extending the body: a spine that straightens, a neck that reaches, arms that go past
+vertical, a lunge that changes the depth. Translating the body vertically cannot work while
+the grounding pass is doing its job. The crawler's scare is the working example - 0.96 m
+tall walking, 2.03 m rearing - and it got there by pitching the body up about the hips,
+not by lifting it.
+
 ## What fails silently, and what now says so
 
 | Symptom | Cause | Evidence |

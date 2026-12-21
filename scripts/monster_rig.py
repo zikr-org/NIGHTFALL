@@ -30,8 +30,8 @@ def tone_tile(brightness):
     return int(round(b * (ATLAS * ATLAS - 1)))
 
 
-def mottled_texture(width=128, height=128, seed=7, stain=0.55):
-    """A stain-and-grain atlas: 16 tones, each with its own blotches and grain.
+def mottled_texture(width=512, height=512, seed=7, stain=0.55):
+    """A stain-and-grain atlas: 16 tones, each with its own blotches, grain and crevice.
 
     One texture and one material, but a part can still be a pale gown or a dark head
     by pointing its UVs at a different tile. Nothing here is downloaded art.
@@ -47,10 +47,18 @@ def mottled_texture(width=128, height=128, seed=7, stain=0.55):
             for (fx, fy, amp) in ((3.0, 2.0, 0.5), (7.0, 5.0, 0.28), (13.0, 11.0, 0.14)):
                 blotch += amp * (0.5 + 0.5 * math.sin(6.2831 * (u * fx + 0.3 * math.sin(v * fy * 3.0)) + seed))
             blotch /= 0.92
-            grain = _noise(x, y, seed) * 0.5 + _noise(x // 3, y // 3, seed + 11) * 0.5
+            grain = (_noise(x, y, seed) * 0.45 + _noise(x // 3, y // 3, seed + 11) * 0.3
+                     + _noise(x // 9, y // 9, seed + 23) * 0.25)
             streak = 0.5 + 0.5 * math.sin(6.2831 * (u * 18.0 + 0.15 * math.sin(v * 9.0)))
-            value = 1.0 - stain * (0.45 * (1.0 - blotch) + 0.35 * (1.0 - grain) + 0.2 * (1.0 - streak))
-            c = max(0.0, min(1.0, tone * (0.72 + 0.4 * value)))
+            # Coarse dark patches, the sort that read as soaked cloth or bruised skin.
+            patch = _noise(x // 24, y // 24, seed + 41)
+            # Crevices: the seam between parts darkens, so the body is not one smooth sheet.
+            edge = min(u, 1.0 - u, v, 1.0 - v)
+            crevice = 1.0 - max(0.0, 0.14 - edge) / 0.14
+            value = 1.0 - stain * (0.34 * (1.0 - blotch) + 0.26 * (1.0 - grain)
+                                   + 0.16 * (1.0 - streak) + 0.24 * patch)
+            value *= 0.55 + 0.45 * crevice
+            c = max(0.0, min(1.0, tone * (0.58 + 0.62 * value)))
             pixels.extend((int(c * 255), int(c * 255), int(c * 255), 255))
     return bytes(pixels)
 
@@ -132,13 +140,13 @@ def build_monster(spec, out_path):
     acc_idx = g.add_uint_accessor(mb.indices, "SCALAR", bits=16 if len(positions) < 65536 else 32)
 
     texture = mottled_texture(seed=spec.get("texture_seed", 7), stain=spec.get("stain", 0.55))
-    g.add_png(128, 128, texture)
+    g.add_png(512, 512, texture)
     g.materials.append({
         "name": spec["id"] + "_mat",
         "pbrMetallicRoughness": {
             "baseColorTexture": {"index": 0},
             "metallicFactor": 0.0,
-            "roughnessFactor": 1.0,
+            "roughnessFactor": 0.55,
         },
         "doubleSided": True,
     })
