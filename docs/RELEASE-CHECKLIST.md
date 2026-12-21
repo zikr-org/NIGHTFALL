@@ -25,7 +25,7 @@
 - [ ] Trigger Crawler, Presence, Nurse, Patient and Warden individually in their intended zones.
 - [ ] Confirm all roaming creatures stop detecting a hidden player and retreat to their authored zones.
 - [ ] Verify each creature's silhouette, named animation clips, eye cue, sound signature and retreat/leash behavior.
-- [ ] Confirm Nurse investigates running/flashlight noise at intended ranges, moves to last-known position, reacquires only with clear sight, and times out fairly.
+- [ ] Confirm Nurse reacts to running (sound) and nearby flashlight (light) stimuli at intended ranges, moves to a floor-aligned last-known position, reacquires only with clear sight, and times out fairly.
 - [ ] Confirm creature scares are readable and escapable; no spawn-instant hit, blocked route or softlock.
 - [ ] Complete the service passage → undercroft route.
 - [ ] Collect the fuse; verify generator console rejection before fuse; activate generator and powered exit.
