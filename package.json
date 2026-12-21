@@ -9,6 +9,7 @@
     "preview": "vite preview --host 0.0.0.0",
     "typecheck": "tsc --noEmit",
     "verify:content": "node scripts/verify-content.mjs",
+    "check:strings": "node scripts/check-strings.mjs",
     "build:mobile": "npm run build && cap sync android",
     "android:apk": "npm run build:mobile && cd android && ./gradlew assembleDebug",
     "android:bundle": "npm run build:mobile && cd android && ./gradlew bundleRelease",

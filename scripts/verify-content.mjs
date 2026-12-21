@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 import { needsNoCredit, readNotUsed, registerProblems } from "./licence-register.mjs";
 
 const read = (path) => {
@@ -264,3 +265,9 @@ for (const dropped of readNotUsed("public/models")) {
 }
 
 console.log("NIGHTFALL content verification passed.");
+
+// Every Arabic string the interface can render must be in the approved register
+// (src/game/content/strings-ar.json). This is what stops a typo, a half-translated line or an
+// English label reaching a player without anyone having looked at it.
+const stringsCheck = spawnSync(process.execPath, ["scripts/check-strings.mjs"], { stdio: "inherit" });
+assert.strictEqual(stringsCheck.status, 0, "Arabic string check failed.");

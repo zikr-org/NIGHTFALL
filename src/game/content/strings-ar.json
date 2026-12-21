@@ -1,0 +1,1577 @@
+{
+  "note": "Approved player-facing Arabic. Change this file deliberately, in the same commit as the string.",
+  "strings": [
+    {
+      "text": "${items.length} مجسمات · الترخيص بيطلب ذكر صاحبهم",
+      "where": [
+        "src/game/systems/MenuSystem.ts"
+      ]
+    },
+    {
+      "text": "${items.length} مجسمات · مش شرط ذكر",
+      "where": [
+        "src/game/systems/MenuSystem.ts"
+      ]
+    },
+    {
+      "text": "${items.length} مجسمات · من صنع المشروع",
+      "where": [
+        "src/game/systems/MenuSystem.ts"
+      ]
+    },
+    {
+      "text": "${notUsed.length} مجسمات اتراجعت ومش في اللعبة — الأسباب في سجل التراخيص، ودي هي:",
+      "where": [
+        "src/game/systems/MenuSystem.ts"
+      ]
+    },
+    {
+      "text": "(صرخة مقطوعة)",
+      "where": [
+        "src/game/systems/CompanionVoice.ts"
+      ]
+    },
+    {
+      "text": "03:14 — نداء الغرفة C-12 اشتغل لوحده. الغرفة فاضية من ساعة ما نقلوا سريرها لتحت. فصلت النداء من اللوحة، لكنه رجع بعد دقايق. مع النداء التالت، المولد وقف تاني.\\n\\nملاحظة بخط اليد: محدش يفتح باب الخدمة قبل ما الأمن يرجع.",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
+      "text": "HIDDEN — ${this.currentSpot?.id === \"hide-wardrobe\" ? \"الدولاب\" : \"تحت السرير\"} · PRESS Q TO EXIT",
+      "where": [
+        "src/game/systems/HidingSystem.ts"
+      ]
+    },
+    {
+      "text": "WASD حركة · E استخدم · TAB الحالة · F كشاف · R وميض",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "WASD حركة · SHIFT جري · الماوس للبص · E استخدم · F كشاف · R وميض · I أو TAB الحالة · Q تخرج من الاستخباء · ESC تحرر الماوس",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "azim\", kind: \"quran\", source: \"التوبة ١٢٩\" }, { id: \"dhikr-istighfar\", arabic: \"أستغفر الله العظيم وأتوب إليه\", latin: \"astaghfirullah al-",
+      "where": [
+        "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
+      "text": "s own voice, as a frightened man muttering * to himself. Never a produced recitation, never pitch-shifted, chopped or distorted. * - The monsters never quote or mock a verse. Their Arabic is ordinary speech made * horrible by voice and delivery; their other language is invented. * * The strings below are the same lines the script document lists, so the build and the * script cannot drift apart. */ export interface DhikrLine { id: string; /** What he actually says, in Arabic. */ arabic: string; /** Latin reading, for the placeholder voice and for the sound designer. */ latin: string; /** Where the line comes from: Quran, dhikr, or ordinary speech. */ kind: \"quran\" | \"dhikr\" | \"speech\"; /** Source label shown in the script; empty for ordinary speech. */ source: string; } /** * The short set he cycles through while the player holds the dhikr action. * Short on purpose: a scared man repeats a few phrases, he does not recite a page. */ export const DHIKR_CYCLE: DhikrLine[] = [ { id: \"dhikr-istiaadha\", arabic: \"أعوذ بالله من الشيطان الرجيم\", latin: \"a",
+      "where": [
+        "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
+      "text": "shadow and colour grade. Created before the atmosphere // so the flicker light remembers the intensity the grade leaves it at. const render = new CinematicRender(app, level.camera, isMobile); // One audio graph for the whole game: cues, breath, footsteps, room beds, creatures and // the spoken lines all share a master level, a limiter and the single mute. const audio = new AudioEngine(); const soundscape = new SoundscapeSystem(audio); const voice = new VoicePlayer(audio); const footsteps = new FootstepSystem(audio); const ambience = new RoomAmbience(audio); const atmosphere = new HorrorAtmosphereSystem(level.horrorLight); const accessibility = new AccessibilitySettingsSystem(); const hud = new HudSystem(); let paused = false; const menu = new MenuSystem((value) => { paused = value; }); const performance = new PerformanceMonitorSystem(); const player = level.player; const camera = level.camera; const characterRigs = new CharacterRigSystem(level.playerRig); const companionVoice = new CompanionVoice(voice); let persistCheckpoint = (_id: string): boolean => false; const companion = new CompanionSystem(level.companion, level.companionRig, player, level.colliders, companionVoice, { onCue: (cue) => soundscape.playCue(cue), onRescued: () => { const warning = document.querySelector<HTMLElement>(\"#threat-warning\"); if (warning) { warning.hidden = false; warning.textContent = \"ليليان معاك — بس مش بتجري\"; } }, onDeath: () => { // Her death is durable: it saves immediately, so a later death of Layl reloads into a run without her. persistCheckpoint(\"companion-lost\"); const warning = document.querySelector<HTMLElement>(\"#threat-warning\"); if (warning) { warning.hidden = false; warning.textContent = \"ليليان ضاعت — انت لوحدك هنا\"; } } }); const monsters = new MonsterDirector(app, player, camera, level.colliders, audio, voice); // There is one stalker: the antagonist the AI drives, wearing the generated model. It is // not one of the director",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
+      "text": "station in the right middle ward. addBox(app, \"Station_Desk\", new pc.Vec3(5.2, 0.55, 0), new pc.Vec3(2.6, 1.1, 1), desk, colliders); addBox(app, \"Station_Counter\", new pc.Vec3(5.2, 0.9, 1.9), new pc.Vec3(2.6, 1.8, 0.45), desk, colliders); addBox(app, \"Station_Cabinet\", new pc.Vec3(3.6, 1.1, 2.9), new pc.Vec3(1.2, 2.2, 0.5), trim, colliders); // Corridor clutter: a gurney to walk around and a supply trolley. addBox(app, \"Gurney\", new pc.Vec3(-0.85, 0.4, 6.5), new pc.Vec3(0.95, 0.8, 1.9), frame, colliders); addBox(app, \"Trolley\", new pc.Vec3(0.9, 0.45, -6.2), new pc.Vec3(0.7, 0.9, 0.7), trim, colliders); // Sprint 08: hospital visual pass — wall rails, conduits, bed details and workstation clutter. const rail = material(new pc.Color(0.24, 0.29, 0.31), 0.45); const porcelain = material(new pc.Color(0.62, 0.65, 0.62), 0.38); const monitor = glow(new pc.Color(0.04, 0.16, 0.19)); addBox(app, \"Corridor_Handrail_Left\", new pc.Vec3(-corridorWallX + 0.2, 0.92, 0), new pc.Vec3(0.12, 0.1, 28), rail); addBox(app, \"Corridor_Handrail_Right\", new pc.Vec3(corridorWallX - 0.2, 0.92, 0), new pc.Vec3(0.12, 0.1, 28), rail); addBox(app, \"Corridor_Ceiling_Conduit\", new pc.Vec3(-1.35, 3.08, 0), new pc.Vec3(0.1, 0.1, 29), rail); addBox(app, \"Nurse_Monitor\", new pc.Vec3(5.2, 1.72, 0.15), new pc.Vec3(0.72, 0.52, 0.12), monitor); addBox(app, \"Nurse_Keyboard\", new pc.Vec3(5.2, 1.17, 0.32), new pc.Vec3(0.52, 0.04, 0.25), porcelain); addBox(app, \"Nurse_Stool_Seat\", new pc.Vec3(4.95, 0.52, 1.25), new pc.Vec3(0.62, 0.12, 0.62), rail, colliders); addBox(app, \"Ward_Curtain_Rail\", new pc.Vec3(-5.2, 2.65, 0.15), new pc.Vec3(0.08, 0.08, 3.8), rail); addBox(app, \"Ward_Curtain_Left\", new pc.Vec3(-5.2, 1.55, 1.45), new pc.Vec3(0.07, 2.15, 1.1), material(new pc.Color(0.24, 0.32, 0.34), 0.95)); addBox(app, \"Ward_Curtain_Right\", new pc.Vec3(-5.2, 1.55, -1.15), new pc.Vec3(0.07, 2.15, 1.1), material(new pc.Color(0.2, 0.28, 0.3), 0.95)); for (const z of [-10, 0, 10]) { addBox(app, `Wall_Pipe_Vertical_${z}`, new pc.Vec3(-corridorWallX - 0.06, 1.6, z + 2.0), new pc.Vec3(0.11, 3.0, 0.11), rail); addBox(app, `Wall_Utility_Panel_${z}`, new pc.Vec3(corridorWallX - 0.04, 1.48, z - 2.0), new pc.Vec3(0.08, 0.62, 0.48), porcelain); } // Signage above each doorway and lights down the corridor. for (const center of WARD_CENTERS) { addBox(app, `Sign_Left_${center}`, new pc.Vec3(-CORRIDOR_HALF_WIDTH + 0.03, 2.62, center), new pc.Vec3(0.06, 0.22, 0.8), sign); } for (const center of [-10, 0]) { addBox(app, `Sign_Right_${center}`, new pc.Vec3(CORRIDOR_HALF_WIDTH - 0.03, 2.62, center), new pc.Vec3(0.06, 0.22, 0.8), sign); } for (const z of [-9, 0, 9]) { addCeilingLight(app, `CeilingLight_${z}`, 0, z, ceilingPanel); } // Wards carry a fixture each; the two middle ones are actually lit. for (const center of WARD_CENTERS) { if (center === 0) { addCeilingLight(app, \"WardLight_Left\", -5.5, 0, ceilingPanel); addCeilingLight(app, \"WardLight_Right\", 5.5, 0, ceilingPanel); continue; } addBox(app, `WardPanel_Left_${center}`, new pc.Vec3(-5.5, WALL_HEIGHT - 0.05, center), new pc.Vec3(1.2, 0.05, 0.3), ceilingPanel); addBox(app, `WardPanel_Right_${center}`, new pc.Vec3(5.5, WALL_HEIGHT - 0.05, center), new pc.Vec3(1.2, 0.05, 0.3), ceilingPanel); } const pickups: PickupTarget[] = [ addPickup( app, \"Pickup_Flashlight\", \"flashlight\", new pc.Vec3(0.65, 0.48, 9.1), new pc.Vec3(0.62, 0.16, 0.18), glow(new pc.Color(0.9, 0.68, 0.24)), new pc.Color(1, 0.62, 0.22), \"خد الكشاف\" ), addPickup( app, \"Pickup_UtilityKey\", \"utility-key\", new pc.Vec3(5.1, 1.22, -0.2), new pc.Vec3(0.34, 0.08, 0.1), glow(new pc.Color(0.95, 0.78, 0.3)), new pc.Color(1, 0.78, 0.28), \"خد مفتاح الخدمة\", 1.25, \"pickup\", \"key\" ), addPickup( app, \"Pickup_Battery\", \"battery\", new pc.Vec3(-5.4, 0.82, -0.25), new pc.Vec3(0.2, 0.34, 0.16), glow(new pc.Color(0.25, 0.72, 0.82)), new pc.Color(0.22, 0.72, 1), \"خد بطارية\", 1.2 ), addPickup( app, \"Pickup_FlashBurst\", \"flare\", new pc.Vec3(1.15, 0.48, -9.4), new pc.Vec3(0.28, 0.28, 0.28), glow(new pc.Color(0.3, 0.8, 1)), new pc.Color(0.25, 0.78, 1), \"خد وميض (2 شحنة)\", 1.1 ), addPickup( app, \"Pickup_Medkit\", \"medkit\", new pc.Vec3(-1.4, 0.48, -17.15), new pc.Vec3(0.34, 0.26, 0.28), glow(new pc.Color(0.9, 0.2, 0.16)), new pc.Color(1, 0.18, 0.12), \"خد شنطة إسعاف (+40 صحة)\", 1.1 ) ]; // Undercroft pickups, a fuse gate and readable environmental story fragments. pickups.push( addPickup( app, \"Pickup_GeneratorFuse\", \"generator-fuse\", new pc.Vec3(-3.6, 0.62, -41.15), new pc.Vec3(0.34, 0.12, 0.16), glow(new pc.Color(0.8, 0.64, 0.22)), new pc.Color(1, 0.68, 0.18), \"خد فيوز المحطة\", 1.25 ), addPickup( app, \"Generator_Console\", \"generator-console\", new pc.Vec3(0.25, 1.35, -40.1), new pc.Vec3(0.18, 0.4, 0.12), glow(new pc.Color(0.15, 0.78, 0.42)), new pc.Color(0.1, 1, 0.42), \"وصّل الكهربا لشبكة الطوارئ\", 1.25, \"interactive\" ), addPickup( app, \"Checkpoint_Undercroft\", \"checkpoint-undercroft\", new pc.Vec3(3.65, 0.48, -45.25), new pc.Vec3(0.34, 0.45, 0.12), glow(new pc.Color(0.12, 0.72, 0.48)), new pc.Color(0.12, 1, 0.58), \"احفظ — غرفة المولّد\", 1.2, \"interactive\" ), addPickup( app, \"Story_PatientNote\", \"patient-note\", new pc.Vec3(-5.25, 0.48, -11.2), new pc.Vec3(0.22, 0.035, 0.3), material(new pc.Color(0.7, 0.65, 0.48)), new pc.Color(0.72, 0.58, 0.28), \"اقرا ورقة المريض\", 1.0 ), addPickup( app, \"Story_IncidentReport\", \"incident-report\", new pc.Vec3(4.65, 1.25, -41.55), new pc.Vec3(0.26, 0.035, 0.32), material(new pc.Color(0.7, 0.65, 0.48)), new pc.Color(0.72, 0.58, 0.28), \"اقرا تقرير الحادثة\", 1.0 ) ); // Chapter 04-06 documents. Every one of them is a paper a player can walk up to and read; // each adds a single fact and none of them explains the building or the Stalker. pickups.push( addPickup( app, \"Story_NightShiftLog\", \"night-shift-log\", new pc.Vec3(5.2, 1.84, 1.9), new pc.Vec3(0.24, 0.035, 0.3), material(new pc.Color(0.68, 0.64, 0.5)), new pc.Color(0.72, 0.58, 0.28), \"اقرا سجل الوردية الليلية\", 1.0 ), addPickup( app, \"Story_TransferManifest\", \"transfer-manifest\", new pc.Vec3(-6.4, 0.88, -27.3), new pc.Vec3(0.24, 0.035, 0.3), material(new pc.Color(0.7, 0.66, 0.5)), new pc.Color(0.72, 0.58, 0.28), \"اقرا سجل نقل المرضى\", 1.0 ), addPickup( app, \"Story_IsolationCard\", \"isolation-card\", new pc.Vec3(5.9, 0.9, -36.3), new pc.Vec3(0.2, 0.035, 0.26), material(new pc.Color(0.72, 0.68, 0.54)), new pc.Color(0.72, 0.58, 0.28), \"اقرا بطاقة العزل\", 1.0 ), addPickup( app, \"Story_SecurityRevision\", \"security-revision\", new pc.Vec3(8.6, 1.04, -44.0), new pc.Vec3(0.24, 0.035, 0.3), material(new pc.Color(0.68, 0.66, 0.52)), new pc.Color(0.72, 0.58, 0.28), \"اقرا سجل الأمن\", 1.0 ), addPickup( app, \"Story_MaintenanceAudio\", \"maintenance-audio\", new pc.Vec3(3.25, 2.12, -42.2), new pc.Vec3(0.22, 0.035, 0.28), material(new pc.Color(0.66, 0.64, 0.52)), new pc.Color(0.72, 0.58, 0.28), \"اقرا تفريغ تسجيل الصيانة\", 1.0 ) ); // Optional manual checkpoints and the final undercroft emergency exit. pickups.push( addPickup( app, \"Checkpoint_Start\", \"checkpoint-start\", new pc.Vec3(0, 0.48, 4.8), new pc.Vec3(0.34, 0.45, 0.12), glow(new pc.Color(0.12, 0.72, 0.48)), new pc.Color(0.12, 1, 0.58), \"احفظ — عنبر التمريض\", 1.2, \"interactive\" ), addPickup( app, \"Checkpoint_Security\", \"checkpoint-security\", new pc.Vec3(0, 0.48, -10.1), new pc.Vec3(0.34, 0.45, 0.12), glow(new pc.Color(0.12, 0.72, 0.48)), new pc.Color(0.12, 1, 0.58), \"احفظ — صالة الأمن\", 1.2, \"interactive\" ), addPickup( app, \"Checkpoint_Service\", \"checkpoint-service\", new pc.Vec3(0.82, 0.48, -17.6), new pc.Vec3(0.34, 0.45, 0.12), glow(new pc.Color(0.12, 0.72, 0.48)), new pc.Color(0.12, 1, 0.58), \"احفظ — ممر الخدمة\", 1.2, \"interactive\" ), addPickup( app, \"Hospital_ExitSwitch\", \"hospital-exit\", new pc.Vec3(1.72, 1.15, EXIT.minZ + 0.24), new pc.Vec3(0.26, 0.52, 0.12), glow(new pc.Color(0.82, 0.2, 0.12)), new pc.Color(1, 0.18, 0.08), \"شغّل باب الطوارئ\", 1.25, \"interactive\" ) ); // The lower store, beside the emergency exit: Yassin is behind this door. const lowerStoreDoor = addBox( app, \"LowerStore_Door_Leaf\", new pc.Vec3(-1.7, 1.2, -48.62), new pc.Vec3(1.15, 2.35, 0.12), material(new pc.Color(0.17, 0.19, 0.2), 0.45), colliders ); addBox(app, \"LowerStore_Sign\", new pc.Vec3(-1.7, 2.62, -48.55), new pc.Vec3(0.62, 0.18, 0.05), glow(new pc.Color(0.5, 0.42, 0.22))); pickups.push({ id: \"lower-store-door\", entity: lowerStoreDoor, prompt: \"OPEN THE LOWER STORE\", radius: 1.5, kind: \"interactive\" }); // The admission ledger at the nurses",
+      "where": [
+        "src/game/scenes/GrayboxLevel.ts"
+      ]
+    },
+    {
+      "text": "، يعني ذكر صاحب العمل شرط في الترخيص مش زيادة. اللي ترخيصه",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "أزرار اللمس",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "أنا لسه معاك… بس مش هقدر أجري.",
+      "where": [
+        "src/game/systems/CompanionVoice.ts"
+      ]
+    },
+    {
+      "text": "أنا ليليان. أنا كنت شغالة هنا… الكهربا. وأنت شكلك تعبان أوي.",
+      "where": [
+        "src/game/systems/CompanionVoice.ts"
+      ]
+    },
+    {
+      "text": "أنا وراك.",
+      "where": [
+        "src/game/systems/CompanionVoice.ts"
+      ]
+    },
+    {
+      "text": "إعدادات",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "إعدادات الوصول",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "ابدأ من الأول",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "اتحفظ —",
+      "where": [
+        "src/game/systems/CheckpointSystem.ts"
+      ]
+    },
+    {
+      "text": "اجري يا ليل! متبصش ورا!",
+      "where": [
+        "src/game/systems/CompanionVoice.ts"
+      ]
+    },
+    {
+      "text": "اخرج",
+      "where": [
+        "index.html",
+        "src/game/systems/HidingSystem.ts"
+      ]
+    },
+    {
+      "text": "ارجع من الأول",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "استخبى تحت السرير",
+      "where": [
+        "src/game/scenes/GrayboxLevel.ts"
+      ]
+    },
+    {
+      "text": "استخبى في الدولاب",
+      "where": [
+        "src/game/scenes/GrayboxLevel.ts"
+      ]
+    },
+    {
+      "text": "استخبى: دوّر على دولاب أو سرير",
+      "where": [
+        "index.html",
+        "src/game/systems/HidingSystem.ts"
+      ]
+    },
+    {
+      "text": "استخدم",
+      "where": [
+        "index.html",
+        "src/game/systems/InteractionSystem.ts"
+      ]
+    },
+    {
+      "text": "استخدم بوابة الأمن",
+      "where": [
+        "src/game/scenes/GrayboxLevel.ts"
+      ]
+    },
+    {
+      "text": "استنى… استنى، أنا ورا الباب.",
+      "where": [
+        "src/game/systems/CompanionVoice.ts"
+      ]
+    },
+    {
+      "text": "استني",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "اعدي لوحدك",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "افتح بوابة الأمن",
+      "where": [
+        "src/game/systems/ObjectiveSystem.ts"
+      ]
+    },
+    {
+      "text": "اقفل",
+      "where": [
+        "index.html",
+        "src/game/systems/InventorySystem.ts"
+      ]
+    },
+    {
+      "text": "اقفل الكشاف",
+      "where": [
+        "src/game/systems/FlashlightSystem.ts"
+      ]
+    },
+    {
+      "text": "اقفل الورقة",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "الأداء وحش",
+      "where": [
+        "src/game/systems/PerformanceMonitorSystem.ts"
+      ]
+    },
+    {
+      "text": "الأداء: ${this.lastFps} إطار في الثانية · ${frameMs.toFixed(1)} مللي · ${quality}",
+      "where": [
+        "src/game/systems/PerformanceMonitorSystem.ts"
+      ]
+    },
+    {
+      "text": "الأداء: بيقيس…",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "الأنظمة",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "الإعدادات بتتحفظ على الجهاز ده.",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "الاسم: م. عبد الحميد. غرفة العزل ٢. ملاحظة الطبيب: بيسمع حاجة في الليل، وبيقفل الباب على نفسه من جوه. مكتوب إنه خرج قبل الإخلاء بيومين. البطاقة لسه معلّقة على الباب، والسرير متسوّى، والقفل متقفل من جوه.",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
+      "text": "الاعتمادات",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "الباب بيتقفل بتقله لوحده. واحد بس يعدي قبله.",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "الباب قدامي والسويتش جنبه. لو فتحته، مش هرجع تاني.",
+      "where": [
+        "src/game/content/storyBeats.ts"
+      ]
+    },
+    {
+      "text": "الباب مش هيستنى",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "الباب مقفول — رجّع كهربا المحطة الأول",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
+      "text": "البطارية",
+      "where": [
+        "src/game/systems/InventorySystem.ts"
+      ]
+    },
+    {
+      "text": "البوابة اتفتحت — في حاجة جاية",
+      "where": [
+        "src/game/systems/SecurityPuzzleSystem.ts"
+      ]
+    },
+    {
+      "text": "البوابة بتتقفل بكهربا مش بمفتاح. لو رجّعت الدايرة هتفتح، وأنا مش متأكد إني عايز أشوف اللي وراها.",
+      "where": [
+        "src/game/content/storyBeats.ts"
+      ]
+    },
+    {
+      "text": "التحكم",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "الحاضر",
+      "where": [
+        "src/game/systems/MonsterRoster.ts"
+      ]
+    },
+    {
+      "text": "الحالة",
+      "where": [
+        "index.html",
+        "src/game/systems/InventorySystem.ts"
+      ]
+    },
+    {
+      "text": "الحالة والشنطة والتحكم",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "الحفظ اتشال",
+      "where": [
+        "src/game/systems/CheckpointSystem.ts"
+      ]
+    },
+    {
+      "text": "الحفظ بايظ — هتبدأ من الأول",
+      "where": [
+        "src/game/systems/CheckpointSystem.ts"
+      ]
+    },
+    {
+      "text": "الحفظ فشل — المتصفح مش مسموح له",
+      "where": [
+        "src/game/systems/CheckpointSystem.ts"
+      ]
+    },
+    {
+      "text": "الحفظ فشل — كمّل بحرص",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
+      "text": "الحفظ مش متاح",
+      "where": [
+        "src/game/systems/CheckpointSystem.ts"
+      ]
+    },
+    {
+      "text": "الخوف",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "الدايرة تمام",
+      "where": [
+        "src/game/systems/SecurityPuzzleSystem.ts"
+      ]
+    },
+    {
+      "text": "الرفيقة",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "الزاحف",
+      "where": [
+        "src/game/systems/MonsterRoster.ts"
+      ]
+    },
+    {
+      "text": "الشريط اللي تحت فيه كل الأزرار. فوقه بتحرّك، والشمال بيبص.",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "الشنطة",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "الصحة",
+      "where": [
+        "index.html",
+        "src/game/systems/InventorySystem.ts"
+      ]
+    },
+    {
+      "text": "الصوت: بيتمتم",
+      "where": [
+        "src/game/systems/DhikrSystem.ts"
+      ]
+    },
+    {
+      "text": "الصوت: بيهمس (مستخبي)",
+      "where": [
+        "src/game/systems/DhikrSystem.ts"
+      ]
+    },
+    {
+      "text": "الصوت: جاهز",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "الصوت: ساكت",
+      "where": [
+        "index.html",
+        "src/game/systems/DhikrSystem.ts"
+      ]
+    },
+    {
+      "text": "الصوت: شغال",
+      "where": [
+        "index.html",
+        "src/game/systems/SoundscapeSystem.ts"
+      ]
+    },
+    {
+      "text": "الصوت: مقفول",
+      "where": [
+        "src/game/systems/SoundscapeSystem.ts"
+      ]
+    },
+    {
+      "text": "الصوت: هيتمتم",
+      "where": [
+        "src/game/systems/DhikrSystem.ts"
+      ]
+    },
+    {
+      "text": "العب بليل",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
+      "text": "العب بليليان",
+      "where": [
+        "index.html",
+        "src/game/Game.ts"
+      ]
+    },
+    {
+      "text": "الغسيل لسه مبلول. يعني الشغل وقف في نصه.",
+      "where": [
+        "src/game/content/storyBeats.ts"
+      ]
+    },
+    {
+      "text": "الغفير",
+      "where": [
+        "src/game/systems/MonsterRoster.ts"
+      ]
+    },
+    {
+      "text": "الغفير ساب المحطة",
+      "where": [
+        "src/game/systems/MonsterRoster.ts"
+      ]
+    },
+    {
+      "text": "الفصل ١ // العنابر",
+      "where": [
+        "src/game/content/storyBeats.ts"
+      ]
+    },
+    {
+      "text": "الفصل ٢ // الأمن",
+      "where": [
+        "src/game/content/storyBeats.ts"
+      ]
+    },
+    {
+      "text": "الفصل ٣ // تحت الأرض",
+      "where": [
+        "src/game/content/storyBeats.ts"
+      ]
+    },
+    {
+      "text": "الفصل ٤ // الغسيل",
+      "where": [
+        "src/game/content/storyBeats.ts"
+      ]
+    },
+    {
+      "text": "الفصل ٥ // الأرشيف والعزل",
+      "where": [
+        "src/game/content/storyBeats.ts"
+      ]
+    },
+    {
+      "text": "الفصل ٦ // غرفة التحكم",
+      "where": [
+        "src/game/content/storyBeats.ts"
+      ]
+    },
+    {
+      "text": "الفصل ٧ // باب الطوارئ",
+      "where": [
+        "src/game/content/storyBeats.ts"
+      ]
+    },
+    {
+      "text": "الفيوز مش موجود — دوّر في غرفة المولّد",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
+      "text": "الكاميرا ٤ اللي على باب الخدمة اتظبطت الساعة ٢:٤٠ تشوف ناحية السلم بدل الباب. اللي عدّل الجدول كتب اسمه، والاسم مش من وردية الليل. الكاميرا فضلت شغالة لحد ٣:٥٥، وبعد كده الشاشة بقت سودا ومحدش سجّل إنه صلّحها.",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
+      "text": "الكرسي لسه مدوّر ناحية الشاشات. اللي كان قاعد هنا قام بسرعة.",
+      "where": [
+        "src/game/content/storyBeats.ts"
+      ]
+    },
+    {
+      "text": "الكشاف",
+      "where": [
+        "src/game/systems/InventorySystem.ts"
+      ]
+    },
+    {
+      "text": "الكشاف: ${this.active ? \"شغال\" : \"مقفول\"} · البطارية ${Math.ceil(this.charge)}%",
+      "where": [
+        "src/game/systems/FlashlightSystem.ts"
+      ]
+    },
+    {
+      "text": "الكشاف: لسه ملقيتهوش",
+      "where": [
+        "index.html",
+        "src/game/systems/FlashlightSystem.ts"
+      ]
+    },
+    {
+      "text": "الكشاف: معاك",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
+      "text": "الكشاف: —",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
+      "text": "الكهربا رجعت — بوابة الأمن شغالة",
+      "where": [
+        "src/game/systems/SecurityPuzzleSystem.ts"
+      ]
+    },
+    {
+      "text": "الكهربا مقفولة — حِل لوحة الدايره",
+      "where": [
+        "src/game/systems/SecurityPuzzleSystem.ts"
+      ]
+    },
+    {
+      "text": "اللعبة جاهزة — دوس عشان تتحكم",
+      "where": [
+        "src/main.ts"
+      ]
+    },
+    {
+      "text": "اللعبة مشتغلتش — شوف الكونسول",
+      "where": [
+        "src/main.ts"
+      ]
+    },
+    {
+      "text": "المجسمات",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "المحطة شغالة — باب الطوارئ بقى شغال",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
+      "text": "المحطة مقفولة — افتح بوابة الأمن الأول",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
+      "text": "المحطة: الفيوز جاهز",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
+      "text": "المحطة: شغالة",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
+      "text": "المحطة: مقفولة",
+      "where": [
+        "index.html",
+        "src/game/Game.ts"
+      ]
+    },
+    {
+      "text": "المريض",
+      "where": [
+        "src/game/systems/MonsterRoster.ts"
+      ]
+    },
+    {
+      "text": "المستشفى",
+      "where": [
+        "src/game/systems/CheckpointSystem.ts"
+      ]
+    },
+    {
+      "text": "المستشفى // تحت الأرض",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "المستشفى فاضي، والليل لسه ما خلصش. لازم أطلع من هنا قبل الصبح.",
+      "where": [
+        "src/game/content/storyBeats.ts"
+      ]
+    },
+    {
+      "text": "الممر ده بينزل تحت المستشفى. الهوا هنا تقيل، والصوت بيرجع قبل ما أتكلم.",
+      "where": [
+        "src/game/content/storyBeats.ts"
+      ]
+    },
+    {
+      "text": "الممرضة",
+      "where": [
+        "src/game/systems/MonsterRoster.ts"
+      ]
+    },
+    {
+      "text": "الممرضة بتلف على الغرف",
+      "where": [
+        "src/game/systems/MonsterRoster.ts"
+      ]
+    },
+    {
+      "text": "المهمة",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "النداء اللي في الغرفة C-12 وقف قبل ما تخرج. محدش عرف ليه.",
+      "where": [
+        "src/game/content/storyBeats.ts"
+      ]
+    },
+    {
+      "text": "الهوا اتغيّر",
+      "where": [
+        "src/game/systems/MonsterRoster.ts"
+      ]
+    },
+    {
+      "text": "الوحش",
+      "where": [
+        "src/game/systems/MonsterRoster.ts"
+      ]
+    },
+    {
+      "text": "الوحش بيرفع إيده — ابعد!",
+      "where": [
+        "src/game/systems/StalkerAISystem.ts"
+      ]
+    },
+    {
+      "text": "الوحش بيفتّش — استخبى",
+      "where": [
+        "src/game/systems/StalkerAISystem.ts"
+      ]
+    },
+    {
+      "text": "الوحش بيلخبط — استغل المسافة",
+      "where": [
+        "src/game/systems/StalkerAISystem.ts"
+      ]
+    },
+    {
+      "text": "الوحش رجع يلف",
+      "where": [
+        "src/game/systems/StalkerAISystem.ts"
+      ]
+    },
+    {
+      "text": "الوحش سمعك — بيدوّر",
+      "where": [
+        "src/game/systems/StalkerAISystem.ts"
+      ]
+    },
+    {
+      "text": "الوحش شافك — اجري!",
+      "where": [
+        "src/game/systems/MonsterRoster.ts",
+        "src/game/systems/StalkerAISystem.ts"
+      ]
+    },
+    {
+      "text": "الوحش ضرب — ابعد!",
+      "where": [
+        "src/game/systems/StalkerAISystem.ts"
+      ]
+    },
+    {
+      "text": "الوحش لقاك في الضلمة.",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "الوحش مش قريب — خلّي الوميض",
+      "where": [
+        "src/game/systems/DefenseSystem.ts"
+      ]
+    },
+    {
+      "text": "الوحش: بيجري وراك",
+      "where": [
+        "src/game/systems/StalkerAISystem.ts"
+      ]
+    },
+    {
+      "text": "الوحش: بيدوّر",
+      "where": [
+        "src/game/systems/StalkerAISystem.ts"
+      ]
+    },
+    {
+      "text": "الوحش: بيفتّش",
+      "where": [
+        "src/game/systems/StalkerAISystem.ts"
+      ]
+    },
+    {
+      "text": "الوحش: بيلف",
+      "where": [
+        "src/game/systems/StalkerAISystem.ts"
+      ]
+    },
+    {
+      "text": "الوحش: ساكن",
+      "where": [
+        "index.html",
+        "src/game/systems/StalkerAISystem.ts"
+      ]
+    },
+    {
+      "text": "الوحش: مصدوم",
+      "where": [
+        "src/game/systems/StalkerAISystem.ts"
+      ]
+    },
+    {
+      "text": "الوردية الليلية ما قفلتش. الأسرة فاضية، واللافتات لسه منوّرة، ومحدش كتب على الباب إن الدور اتساب.",
+      "where": [
+        "src/game/content/storyBeats.ts"
+      ]
+    },
+    {
+      "text": "الورق هنا فيه اسم كل واحد عدّى من هنا. أنا مش عارف اسمي هيتكتب فين.",
+      "where": [
+        "src/game/content/storyBeats.ts"
+      ]
+    },
+    {
+      "text": "الوميض",
+      "where": [
+        "index.html",
+        "src/game/systems/DefenseSystem.ts",
+        "src/game/systems/InventorySystem.ts"
+      ]
+    },
+    {
+      "text": "الوميض:",
+      "where": [
+        "src/game/systems/DefenseSystem.ts"
+      ]
+    },
+    {
+      "text": "الوميض: فاضي",
+      "where": [
+        "index.html",
+        "src/game/systems/DefenseSystem.ts"
+      ]
+    },
+    {
+      "text": "امسكه عشانها",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "امشي ورايا",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "انقطاع الكهربا مش من العاصفة. القاطع الرئيسي اتفتح بقصد من الجراج اللي تحت. دخول الطاقم ممنوع لحد ما شبكة الطوارئ ترجع.",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
+      "text": "باب الطوارئ اتفتح. المستشفى سكت وراك.",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "بتودّيك",
+      "where": [
+        "src/game/systems/CompanionSystem.ts"
+      ]
+    },
+    {
+      "text": "بداية الليل",
+      "where": [
+        "src/game/content/storyBeats.ts"
+      ]
+    },
+    {
+      "text": "بديل مؤقت — الشكل النهائي لسه جاي.",
+      "where": [
+        "src/game/systems/MenuSystem.ts"
+      ]
+    },
+    {
+      "text": "بطاريات",
+      "where": [
+        "src/game/systems/InventorySystem.ts"
+      ]
+    },
+    {
+      "text": "بطاقة عزل // الأرشيف",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
+      "text": "بقى فوقك.",
+      "where": [
+        "src/game/systems/MonsterRoster.ts"
+      ]
+    },
+    {
+      "text": "بنعرضه برضه، بس من غير ما نطلب ذكر.",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "بوابة الأمن مفتوحة",
+      "where": [
+        "src/game/systems/SecurityPuzzleSystem.ts"
+      ]
+    },
+    {
+      "text": "بيجري وراك",
+      "where": [
+        "src/game/systems/HudSystem.ts"
+      ]
+    },
+    {
+      "text": "بيحمّل…",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "بيدوّر",
+      "where": [
+        "src/game/systems/HudSystem.ts"
+      ]
+    },
+    {
+      "text": "بيفتّش",
+      "where": [
+        "src/game/systems/HudSystem.ts"
+      ]
+    },
+    {
+      "text": "بيلف",
+      "where": [
+        "src/game/systems/HudSystem.ts"
+      ]
+    },
+    {
+      "text": "تباين عالي",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "تحت الحمل",
+      "where": [
+        "src/game/systems/PerformanceMonitorSystem.ts"
+      ]
+    },
+    {
+      "text": "ترتيب الدايره: أزرق → أحمر → أخضر",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "تسجيل صيانة // المولّد",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
+      "text": "تفريغ تسجيل من موبايل، مش من دفتر الصيانة. الراجل بيقول إن المولّد بيفصل مع صوت معين، مش مع أي حمل. جرّب يشغّل حاجة بتصفّر جنبه، والمولّد فصل في نفس اللحظة. بيقول إنه سجّل الصوت ده تاني قبل ما يمشي.",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
+      "text": "تقرير حادثة // المحطة",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
+      "text": "تقليل الحركة",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "تمام — البوابة بتفتح",
+      "where": [
+        "src/game/systems/SecurityPuzzleSystem.ts"
+      ]
+    },
+    {
+      "text": "ثابت",
+      "where": [
+        "src/game/systems/PerformanceMonitorSystem.ts"
+      ]
+    },
+    {
+      "text": "حطّ إيده في الباب.",
+      "where": [
+        "src/game/systems/MonsterRoster.ts"
+      ]
+    },
+    {
+      "text": "خرجت من المستشفى",
+      "where": [
+        "src/game/systems/ObjectiveSystem.ts"
+      ]
+    },
+    {
+      "text": "خطوات ورا البوابة",
+      "where": [
+        "src/game/systems/StalkerAISystem.ts"
+      ]
+    },
+    {
+      "text": "خلاص يا ليل. أنا معاك. خد نفس، إحنا لسه هنا.",
+      "where": [
+        "src/game/systems/CompanionVoice.ts"
+      ]
+    },
+    {
+      "text": "دايرة الأمن مقفولة",
+      "where": [
+        "index.html",
+        "src/game/systems/SecurityPuzzleSystem.ts"
+      ]
+    },
+    {
+      "text": "دور على الكشاف",
+      "where": [
+        "index.html",
+        "src/game/systems/ObjectiveSystem.ts"
+      ]
+    },
+    {
+      "text": "دوس E",
+      "where": [
+        "src/game/systems/InteractionSystem.ts"
+      ]
+    },
+    {
+      "text": "دوس استخدم",
+      "where": [
+        "src/game/systems/InteractionSystem.ts"
+      ]
+    },
+    {
+      "text": "دوس عشان تشغّل الصوت",
+      "where": [
+        "src/game/systems/SoundscapeSystem.ts"
+      ]
+    },
+    {
+      "text": "دوّر على فيوز المحطة",
+      "where": [
+        "src/game/systems/ObjectiveSystem.ts"
+      ]
+    },
+    {
+      "text": "دوّر على مفتاح الخدمة في مكتب التمريض",
+      "where": [
+        "src/game/systems/ObjectiveSystem.ts"
+      ]
+    },
+    {
+      "text": "رجعت للحفظ —",
+      "where": [
+        "src/game/systems/CheckpointSystem.ts"
+      ]
+    },
+    {
+      "text": "رجعت للحفظ — البوابة مفتوحة",
+      "where": [
+        "src/game/systems/SecurityPuzzleSystem.ts"
+      ]
+    },
+    {
+      "text": "رجعت للحفظ — الكهربا شغالة",
+      "where": [
+        "src/game/systems/SecurityPuzzleSystem.ts"
+      ]
+    },
+    {
+      "text": "رجّع الكهربا في غرفة المولّد",
+      "where": [
+        "src/game/systems/ObjectiveSystem.ts"
+      ]
+    },
+    {
+      "text": "رجّع الكهربا — أزرق، أحمر، أخضر",
+      "where": [
+        "src/game/systems/ObjectiveSystem.ts"
+      ]
+    },
+    {
+      "text": "روح إنت. أنا هتصرف.",
+      "where": [
+        "src/game/systems/CompanionVoice.ts"
+      ]
+    },
+    {
+      "text": "زحف على رجلك.",
+      "where": [
+        "src/game/systems/MonsterRoster.ts"
+      ]
+    },
+    {
+      "text": "ساكتة",
+      "where": [
+        "src/game/systems/CompanionSystem.ts"
+      ]
+    },
+    {
+      "text": "ساكن",
+      "where": [
+        "src/game/systems/HudSystem.ts"
+      ]
+    },
+    {
+      "text": "سجل أمن // غرفة التحكم",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
+      "text": "سجل الوردية الليلية // محطة التمريض",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
+      "text": "سجل نقل // الغسيل",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
+      "text": "شاشة اللعبة",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "شغّل الدايرة الحمرا",
+      "where": [
+        "src/game/scenes/GrayboxLevel.ts"
+      ]
+    },
+    {
+      "text": "شغّل الدايرة الخضرا",
+      "where": [
+        "src/game/scenes/GrayboxLevel.ts"
+      ]
+    },
+    {
+      "text": "شغّل الدايرة الزرقا",
+      "where": [
+        "src/game/scenes/GrayboxLevel.ts"
+      ]
+    },
+    {
+      "text": "شغّل الكشاف",
+      "where": [
+        "index.html",
+        "src/game/systems/FlashlightSystem.ts"
+      ]
+    },
+    {
+      "text": "شغّل باب الطوارئ",
+      "where": [
+        "src/game/systems/ObjectiveSystem.ts"
+      ]
+    },
+    {
+      "text": "شفت ده؟ … ده مش عيان. العيان مش بيمشي كده.",
+      "where": [
+        "src/game/systems/CompanionVoice.ts"
+      ]
+    },
+    {
+      "text": "صالة الأمن",
+      "where": [
+        "src/game/systems/CheckpointSystem.ts"
+      ]
+    },
+    {
+      "text": "صحة اللاعب",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "صوت مؤقت",
+      "where": [
+        "index.html",
+        "src/game/systems/CompanionVoice.ts",
+        "src/game/systems/DhikrSystem.ts"
+      ]
+    },
+    {
+      "text": "ضاعت",
+      "where": [
+        "src/game/systems/CompanionSystem.ts"
+      ]
+    },
+    {
+      "text": "ضيّعته… بس لسه قريب",
+      "where": [
+        "src/game/systems/StalkerAISystem.ts"
+      ]
+    },
+    {
+      "text": "طلعت منها",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "عنبر التمريض",
+      "where": [
+        "src/game/systems/CheckpointSystem.ts"
+      ]
+    },
+    {
+      "text": "غرفة المولّد",
+      "where": [
+        "src/game/systems/CheckpointSystem.ts"
+      ]
+    },
+    {
+      "text": "غلط — الترتيب أزرق، أحمر، أخضر",
+      "where": [
+        "src/game/systems/SecurityPuzzleSystem.ts"
+      ]
+    },
+    {
+      "text": "في حاجة واطية جاية في الممر",
+      "where": [
+        "src/game/systems/MonsterRoster.ts"
+      ]
+    },
+    {
+      "text": "في حد؟ … أنا سامع نفس. لو انت بره، متجيش بسرعة. في حاجة في الممر.",
+      "where": [
+        "src/game/systems/CompanionVoice.ts"
+      ]
+    },
+    {
+      "text": "في مريض خرج من سريره",
+      "where": [
+        "src/game/systems/MonsterRoster.ts"
+      ]
+    },
+    {
+      "text": "فيوز المحطة: لقيته",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
+      "text": "فيوز المحطة: —",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
+      "text": "قافلة ورا الباب",
+      "where": [
+        "index.html",
+        "src/game/systems/CompanionSystem.ts"
+      ]
+    },
+    {
+      "text": "قايمة المهام",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "كان في الأوضة أصلًا.",
+      "where": [
+        "src/game/systems/MonsterRoster.ts"
+      ]
+    },
+    {
+      "text": "كان مستني حد يعدي.",
+      "where": [
+        "src/game/systems/MonsterRoster.ts"
+      ]
+    },
+    {
+      "text": "كانت واقفة ساكنة طول الوقت.",
+      "where": [
+        "src/game/systems/MonsterRoster.ts"
+      ]
+    },
+    {
+      "text": "كل مجسم في اللعبة ليه صاحبه وترخيصه، والاسم اللي تحته لينك بيفتح المصدر. مجسمات الطرف التالت كلها",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "كمّل",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "لو سامعني… متسيبنيش.",
+      "where": [
+        "src/game/systems/CompanionVoice.ts"
+      ]
+    },
+    {
+      "text": "ليليان",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "ليل… خد بالك من نفسك.",
+      "where": [
+        "src/game/systems/CompanionVoice.ts"
+      ]
+    },
+    {
+      "text": "ماشي، هستنى. بس متطولش… أنا مش هستنى كتير تاني.",
+      "where": [
+        "src/game/systems/CompanionVoice.ts"
+      ]
+    },
+    {
+      "text": "ماشية وراك",
+      "where": [
+        "src/game/systems/CompanionSystem.ts"
+      ]
+    },
+    {
+      "text": "مستنية",
+      "where": [
+        "src/game/systems/CompanionSystem.ts"
+      ]
+    },
+    {
+      "text": "مستوى الخوف",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "مش شرط ذكر — الترخيص مش بيطلبها.",
+      "where": [
+        "src/game/systems/MenuSystem.ts"
+      ]
+    },
+    {
+      "text": "مش عارف أشيل الحفظ",
+      "where": [
+        "src/game/systems/CheckpointSystem.ts"
+      ]
+    },
+    {
+      "text": "مش موجود",
+      "where": [
+        "src/game/systems/InventorySystem.ts"
+      ]
+    },
+    {
+      "text": "مصدوم",
+      "where": [
+        "src/game/systems/HudSystem.ts"
+      ]
+    },
+    {
+      "text": "معاك",
+      "where": [
+        "src/game/systems/InventorySystem.ts"
+      ]
+    },
+    {
+      "text": "معاك:",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
+      "text": "مفتاح الخدمة",
+      "where": [
+        "src/game/systems/InventorySystem.ts"
+      ]
+    },
+    {
+      "text": "مفتاح الخدمة: لقيته",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
+      "text": "مفتاح الخدمة: —",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
+      "text": "مكتوب نُقل. مش مكتوب مات… يعني لسه جوه.",
+      "where": [
+        "src/game/systems/CompanionVoice.ts"
+      ]
+    },
+    {
+      "text": "مكمّلتش",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "ممر الخدمة",
+      "where": [
+        "src/game/systems/CheckpointSystem.ts"
+      ]
+    },
+    {
+      "text": "ممنوع — دوّر على مفتاح الخدمة الأول",
+      "where": [
+        "src/game/systems/SecurityPuzzleSystem.ts"
+      ]
+    },
+    {
+      "text": "ممنوع — محتاج مفتاح الخدمة",
+      "where": [
+        "src/game/systems/SecurityPuzzleSystem.ts"
+      ]
+    },
+    {
+      "text": "من",
+      "where": [
+        "src/game/systems/ObjectiveSystem.ts"
+      ]
+    },
+    {
+      "text": "من 100",
+      "where": [
+        "src/game/systems/InventorySystem.ts",
+        "src/game/systems/PlayerHealthSystem.ts"
+      ]
+    },
+    {
+      "text": "من 2",
+      "where": [
+        "src/game/systems/DefenseSystem.ts"
+      ]
+    },
+    {
+      "text": "نايتفول",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "نايتفول // الاعتمادات",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "نايتفول // المستشفى",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "نايتفول // باب الطوارئ",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "نايتفول // ورقة من الملف",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "نايتفول | المستشفى",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "نايتفول — لعبة رعب من أولها لآخرها",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "نقطة الحفظ: مفيش حفظ لسه",
+      "where": [
+        "index.html",
+        "src/game/systems/CheckpointSystem.ts"
+      ]
+    },
+    {
+      "text": "نقلنا ١١ مريض من العنابر للدور اللي تحت في تلات ساعات. القايمة اللي كتبها السواق بتقول ١٤ سرير. سرير C-12 نزل الغسيل بدل ما ينزل معاهم، وفضل مركون جنب الغسالات لحد ما وردية الصبح جت. محدش عرف يقول مين شاله من العنبر.",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
+      "text": "نقّلوا مرضى الليل تحت بعد ما النور بدأ يرد علينا. الطاقم بيقول مشكلة في الأسلاك. أنا سامع المولّد بيقف كل ما حد يتكلم.",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
+      "text": "هشيل النور… خلي عينك على الممر.",
+      "where": [
+        "src/game/systems/CompanionVoice.ts"
+      ]
+    },
+    {
+      "text": "واقعة",
+      "where": [
+        "src/game/systems/CompanionSystem.ts"
+      ]
+    },
+    {
+      "text": "واقعة · ${Math.ceil(this.downRemaining)} ث · اقرب منها",
+      "where": [
+        "src/game/systems/CompanionSystem.ts"
+      ]
+    },
+    {
+      "text": "ودّيني",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "ورقة لقيتها",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "ورقة مريض // عنبر C",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
+      "text": "وقفة",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "وميض (",
+      "where": [
+        "src/game/systems/DefenseSystem.ts"
+      ]
+    },
+    {
+      "text": "وميض! الوحش اتصد — اتحرك!",
+      "where": [
+        "src/game/systems/StalkerAISystem.ts"
+      ]
+    },
+    {
+      "text": "ياسين… أنا ليليان. افتح يا ياسين.",
+      "where": [
+        "src/game/systems/CompanionVoice.ts"
+      ]
+    },
+    {
+      "text": "— صرخة —",
+      "where": [
+        "src/game/systems/CompanionVoice.ts"
+      ]
+    },
+    {
+      "text": "• دور على الكشاف",
+      "where": [
+        "index.html"
+      ]
+    }
+  ]
+}
