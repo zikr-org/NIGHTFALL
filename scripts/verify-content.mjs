@@ -10,6 +10,7 @@ const html = read("index.html");
 const styles = read("src/styles.css");
 const builtHtml = read("dist/index.html");
 const game = read("src/game/Game.ts");
+const main = read("src/main.ts");
 const level = read("src/game/scenes/GrayboxLevel.ts");
 const objectives = read("src/game/systems/ObjectiveSystem.ts");
 const checkpoint = read("src/game/systems/CheckpointSystem.ts");
@@ -107,6 +108,8 @@ assert.match(soundscape, /utterance\.pitch = 1/, "The placeholder voice must nev
 assert.ok(soundscape.includes("PLACEHOLDER VOICE"), "The placeholder voice must stay labelled in the code.");
 assert.ok(stalkerAi.includes("playerNoise"), "The voice must reach the Stalker's hearing as a subtle noise factor.");
 assert.ok(game.includes("new TouchControls()") && game.includes("touch.destroy()"), "Touch controls must be created and destroyed by the game lifecycle.");
+assert.ok(main.includes('await import("./game/Game")'), "The game engine bundle must load after the HTML intro is available.");
+assert.ok(!main.includes('import { createGame } from "./game/Game"'), "The full game module must not be statically bundled into the entry script.");
 assert.ok(game.includes('import("./HospitalDressing")') && game.includes('import("./HospitalLook")') && game.includes("loadHospitalEnhancements"), "Hospital art enhancements must load after the base game starts.");
 assert.ok(game.includes("loadCreatureEnhancements") && game.includes("if (destroyed) return"), "Optional systems must respect the game lifecycle and not attach after destroy.");
 assert.ok(playerController.includes("this.touch?.moveInput"), "Touch movement must feed the shared player controller.");
