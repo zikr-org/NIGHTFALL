@@ -22,6 +22,17 @@ export const GAME_CONFIG = {
   cameraSprintFov: 4,
   /** Near-plane plus camera-radius clearance kept between the boom and a wall. */
   cameraCollisionPadding: 0.35,
+  /**
+   * How far above and below the boom the occlusion test also samples, in metres. A single
+   * ray passes cleanly through a doorway and parks the camera in the next room, where the
+   * wall around the opening fills the frame; sampling the camera's own height catches it.
+   */
+  cameraOcclusionFanHeight: 0.9,
+  /** Boom length below which the camera slides over the player's shoulder instead of into it. */
+  cameraShoulderBoom: 1.2,
+  /** Shoulder offset applied when the boom is fully collapsed, in metres. */
+  cameraShoulderRight: 0.35,
+  cameraShoulderUp: 0.15,
   cameraFov: 68,
   fogStart: 8,
   fogEnd: 42,

@@ -1,6 +1,6 @@
 import * as pc from "playcanvas";
 import { GAME_CONFIG } from "../config";
-import { BoxCollider, raycastBoxes } from "./Collision";
+import { BoxCollider, isInsideBoxes, raycastBoxes } from "./Collision";
 import type { TouchControls } from "./TouchControls";
 
 /**
@@ -24,6 +24,10 @@ export class ThirdPersonCamera {
   private readonly offset = new pc.Vec3();
   private readonly direction = new pc.Vec3();
   private readonly position = new pc.Vec3();
+  private readonly lookPoint = new pc.Vec3();
+  private readonly fanTarget = new pc.Vec3();
+  private readonly fanDirection = new pc.Vec3();
+  private readonly shoulder = new pc.Vec3();
   /** 1 = full boom, less when a wall sits between the camera and the player. */
   private boomScale = 1;
   private fov = GAME_CONFIG.cameraFov;
@@ -81,10 +85,30 @@ export class ThirdPersonCamera {
     if (length < 1e-4) return;
     this.direction.copy(this.offset).mulScalar(1 / length);
 
+    let allowed = length;
     const hit = raycastBoxes(this.lookAt, this.direction, length + GAME_CONFIG.cameraCollisionPadding, this.colliders);
-    const allowed = hit === null
-      ? length
-      : Math.max(GAME_CONFIG.cameraMinDistance, Math.min(length, hit - GAME_CONFIG.cameraCollisionPadding));
+    if (hit !== null) allowed = Math.min(allowed, hit - GAME_CONFIG.cameraCollisionPadding);
+
+    // Sample above and below the boom as well as along it. A single ray goes straight through
+    // a doorway and leaves the camera in the next room looking through the opening, which is
+    // what made the exit vestibule read as two thirds flat wall.
+    const fanHeight = GAME_CONFIG.cameraOcclusionFanHeight;
+    for (const sign of [-1, 1]) {
+      this.fanTarget
+        .copy(this.lookAt)
+        .add(this.direction.clone().mulScalar(length));
+      this.fanTarget.y += sign * fanHeight;
+      this.fanDirection.sub2(this.fanTarget, this.lookAt);
+      const fanLength = this.fanDirection.length();
+      if (fanLength < 1e-4) continue;
+      this.fanDirection.mulScalar(1 / fanLength);
+      const fanHit = raycastBoxes(this.lookAt, this.fanDirection, fanLength + GAME_CONFIG.cameraCollisionPadding, this.colliders);
+      if (fanHit === null) continue;
+      // Project the fan hit back onto the boom axis, so the two tests stay in one unit.
+      const alongBoom = (fanHit - GAME_CONFIG.cameraCollisionPadding) * (length / fanLength);
+      allowed = Math.min(allowed, alongBoom);
+    }
+    allowed = Math.max(GAME_CONFIG.cameraMinDistance, allowed);
     const targetScale = allowed / length;
 
     if (targetScale < this.boomScale) {
@@ -94,9 +118,34 @@ export class ThirdPersonCamera {
       this.boomScale += (targetScale - this.boomScale) * (1 - Math.exp(-GAME_CONFIG.cameraReturnRate * dt));
     }
 
-    this.position.copy(this.lookAt).add(this.direction.clone().mulScalar(length * this.boomScale));
+    this.lookPoint.copy(this.lookAt);
+    const boomLength = length * this.boomScale;
+    this.position.copy(this.lookAt).add(this.direction.clone().mulScalar(boomLength));
+
+    // A collapsed boom puts the camera inside the character's head. Slide it over the
+    // shoulder instead, only once the boom is shorter than a person is tall.
+    const collapse = Math.max(0, Math.min(1, (GAME_CONFIG.cameraShoulderBoom - boomLength) / GAME_CONFIG.cameraShoulderBoom));
+    if (collapse > 0) {
+      const rightX = Math.cos(this.yaw);
+      const rightZ = -Math.sin(this.yaw);
+      this.shoulder.set(
+        rightX * GAME_CONFIG.cameraShoulderRight * collapse,
+        GAME_CONFIG.cameraShoulderUp * collapse,
+        rightZ * GAME_CONFIG.cameraShoulderRight * collapse
+      );
+      this.position.add(this.shoulder);
+      // Never let the shoulder offset itself push the camera into geometry.
+      if (isInsideBoxes(this.position, this.colliders)) {
+        this.position.sub(this.shoulder);
+      } else {
+        // Aim from the shoulder too, but never move the look point itself: it is the state
+        // the spring is built on, and offsetting it in place would drift off the player.
+        this.lookPoint.copy(this.lookAt).add(this.shoulder);
+      }
+    }
+
     this.camera.setPosition(this.position);
-    this.camera.lookAt(this.lookAt);
+    this.camera.lookAt(this.lookPoint);
 
     this.updateFov(dt, sprintAmount);
   }

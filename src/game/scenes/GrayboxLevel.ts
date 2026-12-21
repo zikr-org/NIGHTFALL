@@ -8,6 +8,8 @@ export interface GrayboxScene {
   player: pc.Entity;
   camera: pc.Entity;
   colliders: BoxCollider[];
+  /** Solid to the camera only: dressing the player can walk past but the boom must not enter. */
+  cameraBlockers: BoxCollider[];
   pickups: PickupTarget[];
   securityDoor: pc.Entity;
   securityDoorCollider: BoxCollider;
@@ -241,6 +243,7 @@ function addPickup(
 
 export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   const colliders: BoxCollider[] = [];
+  const cameraBlockers: BoxCollider[] = [];
 
   const concrete = material(new pc.Color(0.16, 0.18, 0.19));
   const corridorFloor = material(new pc.Color(0.21, 0.22, 0.23));
@@ -508,11 +511,23 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   for (const x of [-1.1, 1.1]) {
     addBox(app, `ExitVestibule_Stripe_${x}`, new pc.Vec3(x, 0.025, -51.7), new pc.Vec3(0.1, 0.025, 5.4), glow(new pc.Color(0.82, 0.48, 0.12)));
   }
-  addBox(app, "ExitVestibule_Handrail", new pc.Vec3(EXIT.minX + 0.2, 0.92, -51.7), new pc.Vec3(0.12, 0.1, 5.2), serviceRail);
-  addBox(app, "ExitVestibule_DoorLeaf", new pc.Vec3(0, 1.25, EXIT.minZ + 0.16), new pc.Vec3(2.6, 2.5, 0.14), generatorMetal);
-  addBox(app, "ExitVestibule_DoorBar", new pc.Vec3(0, 1.05, EXIT.minZ + 0.26), new pc.Vec3(1.8, 0.1, 0.08), trim);
-  addBox(app, "ExitVestibule_ExitSign", new pc.Vec3(0, 2.86, EXIT.minZ + 0.2), new pc.Vec3(1.2, 0.3, 0.08), glow(new pc.Color(0.16, 0.72, 0.42)));
-  addBox(app, "ExitVestibule_HoseReel", new pc.Vec3(EXIT.maxX - 0.3, 1.4, -53.6), new pc.Vec3(0.2, 0.9, 0.9), trim);
+  const vestibuleDressing: Array<[string, pc.Vec3, pc.Vec3]> = [
+    ["ExitVestibule_Handrail", new pc.Vec3(EXIT.minX + 0.2, 0.92, -51.7), new pc.Vec3(0.12, 0.1, 5.2)],
+    ["ExitVestibule_DoorLeaf", new pc.Vec3(0, 1.25, EXIT.minZ + 0.16), new pc.Vec3(2.6, 2.5, 0.14)],
+    ["ExitVestibule_DoorBar", new pc.Vec3(0, 1.05, EXIT.minZ + 0.26), new pc.Vec3(1.8, 0.1, 0.08)],
+    ["ExitVestibule_ExitSign", new pc.Vec3(0, 2.86, EXIT.minZ + 0.2), new pc.Vec3(1.2, 0.3, 0.08)],
+    ["ExitVestibule_HoseReel", new pc.Vec3(EXIT.maxX - 0.3, 1.4, -53.6), new pc.Vec3(0.2, 0.9, 0.9)]
+  ];
+  for (const [name, position, scale] of vestibuleDressing) {
+    const materialFor = name === "ExitVestibule_ExitSign" ? glow(new pc.Color(0.16, 0.72, 0.42))
+      : name === "ExitVestibule_DoorLeaf" ? generatorMetal
+      : name === "ExitVestibule_DoorBar" ? trim
+      : name === "ExitVestibule_Handrail" ? serviceRail
+      : trim;
+    addBox(app, name, position, scale, materialFor);
+    // The player walks past this dressing; the camera must not pass through it.
+    cameraBlockers.push(boxCollider(position, scale));
+  }
   addCeilingLight(app, "ExitVestibule_Light", 0, -51.6, ceilingPanel);
   addCeilingLight(app, "ExitVestibule_Light_End", 0, -53.9, ceilingPanel);
 
@@ -870,7 +885,7 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   app.root.addChild(ambient);
 
   return {
-    player, camera, colliders, pickups, securityDoor, securityDoorCollider, stalker, playerRig, horrorLight, switches,
+    player, camera, colliders, cameraBlockers, pickups, securityDoor, securityDoorCollider, stalker, playerRig, horrorLight, switches,
     materials: { wall, floor: corridorFloor, concrete, trim }
   };
 }

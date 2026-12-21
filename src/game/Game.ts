@@ -79,7 +79,8 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   const stalkerModel = new MonsterModelSystem(app, [STALKER]);
   stalkerModel.mount(STALKER, level.stalker, -0.95);
   const touch = new TouchControls();
-  const followCamera = new ThirdPersonCamera(app, camera, player, level.colliders, touch);
+  const cameraColliders = level.colliders.concat(level.cameraBlockers);
+  const followCamera = new ThirdPersonCamera(app, camera, player, cameraColliders, touch);
   const controller = new PlayerController(app, player, () => followCamera.getYaw(), level.colliders, touch);
   const flashlight = new FlashlightSystem(app, camera);
   const health = new PlayerHealthSystem();

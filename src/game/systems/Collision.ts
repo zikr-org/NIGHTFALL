@@ -150,6 +150,18 @@ export function depenetrate(
   return pushed;
 }
 
+/** True when a point sits inside any collider box. */
+export function isInsideBoxes(point: pc.Vec3, colliders: BoxCollider[]): boolean {
+  for (const collider of colliders) {
+    if (
+      point.x > collider.min.x && point.x < collider.max.x &&
+      point.y > collider.min.y && point.y < collider.max.y &&
+      point.z > collider.min.z && point.z < collider.max.z
+    ) return true;
+  }
+  return false;
+}
+
 /**
  * Distance from origin to the nearest collider along a normalized direction,
  * or null when nothing is hit within maxDistance.
