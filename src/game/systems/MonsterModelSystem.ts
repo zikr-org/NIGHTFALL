@@ -96,6 +96,7 @@ export class MonsterModelSystem {
       model.setLocalPosition(0, offsetY, 0);
       model.setLocalScale(definition.scale, definition.scale, definition.scale);
       root.addChild(model);
+      this.groundModel(model, definition);
 
       model.addComponent("anim", { activate: true });
       const anim = model.anim as pc.AnimComponent;
@@ -117,6 +118,106 @@ export class MonsterModelSystem {
       this.playClip(definition, entry, wanted);
       console.info(`[monsters] ${definition.id}: loaded clips ${names.join(", ")}`);
     });
+  }
+
+  /** Lowest point of the model's posed geometry in world space, or Infinity if nothing measures. */
+  private measureMinWorldY(model: pc.Entity): number {
+    const instances: pc.MeshInstance[] = [];
+    const walk = (entity: pc.Entity): void => {
+      if (entity.render?.meshInstances) instances.push(...entity.render.meshInstances);
+      for (const child of entity.children) {
+        if (child instanceof pc.Entity) walk(child);
+      }
+    };
+    walk(model);
+    let minWorldY = Infinity;
+    for (const instance of instances) {
+      const skinned = this.skinnedMinWorldY(instance);
+      if (skinned !== null) {
+        minWorldY = Math.min(minWorldY, skinned);
+        continue;
+      }
+      const box = instance.aabb;
+      if (box) minWorldY = Math.min(minWorldY, box.getMin().y);
+    }
+    return minWorldY;
+  }
+
+  /**
+   * Exact world-space lowest vertex of a skinned mesh, from the vertex data and the
+   * current bone transforms.
+   *
+   * The engine's own bounds only refresh when the mesh is next drawn, so measuring a
+   * pose with them reports the rest pose - which is how a creature that sinks through
+   * the floor can measure a clean 0.000.
+   */
+  private skinnedMinWorldY(instance: pc.MeshInstance): number | null {
+    const skinInstance = instance.skinInstance;
+    const mesh = instance.mesh;
+    const skin = skinInstance?.skin;
+    if (!skinInstance || !mesh || !skin?.inverseBindPose?.length) return null;
+    const vertexBuffer = mesh.vertexBuffer;
+    const format = vertexBuffer?.format;
+    const storage = vertexBuffer?.storage;
+    if (!vertexBuffer || !format || !storage) return null;
+    const element = (name: string) => format.elements.find((entry) => entry.name === name);
+    const position = element("POSITION") ?? element("position");
+    const indices = element("BLENDINDICES") ?? element("skinIndex");
+    const weights = element("BLENDWEIGHT") ?? element("skinWeight");
+    if (!position || !indices || !weights) return null;
+
+    const matrices = skinInstance.bones.map((bone, index) => {
+      const matrix = new pc.Mat4();
+      matrix.mul2(bone.getWorldTransform(), skin.inverseBindPose[index]);
+      return matrix.data;
+    });
+    const view = new DataView(storage);
+    const stride = format.size;
+    const indexSize = indices.dataType === pc.TYPE_UINT8 ? 1 : indices.dataType === pc.TYPE_UINT16 ? 2 : 4;
+    const readIndex = (offset: number): number =>
+      indexSize === 1 ? view.getUint8(offset) : indexSize === 2 ? view.getUint16(offset, true) : view.getUint32(offset, true);
+
+    let minY = Infinity;
+    const count = vertexBuffer.numVertices;
+    for (let vertex = 0; vertex < count; vertex++) {
+      const base = vertex * stride;
+      const x = view.getFloat32(base + position.offset, true);
+      const y = view.getFloat32(base + position.offset + 4, true);
+      const z = view.getFloat32(base + position.offset + 8, true);
+      let skinnedY = 0;
+      let total = 0;
+      for (let slot = 0; slot < 4; slot++) {
+        const weight = view.getFloat32(base + weights.offset + slot * 4, true);
+        if (!weight) continue;
+        const matrix = matrices[readIndex(base + indices.offset + slot * indexSize)];
+        if (!matrix) continue;
+        skinnedY += weight * (matrix[1] * x + matrix[5] * y + matrix[9] * z + matrix[13]);
+        total += weight;
+      }
+      if (!total) skinnedY = y;
+      if (skinnedY < minY) minY = skinnedY;
+    }
+    return Number.isFinite(minY) ? minY : null;
+  }
+
+  /**
+   * Put the model's feet on the floor by measuring, not by remembering a number.
+   *
+   * The merged scene showed five creatures sunk into the floor because the mounting
+   * offset was a constant per call site while every model has its own origin. This
+   * takes the world-space bounds of the loaded mesh and shifts the model so its lowest
+   * point sits on the ground plane. A model swapped in later lands correctly with
+   * nobody setting anything.
+   */
+  private groundModel(model: pc.Entity, definition: MonsterDefinition): void {
+    const minWorldY = this.measureMinWorldY(model);
+    if (!isFinite(minWorldY)) return;
+    const groundY = 0;
+    const correction = groundY - minWorldY;
+    if (Math.abs(correction) < 0.001) return;
+    const position = model.getLocalPosition();
+    model.setLocalPosition(position.x, position.y + correction, position.z);
+    console.info(`[monsters] ${definition.id}: grounded by ${correction.toFixed(3)} m (mesh min y ${minWorldY.toFixed(3)}, ground ${groundY.toFixed(3)})`);
   }
 
   /**

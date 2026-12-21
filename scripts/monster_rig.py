@@ -61,9 +61,11 @@ class Rig:
         self.index = {name: i for i, name in enumerate(self.names)}
         self.parent = []
         self.local = []
+        self.bind_translation = []
         for name, parent, translation, rotation in bones:
             self.parent.append(self.index[parent] if parent else -1)
             self.local.append(mat_from_trs(translation, rotation))
+            self.bind_translation.append(tuple(float(v) for v in translation))
         self.global_rest = []
         for i in range(len(bones)):
             if self.parent[i] < 0:
@@ -229,9 +231,14 @@ def _sample_clip(g, rig, monster_id, clip_name, clip):
             samplers.append({"input": acc_time, "output": acc, "interpolation": "LINEAR"})
             channels.append({"sampler": len(samplers) - 1, "target": {"node": bone, "path": "rotation"}})
         if flags["loc"]:
+            # Translation channels are bind + offset, never absolute: an absolute value
+            # teleports the bone to the model origin and sinks the whole body through
+            # the floor, which is exactly what the merged scene caught.
             values = []
+            bind = rig.bind_translation[bone]
             for _, loc in samples:
-                values.extend(float(v) for v in loc.get(name, (0.0, 0.0, 0.0)))
+                offset = loc.get(name, (0.0, 0.0, 0.0))
+                values.extend((bind[0] + offset[0], bind[1] + offset[1], bind[2] + offset[2]))
             acc = g.add_float_accessor(values, "VEC3")
             samplers.append({"input": acc_time, "output": acc, "interpolation": "LINEAR"})
             channels.append({"sampler": len(samplers) - 1, "target": {"node": bone, "path": "translation"}})
