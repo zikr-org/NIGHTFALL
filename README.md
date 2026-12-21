@@ -82,10 +82,10 @@ The protagonist remains unnamed. The Stalker's origin is deliberately unresolved
 ## Asset and integration boundaries
 
 - Generated creature GLBs and their generator scripts are maintained in this repository.
-- Hospital textures are referenced as ambientCG CC0 assets in the integration code; preserve source/asset identifiers and verify the asset-specific license record before redistribution.
+- Hospital texture loader comments claim ambientCG CC0, but exact source IDs/pages for the bundled concrete/metal/tile JPGs are not recorded yet; asset provenance is an open release gate. The Arabic font source/license record also needs verification.
 - Checkpoints and accessibility preferences are browser-local. No Supabase cloud saves or accounts are configured.
 - Cloudinary is not required for bundled local assets.
 - Vercel remains the hosting target; Cloudflare is not added as a duplicate CDN without a measured need.
-- No third-party voice recordings are included. No project-wide root LICENSE has been approved yet.
+- No third-party voice recordings are included. The repository has no root LICENSE file; do not claim project-wide redistribution permission until a license is approved and committed.
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/CHARACTER-BIBLE.md](docs/CHARACTER-BIBLE.md), [docs/ENEMY-CREATURE-DESIGN.md](docs/ENEMY-CREATURE-DESIGN.md), [docs/AI-BEHAVIOR.md](docs/AI-BEHAVIOR.md), [docs/ANIMATION-SYSTEM.md](docs/ANIMATION-SYSTEM.md), [docs/ASSET-LICENSES.md](docs/ASSET-LICENSES.md), [docs/STORY-BIBLE.md](docs/STORY-BIBLE.md), and [docs/RELEASE-CHECKLIST.md](docs/RELEASE-CHECKLIST.md).
