@@ -7,8 +7,8 @@
 - Production branch `main` remains unchanged at `cb739da271669445e52bcd9b3b3f2deef8c87f57`.
 - Release candidate branch: `release/integration-stabilization-2026-12-21`.
 - Draft PR: https://github.com/zikr-org/NIGHTFALL/pull/24.
-- Latest branch documentation/QA head at the time this handoff was written: `09d277a20bfa6e291e68a5ad2c888ea0670df436`.
-- GitHub Actions run #334 / run ID `50803679090` passed npm ci, TypeScript typecheck, production build and `verify:content` on ancestor commit `b4167fb94de106bfba6e533587822479aea68122`; commits after that validation are documentation-only.
+- The current candidate branch head is maintained in PR #24; do not hard-code it in this handoff.
+- GitHub Actions run #334 / run ID `50803679090` passed npm ci, TypeScript typecheck, production build and `verify:content` on validation baseline commit `b4167fb94de106bfba6e533587822479aea68122`. The later PR commits update release documentation and endpoint verification records only.
 - Runtime code commit `a3f06b03d8b30601bcf18c7b23bbc559badf3c1e` has a Vercel preview `dpl_6jLH22Uhoujh8viPERFg2X6UEdp9` in READY state: https://nightfall-as76hpzjz-zikr1.vercel.app.
 - The later branch commits update documentation and QA checklists only. Vercel reported a build-rate limit for the docs-only deployments; the READY preview still reflects the runtime code commit.
 - The preview shell, PWA manifest, service-worker script, all six creature GLBs, all six hospital texture maps and the Arabic font were fetched successfully with HTTP 200 and expected MIME types. This proves delivery endpoints are available; it does not prove runtime decoding, scene rendering, touch behavior or offline operation.
