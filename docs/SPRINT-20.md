@@ -1,6 +1,6 @@
 # Sprint 20 — Specialized Creature Behavior
 
-**Status:** first specialized behavior prototype delivered for THE NURSE. This sprint is not complete.
+**Status:** first specialized behavior prototype delivered for THE NURSE; automated CI and Vercel preview pass. This sprint is not complete.
 
 ## Delivered — THE NURSE
 
@@ -27,12 +27,20 @@
 3. Warden: multi-stage environmental encounter with explicit recovery windows; do not turn it into a damage sponge.
 4. Presence: decide whether it remains an atmospheric entity or becomes a gameplay threat, then implement only the approved role.
 
+## Verification
+
+- Candidate commit: e28885e064f2784fed3576b7faa2a03bfa740f72.
+- GitHub Actions run #293 / run ID 50795720343: success for npm ci, TypeScript typecheck, production build and verify:content.
+- Vercel preview deployment dpl_GctuFaJA9xtoNckoNuzcCDTA8Gob: READY.
+- Preview URL: https://nightfall-d38ozirqo-zikr1.vercel.app.
+
 ## Acceptance still required
 
 - [x] Nurse sound/light stimulus and last-known investigation are in code.
 - [x] Hidden-player detection/retreat behavior is retained.
 - [x] Static content guards cover the new Nurse state.
-- [ ] TypeScript/build/content CI on the latest candidate head.
+- [x] TypeScript/build/content CI passed on e28885e.
+- [x] Vercel preview reached READY.
 - [ ] Manual test of the Nurse stimulus thresholds and investigation timeout.
 - [ ] Confirm no wall damage, forced spawn attack or blocked route.
 - [ ] Complete and separately test each remaining creature's unique behavior.
