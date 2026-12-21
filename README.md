@@ -16,7 +16,7 @@ Web-first third-person survival-horror vertical slice built with PlayCanvas, Typ
 - Keyboard/mouse plus dynamic touch stick and independent camera drag.
 - Flashlight, batteries, utility key, BLUE → RED → GREEN power puzzle, flash burst, hiding, health, inventory and checkpoints.
 - Stalker pursuit AI with line-of-sight checks, attack wind-up and cover re-check at impact.
-- Five roaming creatures managed by a separate zone-leashed director: Crawler, Presence, Nurse, Patient and Warden.
+- Five roaming creatures managed by a separate zone-leashed director: Crawler, Presence, Nurse, Patient and Warden. The Nurse now has a first running/flashlight-stimulus investigation prototype; the remaining creature AI is still shared-loop prototype behavior.
 - Six code-generated GLB character models with named animation clips and a primitive fallback if a model fails to load.
 - Hospital surface textures, environmental dressing, lighting pass and Arabic font asset.
 - Arabic HUD/story-note direction and the automatic survivor-voice/dhikr prototype.
