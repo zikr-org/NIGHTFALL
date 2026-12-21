@@ -108,7 +108,11 @@ export class MonsterModelSystem {
       }
       const container = asset.resource as pc.ContainerResource;
       const model = container.instantiateRenderEntity();
-      this.applyMaterial(model, container, definition);
+      if (definition.preserveSourceMaterials) {
+        this.preserveImportedMaterials(model);
+      } else {
+        this.applyMaterial(model, container, definition);
+      }
       model.name = `${definition.id}_model`;
       model.setLocalPosition(0, offsetY, 0);
       model.setLocalScale(definition.scale, definition.scale, definition.scale);
@@ -269,6 +273,26 @@ export class MonsterModelSystem {
    * mannequins under the torch. Owning the material in code also keeps the atlas
    * texture (the per-part tones) and the tone control in one place.
    */
+  /** Keep authored PBR maps (base color, metallic/roughness and normal) on the external Stalker GLB. */
+  private preserveImportedMaterials(model: pc.Entity): void {
+    const materials = new Set<pc.Material>();
+    const collect = (entity: pc.Entity): void => {
+      if (entity.render?.meshInstances) {
+        for (const instance of entity.render.meshInstances) {
+          if (instance.material && !materials.has(instance.material)) {
+            materials.add(instance.material);
+            instance.material.update();
+          }
+        }
+      }
+      for (const child of entity.children) {
+        if (child instanceof pc.Entity) collect(child);
+      }
+    };
+    collect(model);
+    console.info(`[monsters] stalker: preserved ${materials.size} imported PBR material(s)`);
+  }
+
   private applyMaterial(model: pc.Entity, container: pc.ContainerResource, definition: MonsterDefinition): void {
     const material = new pc.StandardMaterial();
     material.name = `${definition.id}_material`;
