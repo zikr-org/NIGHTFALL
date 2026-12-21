@@ -50,7 +50,9 @@ assert.ok(level.includes("createCompanionRig") && level.includes('"linen-door"')
 assert.ok(game.includes("companion.update") && game.includes("openLinenDoor"), "The companion is not driven by the game loop.");
 assert.ok(companionSystem.includes("silenceGrade") && companionSystem.includes("fearMultiplier"), "Companion silence or fear coupling is missing.");
 assert.ok(companionRig.includes("dataset.reducedMotion"), "Companion motion must respect Reduced Motion.");
-assert.ok(companionVoice.includes("GENERATED VOICE"), "Companion lines must be labelled as generated audio.");
+// The player must always be told her voice is temporary. The marker is Arabic like the rest
+// of the interface; the audio is generated, and the label says so without English.
+assert.ok(companionVoice.includes("صوت مؤقت"), "Companion lines must be labelled as generated audio.");
 assert.ok(companionVoice.includes('this.voice?.play("lilian." + id'), "Companion lines must play through the shared voice bus, with the subtitle as the fallback.");
 assert.ok(!companionVoice.includes("new Audio(") && !companionVoice.includes("/audio/lilian/"), "Companion voice must not carry its own audio elements or WAV path.");
 for (const verse of ["بسم الله الرحمن الرحيم", "قل هو الله أحد", "حسبي الله لا إله إلا هو"]) {

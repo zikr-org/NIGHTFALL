@@ -57,7 +57,7 @@ export class ObjectiveSystem {
     this.complete = state.escaped;
     if (this.victory) this.victory.hidden = !this.complete;
     const counter = document.querySelector<HTMLElement>("#objective-count");
-    if (counter) counter.textContent = done + " / " + STEPS.length;
+    if (counter) counter.textContent = done + " من " + STEPS.length;
   }
 
   destroy(): void {

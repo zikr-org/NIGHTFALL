@@ -61,7 +61,7 @@ export class PlayerHealthSystem {
 
   private refreshHud(): void {
     if (this.fill) this.fill.style.width = this.health + "%";
-    if (this.value) this.value.textContent = this.health + " / 100";
+    if (this.value) this.value.textContent = this.health + " من 100";
     if (this.track) this.track.setAttribute("aria-valuenow", String(this.health));
     if (this.gameOver) this.gameOver.hidden = !this.dead;
   }

@@ -78,7 +78,9 @@ const LINES: Record<CompanionLineId, CompanionLine> = {
   }
 };
 
-const PLACEHOLDER_TAG = "GENERATED VOICE";
+import { DEBUG_READOUTS } from "../debug";
+
+const PLACEHOLDER_TAG = "صوت مؤقت";
 
 /** Line ids that exist as clips in the shared Opus set, under `lilian.<id>`. */
 const CLIPPED: ReadonlySet<CompanionLineId> = new Set([
@@ -122,7 +124,10 @@ export class CompanionVoice {
   /** The one wordless sound she makes. It is never processed, pitched or filtered. */
   scream(): void {
     if (this.textElement) this.textElement.textContent = "— صرخة —";
-    if (this.glossElement) this.glossElement.textContent = "(a scream, cut short)";
+    if (this.glossElement) {
+      this.glossElement.textContent = DEBUG_READOUTS ? "(صرخة مقطوعة)" : "";
+      this.glossElement.hidden = !DEBUG_READOUTS;
+    }
     if (this.lineElement) this.lineElement.hidden = false;
     this.hideTimer = 3;
   }
@@ -135,7 +140,12 @@ export class CompanionVoice {
 
   private show(line: CompanionLine): void {
     if (this.textElement) this.textElement.textContent = line.arabic;
-    if (this.glossElement) this.glossElement.textContent = line.english;
+    // The gloss is her line in English, kept as a translation aid for the person writing
+    // her. A player reading Egyptian Arabic does not need it.
+    if (this.glossElement) {
+      this.glossElement.textContent = DEBUG_READOUTS ? line.english : "";
+      this.glossElement.hidden = !DEBUG_READOUTS || !line.english;
+    }
     if (this.lineElement) this.lineElement.hidden = false;
     // Rough read time: Arabic at about 11 characters a second, with a floor of 3 s.
     this.hideTimer = Math.max(3, line.arabic.length / 11);

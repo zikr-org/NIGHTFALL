@@ -111,7 +111,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       const warning = document.querySelector<HTMLElement>("#threat-warning");
       if (warning) {
         warning.hidden = false;
-        warning.textContent = "LILIAN IS WITH YOU — SHE CANNOT RUN";
+        warning.textContent = "ليليان معاك — بس مش بتجري";
       }
     },
     onDeath: () => {
@@ -120,7 +120,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       const warning = document.querySelector<HTMLElement>("#threat-warning");
       if (warning) {
         warning.hidden = false;
-        warning.textContent = "SHE IS GONE — YOU ARE ALONE IN HERE";
+        warning.textContent = "ليليان ضاعت — انت لوحدك هنا";
       }
     }
   });

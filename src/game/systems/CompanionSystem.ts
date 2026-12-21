@@ -383,18 +383,18 @@ export class CompanionSystem {
     if (this.panel) this.panel.hidden = this.state === "trapped";
     if (!this.stateLabel) return;
     const labels: Record<CompanionState, string> = {
-      trapped: "TRAPPED BEHIND THE DOOR",
-      following: "FOLLOWING",
-      waiting: "WAITING",
-      guiding: "GUIDING",
-      downed: "DOWNED",
-      dead: "LOST"
+      trapped: "قافلة ورا الباب",
+      following: "ماشية وراك",
+      waiting: "مستنية",
+      guiding: "بتودّيك",
+      downed: "واقعة",
+      dead: "ضاعت"
     };
     if (this.state === "downed") {
-      this.stateLabel.textContent = `DOWNED · ${Math.ceil(this.downRemaining)}s · STAND CLOSE TO HELP`;
+      this.stateLabel.textContent = `واقعة · ${Math.ceil(this.downRemaining)} ث · اقرب منها`;
       return;
     }
-    this.stateLabel.textContent = this.grade === "silent" && this.isPresent ? "SILENT" : labels[this.state];
+    this.stateLabel.textContent = this.grade === "silent" && this.isPresent ? "ساكتة" : labels[this.state];
   }
 
   destroy(): void {
