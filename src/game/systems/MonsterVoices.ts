@@ -159,7 +159,8 @@ export class MonsterVoices {
       if (state.id === "presence") this.ensureDrone(channel, state.motion === "hunt" ? 0.07 : 0.045);
 
       const interval = state.motion === "idle" ? state.footfallInterval * 2.4 : state.footfallInterval;
-      if (now >= channel.nextStep) {
+      // The Presence never takes steps: its identity is the continuous, spatial drone.
+      if (state.id !== "presence" && now >= channel.nextStep) {
         this.step(state, channel);
         const jitter = reducedMotion() ? 0 : (Math.random() - 0.5) * interval * 0.18;
         channel.nextStep = now + interval + jitter;
@@ -222,9 +223,7 @@ export class MonsterVoices {
         this.noise(out, 0.13, "lowpass", 620, 1.2, 0.42);
         break;
       case "presence":
-        // Deliberately silent: the Presence has no footfall, only a body that
-        // displaces air. A sub-audible thump stands in for the missing step.
-        this.tone(out, 34, 0.5, "sine", 0.05, 30);
+        // No step transient: its continuous drone and rising notice tone carry its identity.
         break;
       case "nurse":
         this.noise(out, 0.14, "bandpass", 1750, 6, 0.035);
