@@ -64,7 +64,8 @@ const LINES: Record<CompanionLineId, CompanionLine> = {
   }
 };
 
-const PLACEHOLDER_TAG = "PLACEHOLDER VOICE";
+const CLIP_BASE = "/audio/lilian/";
+const PLACEHOLDER_TAG = "GENERATED VOICE";
 
 /**
  * Subtitle-first companion voice. The subtitle is the source of truth for what she said;
@@ -77,10 +78,18 @@ export class CompanionVoice {
   private readonly tagElement = document.querySelector<HTMLElement>("#companion-line-tag");
   private hideTimer = 0;
   private lastSpokenAt = 0;
+  private readonly clips = new Map<CompanionLineId, HTMLAudioElement>();
 
   constructor() {
     if (this.tagElement) this.tagElement.textContent = PLACEHOLDER_TAG;
     if (this.lineElement) this.lineElement.hidden = true;
+    // Generated clips first, browser speech only if a clip is missing.
+    for (const id of Object.keys(LINES) as CompanionLineId[]) {
+      const audio = new Audio(CLIP_BASE + id + ".wav");
+      audio.preload = "auto";
+      audio.volume = 0.9;
+      this.clips.set(id, audio);
+    }
   }
 
   /** True while a line is still on screen, so callers can avoid stepping on themselves. */
@@ -92,7 +101,7 @@ export class CompanionVoice {
     const line = LINES[id];
     if (!line) return;
     this.show(line);
-    this.speak(line.arabic);
+    this.play(id, line.arabic);
   }
 
   /** The one wordless sound she makes. It is never processed, pitched or filtered. */
@@ -118,14 +127,26 @@ export class CompanionVoice {
     this.hideTimer = Math.max(3, line.arabic.length / 11);
   }
 
-  private speak(text: string): void {
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+  private play(id: CompanionLineId, fallbackText: string): void {
     const audioButton = document.querySelector<HTMLButtonElement>("#audio-action");
     if (audioButton?.getAttribute("aria-pressed") === "false") return;
     const now = performance.now();
     if (now - this.lastSpokenAt < 900) return;
     this.lastSpokenAt = now;
 
+    const clip = this.clips.get(id);
+    if (!clip) {
+      this.speak(fallbackText);
+      return;
+    }
+    clip.currentTime = 0;
+    void clip.play().catch(() => this.speak(fallbackText));
+  }
+
+  private speak(text: string): void {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    const audioButton = document.querySelector<HTMLButtonElement>("#audio-action");
+    if (audioButton?.getAttribute("aria-pressed") === "false") return;
     const synthesis = window.speechSynthesis;
     const utterance = new SpeechSynthesisUtterance(text);
     const arabicVoice = synthesis.getVoices().find((voice) => voice.lang?.toLowerCase().startsWith("ar"));
@@ -146,6 +167,8 @@ export class CompanionVoice {
   }
 
   destroy(): void {
+    for (const clip of this.clips.values()) clip.pause();
+    this.clips.clear();
     if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
     if (this.lineElement) this.lineElement.hidden = true;
   }

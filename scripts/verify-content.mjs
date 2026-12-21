@@ -43,7 +43,7 @@ assert.ok(level.includes("createCompanionRig") && level.includes('"linen-door"')
 assert.ok(game.includes("companion.update") && game.includes("openLinenDoor"), "The companion is not driven by the game loop.");
 assert.ok(companionSystem.includes("silenceGrade") && companionSystem.includes("fearMultiplier"), "Companion silence or fear coupling is missing.");
 assert.ok(companionRig.includes("dataset.reducedMotion"), "Companion motion must respect Reduced Motion.");
-assert.ok(companionVoice.includes("speechSynthesis") && companionVoice.includes("PLACEHOLDER VOICE"), "Companion voice must be marked as a placeholder.");
+assert.ok(companionVoice.includes("speechSynthesis") && companionVoice.includes("GENERATED VOICE"), "Companion voice must be labelled: generated clips, browser speech as the fallback.");
 for (const verse of ["بسم الله الرحمن الرحيم", "قل هو الله أحد", "حسبي الله لا إله إلا هو"]) {
   assert.ok(!companionVoice.includes(verse), "Lilian must never speak Quran: the line belongs to Layl alone.");
 }

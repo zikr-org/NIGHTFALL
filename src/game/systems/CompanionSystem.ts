@@ -21,6 +21,9 @@ export interface CompanionHooks {
   onDeath: () => void;
 }
 
+/** Past this point in the undercroft the store is out of reach, and the run goes on without her. */
+const ABANDON_Z = -37.6;
+
 const DOWN_WINDOW = 12;
 const REVIVE_RADIUS = 1.6;
 const REVIVE_TIME = 2.5;
@@ -220,6 +223,13 @@ export class CompanionSystem {
     this.refreshPanel();
   }
 
+  private abandon(): void {
+    this.state = "dead";
+    this.voice.say("dying");
+    this.hooks.onDeath();
+    this.refreshPanel();
+  }
+
   private die(): void {
     this.state = "dead";
     this.layDown();
@@ -265,12 +275,17 @@ export class CompanionSystem {
   }
 
   private updateTrapped(dt: number): void {
+    // Walk past the store and keep going: the door stays shut and she does not come out of it.
+    if (this.player.getPosition().z < ABANDON_Z) {
+      this.abandon();
+      return;
+    }
     const distance = this.entity.getPosition().distance(this.player.getPosition());
     if (!this.metLinePlayed && distance < 7) {
       this.metLinePlayed = true;
       this.voice.say("meet");
     }
-    if (this.metLinePlayed && !this.leaveLinePlayed && distance > 11) {
+    if (this.metLinePlayed && !this.leaveLinePlayed && distance > 6.5) {
       this.leaveLinePlayed = true;
       this.voice.say("leave");
     }
