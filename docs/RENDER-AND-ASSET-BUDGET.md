@@ -4,18 +4,32 @@ Numbers below are measured in this build (PlayCanvas 2.25, WebGL2, 1280x720), no
 
 ## What the scene costs now
 
-| | before this pass (9d9a095) | after |
+| | before this pass (9d9a095) | after (5 casters) |
 | --- | --- | --- |
-| forward draw calls | 184 | 184 |
-| shadow draw calls | 0 | 581 (5 casting practicals) |
-| primitives drawn | 21,812 | 129,066 |
+| forward draw calls | 184 | 286 |
+| shadow draw calls | 0 | 602 |
+| primitives drawn | 21,812 | 151,566 |
 | materials | 63 | 63 |
 | texture VRAM | 25 MB | 33 MB |
-| shadow atlas | none | 2048 |
+| per-light shadow map | none | 1024px (512 at balanced and low) |
 
 Shadow draw calls are depth-only and much cheaper per call than a forward draw, but they are
-still CPU draw calls. The tier caps them: **high 5 casting lights, balanced 3, low 0**. A phone
-starts on balanced and drops to low on its own if frames run long.
+still CPU draw calls. Measured at 390x844 on the current head: **five casting lights 602 shadow
+draw calls, three 388, one 131, none 0**, with forward steady at 286. So a casting practical costs
+about 120 draw calls a frame, low is about 418 total against 889 at high.
+
+The tier caps them: **high 5 casting lights, balanced 3, low 1**, and the lights that cast are the
+ones nearest the player, re-chosen every two seconds. A phone starts on balanced and drops to low
+on its own if frames run long.
+
+The low tier keeps one caster and a cheaper SSAO (5 taps, 15 m radius, 0.7 scale) rather than
+switching both off. Contact shadow and the occlusion in the corners are most of what separates
+this look from the greybox, and low is the tier a phone actually ends up on. What low gives up
+instead is render scale (0.8), shadow resolution (512) and fringing.
+
+One thing the tier cannot change: the shadow atlas only grows. Setting
+`lightTextureAtlas.shadowAtlasResolution` to 512 reads back 2048, so the atlas stays at the engine
+default and the saving comes from the per-light map size, which does change.
 
 Known follow-up: the rooms are static, so their shadow maps do not need re-rendering every
 frame. Freezing the casters and re-rendering only the light the player is standing under would

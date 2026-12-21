@@ -31,20 +31,37 @@ interface TierSettings {
   fringing: boolean;
   renderScale: number;
   shadowAtlas: number;
+  /** How many practicals may cast a shadow at this tier. Never zero: see below. */
+  shadowCasters: number;
+  ssaoRadius: number;
+  ssaoScale: number;
 }
 
+/**
+ * Tier settings.
+ *
+ * The low tier keeps one shadow-casting practical and a cheap SSAO on purpose. SSAO and every
+ * shadow used to switch off together at low, and that is the tier where the room stops being a
+ * room: contact shadows and the occlusion in the corners are most of what separates this look
+ * from the greybox. A phone that has dropped to low is still a phone the game has to look like
+ * itself on, so the last tier gives up bloom quality, resolution and shadow count before it
+ * gives up the light entirely.
+ */
 const TIERS: Record<RenderTier, TierSettings> = {
-  high: { ssao: true, ssaoSamples: 12, bloom: true, fringing: true, renderScale: 1, shadowAtlas: 2048 },
-  balanced: { ssao: true, ssaoSamples: 8, bloom: true, fringing: false, renderScale: 0.9, shadowAtlas: 1024 },
-  low: { ssao: false, ssaoSamples: 6, bloom: true, fringing: false, renderScale: 0.8, shadowAtlas: 0 }
+  high: { ssao: true, ssaoSamples: 12, bloom: true, fringing: true, renderScale: 1, shadowAtlas: 2048, shadowCasters: 5, ssaoRadius: 22, ssaoScale: 1 },
+  balanced: { ssao: true, ssaoSamples: 8, bloom: true, fringing: false, renderScale: 0.9, shadowAtlas: 1024, shadowCasters: 3, ssaoRadius: 22, ssaoScale: 1 },
+  low: { ssao: true, ssaoSamples: 5, bloom: true, fringing: false, renderScale: 0.8, shadowAtlas: 512, shadowCasters: 1, ssaoRadius: 15, ssaoScale: 0.7 }
 };
 
-/** Lights close enough to the play space to be worth a shadow map, best first. */
+/** Every practical that could be worth a shadow map, wherever the player stands. */
 const SHADOW_CASTERS = [
   "CeilingLight_0",
   "CeilingLight_-9",
   "CeilingLight_9",
   "WardLight_Left",
+  "WardLight_Right",
+  "Undercroft_Light_One",
+  "Undercroft_Light_Two",
   "Generator_Room_Light"
 ];
 
@@ -60,6 +77,9 @@ export class CinematicRender {
   private slowWindows = 0;
   private fastWindows = 0;
   private elapsed = 0;
+  private casterBudget = 0;
+  private shadowResolution = 512;
+  private readonly casterLights: Array<{ entity: pc.Entity; light: pc.LightComponent }> = [];
   private readonly lightBase = new Map<string, { color: pc.Color; intensity: number; range: number }>();
 
   constructor(
@@ -72,6 +92,7 @@ export class CinematicRender {
     this.frame = new pc.CameraFrame(app, component);
     this.tier = mobile ? "balanced" : "high";
     this.gradeScene();
+    this.collectCasters();
     this.addCharacterFill();
     this.setTier(this.tier);
   }
@@ -145,13 +166,13 @@ export class CinematicRender {
 
     frame.ssao.type = settings.ssao ? pc.SSAOTYPE_COMBINE : pc.SSAOTYPE_NONE;
     frame.ssao.samples = settings.ssaoSamples;
-    frame.ssao.radius = 22;
+    frame.ssao.radius = settings.ssaoRadius;
     frame.ssao.intensity = 0.9;
     frame.ssao.power = 3.2;
     frame.ssao.minAngle = 6;
     frame.ssao.blurEnabled = true;
     frame.ssao.randomize = true;
-    frame.ssao.scale = 1;
+    frame.ssao.scale = settings.ssaoScale;
 
     frame.bloom.enabled = settings.bloom;
     frame.bloom.intensity = 0.55;
@@ -181,33 +202,77 @@ export class CinematicRender {
     frame.dof.enabled = false;
     frame.volumetricFog.enabled = false;
 
-    this.applyShadows(settings.shadowAtlas);
-    console.info(`[render] tier ${tier}: ssao ${settings.ssao ? settings.ssaoSamples + " taps" : "off"}, ` +
-      `bloom on, scale ${settings.renderScale}, shadow atlas ${settings.shadowAtlas || "off"}`);
+    this.applyShadows(settings.shadowAtlas, settings.shadowCasters);
+    console.info(`[render] tier ${tier}: ssao ${settings.ssao ? settings.ssaoSamples + " taps @" + settings.ssaoRadius + "m" : "off"}, ` +
+      `bloom on, scale ${settings.renderScale}, ${settings.shadowCasters} shadow caster(s) at ${this.shadowResolution}px`);
   }
 
-  private applyShadows(atlasResolution: number): void {
-    const atlas = (this.app.renderer as unknown as { lightTextureAtlas?: { shadowAtlasResolution: number } }).lightTextureAtlas;
-    if (atlas) atlas.shadowAtlasResolution = Math.max(512, atlasResolution || 512);
-
-    // Every shadow-casting practical costs a full depth pass over the room: seven of them was
-    // 750 shadow draw calls against 184 for the main pass. The tier decides how many lights are
-    // worth that, nearest first, and the low tier renders none at all.
-    const budget = atlasResolution >= 2048 ? 5 : atlasResolution > 0 ? 3 : 0;
+  /** The lights that are allowed to cast a shadow, whichever tier is active. */
+  private collectCasters(): void {
     this.app.root.forEach((node) => {
       const entity = node as pc.Entity & { light?: pc.LightComponent };
       const light = entity.light;
-      if (!light || light.type !== "point") return;
-      const index = SHADOW_CASTERS.indexOf(entity.name);
-      const wanted = index >= 0 && index < budget;
-      if (light.castShadows !== wanted) light.castShadows = wanted;
-      if (!wanted) return;
-      light.shadowResolution = atlasResolution >= 2048 ? 1024 : 512;
+      if (!light || light.type !== "point" || !SHADOW_CASTERS.includes(entity.name)) return;
+      this.casterLights.push({ entity, light });
+    });
+  }
+
+  private applyShadows(atlasResolution: number, casters: number): void {
+    // The shadow atlas only ever grows: setting lightTextureAtlas.shadowAtlasResolution to 512
+    // reads back 2048, so the tier cannot shrink the atlas. What it can shrink is the map each
+    // casting light gets, 1024 at high and 512 at balanced and low, which is the number that
+    // actually shows on a phone.
+    //
+    // Every shadow-casting practical costs a full depth pass over the room: measured at 390x844,
+    // five casters are 602 shadow draw calls, three are 388, one is 131, none is 0, against 286
+    // forward. The tier decides how many lights are worth that; which lights is decided by where
+    // the player is.
+    this.casterBudget = casters;
+    this.shadowResolution = atlasResolution >= 2048 ? 1024 : 512;
+    this.selectCasters(true);
+  }
+
+  /**
+   * Puts the shadow budget on the practicals nearest the player.
+   *
+   * The level is longer than any shadow range, so a fixed list leaves the player walking through
+   * the far half of it in unshadowed light. Switching re-renders the shadow maps for that frame,
+   * so it only happens when an incoming light is meaningfully closer than the farthest light that
+   * is casting now.
+   */
+  private selectCasters(force = false): void {
+    if (this.casterLights.length === 0) return;
+    const origin = this.camera.getPosition();
+    const ranked = this.casterLights
+      .map((entry) => ({ entry, distance: entry.entity.getPosition().distance(origin) }))
+      .sort((a, b) => a.distance - b.distance);
+    const budget = Math.max(0, Math.min(this.casterBudget, ranked.length));
+    const wanted = ranked.slice(0, budget).map((item) => item.entry.entity);
+
+    if (!force) {
+      const casting = this.casterLights.filter((entry) => entry.light.castShadows);
+      const same = casting.length === wanted.length && wanted.every((entity) => casting.some((entry) => entry.entity === entity));
+      if (same) return;
+
+      // Hysteresis. The comparison is between the light that would come in and the farthest light
+      // that is casting now - comparing against the nearest one always reads as "not worth it",
+      // because the incoming light is by definition farther than it.
+      const castingRanked = ranked.filter((item) => casting.some((entry) => entry.entity === item.entry.entity));
+      const farthestCasting = castingRanked[castingRanked.length - 1];
+      const incoming = ranked.find((item) => !casting.some((entry) => entry.entity === item.entry.entity));
+      if (incoming && farthestCasting && incoming.distance > farthestCasting.distance - 3) return;
+    }
+
+    for (const { entity, light } of this.casterLights) {
+      const cast = wanted.includes(entity);
+      if (light.castShadows !== cast) light.castShadows = cast;
+      if (!cast) continue;
+      light.shadowResolution = this.shadowResolution;
       light.shadowDistance = 13;
       light.shadowType = pc.SHADOW_PCF5_32F;
       light.shadowBias = 0.05;
       light.normalOffsetBias = 0.03;
-    });
+    }
   }
 
   /**
@@ -219,6 +284,9 @@ export class CinematicRender {
     this.elapsed += dt;
     if (this.elapsed < 2) return;
     this.elapsed = 0;
+
+    // The player moves; the shadow budget follows, at most once per window.
+    this.selectCasters();
 
     if (fps < 42) {
       this.slowWindows += 1;
