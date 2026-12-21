@@ -27,6 +27,7 @@ const monsterDirector = read("src/game/systems/MonsterDirector.ts");
 const monsterModels = read("src/game/systems/MonsterModelSystem.ts");
 const playerController = read("src/game/systems/PlayerController.ts");
 const touchControls = read("src/game/systems/TouchControls.ts");
+const touchStyles = read("src/game/systems/touch-controls.css");
 
 for (const id of [
   "application-canvas", "story-note", "story-note-title", "story-note-body",
@@ -121,6 +122,7 @@ for (const asset of [
   assert.ok(existsSync(asset), `Integrated visual asset is missing: ${asset}`);
 }
 assert.ok(touchControls.includes("pointerdown") && touchControls.includes("onLook"), "Touch controls must support separate movement and camera pointers.");
+assert.match(touchStyles, /#nf-touch\s*\{[^}]*z-index:\s*1;/s, "Touch zones must stay below the interactive HUD layer.");
 read("docs/ARABIC-VOICE-SCRIPT.md");
 
 for (let sprint = 8; sprint <= 15; sprint += 1) {
