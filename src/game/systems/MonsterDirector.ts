@@ -115,9 +115,9 @@ export class MonsterDirector {
       const target = playerPosition.clone();
       target.y += 0.9;
       const canSee = !playerHidden && this.hasLineOfSight(eye, target);
-      // The Nurse hears a moving flashlight and sustained running beyond direct sight.
-      // Other creature prototypes remain vision-led until their own perception rules land.
-      const canHearNurse = definition.id === "nurse" && !playerHidden &&
+      // The Nurse reacts to sustained running or a nearby active flashlight beyond direct sight.
+      // This is a simple stimulus gate, not physical sound propagation; other creatures stay vision-led.
+      const nurseStimulus = definition.id === "nurse" && !playerHidden &&
         distance <= (playerRunning ? 12 : flashlightOn ? 5 : 0);
 
       if (entry.frozen) {
@@ -154,7 +154,7 @@ export class MonsterDirector {
             this.enter(entry, "notice");
             this.dispatch("nightfall:monster-notice", definition, definition.threatLine);
             this.voices.cue(definition.id, "notice");
-          } else if (canHearNurse) {
+          } else if (nurseStimulus) {
             entry.lastKnown.copy(playerPosition);
             entry.lastKnown.y = entry.entity.getPosition().y;
             this.enter(entry, "investigate");
