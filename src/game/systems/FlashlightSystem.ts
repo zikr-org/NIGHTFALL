@@ -130,8 +130,8 @@ export class FlashlightSystem {
 
   private refreshHud(): void {
     const label = !this.owned
-      ? "FLASHLIGHT: NOT FOUND"
-      : `FLASHLIGHT: ${this.active ? "ON" : "OFF"} · BATTERY ${Math.ceil(this.charge)}%`;
+      ? "الكشاف: لسه ملقيتهوش"
+      : `الكشاف: ${this.active ? "شغال" : "مقفول"} · البطارية ${Math.ceil(this.charge)}%`;
 
     if (label !== this.lastStatus && this.statusElement) {
       this.statusElement.textContent = label;
@@ -140,7 +140,7 @@ export class FlashlightSystem {
 
     if (this.toggleButton) {
       this.toggleButton.disabled = !this.owned || this.charge <= 0 || this.suppressed;
-      this.toggleButton.textContent = this.active ? "LIGHT OFF" : "LIGHT ON";
+      this.toggleButton.textContent = this.active ? "اقفل الكشاف" : "شغّل الكشاف";
       this.toggleButton.setAttribute("aria-pressed", String(this.active));
     }
   }

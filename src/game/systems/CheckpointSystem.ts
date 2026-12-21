@@ -27,7 +27,7 @@ export class CheckpointSystem {
   private readonly status = document.querySelector<HTMLElement>("#save-status");
 
   constructor(private readonly player: pc.Entity) {
-    this.setStatus("CHECKPOINT: NO SAVE YET");
+    this.setStatus("نقطة الحفظ: مفيش حفظ لسه");
   }
 
   load(): CheckpointRecord | null {
@@ -36,13 +36,13 @@ export class CheckpointSystem {
       if (!raw) return null;
       const value: unknown = JSON.parse(raw);
       if (!this.isRecord(value)) {
-        this.setStatus("CHECKPOINT DATA INVALID — STARTING NEW RUN");
+        this.setStatus("الحفظ بايظ — هتبدأ من الأول");
         return null;
       }
-      this.setStatus("CHECKPOINT LOADED — " + this.formatCheckpoint(value.checkpointId));
+      this.setStatus("رجعت للحفظ — " + this.formatCheckpoint(value.checkpointId));
       return value;
     } catch {
-      this.setStatus("LOCAL SAVE UNAVAILABLE");
+      this.setStatus("الحفظ مش متاح");
       return null;
     }
   }
@@ -69,10 +69,10 @@ export class CheckpointSystem {
 
     try {
       window.localStorage.setItem(CheckpointSystem.STORAGE_KEY, JSON.stringify(record));
-      this.setStatus("CHECKPOINT SAVED — " + this.formatCheckpoint(checkpointId));
+      this.setStatus("اتحفظ — " + this.formatCheckpoint(checkpointId));
       return true;
     } catch {
-      this.setStatus("SAVE FAILED — BROWSER STORAGE UNAVAILABLE");
+      this.setStatus("الحفظ فشل — المتصفح مش مسموح له");
       return false;
     }
   }
@@ -84,9 +84,9 @@ export class CheckpointSystem {
   clear(): void {
     try {
       window.localStorage.removeItem(CheckpointSystem.STORAGE_KEY);
-      this.setStatus("CHECKPOINT CLEARED");
+      this.setStatus("الحفظ اتشال");
     } catch {
-      this.setStatus("COULD NOT CLEAR LOCAL SAVE");
+      this.setStatus("مش عارف أشيل الحفظ");
     }
   }
 
@@ -121,12 +121,12 @@ export class CheckpointSystem {
 
   private formatCheckpoint(id: string): string {
     const labels: Record<string, string> = {
-      "checkpoint-start": "NURSES' WARD",
-      "checkpoint-security": "SECURITY HALL",
-      "checkpoint-service": "SERVICE PASSAGE",
-      "checkpoint-undercroft": "GENERATOR ROOM"
+      "checkpoint-start": "عنبر التمريض",
+      "checkpoint-security": "صالة الأمن",
+      "checkpoint-service": "ممر الخدمة",
+      "checkpoint-undercroft": "غرفة المولّد"
     };
-    return labels[id] ?? "HOSPITAL";
+    return labels[id] ?? "المستشفى";
   }
 
   private setStatus(message: string): void {

@@ -53,7 +53,7 @@ export class StalkerAISystem {
     this.started = true;
     this.stalker.enabled = true;
     this.setState("patrol");
-    this.setThreat("FOOTSTEPS ECHO BEYOND THE GATE");
+    this.setThreat("خطوات ورا البوابة");
   }
 
   /** The flash only affects a nearby Stalker with an unobstructed line of sight. */
@@ -77,7 +77,7 @@ export class StalkerAISystem {
     crouchedPosition.y = 0.45;
     this.stalker.setPosition(crouchedPosition);
     this.setState("stunned");
-    this.setThreat("FLASH BURST! THE STALKER IS STUNNED — MOVE!");
+    this.setThreat("وميض! الوحش اتصد — اتحرك!");
     return true;
   }
 
@@ -95,7 +95,7 @@ export class StalkerAISystem {
         this.stalker.setPosition(recoveredPosition);
         this.searchRemaining = 2.6;
         this.setState("search");
-        this.setThreat("THE STALKER IS RECOVERING — USE THE DISTANCE");
+        this.setThreat("الوحش بيلخبط — استغل المسافة");
       }
       return;
     }
@@ -106,7 +106,7 @@ export class StalkerAISystem {
         this.lostSightRemaining = 0;
         this.attackWindupRemaining = 0;
         this.setState("search");
-        this.setThreat("THE STALKER IS SEARCHING — STAY HIDDEN");
+        this.setThreat("الوحش بيفتّش — استخبى");
       }
       this.updateSearch(dt);
       return;
@@ -125,14 +125,14 @@ export class StalkerAISystem {
       this.lostSightRemaining = 0;
       if (this.state !== "chase") {
         this.setState("chase");
-        this.setThreat("THE STALKER HAS SEEN YOU — RUN!");
+        this.setThreat("الوحش شافك — اجري!");
       }
     } else if (canHear) {
       this.lastKnown.copy(playerPosition);
       this.lostSightRemaining = 0;
       if (this.state !== "chase" && this.state !== "investigate") {
         this.setState("investigate");
-        this.setThreat("THE STALKER HEARD YOU — IT IS INVESTIGATING");
+        this.setThreat("الوحش سمعك — بيدوّر");
       }
     }
 
@@ -149,12 +149,12 @@ export class StalkerAISystem {
             this.onAudioEvent("attack");
             this.onAttack(18);
             this.attackCooldownRemaining = 1.8;
-            this.setThreat("THE STALKER STRIKES — GET AWAY!");
+            this.setThreat("الوحش ضرب — ابعد!");
           }
         } else if (this.attackCooldownRemaining <= 0) {
           this.attackWindupRemaining = 0.55;
           this.onAudioEvent("attack-windup");
-          this.setThreat("THE STALKER IS WINDING UP — BREAK CONTACT!");
+          this.setThreat("الوحش بيرفع إيده — ابعد!");
         }
       } else {
         // Cancel a stale wind-up as soon as cover or distance breaks the attack.
@@ -164,7 +164,7 @@ export class StalkerAISystem {
         this.searchRemaining = 5;
         this.attackWindupRemaining = 0;
         this.setState("search");
-        this.setThreat("YOU LOST IT… BUT IT IS STILL NEAR");
+        this.setThreat("ضيّعته… بس لسه قريب");
       }
       return;
     }
@@ -204,7 +204,7 @@ export class StalkerAISystem {
       this.moveToward(sweep, 2.1, dt);
     } else {
       this.setState("patrol");
-      this.setThreat("THE STALKER HAS RETURNED TO PATROL");
+      this.setThreat("الوحش رجع يلف");
     }
   }
 
@@ -263,8 +263,8 @@ export class StalkerAISystem {
   private refreshState(): void {
     if (!this.status) return;
     const labels: Record<StalkerState, string> = {
-      dormant: "THREAT: DORMANT", patrol: "THREAT: PATROLLING", investigate: "THREAT: INVESTIGATING",
-      chase: "THREAT: CHASING", search: "THREAT: SEARCHING", stunned: "THREAT: STUNNED"
+      dormant: "الوحش: ساكن", patrol: "الوحش: بيلف", investigate: "الوحش: بيدوّر",
+      chase: "الوحش: بيجري وراك", search: "الوحش: بيفتّش", stunned: "الوحش: مصدوم"
     };
     this.status.textContent = labels[this.state];
   }

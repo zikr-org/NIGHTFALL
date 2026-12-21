@@ -73,7 +73,7 @@ export interface MonsterDefinition {
  */
 export const STALKER: MonsterDefinition = {
     id: "stalker",
-    name: "THE STALKER",
+    name: "الوحش",
     signature: "wet bare feet, one dragging behind the other, over a sub-bass breath",
     movement: "long slow stride, shoulders high, head tilted as if listening",
     modelUrl: "/models/stalker.glb",
@@ -95,15 +95,15 @@ export const STALKER: MonsterDefinition = {
       footfallInterval: 1.15
     },
     behavior: { awakenRadius: 22, noticeRadius: 13, huntRadius: 9, scareRadius: 1.7, resetRadius: 11 },
-    threatLine: "THE STALKER HAS SEEN YOU — RUN!",
-    scareLine: "IT IS ON YOU."
+    threatLine: "الوحش شافك — اجري!",
+    scareLine: "بقى فوقك."
 };
 
 /** The five creatures the director roams through the level. The stalker is not one. */
 export const MONSTERS: MonsterDefinition[] = [
   {
     id: "crawler",
-    name: "THE CRAWLER",
+    name: "الزاحف",
     signature: "nails clicking on tile, then a wet body dragging itself forward",
     movement: "low crawl on long arms, legs dragging, spine ridge first in the beam",
     modelUrl: "/models/crawler.glb",
@@ -125,12 +125,12 @@ export const MONSTERS: MonsterDefinition[] = [
       footfallInterval: 1.5
     },
     behavior: { awakenRadius: 16, noticeRadius: 9, huntRadius: 6.5, scareRadius: 1.3, resetRadius: 8 },
-    threatLine: "SOMETHING LOW IS COMING DOWN THE CORRIDOR",
-    scareLine: "IT PULLED ITSELF UP YOUR LEG."
+    threatLine: "في حاجة واطية جاية في الممر",
+    scareLine: "زحف على رجلك."
   },
   {
     id: "presence",
-    name: "THE PRESENCE",
+    name: "الحاضر",
     signature: "no footsteps at all, only a rising tone that beats against itself",
     movement: "glides, robe to the floor, arms hanging, never appears to take a step",
     modelUrl: "/models/presence.glb",
@@ -152,12 +152,12 @@ export const MONSTERS: MonsterDefinition[] = [
       footfallInterval: 2.6
     },
     behavior: { awakenRadius: 14, noticeRadius: 11, huntRadius: 8, scareRadius: 1.8, resetRadius: 9 },
-    threatLine: "THE AIR HAS GONE WRONG",
-    scareLine: "IT WAS ALREADY IN THE ROOM."
+    threatLine: "الهوا اتغيّر",
+    scareLine: "كان في الأوضة أصلًا."
   },
   {
     id: "nurse",
-    name: "THE NURSE",
+    name: "الممرضة",
     signature: "two heel clicks, a pause that lasts too long, two more",
     movement: "upright and starched, a step-hitch-step with a dead stop in the middle",
     modelUrl: "/models/nurse.glb",
@@ -179,12 +179,12 @@ export const MONSTERS: MonsterDefinition[] = [
       footfallInterval: 1.6
     },
     behavior: { awakenRadius: 15, noticeRadius: 10, huntRadius: 7, scareRadius: 1.5, resetRadius: 8 },
-    threatLine: "THE NURSE IS DOING HER ROUNDS",
-    scareLine: "SHE WAS STANDING STILL THE WHOLE TIME."
+    threatLine: "الممرضة بتلف على الغرف",
+    scareLine: "كانت واقفة ساكنة طول الوقت."
   },
   {
     id: "patient",
-    name: "THE PATIENT",
+    name: "المريض",
     signature: "a shuffle with one foot dragging, and a moan that falls in pitch",
     movement: "hunched shamble, uneven four-beat, head lolling to one side",
     modelUrl: "/models/patient.glb",
@@ -206,12 +206,12 @@ export const MONSTERS: MonsterDefinition[] = [
       footfallInterval: 1.9
     },
     behavior: { awakenRadius: 15, noticeRadius: 8, huntRadius: 6, scareRadius: 1.4, resetRadius: 7 },
-    threatLine: "A PATIENT IS OUT OF ITS BED",
-    scareLine: "IT WAS WAITING FOR SOMEONE TO PASS."
+    threatLine: "في مريض خرج من سريره",
+    scareLine: "كان مستني حد يعدي."
   },
   {
     id: "warden",
-    name: "THE WARDEN",
+    name: "الغفير",
     signature: "a sub-bass thud, chain drag, and a horn that is not a voice",
     movement: "too upright and too wide, a heavy plant on every step, shoulders rolling",
     modelUrl: "/models/warden.glb",
@@ -233,8 +233,8 @@ export const MONSTERS: MonsterDefinition[] = [
       footfallInterval: 1.35
     },
     behavior: { awakenRadius: 20, noticeRadius: 14, huntRadius: 10, scareRadius: 2.0, resetRadius: 12 },
-    threatLine: "THE WARDEN HAS LEFT THE SUBSTATION",
-    scareLine: "IT PUT A HAND THROUGH THE DOOR."
+    threatLine: "الغفير ساب المحطة",
+    scareLine: "حطّ إيده في الباب."
   }
 ];
 

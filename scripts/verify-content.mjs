@@ -40,7 +40,7 @@ for (const id of ["generator-fuse", "generator-console", "checkpoint-undercroft"
   assert.ok(level.includes(`"${id}"`), `Missing gameplay target: ${id}`);
 }
 assert.ok(game.includes("hasGeneratorFuse") && game.includes("substationOnline"), "Substation progression is not wired.");
-assert.ok(objectives.includes('title: "Find the substation fuse"'), "Undercroft objective is missing.");
+assert.ok(objectives.includes('title: "دوّر على فيوز المحطة"'), "Undercroft objective is missing.");
 assert.equal((objectives.match(/title: "/g) ?? []).length, 7, "Expected exactly seven main objectives.");
 assert.ok(checkpoint.includes("data.hasGeneratorFuse === undefined"), "Existing version-1 saves must remain valid.");
 assert.equal(manifest.display, "standalone", "PWA display mode must remain standalone.");

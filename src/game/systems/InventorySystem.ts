@@ -34,12 +34,12 @@ export class InventorySystem {
     if (!this.contents) return;
     const items = this.readInventory();
     this.contents.textContent = [
-      "FLASHLIGHT       " + (items.hasFlashlight ? "CARRIED" : "NOT FOUND"),
-      "BATTERY          " + (items.hasFlashlight ? Math.round(items.flashlightCharge) + "%" : "—"),
-      "UTILITY KEY      " + (items.hasUtilityKey ? "CARRIED" : "NOT FOUND"),
-      "BATTERY CELLS    " + items.batteriesCollected,
-      "FLASH BURSTS     " + items.flashCharges,
-      "HEALTH           " + items.health + " / 100"
+      "الكشاف          " + (items.hasFlashlight ? "معاك" : "مش موجود"),
+      "البطارية        " + (items.hasFlashlight ? Math.round(items.flashlightCharge) + "%" : "—"),
+      "مفتاح الخدمة    " + (items.hasUtilityKey ? "معاك" : "مش موجود"),
+      "بطاريات         " + items.batteriesCollected,
+      "الوميض          " + items.flashCharges,
+      "الصحة           " + items.health + " من 100"
     ].join("\n");
   }
 
@@ -53,7 +53,7 @@ export class InventorySystem {
     if (this.panel) this.panel.hidden = !this.open;
     if (this.button) {
       this.button.setAttribute("aria-expanded", String(this.open));
-      this.button.textContent = this.open ? "CLOSE BAG" : "INVENTORY";
+      this.button.textContent = this.open ? "اقفل" : "الحالة";
     }
     if (this.open) this.refresh();
   }

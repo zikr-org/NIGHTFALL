@@ -24,7 +24,7 @@ export class SecurityPuzzleSystem {
     private readonly onGateOpened: () => void,
     private readonly onStateChanged: () => void
   ) {
-    this.setStatus("SECURITY CIRCUIT OFFLINE");
+    this.setStatus("دايرة الأمن مقفولة");
   }
 
   get powerRestored(): boolean {
@@ -48,12 +48,12 @@ export class SecurityPuzzleSystem {
       this.door.setPosition(position);
       const colliderIndex = this.colliders.indexOf(this.doorCollider);
       if (colliderIndex >= 0) this.colliders.splice(colliderIndex, 1);
-      this.setStatus("CHECKPOINT RESTORED — GATE OPEN");
+      this.setStatus("رجعت للحفظ — البوابة مفتوحة");
       this.onGateOpened();
     } else if (this._powerRestored) {
-      this.setStatus("CHECKPOINT RESTORED — POWER ONLINE");
+      this.setStatus("رجعت للحفظ — الكهربا شغالة");
     } else {
-      this.setStatus("SECURITY CIRCUIT OFFLINE");
+      this.setStatus("دايرة الأمن مقفولة");
     }
     this.onStateChanged();
   }
@@ -66,12 +66,12 @@ export class SecurityPuzzleSystem {
 
     if (!this.isPowerSwitch(id)) return;
     if (!hasUtilityKey) {
-      this.setStatus("ACCESS DENIED — FIND THE UTILITY KEY FIRST");
+      this.setStatus("ممنوع — دوّر على مفتاح الخدمة الأول");
       return;
     }
 
     if (this._powerRestored) {
-      this.setStatus("POWER CIRCUIT STABLE");
+      this.setStatus("الدايرة تمام");
       return;
     }
 
@@ -79,7 +79,7 @@ export class SecurityPuzzleSystem {
     if (id !== expected) {
       this.sequenceIndex = 0;
       this.resetSwitchVisuals();
-      this.setStatus("CIRCUIT ERROR — ROUTE BLUE, RED, GREEN");
+      this.setStatus("غلط — الترتيب أزرق، أحمر، أخضر");
       if (id === ROUTING_SEQUENCE[0]) {
         this.sequenceIndex = 1;
         this.setSwitchVisual(id, true);
@@ -92,7 +92,7 @@ export class SecurityPuzzleSystem {
 
     if (this.sequenceIndex === ROUTING_SEQUENCE.length) {
       this._powerRestored = true;
-      this.setStatus("POWER RESTORED — SECURITY GATE ONLINE");
+      this.setStatus("الكهربا رجعت — بوابة الأمن شغالة");
       this.onStateChanged();
     } else {
       this.setStatus(`CIRCUIT ${this.sequenceIndex}/3 — CONTINUE THE ROUTE`);
@@ -113,7 +113,7 @@ export class SecurityPuzzleSystem {
       this._doorOpen = true;
       this.openingDoor = false;
       this.setThreat("A SHAPE MOVES BEYOND THE GATE — RUN!");
-      this.setStatus("GATE OPEN — SOMETHING IS COMING");
+      this.setStatus("البوابة اتفتحت — في حاجة جاية");
       this.onGateOpened();
       this.onStateChanged();
     }
@@ -129,22 +129,22 @@ export class SecurityPuzzleSystem {
 
   private tryOpenDoor(hasUtilityKey: boolean): void {
     if (this._doorOpen || this.openingDoor) {
-      this.setStatus("SECURITY GATE IS OPEN");
+      this.setStatus("بوابة الأمن مفتوحة");
       return;
     }
 
     if (!hasUtilityKey) {
-      this.setStatus("ACCESS DENIED — UTILITY KEY REQUIRED");
+      this.setStatus("ممنوع — محتاج مفتاح الخدمة");
       return;
     }
 
     if (!this._powerRestored) {
-      this.setStatus("POWER OFF — SOLVE THE CIRCUIT PANEL");
+      this.setStatus("الكهربا مقفولة — حِل لوحة الدايره");
       return;
     }
 
     this.openingDoor = true;
-    this.setStatus("ACCESS GRANTED — GATE OPENING");
+    this.setStatus("تمام — البوابة بتفتح");
     this.setThreat("THE LOCK RELEASES WITH A HEAVY CLUNK…");
   }
 

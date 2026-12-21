@@ -249,14 +249,14 @@ body { color: var(--ink); font-family: Inter, ui-sans-serif, system-ui, sans-ser
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 18px;
   width: 100%;
   min-width: 0;
 }
 #hud-toast {
   max-width: 100%;
   padding: 6px 11px;
-  border-left: 2px solid rgba(217, 194, 140, .55);
+  border-inline-start: 2px solid rgba(217, 194, 140, .55);
   background: rgba(6, 9, 13, .68);
   color: #ded6c2;
   font-size: 9px;
@@ -314,14 +314,12 @@ body { color: var(--ink); font-family: Inter, ui-sans-serif, system-ui, sans-ser
   min-width: 0;
 }
 .controls {
-  color: var(--ink-faint);
-  font-size: 8px;
-  letter-spacing: .12em;
-  line-height: 1.5;
-  text-align: right;
-  transition: opacity .8s ease-out;
+  margin-top: 8px;
+  color: var(--ink-dim);
+  font-size: 10px;
+  line-height: 1.6;
+  text-align: start;
 }
-.controls.is-gone { opacity: 0; }
 
 #touch-controls { display: none; }
 #touch-controls button,
@@ -359,13 +357,13 @@ body { color: var(--ink); font-family: Inter, ui-sans-serif, system-ui, sans-ser
 #inventory-panel {
   position: fixed;
   top: 56px;
-  right: 0;
+  inset-inline-end: 0;
   bottom: 0;
   z-index: 7;
   width: min(368px, 92vw);
   padding: 16px 20px 32px;
   overflow-y: auto;
-  border-left: 1px solid rgba(150, 183, 194, .2);
+  border-inline-start: 1px solid rgba(150, 183, 194, .2);
   background: linear-gradient(180deg, rgba(6, 9, 12, .97), rgba(6, 9, 12, .93));
   box-shadow: -18px 0 44px rgba(0, 0, 0, .55);
   color: var(--ink);
@@ -421,15 +419,15 @@ body { color: var(--ink); font-family: Inter, ui-sans-serif, system-ui, sans-ser
 
 /* The drawer is a deliberate overlay: while it is open the message lane steps
    aside so the prompt and the survivor's voice stay readable beside it. */
-#hud.is-drawer-open #message-lane { padding-right: 388px; }
-#hud.is-drawer-open .controls { opacity: 0; }
+#hud.is-drawer-open #message-lane { padding-inline-end: 388px; }
+
 
 /* --------------------------------------------------------------- settings */
 
 #settings-panel {
   position: fixed;
   top: 56px;
-  right: var(--hud-x);
+  inset-inline-end: var(--hud-x);
   z-index: 9;
   width: min(300px, calc(100% - 28px));
   padding: 16px;
@@ -589,11 +587,11 @@ html[data-high-contrast="true"] #inventory-panel { background: #000; }
   #threat-warning { font-size: 9px; letter-spacing: .1em; padding: 8px 10px; }
 
   /* Keep the message lane clear of the virtual stick on the left. */
-  #message-lane { padding-left: 136px; align-items: flex-end; gap: 6px; }
-  #hud-toast { font-size: 8px; letter-spacing: .08em; text-align: right; }
+  #message-lane { padding-left: 136px; align-items: stretch; gap: 16px; }
+  #hud-toast { text-align: start; }
   #voice-line { padding: 6px 10px 5px; }
   #voice-text { font-size: 14px; }
-  #interaction-prompt { font-size: 9px; letter-spacing: .1em; padding: 8px 11px; text-align: right; }
+  #interaction-prompt { padding: 8px 11px; text-align: center; }
 
   .controls { display: none; }
   #action-dock { justify-self: stretch; }
@@ -614,8 +612,8 @@ html[data-high-contrast="true"] #inventory-panel { background: #000; }
 
   /* Full-width sheet on a phone: opaque, so nothing shows through it. */
   #inventory-panel { top: 0; width: 100%; padding: 14px 16px 28px; background: #07090c; }
-  #hud.is-drawer-open #message-lane { padding-right: 0; }
-  #settings-panel { top: 48px; right: 12px; width: min(320px, calc(100% - 24px)); }
+  #hud.is-drawer-open #message-lane { padding-inline-end: 0; }
+  #settings-panel { top: 48px; inset-inline-end: 12px; width: min(320px, calc(100% - 24px)); }
   #story-note { padding: 12px; }
   .story-note-panel { padding: 20px; }
 }
@@ -626,3 +624,88 @@ html[data-high-contrast="true"] #inventory-panel { background: #000; }
   #alert-lane { display: none; }
   #message-lane { padding-left: 120px; }
 }
+
+
+/* ---------------------------------------------- Arabic (Egyptian) typography
+
+   The interface is Arabic now, so three things change at once:
+   - Arabic letters join. Any letter-spacing breaks the joins, so it is removed
+     everywhere rather than tuned per rule.
+   - Arabic needs a larger minimum size than Latin caps; the HUD floor is 11px
+     and body copy in the drawer is 12px.
+   - The layout mirrors through the grid and logical properties. Two things stay
+     physical on purpose: the health and fear fills grow from the reading start
+     (the right), and the thumbstick stays on the physical left where the left
+     thumb is. */
+
+/* Arabic UI type, self-hosted: one variable woff2, Arabic subset only. Latin glyphs
+   (WASD, E, TAB, the digits) keep falling through to the system sans, exactly as before.
+   Without this the interface reflowed on any device that lacked a matching Arabic face. */
+@font-face {
+  font-family: "Nightfall Arabic";
+  src: url("/fonts/noto-sans-arabic.woff2") format("woff2-variations"),
+       url("/fonts/noto-sans-arabic.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF,
+                 U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74,
+                 U+FE76-FEFC;
+}
+
+body {
+  font-family: "Nightfall Arabic", "Noto Sans Arabic", "Noto Kufi Arabic", "Segoe UI",
+               Tahoma, ui-sans-serif, system-ui, sans-serif;
+}
+
+#hud *, #inventory-panel *, #settings-panel *, #story-note *,
+#game-over *, #victory *, .story-note-panel * {
+  letter-spacing: 0 !important;
+}
+
+.brand { font-size: 15px; }
+.brand span { font-size: 10px; }
+#status { font-size: 11px; }
+.objective-kicker { font-size: 11px; }
+#objective { font-size: 14px; line-height: 1.5; }
+#threat-chip { font-size: 11px; }
+#hud-controls button { font-size: 11px; min-height: 32px; }
+#threat-warning { font-size: 12px; }
+#vitals #survival-status, #vitals #fear-status { font-size: 11px; width: 250px; }
+.hud-label { width: auto; min-width: 38px; }
+#health-value, #fear-value { min-width: 34px; text-align: start; }
+#hud-toast { font-size: 11px; }
+#interaction-prompt { font-size: 12px; }
+.controls { font-size: 10px; }
+.panel-head { font-size: 13px; }
+.panel-section h3 { font-size: 11px; }
+.panel-lines, #objective-progress, #inventory-items { font-size: 12px; line-height: 2; }
+#inventory-close { font-size: 11px; }
+#settings-panel h2 { font-size: 13px; }
+#settings-panel label { font-size: 12px; }
+#settings-panel p { font-size: 11px; }
+.game-over-panel p { font-size: 13px; }
+#touch-controls button, #restart-game, #new-run { font-size: 12px; }
+
+@media (max-width: 700px), (pointer: coarse) {
+  .brand { font-size: 13px; }
+  #status { font-size: 10px; }
+  #objective { font-size: 13px; }
+  .objective-kicker { font-size: 10px; }
+  #hud-controls button { font-size: 10px; min-height: 28px; }
+  #threat-chip { font-size: 10px; }
+  #vitals #survival-status, #vitals #fear-status { font-size: 10px; }
+  #hud-toast { font-size: 10px; }
+  #interaction-prompt { font-size: 11px; }
+  #threat-warning { font-size: 11px; }
+  #touch-controls button { font-size: 10px; }
+}
+
+
+/* Numbers and Latin runs inside an Arabic paragraph need their own direction, or
+   "28 / 100" comes out as "100 / 28". */
+#objective-count, #health-value, #fear-value, #inventory-items, #performance-status {
+  unicode-bidi: isolate;
+}
+#objective-count, #health-value, #fear-value { direction: ltr; }
+#performance-status { direction: ltr; text-align: right; }

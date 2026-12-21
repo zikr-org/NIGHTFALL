@@ -16,7 +16,7 @@ export class PerformanceMonitorSystem {
     if (this.lastFps < 30) this.slowWindows += 1;
     else this.slowWindows = Math.max(0, this.slowWindows - 1);
     const frameMs = 1000 / Math.max(1, this.lastFps);
-    const quality = this.slowWindows >= 3 ? "PERFORMANCE WARNING" : this.lastFps < 50 ? "UNDER LOAD" : "STABLE";
+    const quality = this.slowWindows >= 3 ? "الأداء وحش" : this.lastFps < 50 ? "تحت الحمل" : "ثابت";
     if (this.element) this.element.textContent = `PERFORMANCE: ${this.lastFps} FPS · ${frameMs.toFixed(1)} MS · ${quality}`;
     this.elapsed = 0;
     this.frames = 0;

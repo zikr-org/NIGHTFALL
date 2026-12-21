@@ -256,14 +256,14 @@ export class SoundscapeSystem {
       this.startAmbience();
       this.refreshUi();
     } catch {
-      this.setStatus("AUDIO: UNAVAILABLE");
+      this.setStatus("الصوت: مش متاح");
     }
   }
 
   private createAudioGraph(): void {
     const AudioContextConstructor = window.AudioContext;
     if (!AudioContextConstructor) {
-      this.setStatus("AUDIO: NOT SUPPORTED");
+      this.setStatus("الصوت: مش مدعوم");
       return;
     }
 
@@ -505,10 +505,10 @@ export class SoundscapeSystem {
 
   private refreshUi(): void {
     if (this.button) {
-      this.button.textContent = this.enabled ? (this.unlocked ? "SOUND: ON" : "SOUND: TAP TO ENABLE") : "SOUND: OFF";
+      this.button.textContent = this.enabled ? (this.unlocked ? "الصوت: شغال" : "دوس عشان تشغّل الصوت") : "الصوت: مقفول";
       this.button.setAttribute("aria-pressed", String(this.enabled));
     }
-    this.setStatus(!this.enabled ? "AUDIO: MUTED" : this.unlocked ? "AUDIO: ACTIVE" : "AUDIO: READY");
+    this.setStatus(!this.enabled ? "الصوت: مقفول" : this.unlocked ? "الصوت: شغال" : "الصوت: جاهز");
   }
 
   private setStatus(message: string): void {

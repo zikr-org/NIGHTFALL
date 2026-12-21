@@ -18,9 +18,9 @@ if (!canvas) {
 
 try {
   const game = createGame(canvas);
-  status!.textContent = "ENVIRONMENT READY — CLICK TO CAPTURE MOUSE";
+  status!.textContent = "اللعبة جاهزة — دوس عشان تتحكم";
   window.addEventListener("beforeunload", () => game.destroy(), { once: true });
 } catch (error) {
   console.error(error);
-  if (status) status.textContent = "FAILED TO INITIALIZE — CHECK CONSOLE";
+  if (status) status.textContent = "اللعبة مشتغلتش — شوف الكونسول";
 }

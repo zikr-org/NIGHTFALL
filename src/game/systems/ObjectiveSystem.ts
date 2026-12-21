@@ -14,13 +14,13 @@ interface ObjectiveStep {
 }
 
 const STEPS: ObjectiveStep[] = [
-  { id: "flashlight", title: "Find the flashlight" },
-  { id: "key", title: "Search the nurses' station for the utility key" },
-  { id: "power", title: "Restore power — BLUE, RED, GREEN" },
-  { id: "gate", title: "Open the security gate" },
-  { id: "fuse", title: "Find the substation fuse" },
-  { id: "substation", title: "Restore power in the generator room" },
-  { id: "escape", title: "Activate the emergency exit" }
+  { id: "flashlight", title: "دور على الكشاف" },
+  { id: "key", title: "دوّر على مفتاح الخدمة في مكتب التمريض" },
+  { id: "power", title: "رجّع الكهربا — أزرق، أحمر، أخضر" },
+  { id: "gate", title: "افتح بوابة الأمن" },
+  { id: "fuse", title: "دوّر على فيوز المحطة" },
+  { id: "substation", title: "رجّع الكهربا في غرفة المولّد" },
+  { id: "escape", title: "شغّل باب الطوارئ" }
 ];
 
 /** Derives the active objective and checklist from authoritative gameplay state. */
@@ -46,11 +46,11 @@ export class ObjectiveSystem {
     const next = STEPS.find((_, index) => !completed[index]);
 
     if (this.activeElement) {
-      this.activeElement.textContent = next ? next.title.toUpperCase() : "HOSPITAL ESCAPED";
+      this.activeElement.textContent = next ? next.title.toUpperCase() : "خرجت من المستشفى";
     }
     if (this.progressElement) {
       this.progressElement.textContent = STEPS.map((step, index) =>
-        (completed[index] ? "[✓] " : "[ ] ") + step.title
+        (completed[index] ? "✓ " : "• ") + step.title
       ).join("\n");
     }
 

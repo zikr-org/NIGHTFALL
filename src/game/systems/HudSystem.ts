@@ -18,7 +18,6 @@ const TOAST_SECONDS = 3.8;
 const TOAST_FADE_SECONDS = 0.45;
 const ALERT_SECONDS = 5.5;
 const ALERT_FADE_SECONDS = 0.6;
-const INTRO_SECONDS = 7;
 const LOW_HEALTH = 35;
 const HIGH_FEAR = 70;
 
@@ -29,12 +28,12 @@ interface WatchRule {
 }
 
 const THREAT_STATES: Array<[string, string]> = [
-  ["CHASING", "chase"],
-  ["INVESTIGATING", "investigate"],
-  ["SEARCHING", "search"],
-  ["STUNNED", "stunned"],
-  ["PATROLLING", "patrol"],
-  ["DORMANT", "dormant"]
+  ["بيجري وراك", "chase"],
+  ["بيدوّر", "investigate"],
+  ["بيفتّش", "search"],
+  ["مصدوم", "stunned"],
+  ["بيلف", "patrol"],
+  ["ساكن", "dormant"]
 ];
 
 export class HudSystem {
@@ -48,7 +47,6 @@ export class HudSystem {
   private readonly vitals = document.querySelector<HTMLElement>("#vitals");
   private readonly healthValue = document.querySelector<HTMLElement>("#health-value");
   private readonly fearValue = document.querySelector<HTMLElement>("#fear-value");
-  private readonly hint = document.querySelector<HTMLElement>(".controls");
   private readonly puzzleHint = document.querySelector<HTMLElement>("#puzzle-hint");
   private readonly audioButton = document.querySelector<HTMLButtonElement>("#audio-action");
   private readonly settingsButton = document.querySelector<HTMLButtonElement>("#settings-action");
@@ -85,9 +83,7 @@ export class HudSystem {
   private readonly handleDrawerClose = (): void => { this.drawerButton?.click(); };
   private readonly handleSettingsClick = (): void => { this.closeOtherPanel(this.drawer, this.drawerButton); };
   private readonly handleDrawerClick = (): void => { this.closeOtherPanel(this.settingsPanel, this.settingsButton); };
-  private readonly handlePointerLock = (): void => {
-    if (document.pointerLockElement) this.hideIntro();
-  };
+  private readonly dismissIntro = (): void => this.hideIntro();
 
   constructor() {
     const watch = (id: string, accept: (text: string) => boolean): void => {
@@ -95,23 +91,25 @@ export class HudSystem {
       if (el) this.watched.push({ el, last: el.textContent ?? "", accept });
     };
     // Only what the player must act on becomes a toast; the rest just updates in the drawer.
-    watch("save-status", (text) => !/NO SAVE YET/.test(text));
+    watch("save-status", (text) => !/مفيش حفظ/.test(text));
     watch("undercroft-status", (text) => text.length > 0);
     watch("puzzle-status", (text) => text.length > 0);
     watch("defense-status", (text) => text.length > 0);
-    watch("hide-status", (text) => /^HIDDEN/.test(text));
-    watch("flashlight-status", (text) => /BATTERY 0%/.test(text));
+    watch("hide-status", (text) => /^مستخبي/.test(text));
+    watch("flashlight-status", (text) => /البطارية 0%/.test(text));
 
     if (this.puzzleHint) this.hintVisible = !this.puzzleHint.hidden;
     window.addEventListener("keydown", this.handleTab);
-    window.addEventListener("pointerlockchange", this.handlePointerLock);
-    document.addEventListener("pointerdown", this.handlePointerLock, { once: true });
+    // The boot card goes away on the first real input. No timer: on a slow device the
+    // load itself can outlast any clock started at module evaluation.
+    window.addEventListener("pointerdown", this.dismissIntro, { once: true, capture: true });
+    window.addEventListener("keydown", this.dismissIntro, { once: true, capture: true });
     this.drawerClose?.addEventListener("click", this.handleDrawerClose);
     this.settingsButton?.addEventListener("click", this.handleSettingsClick);
     this.drawerButton?.addEventListener("click", this.handleDrawerClick);
     this.drawer?.addEventListener("pointerdown", (event) => event.stopPropagation());
 
-    window.setTimeout(() => this.hideIntro(), INTRO_SECONDS * 1000);
+
   }
 
   update(): void {
@@ -127,15 +125,12 @@ export class HudSystem {
       if (now >= this.toastUntil) this.toast.hidden = true;
       else if (now >= this.toastUntil - TOAST_FADE_SECONDS) this.toast.classList.add("is-fading");
     }
-    if (this.hint && !this.hint.classList.contains("is-gone") && now > 14) {
-      this.hint.classList.add("is-gone");
-    }
   }
 
   destroy(): void {
     window.removeEventListener("keydown", this.handleTab);
-    window.removeEventListener("pointerlockchange", this.handlePointerLock);
-    document.removeEventListener("pointerdown", this.handlePointerLock);
+    window.removeEventListener("pointerdown", this.dismissIntro, { capture: true } as EventListenerOptions);
+    window.removeEventListener("keydown", this.dismissIntro, { capture: true } as EventListenerOptions);
     this.drawerClose?.removeEventListener("click", this.handleDrawerClose);
     this.settingsButton?.removeEventListener("click", this.handleSettingsClick);
     this.drawerButton?.removeEventListener("click", this.handleDrawerClick);
@@ -145,7 +140,7 @@ export class HudSystem {
   private hideIntro(): void {
     if (this.introHidden || !this.intro) return;
     // A boot failure must stay on screen: the game never starts to replace it.
-    if (this.status && /FAILED|ERROR/i.test(this.status.textContent ?? "")) return;
+    if (this.status && /مشتغلتش|FAILED|ERROR/i.test(this.status.textContent ?? "")) return;
     this.introHidden = true;
     this.intro.classList.add("is-gone");
     window.setTimeout(() => { if (this.intro) this.intro.hidden = true; }, 900);
@@ -234,8 +229,8 @@ export class HudSystem {
 
   private refreshAudio(): void {
     const label = this.audioButton?.textContent ?? "";
-    this.audioButton?.classList.toggle("needs-tap", /TAP TO ENABLE/.test(label));
-    this.audioButton?.classList.toggle("is-quiet", /SOUND: ON/.test(label));
+    this.audioButton?.classList.toggle("needs-tap", /دوس عشان/.test(label));
+    this.audioButton?.classList.toggle("is-quiet", /الصوت: شغال/.test(label));
   }
 
   private refreshDrawer(): void {

@@ -400,7 +400,7 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
       new pc.Vec3(0.62, 0.16, 0.18),
       glow(new pc.Color(0.9, 0.68, 0.24)),
       new pc.Color(1, 0.62, 0.22),
-      "PICK UP THE FLASHLIGHT"
+      "خد الكشاف"
     ),
     addPickup(
       app,
@@ -410,7 +410,7 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
       new pc.Vec3(0.34, 0.08, 0.1),
       glow(new pc.Color(0.95, 0.78, 0.3)),
       new pc.Color(1, 0.78, 0.28),
-      "TAKE THE UTILITY KEY",
+      "خد مفتاح الخدمة",
       1.25,
       "pickup",
       "key"
@@ -423,7 +423,7 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
       new pc.Vec3(0.2, 0.34, 0.16),
       glow(new pc.Color(0.25, 0.72, 0.82)),
       new pc.Color(0.22, 0.72, 1),
-      "COLLECT BATTERY CELL",
+      "خد بطارية",
       1.2
     ),
     addPickup(
@@ -434,7 +434,7 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
       new pc.Vec3(0.28, 0.28, 0.28),
       glow(new pc.Color(0.3, 0.8, 1)),
       new pc.Color(0.25, 0.78, 1),
-      "PICK UP FLASH BURST (2 CHARGES)",
+      "خد وميض (2 شحنة)",
       1.1
     ),
     addPickup(
@@ -445,7 +445,7 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
       new pc.Vec3(0.34, 0.26, 0.28),
       glow(new pc.Color(0.9, 0.2, 0.16)),
       new pc.Color(1, 0.18, 0.12),
-      "TAKE MEDICAL KIT (+40 HEALTH)",
+      "خد شنطة إسعاف (+40 صحة)",
       1.1
     )
   ];
@@ -456,31 +456,31 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
       app, "Pickup_GeneratorFuse", "generator-fuse",
       new pc.Vec3(-3.6, 0.62, -41.15), new pc.Vec3(0.34, 0.12, 0.16),
       glow(new pc.Color(0.8, 0.64, 0.22)), new pc.Color(1, 0.68, 0.18),
-      "COLLECT SUBSTATION FUSE", 1.25
+      "خد فيوز المحطة", 1.25
     ),
     addPickup(
       app, "Generator_Console", "generator-console",
       new pc.Vec3(0.25, 1.35, -38.6), new pc.Vec3(0.18, 0.4, 0.12),
       glow(new pc.Color(0.15, 0.78, 0.42)), new pc.Color(0.1, 1, 0.42),
-      "ROUTE POWER TO THE EMERGENCY GRID", 1.25, "interactive"
+      "وصّل الكهربا لشبكة الطوارئ", 1.25, "interactive"
     ),
     addPickup(
       app, "Checkpoint_Undercroft", "checkpoint-undercroft",
       new pc.Vec3(3.65, 0.48, -45.25), new pc.Vec3(0.34, 0.45, 0.12),
       glow(new pc.Color(0.12, 0.72, 0.48)), new pc.Color(0.12, 1, 0.58),
-      "SAVE CHECKPOINT — GENERATOR ROOM", 1.2, "interactive"
+      "احفظ — غرفة المولّد", 1.2, "interactive"
     ),
     addPickup(
       app, "Story_PatientNote", "patient-note",
       new pc.Vec3(-5.25, 0.48, -11.2), new pc.Vec3(0.22, 0.035, 0.3),
       material(new pc.Color(0.7, 0.65, 0.48)), new pc.Color(0.72, 0.58, 0.28),
-      "READ PATIENT NOTE", 1.0
+      "اقرا ورقة المريض", 1.0
     ),
     addPickup(
       app, "Story_IncidentReport", "incident-report",
       new pc.Vec3(4.65, 1.25, -41.55), new pc.Vec3(0.26, 0.035, 0.32),
       material(new pc.Color(0.7, 0.65, 0.48)), new pc.Color(0.72, 0.58, 0.28),
-      "READ INCIDENT REPORT", 1.0
+      "اقرا تقرير الحادثة", 1.0
     )
   );
 
@@ -490,25 +490,25 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
       app, "Checkpoint_Start", "checkpoint-start",
       new pc.Vec3(0, 0.48, 4.8), new pc.Vec3(0.34, 0.45, 0.12),
       glow(new pc.Color(0.12, 0.72, 0.48)), new pc.Color(0.12, 1, 0.58),
-      "SAVE CHECKPOINT — NURSES' WARD", 1.2, "interactive"
+      "احفظ — عنبر التمريض", 1.2, "interactive"
     ),
     addPickup(
       app, "Checkpoint_Security", "checkpoint-security",
       new pc.Vec3(0, 0.48, -10.1), new pc.Vec3(0.34, 0.45, 0.12),
       glow(new pc.Color(0.12, 0.72, 0.48)), new pc.Color(0.12, 1, 0.58),
-      "SAVE CHECKPOINT — SECURITY HALL", 1.2, "interactive"
+      "احفظ — صالة الأمن", 1.2, "interactive"
     ),
     addPickup(
       app, "Checkpoint_Service", "checkpoint-service",
       new pc.Vec3(0.82, 0.48, -17.6), new pc.Vec3(0.34, 0.45, 0.12),
       glow(new pc.Color(0.12, 0.72, 0.48)), new pc.Color(0.12, 1, 0.58),
-      "SAVE CHECKPOINT — SERVICE PASSAGE", 1.2, "interactive"
+      "احفظ — ممر الخدمة", 1.2, "interactive"
     ),
     addPickup(
       app, "Hospital_ExitSwitch", "hospital-exit",
       new pc.Vec3(0, 0.5, -47.45), new pc.Vec3(0.28, 0.56, 0.12),
       glow(new pc.Color(0.82, 0.2, 0.12)), new pc.Color(1, 0.18, 0.08),
-      "ACTIVATE SUBSTATION EMERGENCY EXIT", 1.25, "interactive"
+      "شغّل باب الطوارئ", 1.25, "interactive"
     )
   );
 
@@ -530,7 +530,7 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
       new pc.Vec3(0.18, 0.18, 0.18),
       glow(new pc.Color(0.16, 0.58, 0.62)),
       new pc.Color(0.12, 0.65, 0.72),
-      "HIDE IN THE WARDROBE",
+      "استخبى في الدولاب",
       0.62,
       "interactive"
     ),
@@ -542,7 +542,7 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
       new pc.Vec3(0.18, 0.12, 0.18),
       glow(new pc.Color(0.16, 0.58, 0.62)),
       new pc.Color(0.12, 0.65, 0.72),
-      "HIDE UNDER THE BED",
+      "استخبى تحت السرير",
       0.62,
       "interactive"
     )
@@ -562,27 +562,27 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
       app, "CircuitSwitch_Blue", "power-blue",
       new pc.Vec3(-0.72, 1.42, -12.3), new pc.Vec3(0.2, 0.2, 0.12),
       glow(new pc.Color(0.1, 0.52, 0.95)), new pc.Color(0.12, 0.48, 1),
-      "ACTIVATE BLUE CIRCUIT", 0.42, "interactive"
+      "شغّل الدايرة الزرقا", 0.42, "interactive"
     ).entity,
     "power-red": addPickup(
       app, "CircuitSwitch_Red", "power-red",
       new pc.Vec3(0, 1.42, -12.3), new pc.Vec3(0.2, 0.2, 0.12),
       glow(new pc.Color(0.92, 0.16, 0.12)), new pc.Color(1, 0.12, 0.08),
-      "ACTIVATE RED CIRCUIT", 0.42, "interactive"
+      "شغّل الدايرة الحمرا", 0.42, "interactive"
     ).entity,
     "power-green": addPickup(
       app, "CircuitSwitch_Green", "power-green",
       new pc.Vec3(0.72, 1.42, -12.3), new pc.Vec3(0.2, 0.2, 0.12),
       glow(new pc.Color(0.16, 0.86, 0.42)), new pc.Color(0.12, 1, 0.35),
-      "ACTIVATE GREEN CIRCUIT", 0.42, "interactive"
+      "شغّل الدايرة الخضرا", 0.42, "interactive"
     ).entity
   };
 
   pickups.push(
-    { id: "power-blue", entity: switches["power-blue"], prompt: "ACTIVATE BLUE CIRCUIT", radius: 0.42, kind: "interactive" },
-    { id: "power-red", entity: switches["power-red"], prompt: "ACTIVATE RED CIRCUIT", radius: 0.42, kind: "interactive" },
-    { id: "power-green", entity: switches["power-green"], prompt: "ACTIVATE GREEN CIRCUIT", radius: 0.42, kind: "interactive" },
-    { id: "security-door", entity: securityDoor, prompt: "USE THE SECURITY GATE", radius: 1.05, kind: "interactive" }
+    { id: "power-blue", entity: switches["power-blue"], prompt: "شغّل الدايرة الزرقا", radius: 0.42, kind: "interactive" },
+    { id: "power-red", entity: switches["power-red"], prompt: "شغّل الدايرة الحمرا", radius: 0.42, kind: "interactive" },
+    { id: "power-green", entity: switches["power-green"], prompt: "شغّل الدايرة الخضرا", radius: 0.42, kind: "interactive" },
+    { id: "security-door", entity: securityDoor, prompt: "استخدم بوابة الأمن", radius: 1.05, kind: "interactive" }
   );
 
   const horrorLight = new pc.Entity("Horror_FlickerLight");

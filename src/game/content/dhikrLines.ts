@@ -130,7 +130,7 @@ export interface MonsterLine {
 
 export const MONSTER_VOICES: Record<string, { name: string; language: string; lines: MonsterLine[] }> = {
   stalker: {
-    name: "THE STALKER",
+    name: "الوحش",
     language: "اللسان المكسور + عربي مكسور",
     lines: [
       { id: "stalker-1", arabic: "سَكِين… سَكِين…", latin: "sakeen… sakeen…", translation: "الفريسة الهادية", delivery: "همس بطيء، حنجرة مبلولة، بلا أي انفعال" },
@@ -139,7 +139,7 @@ export const MONSTER_VOICES: Record<string, { name: string; language: string; li
     ]
   },
   crawler: {
-    name: "THE CRAWLER",
+    name: "الزاحف",
     language: "عربي طفولي مكرر",
     lines: [
       { id: "crawler-1", arabic: "فوق… أنا فوق… مش تحت.", latin: "", translation: "من السقف", delivery: "طبقة عالية يابسة، سريعة، تنتهي بطقّة" },
@@ -147,14 +147,14 @@ export const MONSTER_VOICES: Record<string, { name: string; language: string; li
     ]
   },
   presence: {
-    name: "THE PRESENCE",
+    name: "الحاضر",
     language: "اللسان المكسور فقط",
     lines: [
       { id: "presence-1", arabic: "سَمْخَر… نَغْثُور… أُوبَال.", latin: "samkhar… naghthuur… uubaal.", translation: "الظلام… الدم… الباب", delivery: "ثلاث طبقات في نفس اللحظة، بلا تنفّس" }
     ]
   },
   nurse: {
-    name: "THE NURSE",
+    name: "الممرضة",
     language: "عربي إكلينيكي مقتضب",
     lines: [
       { id: "nurse-1", arabic: "الجرعة… الجرعة فاتت.", latin: "", translation: "لغة عمل", delivery: "مسطّح، بلا نَفَس، نهاية الجملة مقطوعة" },
@@ -162,7 +162,7 @@ export const MONSTER_VOICES: Record<string, { name: string; language: string; li
     ]
   },
   patient: {
-    name: "THE PATIENT",
+    name: "المريض",
     language: "عربي هادئ معتذر",
     lines: [
       { id: "patient-1", arabic: "أنا آسف… أنا آسف… مكانش قصدي.", latin: "", translation: "اعتذار", delivery: "ناعم، مبلول، يتلاشى في الآخر" },
@@ -170,7 +170,7 @@ export const MONSTER_VOICES: Record<string, { name: string; language: string; li
     ]
   },
   warden: {
-    name: "THE WARDEN",
+    name: "الغفير",
     language: "عربي إداري + اللسان المكسور",
     lines: [
       { id: "warden-1", arabic: "التصريح… التصريح لو سمحت.", latin: "", translation: "بيروقراطية", delivery: "معدني، بطيء، كإعلان تالف" },

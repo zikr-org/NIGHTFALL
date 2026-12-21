@@ -161,12 +161,12 @@ export class InteractionSystem {
     if (this.promptElement) {
       this.promptElement.hidden = !this.currentPickup;
       this.promptElement.textContent = this.currentPickup
-        ? this.currentPickup.prompt + "  ·  " + (touch ? "TAP INTERACT" : "PRESS E")
+        ? this.currentPickup.prompt + "  ·  " + (touch ? "دوس استخدم" : "دوس E")
         : "";
     }
     if (this.interactButton) {
       this.interactButton.disabled = !this.currentPickup;
-      this.interactButton.textContent = this.currentPickup ? "INTERACT" : "NO TARGET";
+      this.interactButton.textContent = this.currentPickup ? "استخدم" : "مفيش حاجة";
     }
   }
 }

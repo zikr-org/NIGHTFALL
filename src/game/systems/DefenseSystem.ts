@@ -50,7 +50,7 @@ export class DefenseSystem {
     if (!this.onUse()) {
       if (this.threat) {
         this.threat.hidden = false;
-        this.threat.textContent = "NO STALKER IN RANGE — SAVE THE FLASH BURST";
+        this.threat.textContent = "الوحش مش قريب — خلّي الوميض";
       }
       return;
     }
@@ -61,10 +61,10 @@ export class DefenseSystem {
 
   private refreshHud(): void {
     if (this.status) this.status.textContent = this.chargesRemaining > 0
-      ? "FLASH BURST: " + this.chargesRemaining + " / 2" : "FLASH BURST: EMPTY";
+      ? "الوميض: " + this.chargesRemaining + " من 2" : "الوميض: فاضي";
     if (this.button) {
       this.button.disabled = this.chargesRemaining <= 0 || this.cooldownRemaining > 0;
-      this.button.textContent = this.chargesRemaining > 0 ? "FLASH (" + this.chargesRemaining + ")" : "NO FLARE";
+      this.button.textContent = this.chargesRemaining > 0 ? "وميض (" + this.chargesRemaining + ")" : "مفيش وميض";
       this.button.setAttribute("aria-label", "Use defensive flash burst");
     }
   }

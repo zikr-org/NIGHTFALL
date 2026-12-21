@@ -122,17 +122,17 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     });
 
     if (inventorySummary) {
-      const lightState = flashlight.hasFlashlight ? "FLASHLIGHT: CARRIED" : "FLASHLIGHT: —";
-      const keyState = progress.hasUtilityKey ? "UTILITY KEY: FOUND" : "UTILITY KEY: —";
-      const fuseState = progress.hasGeneratorFuse ? "SUBSTATION FUSE: FOUND" : "SUBSTATION FUSE: —";
-      inventorySummary.textContent = "INVENTORY: " + lightState + "  ·  " + keyState +
+      const lightState = flashlight.hasFlashlight ? "الكشاف: معاك" : "الكشاف: —";
+      const keyState = progress.hasUtilityKey ? "مفتاح الخدمة: لقيته" : "مفتاح الخدمة: —";
+      const fuseState = progress.hasGeneratorFuse ? "فيوز المحطة: لقيته" : "فيوز المحطة: —";
+      inventorySummary.textContent = "معاك: " + lightState + "  ·  " + keyState +
         "  ·  " + fuseState + "  ·  BATTERIES: " + progress.batteriesCollected + "  ·  FLASH BURSTS: " + (defense?.charges ?? 0);
     }
     if (puzzleHint) {
       puzzleHint.hidden = !progress.hasUtilityKey || Boolean(securityPuzzle?.powerRestored);
     }
     if (undercroftStatus) {
-      undercroftStatus.textContent = progress.substationOnline ? "SUBSTATION: ONLINE" : progress.hasGeneratorFuse ? "SUBSTATION: FUSE READY" : "SUBSTATION: OFFLINE";
+      undercroftStatus.textContent = progress.substationOnline ? "المحطة: شغالة" : progress.hasGeneratorFuse ? "المحطة: الفيوز جاهز" : "المحطة: مقفولة";
     }
     inventory?.refresh();
   };
@@ -200,22 +200,22 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
           const warning = document.querySelector<HTMLElement>("#threat-warning");
           if (warning) {
             warning.hidden = false;
-            warning.textContent = "CHECKPOINT SAVE FAILED — KEEP MOVING CAREFULLY";
+            warning.textContent = "الحفظ فشل — كمّل بحرص";
           }
         }
       } else if (target.id === "generator-console") {
         if (!securityPuzzle?.doorOpen) {
           const warning = document.querySelector<HTMLElement>("#threat-warning");
-          if (warning) { warning.hidden = false; warning.textContent = "SUBSTATION SEALED — OPEN THE SECURITY GATE FIRST"; }
+          if (warning) { warning.hidden = false; warning.textContent = "المحطة مقفولة — افتح بوابة الأمن الأول"; }
         } else if (!progress.hasGeneratorFuse) {
           const warning = document.querySelector<HTMLElement>("#threat-warning");
-          if (warning) { warning.hidden = false; warning.textContent = "FUSE MISSING — SEARCH THE GENERATOR ROOM"; }
+          if (warning) { warning.hidden = false; warning.textContent = "الفيوز مش موجود — دوّر في غرفة المولّد"; }
         } else {
           progress.substationOnline = true;
           soundscape.playCue("gate");
           atmosphere.triggerFlicker(1.8);
           const warning = document.querySelector<HTMLElement>("#threat-warning");
-          if (warning) { warning.hidden = false; warning.textContent = "SUBSTATION ONLINE — THE EMERGENCY EXIT IS POWERED"; }
+          if (warning) { warning.hidden = false; warning.textContent = "المحطة شغالة — باب الطوارئ بقى شغال"; }
         }
       } else if (target.id === "hospital-exit") {
         if (progress.substationOnline) {
@@ -226,7 +226,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
           const warning = document.querySelector<HTMLElement>("#threat-warning");
           if (warning) {
             warning.hidden = false;
-            warning.textContent = "EXIT OFFLINE — RESTORE THE SUBSTATION POWER FIRST";
+            warning.textContent = "الباب مقفول — رجّع كهربا المحطة الأول";
           }
         }
       } else {
@@ -261,10 +261,10 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
         dhikr.notify("found");
         break;
       case "patient-note":
-        showStoryNote("PATIENT NOTE // WARD C", "They moved the night patients downstairs after the lights began answering back. The staff say it is a wiring fault. I can hear the generator stopping whenever it speaks.");
+        showStoryNote("ورقة مريض // عنبر C", "نقّلوا مرضى الليل تحت بعد ما النور بدأ يرد علينا. الطاقم بيقول مشكلة في الأسلاك. أنا سامع المولّد بيقف كل ما حد يتكلم.");
         break;
       case "incident-report":
-        showStoryNote("INCIDENT REPORT // SUBSTATION", "Power failure was not caused by the storm. The main breaker was deliberately opened from the lower plant. Staff access is restricted until the emergency grid is restored.");
+        showStoryNote("تقرير حادثة // المحطة", "انقطاع الكهربا مش من العاصفة. القاطع الرئيسي اتفتح بقصد من الجراج اللي تحت. دخول الطاقم ممنوع لحد ما شبكة الطوارئ ترجع.");
         break;
       default:
         break;

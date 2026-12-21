@@ -246,7 +246,7 @@ export class DhikrSystem {
     this.deps.startVoice(line.text);
     if (this.subtitleText) this.subtitleText.textContent = line.text;
     if (this.subtitle) this.subtitle.hidden = false;
-    if (this.status) this.status.textContent = frame.hidden ? "VOICE: WHISPERING (HIDDEN)" : "VOICE: MURMURING";
+    if (this.status) this.status.textContent = frame.hidden ? "الصوت: بيهمس (مستخبي)" : "الصوت: بيتمتم";
   }
 
   private endLine(): void {
@@ -263,7 +263,7 @@ export class DhikrSystem {
     if (this.fill) this.fill.style.width = percent + "%";
     if (this.value) this.value.textContent = String(percent);
     if (this.track) this.track.setAttribute("aria-valuenow", String(percent));
-    if (this.mode) this.mode.textContent = "PLACEHOLDER VOICE";
-    if (this.status && !this.speaking) this.status.textContent = this.fear >= DHIKR_TUNING.calmThreshold ? "VOICE: ABOUT TO MUTTER" : "VOICE: QUIET";
+    if (this.mode) this.mode.textContent = "صوت مؤقت";
+    if (this.status && !this.speaking) this.status.textContent = this.fear >= DHIKR_TUNING.calmThreshold ? "الصوت: هيتمتم" : "الصوت: ساكت";
   }
 }

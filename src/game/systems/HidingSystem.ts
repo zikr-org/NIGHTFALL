@@ -89,14 +89,14 @@ export class HidingSystem {
   private refreshHud(): void {
     if (this.status) {
       this.status.textContent = this.hidden
-        ? `HIDDEN — ${this.currentSpot?.id === "hide-wardrobe" ? "WARDROBE" : "UNDER BED"} · PRESS Q TO EXIT`
-        : "HIDE: FIND A WARDROBE OR BED";
+        ? `HIDDEN — ${this.currentSpot?.id === "hide-wardrobe" ? "الدولاب" : "تحت السرير"} · PRESS Q TO EXIT`
+        : "استخبى: دوّر على دولاب أو سرير";
     }
 
     if (this.hideButton) {
       this.hideButton.hidden = !this.hidden;
       this.hideButton.disabled = !this.hidden;
-      this.hideButton.textContent = "EXIT HIDING";
+      this.hideButton.textContent = "اخرج";
     }
   }
 }
