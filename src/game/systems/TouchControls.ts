@@ -38,6 +38,10 @@ export class TouchControls {
   private lookPointer: number | null = null;
   private originX = 0;
   private originY = 0;
+  private observer: ResizeObserver | null = null;
+  private dockPoll = 0;
+  private dockSignature = "";
+  private layoutTimer = 0;
   private lastLookX = 0;
   private lastLookY = 0;
 
@@ -66,6 +70,12 @@ export class TouchControls {
   };
 
   destroy(): void {
+    this.observer?.disconnect();
+    this.observer = null;
+    if (this.dockPoll) window.clearInterval(this.dockPoll);
+    this.dockPoll = 0;
+    if (this.layoutTimer) window.clearTimeout(this.layoutTimer);
+    this.layoutTimer = 0;
     window.removeEventListener("pointerdown", this.handleFirstTouch, { capture: true });
     window.removeEventListener("resize", this.handleResize);
     window.removeEventListener("orientationchange", this.handleResize);
@@ -113,8 +123,30 @@ export class TouchControls {
     lookZone.addEventListener("pointerup", this.handleLookUp);
     lookZone.addEventListener("pointercancel", this.handleLookUp);
     this.layout();
+    // The HUD lays itself out after the game starts, so the dock's real height is not known
+    // at this point. Re-measure on the next frame, again shortly after, and keep watching.
+    requestAnimationFrame(() => this.layout());
+    this.layoutTimer = window.setTimeout(() => this.layout(), 400);
     window.addEventListener("resize", this.handleResize);
     window.addEventListener("orientationchange", this.handleResize);
+
+    const dock = document.querySelector<HTMLElement>("#touch-controls");
+    if (dock && typeof ResizeObserver !== "undefined") {
+      this.observer = new ResizeObserver(() => this.layout());
+      this.observer.observe(dock);
+    }
+    // A dock that moves without changing size fires no ResizeObserver, so poll its rect.
+    this.dockPoll = window.setInterval(() => this.checkDock(), 500);
+  }
+
+  private checkDock(): void {
+    const dock = document.querySelector<HTMLElement>("#touch-controls");
+    if (!dock) return;
+    const rect = dock.getBoundingClientRect();
+    const signature = `${Math.round(rect.top)}:${Math.round(rect.left)}:${Math.round(rect.width)}:${Math.round(rect.height)}`;
+    if (signature === this.dockSignature) return;
+    this.dockSignature = signature;
+    this.layout();
   }
 
   private readonly handleResize = (): void => {
@@ -137,13 +169,16 @@ export class TouchControls {
       // never by more than the strip is tall: a full-height HUD grid must not shove the
       // stick to the middle of the screen.
       const reachesLeft = rect.left < window.innerWidth * 0.5;
-      if (reachesLeft && rect.height > 0 && rect.top < window.innerHeight * 0.9) {
+      // Any strip whose top sits in the lower two thirds of the screen is a dock and has to
+      // be cleared; anything starting higher is a full panel, and the cap keeps that sane.
+      if (reachesLeft && rect.height > 0 && rect.top > window.innerHeight * 0.3) {
         offset = Math.min(220, Math.max(0, Math.round(window.innerHeight - rect.top + 12)));
       }
     }
     moveZone.style.bottom = `${offset}px`;
     moveZone.style.height = `${Math.min(300, Math.max(200, window.innerHeight * 0.46 - offset * 0.35))}px`;
-    this.restStick();
+    // Never yank the stick out from under a thumb that is already dragging.
+    if (this.movePointer === null) this.restStick();
   }
 
   /**
