@@ -34,17 +34,36 @@ asleep → present → notice → hunt → scare → retreat
 
 The director checks distance and line of sight, moves each creature with the shared collision resolver, and leashes it to a 9 m zone around its authored spawn. MonsterVoices produces a different spatial Web Audio sound family for each definition. MonsterModelSystem provides GLB animation clips and a primitive fallback.
 
-### First specialized behavior — THE NURSE
+### Specialized behavior prototypes
 
-The Nurse now has an initial sound/light-led investigation pass:
+**THE NURSE — last-known investigation**
 
 - Running within 12 m or an active flashlight within 5 m can trigger investigation even without direct line of sight.
-- The Nurse stores the last known player position and moves toward that location at a measured investigation pace.
-- If the Nurse gains line of sight inside her notice radius, she escalates to the regular notice/hunt sequence.
-- If she reaches the last known location and cannot reacquire the player, she times out and returns to her authored zone.
-- The sound model is intentionally simple: it is a distance gate, not a physical propagation/occlusion simulation.
+- The Nurse stores the last known player position on her floor plane and moves toward it.
+- Reacquiring line of sight inside her notice radius escalates into notice/hunt.
+- A hard five-second investigation window now expires even when collision prevents reaching the target; she then returns to her authored zone.
+- This is a distance-gated stimulus, not physical acoustic propagation.
 
-This is the first unique creature rule, not a finished Nurse encounter. Her final route, safe distractions, voice timing and counterplay still need manual tuning.
+**THE CRAWLER — direct-beam recoil**
+
+- The Crawler checks the camera-forward cone matching the flashlight's 25-degree outer beam and 22 m range.
+- AABB line-of-sight occlusion is checked; merely having the flashlight switched on behind the Crawler does not repel it.
+- When illuminated, it recoils away from the player at a higher patrol pace, then settles back into its zone-bounded loop.
+- This is light counterplay, not a new crawl-space route. The current level has no authored ducts or crouch-only passages.
+
+**THE PATIENT — deceptive stillness**
+
+- Within 24 m, the Patient checks whether it sits inside a 32-degree half-angle around the player's camera with a clear AABB line of sight.
+- While directly observed, it freezes; a notice wind-up is cancelled if the player looks back.
+- It advances only while outside the player's view and cannot trigger its scare while directly watched.
+- This is a camera-cone approximation, not eye tracking or a full stealth simulation; reaction windows and escape routes need manual balancing.
+
+**THE PRESENCE — audio identity correction**
+
+- The Presence no longer emits periodic step transients. Its continuous spatial drone and rising tonal notice cue carry its identity.
+- Its final gameplay role is still pending approval; it remains in the shared encounter loop for now.
+
+These rules are prototypes layered on the bounded shared state machine. They are not final, release-balanced encounters.
 
 ### Hiding and counterplay
 
@@ -58,7 +77,7 @@ This is the first unique creature rule, not a finished Nurse encounter. Her fina
 
 - This is still a shared prototype, not five fully independent advanced AI systems.
 - A scare event is not a finished combat/damage encounter for each monster.
-- Patient deception, Crawler low-route/light counterplay, Warden multi-phase encounter and Presence's final role still need dedicated logic.
+- Warden's multi-phase environmental encounter and Presence's final gameplay role still need dedicated logic. Crawler has light recoil but no duct route; Patient has gaze-based stillness but needs balance and player-escape testing.
 - Nurse has the first sound/light-led investigation pass; it is not release-balanced yet.
 - No navmesh or crowd avoidance exists.
 
