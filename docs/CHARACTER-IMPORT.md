@@ -34,6 +34,10 @@ npm run import:character -- <input.glb> --id stalker [options]
 | `--height <m>` | rescale to this height |
 | `--yaw <deg>` | force the facing correction instead of detecting it |
 | `--keep-clips` | report the clips, do not rename or derive any |
+| `--register <csv>` | the licence register; validated first, and the row decides the expected triangle count |
+| `--expect-triangles <n>` | fail when the file disagrees with the page count |
+| `--max-bytes <n>` | GLB size cap, default 8 MB |
+| `--max-texture <n>` | texture cap, default 2048 px |
 | `--dry-run` | analyse and report, write no GLB |
 
 The exit code is non-zero when a check fails, so the command can gate a merge.
@@ -78,6 +82,27 @@ the credits panel and the pause menu in the same commit.
 Then point `modelUrl` in `src/game/systems/MonsterRoster.ts` at the new file. The runtime
 already fits the model to `targetHeight`, applies `modelYawDeg`, grounds it, and resolves
 clips by meaning, so no other field needs to change for a straight body swap.
+
+## The licence register
+
+`public/models/LICENSES.md` is the rule and the register CSV is the data. Pass it with
+`--register` and the importer refuses to work on a file that is not cleared:
+
+```bash
+npm run check:register -- /downloads/NIGHTFALL-model-licence-register-r3.csv
+npm run import:character -- nf_monster_stalker.glb --id nf_monster_stalker --register <csv>
+```
+
+The register is validated before the file is touched. It fails when an `in_use` row has
+no planned file name, when two `in_use` rows claim the same role, when a `removed` row
+still names a file, when a row has no licence, licence URL or source URL, or when the
+status is neither `in_use` nor `removed`. The duplicate-role rule is the important one:
+the register lists a role twice when a model was replaced, so a script that ignores the
+status column finds a conflict instead of quietly picking the model that was dropped.
+
+The row also supplies the expected triangle count, so the import fails on a disagreement
+with the page rather than trusting either number, and the report carries the exact credit
+line the credits panel has to show for that model.
 
 ## Checking the pipeline itself
 

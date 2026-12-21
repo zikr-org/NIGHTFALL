@@ -35,6 +35,8 @@ import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 import { dedup, prune, simplify, weld } from "@gltf-transform/functions";
 import { MeshoptSimplifier } from "meshoptimizer";
 
+import { findInUse, parseRegister, validateRegister } from "./check-register.mjs";
+
 // ---------------------------------------------------------------------------
 // The contract
 // ---------------------------------------------------------------------------
@@ -665,6 +667,7 @@ function parseArgs(argv) {
       case "expect-triangles": args.expectTriangles = Number(next); i += 1; break;
       case "max-bytes": args.maxBytes = Number(next); i += 1; break;
       case "max-texture": args.maxTexture = Number(next); i += 1; break;
+      case "register": args.register = next; i += 1; break;
       case "keep-clips": args.keepClips = true; break;
       case "dry-run": args.dryRun = true; break;
       default: throw new Error(`unknown option --${key}`);
@@ -693,6 +696,20 @@ async function main() {
   const root = doc.getRoot();
 
   const rig = mapSkeleton(root);
+  // The register is checked before the file is touched: a file that is not in use, or a
+  // register that contradicts itself, stops here rather than becoming a shipped asset.
+  let registerRow = null;
+  if (args.register) {
+    const register = parseRegister(fs.readFileSync(path.resolve(args.register), "utf8"));
+    const { problems } = validateRegister(register);
+    if (problems.length) throw new Error(`register has ${problems.length} problem(s): ${problems.join("; ")}`);
+    const row = findInUse(register, roleId) ?? findInUse(register, id);
+    if (!row) throw new Error(`${roleId} is not in the register`);
+    if (row.status !== "in_use") throw new Error(`${roleId} is marked removed in the register: ${row.reason || "no reason given"}`);
+    registerRow = row;
+    if (args.expectTriangles === undefined) args.expectTriangles = Number(row.triangles);
+  }
+
   const transform = orientAndScale(doc, root, { id: roleId, height: args.height, yaw: args.yaw });
   const families = loadFamilies(repoRoot);
   const clips = normalizeClips(doc, root, families.families, args.keepClips);
@@ -776,6 +793,18 @@ async function main() {
       humanoid: rig.humanoid
     },
     transform,
+    register: registerRow ? {
+      role: registerRow.role,
+      title: registerRow.model_title,
+      author: registerRow.author,
+      licence: registerRow.licence,
+      licenceUrl: registerRow.licence_url,
+      sourceUrl: registerRow.source_url,
+      expectedTriangles: Number(registerRow.triangles),
+      expectedClips: Number(registerRow.clips),
+      // Exactly what the credits panel has to show on screen for this model.
+      creditLine: `${registerRow.model_title} by ${registerRow.author}, ${registerRow.licence}, ${registerRow.licence_url}`
+    } : null,
     decimation,
     clips: {
       vocabulary: families.source,
@@ -815,7 +844,7 @@ export { CANONICAL_BONES, REQUIRED_BONES, describe, readGlb, resolveClip };
 const invokedDirectly = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname);
 if (invokedDirectly) {
   main().catch((error) => {
-    console.error(`[import] ${error.stack ?? error.message}`);
+    console.error(`[import] ${error.message}`);
     process.exitCode = 1;
   });
 }
