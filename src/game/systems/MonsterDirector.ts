@@ -157,7 +157,7 @@ export class MonsterDirector {
           }
           break;
         case "present":
-          if (distance <= definition.behavior.noticeRadius && canSee) {
+          if (distance <= definition.behavior.noticeRadius && canSee && !(definition.id === "patient" && patientWatched)) {
             entry.lastKnown.copy(playerPosition);
             entry.lastKnown.y = entry.entity.getPosition().y;
             this.enter(entry, "notice");
