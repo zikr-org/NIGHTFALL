@@ -36,7 +36,7 @@ The director checks distance and line of sight, moves each creature with the sha
 
 ### First specialized behavior — THE NURSE
 
-The Nurse now has an initial sound-led investigation pass:
+The Nurse now has an initial sound/light-led investigation pass:
 
 - Running within 12 m or an active flashlight within 5 m can trigger investigation even without direct line of sight.
 - The Nurse stores the last known player position and moves toward that location at a measured investigation pace.
@@ -59,7 +59,7 @@ This is the first unique creature rule, not a finished Nurse encounter. Her fina
 - This is still a shared prototype, not five fully independent advanced AI systems.
 - A scare event is not a finished combat/damage encounter for each monster.
 - Patient deception, Crawler low-route/light counterplay, Warden multi-phase encounter and Presence's final role still need dedicated logic.
-- Nurse has the first sound-led investigation pass; it is not release-balanced yet.
+- Nurse has the first sound/light-led investigation pass; it is not release-balanced yet.
 - No navmesh or crowd avoidance exists.
 
 ## Required automated and manual tests
@@ -68,7 +68,7 @@ This is the first unique creature rule, not a finished Nurse encounter. Her fina
 - Attack through wall and cover-during-wind-up regressions.
 - Hiding and flashlight/noise perception tests.
 - Search timeout and return-to-patrol behavior.
-- Nurse hears running/flashlight at intended ranges, moves to last-known position, reacquires visible player, and times out without an unfair wall hit.
+- Nurse hears running or nearby flashlight stimulus at intended ranges, moves to last-known position, reacquires visible player, and times out without an unfair wall hit.
 - Each roaming creature ignores hidden-player detection and retreats from an active encounter.
 - All five creature spawn zones and leash limits.
 - Fallback rendering when an individual GLB request fails.
