@@ -177,13 +177,39 @@ function addPickup(
   lightColor: pc.Color,
   prompt: string,
   radius = 1.05,
-  kind: "pickup" | "interactive" = "pickup"
+  kind: "pickup" | "interactive" = "pickup",
+  shape: "box" | "key" = "box"
 ): PickupTarget {
   const entity = new pc.Entity(name);
-  entity.addComponent("render", { type: "box", material: mat });
-  entity.setLocalPosition(position);
-  entity.setLocalScale(scale);
-  entity.setLocalEulerAngles(16, 28, 12);
+  if (shape === "key") {
+    // A key silhouette rather than a bar: bow, shaft and two teeth, laid flat on the counter
+    // so a player who has never seen the game can tell what to pick up.
+    const addPart = (partName: string, pos: pc.Vec3, partScale: pc.Vec3, type: "box" | "cylinder" = "box"): void => {
+      const part = new pc.Entity(`${name}_${partName}`);
+      part.addComponent("render", { type, material: mat });
+      part.setLocalPosition(pos);
+      part.setLocalScale(partScale);
+      entity.addChild(part);
+    };
+    // Deliberately oversized: a real key at this scale is unreadable from standing height.
+    addPart("Shaft", new pc.Vec3(0.06, 0, 0), new pc.Vec3(0.34, 0.04, 0.075));
+    addPart("Bow", new pc.Vec3(-0.15, 0, 0), new pc.Vec3(0.2, 0.045, 0.2), "cylinder");
+    addPart("Tooth_A", new pc.Vec3(0.19, -0.1, 0), new pc.Vec3(0.05, 0.12, 0.07));
+    addPart("Tooth_B", new pc.Vec3(0.09, -0.08, 0), new pc.Vec3(0.05, 0.09, 0.07));
+    // A dim halo on the counter so the eye lands on it before the prompt appears.
+    const halo = new pc.Entity(`${name}_Halo`);
+    halo.addComponent("render", { type: "cylinder", material: mat });
+    halo.setLocalPosition(0, -0.045, 0);
+    halo.setLocalScale(0.62, 0.006, 0.62);
+    entity.addChild(halo);
+    entity.setLocalPosition(position);
+    entity.setLocalScale(1, 1, 1);
+  } else {
+    entity.addComponent("render", { type: "box", material: mat });
+    entity.setLocalPosition(position);
+    entity.setLocalScale(scale);
+  }
+  entity.setLocalEulerAngles(0, 28, 0);
   entity.addComponent("light", {
     type: "point",
     color: lightColor,
@@ -379,7 +405,9 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
       glow(new pc.Color(0.95, 0.78, 0.3)),
       new pc.Color(1, 0.78, 0.28),
       "TAKE THE UTILITY KEY",
-      1.25
+      1.25,
+      "pickup",
+      "key"
     ),
     addPickup(
       app,
