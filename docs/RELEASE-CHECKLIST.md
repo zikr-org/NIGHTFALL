@@ -28,6 +28,7 @@
 - [ ] Confirm Nurse reacts to running (sound) and nearby flashlight (light) stimuli at intended ranges, moves to a floor-aligned last-known position, reacquires only with clear sight, and times out fairly even when blocked.
 - [ ] Confirm Crawler recoils only when inside the active flashlight cone with clear line of sight, and that beam interruption ends recoil fairly.
 - [ ] Confirm Patient freezes only while inside the player's clear camera view cone, does not retrigger notice while watched, advances after being unseen, and always leaves a readable escape window.
+- [ ] Confirm Warden telegraphs for 1.5 seconds, charges only the last-known position, respects walls and its zone leash, and exposes the 1.35-second recovery window; verify a lateral dodge succeeds.
 - [ ] Confirm Presence has no footstep transients and its spatial drone remains audible but safe; final encounter role must be approved before a dedicated objective is added.
 - [ ] Confirm creature scares are readable and escapable; no spawn-instant hit, blocked route or softlock.
 - [ ] Complete the service passage → undercroft route.
