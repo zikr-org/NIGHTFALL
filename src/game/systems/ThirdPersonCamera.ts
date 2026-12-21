@@ -141,12 +141,14 @@ export class ThirdPersonCamera {
     allowed = Math.max(0, this.clearBoomDistance(this.direction, allowed));
     const targetScale = allowed / length;
 
-    if (targetScale < this.boomScale) {
-      // Geometry always wins over the comfort distance: better a close camera than one inside a wall.
-      this.boomScale = targetScale;
-    } else {
-      this.boomScale += (targetScale - this.boomScale) * (1 - Math.exp(-GAME_CONFIG.cameraReturnRate * dt));
-    }
+    // Ease the collapse instead of cutting to it, so a doorway reads as the camera ducking rather
+    // than a glitch. The easing must never land the camera inside a wall, though: if the point it
+    // would reach is blocked, take the collision answer immediately.
+    const shrinking = targetScale < this.boomScale;
+    const rate = shrinking ? GAME_CONFIG.cameraCollapseRate : GAME_CONFIG.cameraReturnRate;
+    const eased = this.boomScale + (targetScale - this.boomScale) * (1 - Math.exp(-rate * dt));
+    const easedBlocked = shrinking && eased > targetScale && !this.isClearAt(this.direction, eased * length);
+    this.boomScale = easedBlocked ? targetScale : eased;
 
     this.lookPoint.copy(this.lookAt);
     const boomLength = length * this.boomScale;
@@ -191,7 +193,9 @@ export class ThirdPersonCamera {
     // Fade the character only when the boom is shorter than the character is wide, so
     // ordinary play, doorways and corridors at normal boom length never trigger it.
     const fadeTarget = this.fadeFor(boomLength);
-    this.rigFade += (fadeTarget - this.rigFade) * (1 - Math.exp(-10 * dt));
+    // Same rate as the collapse, so the body is still there while the camera is arriving and is
+    // gone by the time it has arrived.
+    this.rigFade += (fadeTarget - this.rigFade) * (1 - Math.exp(-GAME_CONFIG.cameraCollapseRate * dt));
 
     this.camera.setPosition(this.position);
     this.camera.lookAt(this.lookPoint);
@@ -222,6 +226,16 @@ export class ThirdPersonCamera {
       else high = mid;
     }
     return low;
+  }
+
+  /** True when the boom at this distance would land the camera clear of every collider. */
+  private isClearAt(direction: pc.Vec3, distance: number): boolean {
+    const point = this.clearProbe;
+    point.copy(this.lookAt);
+    point.x += direction.x * distance;
+    point.y += direction.y * distance;
+    point.z += direction.z * distance;
+    return this.isClear(point);
   }
 
   /** True when a point keeps the camera's own clearance from every collider. */

@@ -19,6 +19,13 @@ export const GAME_CONFIG = {
   cameraFollowRate: 14,
   /** How quickly the boom returns to full length once geometry clears. */
   cameraReturnRate: 3.5,
+  /**
+   * How quickly the boom shortens when geometry intrudes, in blend units per second. Fast enough
+   * that it is out of the way, slow enough that a doorway collapse reads as ducking rather than a
+   * cut: 95 percent of the move lands in about a fifth of a second. The rig fade blends at the
+   * same rate so the body does not vanish before the camera arrives.
+   */
+  cameraCollapseRate: 16,
   /** Height above the player's origin that the camera looks at. */
   cameraPivotHeight: 0.8,
   /** Extra boom length at a full run. */
