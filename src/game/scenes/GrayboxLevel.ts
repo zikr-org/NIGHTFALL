@@ -1,6 +1,7 @@
 import * as pc from "playcanvas";
 import { BoxCollider, boxCollider } from "../systems/Collision";
-import { createProceduralCharacter, type ProceduralCharacterRig } from "../systems/CharacterRigSystem";
+import type { ProceduralCharacterRig } from "../systems/CharacterRigSystem";
+import { createPlayerBody, type PlayerBody } from "../systems/PlayerRig";
 import { createCompanionRig, type CompanionRig } from "../systems/CompanionRig";
 import type { PickupId, PickupTarget } from "../systems/InteractionSystem";
 import type { PowerSwitchId } from "../systems/SecurityPuzzleSystem";
@@ -16,6 +17,8 @@ export interface GrayboxScene {
   securityDoorCollider: BoxCollider;
   stalker: pc.Entity;
   playerRig: ProceduralCharacterRig;
+  /** The survivor's visible body: the one place a real model replaces the primitives. */
+  playerBody: PlayerBody;
   horrorLight: pc.Entity;
   companion: pc.Entity;
   companionRig: CompanionRig;
@@ -902,7 +905,8 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   const player = new pc.Entity("Player");
   player.setLocalPosition(0, 0.9, 11.5);
   app.root.addChild(player);
-  const playerRig = createProceduralCharacter(player, "player");
+  const playerBody = createPlayerBody(player);
+  const playerRig = playerBody.rig;
 
   // Lilian waits inside the linen store until the player pries the door open.
   const companion = new pc.Entity("Lilian");
@@ -943,7 +947,7 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   app.root.addChild(ambient);
 
   return {
-    player, camera, colliders, cameraBlockers, pickups, securityDoor, securityDoorCollider, stalker, playerRig, horrorLight, switches,
+    player, camera, colliders, cameraBlockers, pickups, securityDoor, securityDoorCollider, stalker, playerRig, playerBody, horrorLight, switches,
     companion, companionRig, linenDoor, linenDoorLeaf, linenDoorCollider, linenShelf, linenShelfCollider,
     materials: { wall, floor: corridorFloor, concrete, trim }
   };

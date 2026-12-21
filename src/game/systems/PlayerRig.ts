@@ -1,0 +1,235 @@
+import * as pc from "playcanvas";
+
+import { createProceduralCharacter, type ProceduralCharacterRig } from "./CharacterRigSystem";
+import { resolveClipName } from "./clipNames";
+
+/**
+ * The survivor's visible body, in one place.
+ *
+ * This is the player's equivalent of CompanionRig: the single file to change when a real
+ * model arrives. Today it builds the procedural body the game already ships and animates
+ * it procedurally. Point PLAYER_MODEL_URL at an imported GLB and the same body is
+ * replaced by that model, with the same treatment the monsters get:
+ *
+ *   - the model's own materials are kept, never replaced with a flat tint;
+ *   - it is fitted to a measured height and stood on the floor;
+ *   - the clips are resolved by meaning through clipNames.ts, so a file that names its
+ *     walk "Armature|Walk" still walks;
+ *   - the primitive body stays as the fallback and is hidden only once the model is
+ *     actually in the scene, so a broken or missing GLB degrades to the greybox survivor
+ *     instead of an invisible player.
+ *
+ * Nothing else in the game changes: PlayerController, the camera and the collision stay
+ * exactly as they are, because they act on the player entity, not on the body inside it.
+ */
+
+/**
+ * Point this at an imported character to replace the survivor's body.
+ *
+ * The import pipeline in scripts/import-character.mjs writes the file; this line is the
+ * whole swap. Left null, the procedural body is used, which is what ships today.
+ */
+export const PLAYER_MODEL_URL: string | null = null;
+
+/** Height the body is fitted to, in metres, measured from the feet. */
+export const PLAYER_MODEL_HEIGHT = 1.8;
+
+/**
+ * The player entity's origin sits at hip height, the same convention the Stalker uses,
+ * while an imported model is authored with its origin on the floor. This is the offset
+ * that puts the model's feet where the procedural boots are.
+ */
+const HIP_HEIGHT = 0.9;
+
+export type PlayerMotion = "idle" | "move" | "run";
+
+export interface PlayerBody {
+  readonly root: pc.Entity;
+  readonly rig: ProceduralCharacterRig;
+  /** True once a replacement model is in the scene and the primitives are hidden. */
+  isModelLoaded(): boolean;
+  /** Which clip the body is playing, or null when the procedural fallback is driving it. */
+  currentMotion(): PlayerMotion | null;
+  update(dt: number, moving: boolean, running: boolean): void;
+  setOpacity(value: number): void;
+}
+
+const reducedMotion = (): boolean => document.documentElement.dataset.reducedMotion === "true";
+
+/** Every mesh instance under an entity, for opacity and measuring. */
+function meshInstancesOf(entity: pc.Entity): pc.MeshInstance[] {
+  const instances: pc.MeshInstance[] = [];
+  const walk = (node: pc.Entity): void => {
+    if (node.render?.meshInstances) instances.push(...node.render.meshInstances);
+    for (const child of node.children) walk(child as pc.Entity);
+  };
+  walk(entity);
+  return instances;
+}
+
+export function createPlayerBody(
+  root: pc.Entity,
+  options: { modelUrl?: string | null; targetHeight?: number } = {}
+): PlayerBody {
+  const rig = createProceduralCharacter(root, "player");
+  // Everything the procedural body added, so it can be hidden in one move.
+  const primitives = [...root.children] as pc.Entity[];
+  const materials = new Set<pc.StandardMaterial>();
+  for (const part of primitives) {
+    for (const instance of meshInstancesOf(part)) {
+      if (instance.material instanceof pc.StandardMaterial) materials.add(instance.material);
+    }
+  }
+
+  const modelUrl = options.modelUrl === undefined ? PLAYER_MODEL_URL : options.modelUrl;
+  const targetHeight = options.targetHeight ?? PLAYER_MODEL_HEIGHT;
+
+  let model: pc.Entity | null = null;
+  let anim: pc.AnimComponent | null = null;
+  let motion: PlayerMotion | null = null;
+  let modelClips: string[] = [];
+  let modelMaterials: pc.StandardMaterial[] = [];
+  let opacity = 1;
+  let elapsed = 0;
+
+  const app = pc.Application.getApplication() as pc.Application | null;
+
+  const play = (wanted: PlayerMotion): void => {
+    if (!anim) return;
+    const chase = resolveClipName(modelClips, "chase").clip;
+    const name = wanted === "run" ? chase ?? resolveClipName(modelClips, "walk").clip
+      : wanted === "move" ? resolveClipName(modelClips, "walk").clip
+        : resolveClipName(modelClips, "idle").clip;
+    if (!name) return;
+    if (motion !== wanted) {
+      motion = wanted;
+      anim.baseLayer?.play(name);
+    }
+    // A run with no run clip is the walk played faster, which is what the eye reads as
+    // urgency. The importer's report says when a clip is a retimed stand-in.
+    anim.speed = wanted === "run" && name !== chase ? 1.45 : 1;
+  };
+
+  const fitAndGround = (entity: pc.Entity): void => {
+    const before = meshInstancesOf(entity);
+    let minY = Infinity;
+    let maxY = -Infinity;
+    for (const instance of before) {
+      const box = instance.aabb;
+      if (!box) continue;
+      minY = Math.min(minY, box.getMin().y);
+      maxY = Math.max(maxY, box.getMax().y);
+    }
+    if (!Number.isFinite(minY) || !Number.isFinite(maxY) || maxY - minY < 0.01) return;
+    const scale = targetHeight / (maxY - minY);
+    entity.setLocalScale(scale, scale, scale);
+    const lifted = (minY - HIP_HEIGHT) * scale;
+    entity.setLocalPosition(0, -lifted, 0);
+  };
+
+  const hidePrimitives = (): void => {
+    for (const part of primitives) part.enabled = false;
+  };
+
+  if (modelUrl && app) {
+    app.assets.loadFromUrl(modelUrl, "container", (error, asset) => {
+      if (error || !asset?.resource) {
+        // Keeping the primitive body is the whole point of the fallback.
+        console.warn(`[player] ${modelUrl} failed to load, keeping the procedural body`, error);
+        return;
+      }
+      const container = asset.resource as pc.ContainerResource;
+      const loaded = container.instantiateRenderEntity();
+      loaded.name = "Player_Model";
+      // Keep the model's own materials. A flat tint was the old behaviour and it throws
+      // away the only surface detail a scanned or generated body has.
+      for (const instance of meshInstancesOf(loaded)) {
+        if (instance.material instanceof pc.StandardMaterial) modelMaterials.push(instance.material);
+      }
+      root.addChild(loaded);
+      fitAndGround(loaded);
+
+      loaded.addComponent("anim", { activate: true });
+      anim = loaded.anim as pc.AnimComponent;
+      for (const clip of container.animations) {
+        const track = clip.resource as pc.AnimTrack;
+        const name = track?.name || clip.name;
+        anim.assignAnimation(name, track);
+        modelClips.push(name);
+      }
+
+      const mapping = (["idle", "move", "run"] as const)
+        .map((state) => `${state}=${resolveClipName(modelClips, state === "move" ? "walk" : state === "run" ? "chase" : "idle").clip ?? "MISSING"}`)
+        .join(" ");
+      console.info(`[player] model ${modelUrl}: clips ${mapping}`);
+
+      model = loaded;
+      hidePrimitives();
+      setOpacity(opacity);
+      if (reducedMotion()) anim.enabled = false;
+      play("idle");
+    });
+  }
+
+  function setOpacity(value: number): void {
+    const clamped = Math.max(0, Math.min(1, value));
+    if (Math.abs(clamped - opacity) < 0.01) return;
+    opacity = clamped;
+    const solid = clamped >= 0.995;
+    for (const material of materials) {
+      material.opacity = clamped;
+      material.blendType = solid ? pc.BLEND_NONE : pc.BLEND_NORMAL;
+      material.depthWrite = solid;
+      material.update();
+    }
+    for (const material of modelMaterials) {
+      material.opacity = clamped;
+      material.blendType = solid ? pc.BLEND_NONE : pc.BLEND_NORMAL;
+      material.depthWrite = solid;
+      material.update();
+    }
+    root.enabled = clamped > 0.02;
+  }
+
+  function update(dt: number, moving: boolean, running: boolean): void {
+    elapsed += dt;
+
+    if (model) {
+      // Reduced Motion holds the pose rather than adding a second kind of motion.
+      if (reducedMotion()) {
+        if (anim) anim.enabled = false;
+        motion = null;
+        return;
+      }
+      if (anim && !anim.enabled) anim.enabled = true;
+      play(!moving ? "idle" : running ? "run" : "move");
+      return;
+    }
+
+    // Procedural fallback: the same swing the shipped body has always used.
+    if (reducedMotion()) {
+      rig.head.setLocalEulerAngles(0, 0, 0);
+      rig.leftArm.setLocalEulerAngles(0, 0, 0);
+      rig.rightArm.setLocalEulerAngles(0, 0, 0);
+      rig.leftLeg.setLocalEulerAngles(0, 0, 0);
+      rig.rightLeg.setLocalEulerAngles(0, 0, 0);
+      return;
+    }
+    const phase = elapsed * (running ? 10.5 : 6.5);
+    const stride = moving ? Math.sin(phase) * (running ? 0.62 : 0.34) : 0;
+    rig.leftLeg.setLocalEulerAngles(stride * 48, 0, 0);
+    rig.rightLeg.setLocalEulerAngles(-stride * 48, 0, 0);
+    rig.leftArm.setLocalEulerAngles(-stride * 0.84 * 44, 0, 0);
+    rig.rightArm.setLocalEulerAngles(stride * 0.84 * 44, 0, 0);
+    rig.head.setLocalEulerAngles(Math.sin(elapsed * 1.1) * 1.2, Math.sin(elapsed * 0.7) * 1.8, 0);
+  }
+
+  return {
+    root,
+    rig,
+    isModelLoaded: () => model !== null,
+    currentMotion: () => motion,
+    update,
+    setOpacity
+  };
+}

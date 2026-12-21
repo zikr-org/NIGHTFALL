@@ -428,6 +428,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       else controller.halt();
       followCamera.update(dt, controller.sprintAmount);
       characterRigs.setPlayerOpacity(followCamera.rigOpacity);
+      level.playerBody.setOpacity(followCamera.rigOpacity);
       flashlight.update(dt);
       if (!hiding?.isHidden) interactions?.update();
       hiding?.update();
@@ -440,6 +441,9 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
         playerNoise: dhikr.noiseFactor
       });
       characterRigs.update(dt, controller.isMoving, controller.isRunning);
+      // The body decides how the survivor looks: procedural pivots today, an imported
+      // model's clips when PLAYER_MODEL_URL is set. The controller above does not change.
+      level.playerBody.update(dt, controller.isMoving, controller.isRunning);
       companion.update(dt, {
         stalkerState: stalkerAI.currentState,
         stalkerPosition: level.stalker.getPosition(),
