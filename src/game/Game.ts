@@ -20,13 +20,15 @@ import { AccessibilitySettingsSystem } from "./systems/AccessibilitySettingsSyst
 import { HudSystem } from "./systems/HudSystem";
 import { PerformanceMonitorSystem } from "./systems/PerformanceMonitorSystem";
 import { CharacterRigSystem } from "./systems/CharacterRigSystem";
-import { applyHospitalLook, loadHospitalTextures } from "./HospitalLook";
-import { dressHospital } from "./HospitalDressing";
-import { lightHospital } from "./HospitalLighting";
+
+
+
 import { TouchControls } from "./systems/TouchControls";
-import { MonsterDirector } from "./systems/MonsterDirector";
-import { MonsterModelSystem, type MonsterMotion } from "./systems/MonsterModelSystem";
-import { STALKER } from "./systems/MonsterRoster";
+import type { MonsterDirector } from "./systems/MonsterDirector";
+import type { MonsterModelSystem, MonsterMotion } from "./systems/MonsterModelSystem";
+
+
+
 
 /** The AI antagonist's states, mapped onto the generated model's clips. */
 const STALKER_MOTION: Record<StalkerState, MonsterMotion> = {
@@ -56,8 +58,13 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   app.scene.fog.end = GAME_CONFIG.fogEnd;
 
   const level = createGrayboxLevel(app);
-  dressHospital(app, level);
-  const lighting = lightHospital(app);
+  // Heavy visual dressing and roaming-creature systems are deferred until after the
+  // first frame. The graybox scene and procedural character bodies remain valid fallbacks.
+  let lighting: { destroy(): void } | null = null;
+  let monsters: MonsterDirector | null = null;
+  let stalkerModel: MonsterModelSystem | null = null;
+  let destroyed = false;
+  let debugHandle: Record<string, unknown> | null = null;
   const soundscape = new SoundscapeSystem();
   const atmosphere = new HorrorAtmosphereSystem(level.horrorLight);
   const accessibility = new AccessibilitySettingsSystem();
@@ -66,12 +73,6 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   const player = level.player;
   const camera = level.camera;
   const characterRigs = new CharacterRigSystem(level.playerRig);
-  const monsters = new MonsterDirector(app, player, camera, level.colliders);
-  // There is one stalker: the antagonist the AI drives, wearing the generated model. It is
-  // not one of the director's roaming creatures, so it is mounted here rather than spawned.
-  // The entity's origin is at hip height for the AI, so the model sits 0.95 m lower inside it.
-  const stalkerModel = new MonsterModelSystem(app, [STALKER]);
-  stalkerModel.mount(STALKER, level.stalker, -0.95);
   const touch = new TouchControls();
   const followCamera = new ThirdPersonCamera(app, camera, player, level.colliders, touch);
   const controller = new PlayerController(app, player, () => followCamera.getYaw(), level.colliders, touch);
@@ -361,36 +362,74 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
         playerNoise: dhikr.noiseFactor
       });
       characterRigs.update(dt, controller.isMoving, controller.isRunning);
-      stalkerModel.setMotion(STALKER.id, STALKER_MOTION[stalkerAI.currentState]);
-      monsters.update(dt, hiding?.isHidden ?? false);
+      stalkerModel?.setMotion("stalker", STALKER_MOTION[stalkerAI.currentState]);
+      monsters?.update(dt, hiding?.isHidden ?? false);
     }
   };
   app.on("update", updateGame);
-  void loadHospitalTextures(app).then((textures) => {
-    if (textures) applyHospitalLook(app, level, textures);
-  });
-
   app.start();
 
   if (import.meta.env.DEV) {
-    Object.assign(window, {
-      __nightfall: {
-        app, player, camera, followCamera, controller, touch, flashlight, health, hiding, defense, interactions,
-        securityPuzzle, stalkerAI, checkpoints, inventory, objectives, soundscape, atmosphere, accessibility, performance,
-        characterRigs, playerRig: level.playerRig, stalkerModel, dhikr, hud, monsters,
-        colliders: level.colliders, pickups: level.pickups, progress,
-        /** Dev-only: advance the simulation without waiting on the software renderer. */
-        step: (dt = 1 / 60, steps = 1) => { for (let i = 0; i < steps; i += 1) updateGame(dt); }      }
-    });
+    debugHandle = {
+      app, player, camera, followCamera, controller, touch, flashlight, health, hiding, defense, interactions,
+      securityPuzzle, stalkerAI, checkpoints, inventory, objectives, soundscape, atmosphere, accessibility, performance,
+      characterRigs, playerRig: level.playerRig, stalkerModel, dhikr, hud, monsters,
+      colliders: level.colliders, pickups: level.pickups, progress,
+      /** Dev-only: advance the simulation without waiting on the software renderer. */
+      step: (dt = 1 / 60, steps = 1) => { for (let i = 0; i < steps; i += 1) updateGame(dt); }
+    };
+    Object.assign(window, { __nightfall: debugHandle });
   }
+
+  const loadHospitalEnhancements = async (): Promise<void> => {
+    const [dressingModule, lightingModule, lookModule] = await Promise.all([
+      import("./HospitalDressing"),
+      import("./HospitalLighting"),
+      import("./HospitalLook")
+    ]);
+    if (destroyed) return;
+    dressingModule.dressHospital(app, level);
+    lighting = lightingModule.lightHospital(app);
+    const textures = await lookModule.loadHospitalTextures(app);
+    if (destroyed) return;
+    if (textures) lookModule.applyHospitalLook(app, level, textures);
+  };
+
+  const loadCreatureEnhancements = async (): Promise<void> => {
+    const [directorModule, modelModule, rosterModule] = await Promise.all([
+      import("./systems/MonsterDirector"),
+      import("./systems/MonsterModelSystem"),
+      import("./systems/MonsterRoster")
+    ]);
+    if (destroyed) return;
+
+    // There is one Stalker: the primary AI drives its existing scene entity. The generated
+    // model is mounted as an enhancement; the procedural body remains available as fallback.
+    stalkerModel = new modelModule.MonsterModelSystem(app, [rosterModule.STALKER]);
+    stalkerModel.mount(rosterModule.STALKER, level.stalker, -0.95);
+    monsters = new directorModule.MonsterDirector(app, player, camera, level.colliders);
+
+    if (debugHandle) {
+      debugHandle.stalkerModel = stalkerModel;
+      debugHandle.monsters = monsters;
+    }
+  };
+
+  void loadHospitalEnhancements().catch((error: unknown) => {
+    console.warn("NIGHTFALL: hospital visual enhancements failed; flat materials remain active.", error);
+  });
+  void loadCreatureEnhancements().catch((error: unknown) => {
+    console.warn("NIGHTFALL: creature enhancements failed; the primary procedural Stalker remains active.", error);
+  });
 
   return {
     destroy() {
+      destroyed = true;
       newRunButton?.removeEventListener("click", handleNewRun);
       closeStoryButton?.removeEventListener("click", closeStory);
       interactions?.destroy();
       touch.destroy();
-      lighting.destroy();
+      lighting?.destroy();
       inventory?.destroy();
       checkpoints?.destroy();
       objectives.destroy();
@@ -406,8 +445,8 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       health.destroy();
       securityPuzzle?.destroy();
       stalkerAI.destroy();
-      stalkerModel.destroy();
-      monsters.destroy();
+      stalkerModel?.destroy();
+      monsters?.destroy();
       app.destroy();
     }
   };
