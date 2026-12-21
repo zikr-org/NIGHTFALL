@@ -4,16 +4,16 @@ import type { GrayboxScene } from "./scenes/GrayboxLevel";
 /**
  * Hospital surface set.
  *
- * Every map here is CC0 1.0 from ambientCG (see docs/ASSET-LICENSES.md): Painted Plaster 017 on
+ * Every map here is CC0 1.0 from ambientCG (see docs/ASSET-LICENSES.md): Concrete 023 on
  * the walls, Tiles 107 on the floors and the corridor, Concrete 034 on the service spaces and
  * Metal 032 on the trim and door frames. They ship at 1K with their authored normal, roughness
  * and (for the metal) metalness maps, which is four times the texel density of the 512px set
  * that preceded them - soft albedo is most of what made the rooms read as untextured.
  */
 export interface HospitalTextures {
-  plasterColor: pc.Texture;
-  plasterNormal: pc.Texture;
-  plasterRough: pc.Texture;
+  wallColor: pc.Texture;
+  wallNormal: pc.Texture;
+  wallRough: pc.Texture;
   tilesColor: pc.Texture;
   tilesNormal: pc.Texture;
   tilesRough: pc.Texture;
@@ -112,14 +112,14 @@ function toGlossMap(app: pc.Application, roughness: pc.Texture): pc.Texture | nu
 export async function loadHospitalTextures(app: pc.Application): Promise<HospitalTextures | null> {
   try {
     const [
-      plasterColor, plasterNormal, plasterRough,
+      wallColor, wallNormal, wallRough,
       tilesColor, tilesNormal, tilesRough,
       concreteColor, concreteNormal, concreteRough,
       metalColor, metalNormal, metalRough, metalMetalness
     ] = await Promise.all([
-      loadTexture(app, `${TEXTURE_ROOT}/plaster-color.jpg`),
-      loadTexture(app, `${TEXTURE_ROOT}/plaster-normal.jpg`),
-      loadTexture(app, `${TEXTURE_ROOT}/plaster-rough.jpg`),
+      loadTexture(app, `${TEXTURE_ROOT}/wall-color.jpg`),
+      loadTexture(app, `${TEXTURE_ROOT}/wall-normal.jpg`),
+      loadTexture(app, `${TEXTURE_ROOT}/wall-rough.jpg`),
       loadTexture(app, `${TEXTURE_ROOT}/tiles-color.jpg`),
       loadTexture(app, `${TEXTURE_ROOT}/tiles-normal.jpg`),
       loadTexture(app, `${TEXTURE_ROOT}/tiles-rough.jpg`),
@@ -132,7 +132,7 @@ export async function loadHospitalTextures(app: pc.Application): Promise<Hospita
       loadTexture(app, `${TEXTURE_ROOT}/metal-metalness.jpg`)
     ]);
     return {
-      plasterColor, plasterNormal, plasterRough,
+      wallColor, wallNormal, wallRough,
       tilesColor, tilesNormal, tilesRough,
       concreteColor, concreteNormal, concreteRough,
       metalColor, metalNormal, metalRough, metalMetalness
@@ -141,6 +141,20 @@ export async function loadHospitalTextures(app: pc.Application): Promise<Hospita
     console.warn("Hospital textures unavailable, keeping flat materials", error);
     return null;
   }
+}
+
+/**
+ * Deterministic per-panel variation: a texture offset and a tone shift derived from where the
+ * panel sits, hashed so it is stable between runs and never shimmers.
+ */
+function panelVariation(position: pc.Vec3, name: string): { u: number; v: number; tone: number } {
+  let hash = 0;
+  for (let i = 0; i < name.length; i += 1) hash = (hash * 31 + name.charCodeAt(i)) | 0;
+  hash = (hash ^ Math.round(position.x * 10) ^ Math.round(position.z * 7) ^ Math.round(position.y * 13)) | 0;
+  const a = ((hash >>> 3) & 1023) / 1023;
+  const b = ((hash >>> 13) & 1023) / 1023;
+  const c = ((hash >>> 23) & 255) / 255;
+  return { u: a, v: b, tone: 0.88 + c * 0.24 };
 }
 
 /** Texture repeat for a box of this size: the same texel density whatever the panel's length. */
@@ -183,12 +197,12 @@ export function applyHospitalLook(app: pc.Application, level: GrayboxScene, text
   const corridorFloor = (level.materials as { corridorFloor?: pc.StandardMaterial }).corridorFloor;
 
   const wallSurface: Surface = {
-    color: textures.plasterColor,
-    normal: textures.plasterNormal,
-    gloss: toGlossMap(app, textures.plasterRough),
-    tile: 2.0,
-    bumpiness: 1.0,
-    glossBase: 0.5,
+    color: textures.wallColor,
+    normal: textures.wallNormal,
+    gloss: toGlossMap(app, textures.wallRough),
+    tile: 1.7,
+    bumpiness: 1.25,
+    glossBase: 0.45,
     metalness: 0.0
   };
   const floorSurface: Surface = {
@@ -250,6 +264,17 @@ export function applyHospitalLook(app: pc.Application, level: GrayboxScene, text
     const material = (entity.render!.meshInstances[0].material as pc.StandardMaterial).clone();
     const scale = entity.getLocalScale();
     applySurface(material, surface, tilingFor(scale, surface.tile));
+    // Every panel of a size otherwise gets the same texture at the same offset, which is exactly
+    // what a repeated wall looks like. A deterministic offset and tone shift per panel breaks the
+    // repeat without a second texture: no two panels show the same patch of staining.
+    const shift = panelVariation(entity.getLocalPosition(), entity.name);
+    const offset = new pc.Vec2(shift.u, shift.v);
+    material.diffuseMapOffset = offset;
+    material.normalMapOffset = offset;
+    if (material.glossMap) material.glossMapOffset = offset;
+    const base = surface.tint ?? new pc.Color(1, 1, 1);
+    material.diffuse = new pc.Color(base.r * shift.tone, base.g * shift.tone, base.b * shift.tone);
+    material.update();
     entity.render!.meshInstances.forEach((instance) => { instance.material = material; });
   }
 

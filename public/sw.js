@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "nightfall-shell-";
-const CACHE_NAME = CACHE_PREFIX + "v4";
+const CACHE_NAME = CACHE_PREFIX + "v5";
 const APP_SHELL = [
   "/",
   "/index.html",
@@ -15,7 +15,7 @@ const APP_SHELL = [
   // are held up front. The normal, roughness and metalness maps are another 3.7 MB and cache
   // themselves the first time a level loads them; creature models are not in this list at all
   // because a real asset is tens of megabytes.
-  "/textures/plaster-color.jpg",
+  "/textures/wall-color.jpg",
   "/textures/tiles-color.jpg",
   "/textures/concrete-color.jpg",
   "/textures/metal-color.jpg"
