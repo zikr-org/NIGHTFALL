@@ -56,6 +56,7 @@ class Dresser {
 /** Adds the hospital dressing pass and returns how many pieces were placed. */
 export function dressHospital(app: pc.Application, level: GrayboxScene): number {
   const dado = flat(new pc.Color(0.42, 0.46, 0.47), 0.25);
+  const upperWall = flat(new pc.Color(0.52, 0.55, 0.54), 0.2);
   const dadoTrim = flat(new pc.Color(0.1, 0.13, 0.14), 0.35);
   const ceilingBeam = flat(new pc.Color(0.2, 0.22, 0.23), 0.2);
   const ceilingPanel = flat(new pc.Color(0.6, 0.65, 0.68), 0.1);
@@ -80,7 +81,9 @@ export function dressHospital(app: pc.Application, level: GrayboxScene): number 
     const centreZ = (collider.min.z + collider.max.z) / 2;
     d.box("Dado_Band", new pc.Vec3(centreX, 0.95, centreZ), new pc.Vec3(width + 0.04, 0.9, depth + 0.04), dado);
     d.box("Dado_Edge", new pc.Vec3(centreX, 1.42, centreZ), new pc.Vec3(width + 0.07, 0.06, depth + 0.07), dadoTrim);
-    placed += 2;
+    // Upper wall band: the second tone above the dado.
+    d.box("Wall_Upper", new pc.Vec3(centreX, 2.35, centreZ), new pc.Vec3(width + 0.02, 1.8, depth + 0.02), upperWall);
+    placed += 3;
   }
 
   // 2. Suspended ceiling grid over the main corridor, with missing and hanging panels.
@@ -162,5 +165,6 @@ export function dressHospital(app: pc.Application, level: GrayboxScene): number 
     placed += 1;
   }
 
+  (level.materials as { upperWall?: pc.StandardMaterial }).upperWall = upperWall;
   return placed;
 }

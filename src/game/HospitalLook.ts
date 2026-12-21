@@ -81,6 +81,7 @@ function applySurface(
  */
 export function applyHospitalLook(app: pc.Application, level: GrayboxScene, textures: HospitalTextures): void {
   const { wall, floor, concrete, trim } = level.materials;
+  const upperWall = (level.materials as { upperWall?: pc.StandardMaterial }).upperWall;
 
   // Painted plaster walls with a fine tiled dado read, wet concrete underfoot, painted metal
   // on the fixtures. The checker tile asset is deliberately not used on the walls: at this
@@ -89,6 +90,7 @@ export function applyHospitalLook(app: pc.Application, level: GrayboxScene, text
   applySurface(floor, textures.concreteColor, textures.concreteNormal, [4, 10], 0.72);
   applySurface(concrete, textures.concreteColor, textures.concreteNormal, [3, 6], 0.45);
   applySurface(trim, textures.metalColor, textures.metalNormal, [2, 2], 0.6, 0.35);
+  if (upperWall) applySurface(upperWall, textures.concreteColor, textures.concreteNormal, [8, 3], 0.28);
 
   // Filmic response keeps the darks dark without crushing them.
   const camera = level.camera.camera;

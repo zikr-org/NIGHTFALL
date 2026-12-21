@@ -21,6 +21,7 @@ import { CharacterRigSystem } from "./systems/CharacterRigSystem";
 import { TouchControlsSystem } from "./systems/TouchControlsSystem";
 import { applyHospitalLook, loadHospitalTextures } from "./HospitalLook";
 import { dressHospital } from "./HospitalDressing";
+import { lightHospital } from "./HospitalLighting";
 
 export interface NightfallGame { destroy(): void; }
 
@@ -41,6 +42,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
 
   const level = createGrayboxLevel(app);
   dressHospital(app, level);
+  const lighting = lightHospital(app);
   const soundscape = new SoundscapeSystem();
   const atmosphere = new HorrorAtmosphereSystem(level.horrorLight);
   const accessibility = new AccessibilitySettingsSystem();
@@ -317,6 +319,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       closeStoryButton?.removeEventListener("click", closeStory);
       interactions?.destroy();
       touchControls.destroy();
+      lighting.destroy();
       inventory?.destroy();
       checkpoints?.destroy();
       objectives.destroy();
