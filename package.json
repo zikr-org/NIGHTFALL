@@ -23,7 +23,9 @@
     "test:bake": "node scripts/bake-skin-frames.test.mjs",
     "shot:survivor": "node scripts/shot-survivor.mjs",
     "head:bone": "node scripts/head-bone.mjs",
-    "test:headbone": "node scripts/head-bone.test.mjs"
+    "test:headbone": "node scripts/head-bone.test.mjs",
+    "import:creature": "node scripts/import-creature.mjs",
+    "test:importcreature": "node scripts/import-creature.test.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.7.1",
