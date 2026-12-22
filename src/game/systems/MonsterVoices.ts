@@ -1,5 +1,5 @@
 import * as pc from "playcanvas";
-import type { MonsterId } from "./MonsterRoster";
+import { MONSTER_BY_ID, type MonsterId } from "./MonsterRoster";
 import { AudioEngine } from "./AudioEngine";
 
 export type VoiceCue = "step" | "notice" | "hunt" | "scare" | "calm";
@@ -170,8 +170,24 @@ export class MonsterVoices {
       const level = VOICE_LEVEL[state.id] ?? VOICE_LEVEL.zombie;
       const makeup = Math.min(60, level * (1 + Math.max(0, state.distance - 5) * 0.12));
       channel.gain.gain.setTargetAtTime(makeup, now, 0.4);
+      // Gate the whole channel, not just the drone: being watched has to be silence, not quiet,
+      // and a gate on one layer leaves the others audible.
+      if (state.id === "presence" && state.motion === "idle") channel.gain.gain.setTargetAtTime(0, now, 0.25);
 
-      const interval = state.motion === "idle" ? state.footfallInterval * 2.4 : state.footfallInterval;
+      // The cadence follows the legs. A creature hunting at 2.6 m/s on a fixed 1.1 s step is
+      // covering 2.9 m per footfall, which sounds like a body being carried; but a constant
+      // stride is wrong in the other direction too, because a runner's stride grows as well as
+      // their cadence. Human walking is about 0.53 s per step at 1.4 m/s and running about
+      // 0.33 s at 4 m/s, which is an interval that scales as speed^-0.45, and that is what this
+      // uses: it takes the zombie from 1.1 s walking to 0.65 s hunting rather than to 0.34 s.
+      const gait = MONSTER_BY_ID[state.id]?.gait;
+      const speed = state.motion === "hunt" ? (gait?.huntSpeed ?? 1) : (gait?.patrolSpeed ?? 1);
+      const scaled = gait
+        ? gait.footfallInterval * Math.pow(Math.max(0.2, gait.patrolSpeed) / Math.max(0.2, speed), 0.45)
+        : state.footfallInterval;
+      const interval = state.motion === "idle"
+        ? state.footfallInterval * 2.4
+        : Math.min(3.2, Math.max(0.4, scaled));
       if (now >= channel.nextStep) {
         this.step(state, channel);
         channel.steps += 1;
@@ -464,9 +480,15 @@ export class MonsterVoices {
   }
 
   private seventhStep(out: AudioNode, heavy: boolean): void {
-    this.tone(out, 64, heavy ? 0.3 : 0.24, "sine", 0.24, 44);
-    this.noise(out, 0.13, "lowpass", 300, 0.9, 0.13);
-    this.noise(out, 0.05, "bandpass", 950, 5, 0.05, 0.03);
+    // Shoes on concrete, not a bare foot: the only one of the seven wearing them, and the only
+    // one in a hurry. A leather sole is a hard short slap with almost no low body in it, which
+    // is what separates it from the stalker's soft 58 Hz foot - his weight, its footwear.
+    // Measured with the first version of this, the sole was in the recipe and inaudible: he
+    // still read as an 86 Hz body, which is the stalker at another pitch, so the slap is now
+    // the loudest thing in the step and the body sits under it.
+    this.noise(out, 0.05, "bandpass", 1600, 2, 0.24, 0);
+    this.noise(out, 0.08, "bandpass", 760, 1.2, 0.07, 0.015);
+    this.tone(out, 64, heavy ? 0.16 : 0.12, "sine", 0.05, 46);
     // The buckle again: bearing, not presence.
     if (Math.random() < 0.55) this.tone(out, 2600 + Math.random() * 600, 0.05, "triangle", 0.05, 1800, 0.05);
   }

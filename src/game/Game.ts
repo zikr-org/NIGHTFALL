@@ -39,6 +39,39 @@ import { MonsterDirector } from "./systems/MonsterDirector";
 import { MonsterModelSystem, type MonsterMotion } from "./systems/MonsterModelSystem";
 import { STALKER } from "./systems/MonsterRoster";
 
+
+/**
+ * The stairwell landing, waiting for the environment agent's numbers.
+ *
+ * A landing is a view rather than a room: half a flight up, a sealed fire door at the top, and
+ * the flight going down into the dark. What it needs is one answer from the bottom of that
+ * flight, arriving late and from below, inside the tail of a vertical shaft.
+ *
+ * Fill these in when the geometry lands and nothing else in the audio changes:
+ *   landing        - x, y (floor), z of the landing the player stands on
+ *   descendsToward - the horizontal direction the flight goes down
+ *   flightLength   - horizontal run of the flight, in metres
+ *   drop           - how far below the landing the flight ends, in metres
+ *   door           - the sealed fire door at the top
+ */
+export const STAIRWELL = {
+  landing: { x: 0, y: 0, z: -21 },
+  descendsToward: { x: 0, z: -1 },
+  flightLength: 6,
+  drop: 3.2,
+  door: { x: 0, y: 2.2, z: -18 }
+};
+
+/** Where the answer comes from: the bottom of the flight, not the landing. */
+export function stairwellBottom(): { x: number; y: number; z: number } {
+  const length = Math.hypot(STAIRWELL.descendsToward.x, STAIRWELL.descendsToward.z) || 1;
+  return {
+    x: STAIRWELL.landing.x + (STAIRWELL.descendsToward.x / length) * STAIRWELL.flightLength,
+    y: STAIRWELL.landing.y - STAIRWELL.drop,
+    z: STAIRWELL.landing.z + (STAIRWELL.descendsToward.z / length) * STAIRWELL.flightLength
+  };
+}
+
 /** The AI antagonist's states, mapped onto the generated model's clips. */
 const STALKER_MOTION: Record<StalkerState, MonsterMotion> = {
   dormant: "idle",
@@ -854,9 +887,12 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
          * silence is the one that stays off and the player has to hear the difference.
          */
         stair: {
-          // The landing above the stairs down. Placed below the gate, so it arrives from
-          // where he would have to go.
-          listen: (position = { x: 0, y: -2.4, z: -21 }) => soundscape.playCueAt("stair-answer", position)
+          // The landing above the stairs down. Placed below the gate, so it arrives from where
+          // he would have to go. When the environment agent sends the coordinates, they go into
+          // STAIRWELL and nothing else in the audio changes.
+          listen: (position = stairwellBottom()) => soundscape.playCueAt("stair-answer", position),
+          space: "stairwell" as const,
+          geometry: STAIRWELL
         },
         c12Room: {
           // C-12 from the inside, for when the builders land the door. The room has no bed:
