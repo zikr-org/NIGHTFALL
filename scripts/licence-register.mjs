@@ -155,10 +155,30 @@ export function readPending(modelsDir) {
   return readRows(modelsDir).filter((row) => STATUSES[row.status] === "pending");
 }
 
-/** Model files that are actually in the build. */
+/**
+ * Model files that are actually in the build, at any depth under the models directory.
+ *
+ * This used to read the top level only, so an entire subfolder could ship with no licence row
+ * while the guard reported zero problems on a folder it never opened. A guard that cannot see a
+ * directory is worse than no guard, because it produces the sentence "0 problems" about work it
+ * did not do.
+ */
 export function shippedModels(modelsDir) {
   if (!existsSync(modelsDir)) return [];
-  return readdirSync(modelsDir).filter((name) => MODEL_FILE.test(name));
+  const found = [];
+  const walk = (dir, prefix) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (entry.isDirectory()) {
+        // The register itself lives under the models directory and is not a model.
+        if (entry.name.toLowerCase() === "licences") continue;
+        walk(join(dir, entry.name), `${prefix}${entry.name}/`);
+        continue;
+      }
+      if (MODEL_FILE.test(entry.name)) found.push(`${prefix}${entry.name}`);
+    }
+  };
+  walk(modelsDir, "");
+  return found.sort();
 }
 
 /** Problems that must fail the build, in the words the person adding a model needs. */
@@ -169,13 +189,17 @@ export function registerProblems(modelsDir) {
   const problems = [];
 
   // One model file, one row. A role is a category here (many rows share "dressing"), so the
-  // file is the thing that has to be unique.
+  // file is the thing that has to be unique. A row may name a model on its own or with the
+  // folder it sits in, since the props live in a subfolder and the register was written for a
+  // flat one; both forms are matched, but a file with no row at all is still a problem.
   const byFile = new Map();
   for (const record of records) {
     const file = record.file.toLowerCase();
     if (!file) { problems.push(`Licence row for ${record.title} has no file name.`); continue; }
     if (byFile.has(file)) problems.push(`Duplicate licence row for ${record.file}.`);
     byFile.set(file, record);
+    const base = file.split("/").pop();
+    if (base && base !== file && !byFile.has(base)) byFile.set(base, record);
   }
 
   // Both registers are read here, so a delivered file never fails because its row lives in a
@@ -185,7 +209,6 @@ export function registerProblems(modelsDir) {
       problems.push(`Model has no in_use licence row in public/models/licences: ${model}`);
     }
   }
-
   for (const row of readRows(modelsDir)) {
     if (!STATUSES[row.status]) {
       problems.push(`Licence row for ${row.model_title || row.planned_file} has an unknown status: ${row.status}`);
