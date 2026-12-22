@@ -1021,10 +1021,12 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
     const lampX = cell.side * (wardOuterX - 2.8);
     kit.luminaire(new pc.Vec3(lampX, ceilingY - 0.01, cell.centre));
     const lamp = new pc.Entity(`WardDownlight_${cell.side}_${cell.centre}`);
-    // A point light, not a spot: the spot was aimed straight down and contributed nothing at all
-    // (measured 0.0 on the floor against the same frame with it at zero, while a point light moved
-    // into the same ward lit the floor to 157). The tight range is what keeps it off the walls -
-    // 5.5 m from a fitting 3.2 m up dies before it reaches the wall above the dado.
+    // A spot, and that is the compromise, not the design. A point light was tried first: at 0.3 over
+    // 5.5 m it moved the floor by +5 and the wall above the dado by +4, and raising it far enough to
+    // read on the floor took the wall to 90, which is a lit room and the one thing this room must not
+    // be. The spot is the shape that should keep the light on the floor and off the wall, so the spot
+    // is what is here. It does not yet land the pool - see the open defect below the component - but
+    // it does light its own diffuser, so the fitting reads as a source instead of a hole.
     lamp.addComponent("light", {
       type: "spot",
       color: new pc.Color(0.8, 0.87, 1),
@@ -1039,13 +1041,19 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
       falloffMode: pc.LIGHTFALLOFF_INVERSESQUARED
     });
     lamp.setLocalPosition(lampX, ceilingY - 0.1, cell.centre);
-    // A spot travels along its entity's -Z, so -90 about X should point it down. OPEN DEFECT: it
-    // does not reach the floor. Measured against the same frame with every ward light at zero, the
-    // floor moves 0.0 with this fitting in any of the three configurations tried (-90 and +90 about
-    // X, cone 34 and 70 degrees, and a point light at 0.3 over 5.5 m), while a point light moved
-    // into the same ward at runtime took the floor from 63 to 157. So the ward is lightable and the
-    // fault is in the fitting. What it does do is light its own diffuser, which is the visible
-    // source in the room, so the room is not left without one.
+    // A spot travels along its entity's -Z, so -90 about X should point it down.
+    //
+    // OPEN DEFECT, and it is not the euler: probed off the running scene, this entity reports
+    // forward (0.00, -1.00, -0.00) with -90 and (0.00, 1.00, -0.00) with +90, which is exactly what
+    // the rotations should produce. It is a direct child of app.root, so no parent rotation is
+    // composing with it. The pixels disagree with the vector: against the same frame with every ward
+    // light at zero, -90 at intensity 8 moves the floor -0.9 and the ceiling +23.3; -90 at 2 moves
+    // the floor 0.0 and the ceiling +9.6; +90 at 8 moves the floor -0.1 and the ceiling +8.1. A cone
+    // that reports pointing down lands on the ceiling, and the floor does not move at any intensity
+    // up to 8. The room is not the fault: a point light moved into this ward at runtime took the
+    // floor from 63 to 157. Next to try is a short-range point light with a reflector mesh doing the
+    // shaping, or the fitting on its own render layer. Do not replace this with another spot and
+    // assume it works - shoot the frame and measure the floor against a zeroed control.
     lamp.setEulerAngles(-90, 0, 0);
     app.root.addChild(lamp);
   }
