@@ -85,9 +85,14 @@ const FOG = new pc.Color(0.016, 0.022, 0.03);
  * same intensity, and dark fabric lit that hard from 80 cm reads as skin. These numbers stop the
  * boom from being an exposure control: a fixed distance behind him, at chest height, with the
  * intensity set to the illuminance the fill gave at full boom.
+ *
+ * Chest height, not ankle height. At 0.5 m above his origin the light sat half a metre off the
+ * floor with a 3.2 m range, so nearly all of its work landed on the terrazzo within a metre of
+ * itself and the floor clipped to white in front of the player. Raised to 1.3 m its falloff
+ * reaches the floor at a much shallower angle, further away.
  */
 const FILL_DISTANCE = 1.4;
-const FILL_HEIGHT = 0.5;
+const FILL_HEIGHT = 1.3;
 
 export class CinematicRender {
   readonly frame: pc.CameraFrame;

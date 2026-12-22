@@ -1,64 +1,60 @@
-# The environment atlas is parked
+# Environment map: parked, and why the measurements said otherwise
 
-Status: **parked deliberately, not abandoned.** No environment map is applied to the scene.
-`metalness` stays at 0.18 as a stopgap. Read this before starting on it again.
+Status: parked 2026-12-22. **No environment map is applied on this branch** - there is no
+`scene.skybox` and no `scene.envAtlas` anywhere in `src/`. The three experiments below were run on
+the visual agent's branch, whose commits (`716f245`, `33423c8`) are not in this tree, so treat their
+results as evidence about the technique, not as a description of what ships.
 
-## What it was meant to fix
+## The finding that matters
 
-Metal with nothing to reflect is black by definition. `metalness` was set to 0.9 for the doors,
-handrails and the wheelchair, with no environment map in the scene, so every steel surface
-rendered black or near-black. That was the root cause of the black wheelchair, the black
-handrails, and the flat, dead look of the walls next to the survivor.
+PlayCanvas binds a material's reflection and ambient source when it compiles that material's shader
+variant. It gates both on `material.useSkybox` and `scene.envAtlas` at that moment, so **changing
+`scene.envAtlas` or `scene.skybox` at runtime does not recompile anything**. Every "environment on
+vs off" A/B that toggles the scene property inside one run is invalid: both frames are drawn with
+the shader that was built while the environment was present, and they come out identical because
+they are the same render twice.
 
-## What was tried
+That invalidates three results measured this way during the night of 2026-12-21/22:
+`EnvLighting.generateAtlas` at construction, the same generator installed before the level
+(commit `33423c8`), and a handmade cubemap (`716f245`). None of them was shown to be a no-op; the
+test could not see one way or the other.
 
-Route (a): generate and assign the atlas **before the level exists and before any material
-compiles**, on the theory that materials compiled before the atlas existed were caching
-`useSkybox: false` and never picking it up afterwards.
+## The valid way to measure it
 
-## Why it is parked
+In the capture setup, after toggling the environment, force every material to rebuild its variant:
 
-It measures as nothing. Two frames, same pose, same run, atlas on against atlas off:
+```js
+const seen = new Set();
+app.root.forEach((e) => {
+  if (e.render && e.render.meshInstances) {
+    for (const mi of e.render.meshInstances) {
+      const m = mi.material;
+      if (m && !seen.has(m)) { seen.add(m); m.update(); }
+    }
+  }
+});
+```
 
-- wheel disc: identical to a tenth of a unit
-- chair frame: identical
-- wall: identical
-- floor: identical
+Measured that way, at the wheelchair, 390x844, pinned camera, mean RGB:
 
-So the compile-order theory was necessary but not sufficient, and the actual cause is not known.
-Spending more of the night on it was a poor trade: this corridor is plaster, terrazzo, painted
-steel and a few fittings. There is almost no metal in it to reflect anything, which is exactly why
-the 0.18 stopgap has been invisible to a player. The atlas is a correctness fix for a problem the
-player cannot currently see, and there are visible problems that can be.
+| region | environment on | off | delta |
+|---|---|---|---|
+| wheel disc | 41.9 / 48.7 / 53.1 | 35.1 / 42.0 / 45.8 | +6.8 |
+| chair frame | 24.9 / 32.1 / 37.8 | 19.7 / 26.7 / 32.5 | +5.2 |
+| wall behind | 71.5 / 82.2 / 83.0 | 68.0 / 78.7 / 79.1 | +3.5 |
+| floor | 106.9 / 114.2 / 119.0 | 103.7 / 110.7 / 115.2 | +3.2 |
 
-## The three hypotheses, for whoever picks this up
+So the cubemap does reach the materials. It is a lift of a few units on a dark surface, not a
+transformation, and nobody has judged whether that is enough to be worth keeping.
 
-1. **`generateAtlas` returns a texture the WebGL2 device cannot use.** It renders into float
-   targets, and the shot harness runs SwiftShader, where that can fail silently: you get a
-   texture object, no error, and no effect.
-2. **`scene.envAtlas` needs a skybox or a `skyboxIntensity` to take effect.** Assigning an atlas
-   with no skybox may simply do nothing.
-3. **Materials compile with `useSkybox: false`** and keep it, whatever is assigned afterwards.
+## If this is picked up
 
-## The one alternative worth trying first
-
-Render six views of the room into a plain **RGBA8 cubemap with an ordinary camera**, instead of
-using the float-target `generateAtlas`. That sidesteps hypothesis 1 entirely and is cheap to test:
-if an RGBA8 cubemap changes the metal, the problem was the generator; if it changes nothing, the
-problem is in how the atlas is assigned or in the materials (hypotheses 2 and 3).
-
-## How to measure it without wasting another run
-
-- Settle the frame before capturing: poll a frame counter or a render-stats value until it stops
-  changing, then capture and read stats from that same settled frame. A fixed timeout catches the
-  scene mid-load and reports two different scenes as an A/B (150,660 against 35,686 primitives,
-  400 ms apart, was one such pair tonight).
-- Use `scripts/shot-arch.mjs`, which now exits non-zero and prints to stderr when the setup snippet
-  throws, instead of leaving a screenshot of the wrong pose.
-- Sample the same pixels in both frames. "It looks better" is not a measurement.
-
-## When to unpark it
-
-When the corridor has metal that a player can see themselves in, or when a build shows the stopgap
-failing visibly. Not before: the honest value for a scene with no environment is 0.18, and 0.9
-without an atlas tells us nothing.
+- Prefer a two-build A/B over a runtime toggle, and name both commits. A runtime toggle measured
+  without forcing a material update is one render reported twice.
+- Settle the frame before capturing: poll a frame counter or render-stats value until it stops
+  changing, then read the numbers from that same frame. A fixed timeout catches the scene mid-load
+  and reports two different scenes as a comparison.
+- The float-target generator (`EnvLighting.generateAtlas`) was never shown to fail, only never shown
+  to work; the handmade cubemap exists because it cannot fail silently.
+- Metals are the target, not walls: a metal with nothing to reflect is black by definition, so a
+  black steel frame is evidence about the environment, not about the metalness value.
