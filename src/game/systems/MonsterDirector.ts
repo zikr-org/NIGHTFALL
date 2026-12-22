@@ -107,6 +107,11 @@ export class MonsterDirector {
     this.enter(entry, state);
   }
 
+  /** Where the tracked heads look. The presence and the stalker turn their head; nothing else moves. */
+  setLookTarget(target: pc.Vec3 | null): void {
+    this.models.setLookTarget(target);
+  }
+
   update(dt: number): void {
     this.elapsed += dt;
     const playerPosition = this.player.getPosition();

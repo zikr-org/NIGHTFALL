@@ -1,6 +1,7 @@
 import * as pc from "playcanvas";
 import type { MonsterDefinition } from "./MonsterRoster";
 import { resolveClipName } from "./clipNames";
+import { HEAD_TRACK, trackHead } from "./HeadTracking";
 
 export type MonsterMotion = "idle" | "move" | "hunt" | "scare";
 
@@ -10,6 +11,8 @@ interface LoadedMonster {
   model: pc.Entity;
   /** Threat cue: two emissive spheres on the head bone, off until the hunt. */
   eyes: pc.Entity[];
+  /** The head joint itself, when the rig has one: the presence and the stalker turn it. */
+  head?: pc.Entity;
   /** Time accumulated between post-animation floor checks. */
   groundingElapsed: number;
   /** Keep floor-correction telemetry to one info line per model. */
@@ -140,6 +143,7 @@ export class MonsterModelSystem {
         anim,
         clips: names,
         model,
+        head: (model.findByName("head") as pc.Entity | null) ?? undefined,
         eyes,
         groundingElapsed: 0,
         groundingCorrections: 0,
@@ -454,6 +458,14 @@ export class MonsterModelSystem {
    * The check is throttled to ~5.5 Hz: it is cheap enough for the five roaming
    * creatures, but avoids scanning every skinned vertex on every render frame.
    */
+  /** Where every tracked head should be looking. Set once a frame by the game, never stored here. */
+  private lookTarget: pc.Vec3 | null = null;
+  private readonly headScratch = new pc.Vec3();
+
+  setLookTarget(target: pc.Vec3 | null): void {
+    this.lookTarget = target;
+  }
+
   update(dt: number): void {
     const calm = reducedMotion() ? 0.22 : 1;
     const elapsed = Math.min(Math.max(dt, 0), 0.25);
@@ -474,6 +486,13 @@ export class MonsterModelSystem {
         const roll = Math.sin(entry.gaitPhase * Math.PI * 2) * gait.bodyRoll;
         const pitch = gait.bodyPitch + Math.sin(entry.gaitPhase * Math.PI * 4) * (gait.bodyRoll * 0.25);
         entry.model.setEulerAngles(pitch, yaw, roll);
+      }
+      // The head that keeps looking at the player. Yaw only: pitch comes from the clips and local Z
+      // on this rig tilts the neck sideways rather than turning it.
+      const track = HEAD_TRACK[id];
+      if (track && entry.head && this.lookTarget) {
+        entry.head.getWorldTransform().getTranslation(this.headScratch);
+        trackHead(entry.head, entry.model.getEulerAngles().y, this.headScratch, this.lookTarget, track, elapsed);
       }
       entry.groundingElapsed += elapsed;
       if (entry.groundingElapsed < 0.18) continue;

@@ -803,6 +803,8 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
         distance: stalkerDistance,
         active: stalkerState !== "dormant"
       };
+      // The presence and the stalker keep their face on the player; nothing else about them moves.
+      monsters.setLookTarget(player.getPosition());
       monsters.update(dt);
     }
   };
