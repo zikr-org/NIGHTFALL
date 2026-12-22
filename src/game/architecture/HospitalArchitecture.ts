@@ -1782,7 +1782,12 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
     kit.finalize();
     service.finalize();
     console.info(`[architecture] ${kit.count + service.count} modules, ${kit.triangles() + service.triangles()} triangles, ${kit.drawCalls() + service.drawCalls()} draw calls, detail ${detail}`);
-  }).catch((error) => console.error("[arch] the prop bake failed; the shell is up but the props are missing", error));
+  }).catch((error) => console.error("[arch] the prop bake failed; the shell is up but the props are missing", error)).finally(() => {
+    // The scene says when it is finished, so anything that counts it does not have to guess a
+    // second. A census on a fixed wait landed inside the bake and reported six meshes missing
+    // that had not arrived yet; the same six-mesh shape as a false alarm earlier, from a clock.
+    (app as unknown as { __shellReady?: boolean }).__shellReady = true;
+  });
 
   const surfaces = Promise.all([
     loadSurface(app, SURFACES.wall),

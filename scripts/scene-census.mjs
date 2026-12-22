@@ -22,7 +22,7 @@ import path from "node:path";
 const args = process.argv.slice(2);
 const dir = args[args.indexOf("--dir") + 1];
 const bless = args.includes("--bless");
-const waitArg = args.includes("--wait") ? Number(args[args.indexOf("--wait") + 1]) : 62;
+const timeoutArg = args.includes("--timeout") ? Number(args[args.indexOf("--timeout") + 1]) : 180;
 const BASELINE = "data/scene-census-baseline.json";
 
 if (!dir || dir.startsWith("--")) {
@@ -65,7 +65,22 @@ if (!ready) {
   await browser.close(); server.close();
   process.exit(3);
 }
-await new Promise((r) => setTimeout(r, waitArg * 1000));
+// Count when the scene says it is finished, not at a second: the prop bake merges six meshes into
+// the shell and a fixed wait landed inside it, reporting them missing. The timeout is a backstop
+// and its message says so.
+let finished = false;
+const deadline = Date.now() + timeoutArg * 1000;
+while (Date.now() < deadline) {
+  finished = await page.evaluate(() => Boolean(window.__nightfall?.app?.__shellReady)).catch(() => false);
+  if (finished) break;
+  await new Promise((r) => setTimeout(r, 1000));
+}
+if (!finished) {
+  console.error(`[census] FAIL the shell never reported ready within ${timeoutArg} s (timeout backstop, not the completion signal). Counting now would be counting a half-built scene.`);
+  await browser.close(); server.close();
+  process.exit(5);
+}
+console.log("[census] shell ready");
 
 const census = await page.evaluate(() => {
   const app = window.__nightfall.app;

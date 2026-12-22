@@ -34,9 +34,10 @@
     "Jeans_gen": 1,
     "Mouth1_gen": 1,
     "Shoes_gen": 1,
-    "Untitled": 183,
+    "Untitled": 182,
     "appliance": 2,
     "binMat": 1,
+    "c12Cradle": 1,
     "cabinetMat": 1,
     "cabinetTopMat": 1,
     "capping": 55,
@@ -87,5 +88,5 @@
     "wardHousing": 20,
     "wood": 12
   },
-  "names": 84
+  "names": 85
 }
