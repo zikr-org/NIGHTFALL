@@ -116,3 +116,22 @@ and no replacement line in the slice read, so the destroy-and-recreate path is n
 the cause. Next run: log every flush line without truncation, then fix by swapping the mesh instance
 on the existing entity instead of destroying it, and make duplicate material names unique at creation
 so a name-keyed flush cannot confuse a duplicate with a replacement. Parity target is 45 exactly.
+
+### Queued: one exposure session covers both ends of the range
+
+Five independent sightings, all measured by different agents on different objects, say the torch
+overexposes the scene: a white laundry machine flat at 1.5 m, a white door plate blown at 2 m, a
+specular blowout on a near-black security panel, a 0.18 grey shirt clipping to white at 2 m, and a
+0.26 blue-green going near-white at 4 m - the last one at the distance a player actually stands from
+a creature. A surface at 0.18 reaching 1.0 means roughly 5x the exposure that surface needs, with no
+curve to roll it off.
+
+The intro is the other end: torch off, third person, camera at (0, 2.33, 14.65), player at
+(0, 0.90, 11.50), boom 3.212 m - geometry and spawn correct - and the survivor's jacket reads as an
+unlit black slab filling the bottom of the frame. Do not lengthen the boom; the body is the right
+size and the wrong brightness.
+
+One session answers both: is a tonemap on, what is the torch's intensity in linear terms, what base
+value does a surface stop clipping at two metres and at four, how many corridor ceiling fittings
+carry a Light component versus emissive geometry only (and whether the wired ones came from one
+pass), and what the survivor's back receives at spawn with the torch off.
