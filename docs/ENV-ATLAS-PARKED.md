@@ -271,13 +271,37 @@ to the same agent, about three hours after it was written down here. It was caug
 number refused to move when it should have. Writing a fault down does not stop it happening; it
 only makes it faster to recognise.
 
-**The proof case, and what is still open.** A shallow open-bottomed housing was built around the ward
-fitting - four cheeks and a cap, dark material, `castShadows: true` on every piece - and at intensity
-3.0 the floor under it went 61.6 to 250.6 and the wall above the dado 26.0 to 225.6 against a zeroed
-control. The housing occluded nothing, which is what led to the allow-list. It does not shape light
-even now, so the fitting is a point light at 0.55 with the housing around it for looks: the floor
-under it lifts 61.6 to 103.0, the beds by about 7, and the wall above the dado by 49. With the caster
-list fixed the housing can be probed again, and 0.55 is not a final number.
+**The proof case, and the four things ruled out.** A shallow open-bottomed housing was built around
+the ward fitting - four cheeks and a cap, dark material, `castShadows: true` on every piece - and at
+intensity 3.0 the floor under it went 61.6 to 250.6 and the wall above the dado 26.0 to 225.6 against
+a zeroed control. The housing occluded nothing, which is what led to the allow-list.
+
+With the caster list fixed (`7bc8713`) the housing still occludes nothing, and four explanations have
+been eliminated by measurement on the same camera against the same zeroed control:
+
+- **the caster set.** The visual agent read the set back at that camera: the downlight is in it, at
+  6.0 m, having displaced `WardLight_Right` at 9.8.
+- **the shadow bias.** 0.05 / 0.03 as configured against 0.01 / 0.005 on every ward downlight: wall
+  80.3 to 79.0, floor 104.7 to 101.2.
+- **the wall thickness.** 3 cm cheeks against 8 cm: wall 80.3 to 80.3.
+- **the housing volume.** 0.46 by 0.32 against 0.7 by 0.5 deep: wall 80.3 to 79.0.
+
+A housing four times the volume with eight times the wall thickness, changing the wall by 1.3 of 255,
+is not a shadow-resolution problem. What is left is the shadow camera's near plane: every cheek sits
+0.23 m from the light, and a near plane larger than that clips the housing out of the shadow map
+entirely, which produces exactly this signature - geometry changes that do nothing at all. The test
+is a housing with the cheeks half a metre from the light, which is also what a real reflector looks
+like, and it needs no renderer change and no extra entities.
+
+**One caveat on the bias row, recorded because it is easy to read as a clean A/B and it is not.** The
+bias run was captured from a build whose housing was still the enlarged one, because the source was
+reverted without a rebuild. The 0.1-level agreement between the bias row and the volume row is that
+mistake, not a controlled result. The elimination stands - bias is not the lever - but the number
+came from the wrong build and says so here rather than in a commit message nobody reads.
+
+So the fitting stays a point light at 0.55 with the housing around it for looks: the floor under it
+lifts 61.6 to 103.0, the beds by about 7, and the wall above the dado by 49. 0.55 is not a final
+number, and a wider housing may make it one.
 
 ## Shadow bias, and the thin things that may be casting nothing
 
