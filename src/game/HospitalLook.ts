@@ -605,6 +605,11 @@ export async function applyHospitalLook(app: pc.Application, level: GrayboxScene
     propWood: laminateSurface,
     propFabric: fabricSurface
   };
+  /** The name a surface's material carries: the same key the pass matches on, so a name and a lookup
+   * can never drift apart. An unnamed material is what made 219 clad shell meshes read as "Untitled". */
+  const surfaceKey = (surface: Surface): string =>
+    Object.entries(kitSurface).find(([, value]) => value === surface)?.[0] ?? "surface";
+
   const named: Array<[RegExp, Surface, boolean?]> = [
     [/^Floor_Main$/, vinylSurface, true],
     [/^Laundry_Floor$/, quarrySurface, true],
@@ -628,6 +633,7 @@ export async function applyHospitalLook(app: pc.Application, level: GrayboxScene
     const existing = family.get(surface);
     if (existing) return existing;
     const material = new pc.StandardMaterial();
+    material.name = surfaceKey(surface);
     applySurface(material, surface, [1, 1]);
     family.set(surface, material);
     return material;
@@ -679,6 +685,7 @@ export async function applyHospitalLook(app: pc.Application, level: GrayboxScene
     const existing = shared.get(surface);
     if (existing) return existing;
     const material = new pc.StandardMaterial();
+    material.name = surfaceKey(surface);
     applySurface(material, surface, [1, 1]);
     shared.set(surface, material);
     return material;

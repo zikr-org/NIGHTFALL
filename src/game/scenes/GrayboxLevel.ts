@@ -76,16 +76,18 @@ interface Doorway {
   width: number;
 }
 
-function material(color: pc.Color, roughness = 1): pc.StandardMaterial {
+function material(color: pc.Color, roughness = 1, name = ""): pc.StandardMaterial {
   const mat = new pc.StandardMaterial();
+  mat.name = name;
   mat.diffuse = color;
   mat.gloss = 1 - roughness;
   mat.update();
   return mat;
 }
 
-function glow(color: pc.Color): pc.StandardMaterial {
+function glow(color: pc.Color, name = ""): pc.StandardMaterial {
   const mat = new pc.StandardMaterial();
+  mat.name = name;
   mat.diffuse = new pc.Color(0.02, 0.02, 0.02);
   mat.emissive = color;
   mat.update();
@@ -252,6 +254,7 @@ function addPickup(
     addPart("Tooth_B", new pc.Vec3(0.04, -0.034, 0), new pc.Vec3(0.022, 0.04, 0.028));
     // A faint warm sheen on the counter, not a marker: just enough for the eye to catch it.
     const sheenMat = new pc.StandardMaterial();
+    sheenMat.name = "pickupSheen";
     sheenMat.diffuse = new pc.Color(0.04, 0.03, 0.02);
     sheenMat.emissive = new pc.Color(0.26, 0.19, 0.08);
     sheenMat.emissiveIntensity = 0.45;
@@ -286,22 +289,22 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   const colliders: BoxCollider[] = [];
   const cameraBlockers: BoxCollider[] = [];
 
-  const concrete = material(new pc.Color(0.16, 0.18, 0.19));
-  const corridorFloor = material(new pc.Color(0.21, 0.22, 0.23));
-  const wall = material(new pc.Color(0.34, 0.36, 0.34));
-  const trim = material(new pc.Color(0.15, 0.19, 0.19));
-  const frame = material(new pc.Color(0.28, 0.31, 0.33), 0.6);
-  const linen = material(new pc.Color(0.52, 0.52, 0.48));
-  const desk = material(new pc.Color(0.21, 0.25, 0.26), 0.72);
-  const sign = glow(new pc.Color(0.18, 0.62, 0.42));
+  const concrete = material(new pc.Color(0.16, 0.18, 0.19), 1, "concrete");
+  const corridorFloor = material(new pc.Color(0.21, 0.22, 0.23), 1, "vinyl");
+  const wall = material(new pc.Color(0.34, 0.36, 0.34), 1, "wallPaint");
+  const trim = material(new pc.Color(0.15, 0.19, 0.19), 1, "trim");
+  const frame = material(new pc.Color(0.28, 0.31, 0.33), 0.6, "doorFrame");
+  const linen = material(new pc.Color(0.52, 0.52, 0.48), 1, "linen");
+  const desk = material(new pc.Color(0.21, 0.25, 0.26), 0.72, "wood");
+  const sign = glow(new pc.Color(0.18, 0.62, 0.42), "sign");
   // A hide spot is a place to stand, so it is a worn patch of floor where the body goes, not a
   // glowing cube beside the furniture. Warm grey, no emissive, dim warm light.
-  const hidePatch = material(new pc.Color(0.19, 0.17, 0.15));
+  const hidePatch = material(new pc.Color(0.19, 0.17, 0.15), 1, "hidePatch");
   hidePatch.gloss = 0.14;
   hidePatch.useMetalness = true;
   hidePatch.metalness = 0;
   hidePatch.update();
-  const ceilingPanel = glow(new pc.Color(0.72, 0.8, 0.9));
+  const ceilingPanel = glow(new pc.Color(0.72, 0.8, 0.9), "ceilingTile");
 
   const corridorWallX = CORRIDOR_HALF_WIDTH + WALL_THICKNESS / 2;
   const outerWallX = corridorWallX + 6.8 + WALL_THICKNESS / 2;
@@ -373,8 +376,8 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   addWallAlongX(app, "Generator_Room_End_Right", -48.8, 0.9, 5.1, wall, colliders);
   addBox(app, "Generator_Room_End_Lintel", new pc.Vec3(0, 2.9, -48.8), new pc.Vec3(1.8, 1.0, WALL_THICKNESS), wall, colliders);
 
-  const generatorMetal = material(new pc.Color(0.12, 0.15, 0.17), 0.55);
-  const generatorAccent = glow(new pc.Color(0.12, 0.5, 0.34));
+  const generatorMetal = material(new pc.Color(0.12, 0.15, 0.17), 0.55, "steel");
+  const generatorAccent = glow(new pc.Color(0.12, 0.5, 0.34), "generatorAccent");
   for (const x of [-3.25, 3.25]) {
     addBox(app, `Generator_Cabinet_${x}`, new pc.Vec3(x, 1.05, -43.0), new pc.Vec3(1.25, 2.1, 2.2), generatorMetal, colliders);
     addBox(app, `Generator_Status_${x}`, new pc.Vec3(x, 1.55, -41.86), new pc.Vec3(0.62, 0.18, 0.05), generatorAccent);
@@ -391,9 +394,9 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   // Chapter 04 — Laundry. West of the undercroft corridor: the room where the transfer
   // records stop adding up. Lit, walkable, no creature is placed here.
   // ---------------------------------------------------------------------------------
-  const appliance = material(new pc.Color(0.4, 0.43, 0.42), 0.55);
-  const darkGlass = material(new pc.Color(0.03, 0.05, 0.06), 0.3);
-  const serviceRail = material(new pc.Color(0.24, 0.28, 0.3), 0.45);
+  const appliance = material(new pc.Color(0.4, 0.43, 0.42), 0.55, "appliance");
+  const darkGlass = material(new pc.Color(0.03, 0.05, 0.06), 0.3, "darkGlass");
+  const serviceRail = material(new pc.Color(0.24, 0.28, 0.3), 0.45, "stainless");
   const laundryWidth = LAUNDRY.maxX - LAUNDRY.minX;
   const laundryDepth = LAUNDRY.maxZ - LAUNDRY.minZ;
   addBox(
@@ -582,7 +585,7 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
 
   // Linen store off the undercroft corridor: a freestanding room whose door faces up the
   // corridor, so the player meets it head on. A steel shelf has collapsed against the door.
-  const storeMat = material(new pc.Color(0.26, 0.28, 0.29));
+  const storeMat = material(new pc.Color(0.26, 0.28, 0.29), 1, "wallPaint");
   addBox(app, "LinenStore_Floor", new pc.Vec3(-1.1, -0.14, -30.7), new pc.Vec3(1.9, 0.02, 2.6), concrete);
   addWallAlongX(app, "LinenStore_South", -32.0, -2.05, -0.15, storeMat, colliders);
   addWallAlongZ(app, "LinenStore_East", -0.15, -32.0, -29.4, [], storeMat, colliders);

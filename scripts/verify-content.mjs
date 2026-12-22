@@ -519,6 +519,22 @@ for (const handMade of ["diffuser", "glass", "wardHousing", "roomWash"]) {
   assert.ok(archSource.includes(`.name = "${handMade}"`), `The ${handMade} material is hand-made and must be named too.`);
 }
 
+// The level builds its own materials, and an unnamed one is invisible to every readout and every
+// pass that identifies a surface by name - it renders as "Untitled", which is what made 219 batched
+// shell meshes look like unclad geometry when they were clad all along. Checked by reading each
+// construction, not each line: a name can sit a few lines below the call.
+const levelSource = read("src/game/scenes/GrayboxLevel.ts");
+{
+  const lines = levelSource.split("\n");
+  const unnamed = [];
+  lines.forEach((line, i) => {
+    if (!/new pc\.StandardMaterial\(/.test(line)) return;
+    const window = lines.slice(i, i + 14).join("\n");
+    if (!/\.name\s*=/.test(window)) unnamed.push(i + 1);
+  });
+  assert.deepEqual(unnamed, [], `GrayboxLevel builds materials with no name at line(s) ${unnamed.join(", ")}.`);
+}
+
 const monsterModels = read("src/game/systems/MonsterModelSystem.ts");
 assert.match(monsterModels, /for \(const clip of container\.animations\)/,
   "The monster loader must assign every clip the file carries, not a fixed list.");
