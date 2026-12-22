@@ -1,5 +1,6 @@
 import * as pc from "playcanvas";
 import type { GrayboxScene } from "./scenes/GrayboxLevel";
+import { hospitalSurfaces } from "./architecture/HospitalArchitecture";
 
 /**
  * Hospital surface set.
@@ -267,6 +268,37 @@ function tilingFor(scale: pc.Vec3, tile: number): [number, number] {
   return [Math.max(0.35, horizontal), Math.max(0.35, vertical)];
 }
 
+/**
+ * Bakes a panel's tiling and offset into its own UVs.
+ *
+ * The alternative is a cloned material per panel, and a cloned material is a batch break: the
+ * ward frame was drawing 1410 calls because 234 panels each carried their own StandardMaterial
+ * for no reason other than their own tiling. A render component's box mesh is created per
+ * entity, so its UV stream can be scaled in place and one shared material can serve every panel.
+ */
+function bakeUvs(mesh: pc.Mesh, tiling: [number, number], offset: [number, number]): boolean {
+  const marked = mesh as pc.Mesh & { __surfaceBaked?: boolean };
+  if (marked.__surfaceBaked) return true;
+  const count = mesh.vertexBuffer?.numVertices ?? 0;
+  if (!count) return false;
+  const uvs = new Float32Array(count * 2);
+  mesh.getUvs(0, uvs);
+  for (let i = 0; i < uvs.length; i += 2) {
+    uvs[i] = uvs[i] * tiling[0] + offset[0];
+    uvs[i + 1] = uvs[i + 1] * tiling[1] + offset[1];
+  }
+  mesh.setUvs(0, uvs);
+  mesh.update(pc.PRIMITIVE_TRIANGLES);
+  marked.__surfaceBaked = true;
+  return true;
+}
+
+/**
+ * Entities the batcher must never swallow: anything that moves under its own power, and the
+ * security gate and linen door, which animate. Batching one of those freezes it where it stood.
+ */
+const MOVING = /Door|Gate|Leaf|Pickup|Player|Companion|Stalker|Monster|Crawler|Presence|Nurse|Warden|Patient|Torch|Flashlight|Rig|Bone|Body/;
+
 function applySurface(material: pc.StandardMaterial, surface: Surface, tiling: [number, number]): void {
   const repeat = new pc.Vec2(tiling[0], tiling[1]);
   material.diffuseMap = surface.color;
@@ -294,7 +326,33 @@ function applySurface(material: pc.StandardMaterial, surface: Surface, tiling: [
  * Applies the hospital surface set, the world-scale tiling and the emissive pass to an already
  * built level. Runs after the first frame is scheduled, so a slow texture never blocks startup.
  */
-export function applyHospitalLook(app: pc.Application, level: GrayboxScene, textures: HospitalTextures): void {
+export async function applyHospitalLook(app: pc.Application, level: GrayboxScene, textures: HospitalTextures): Promise<void> {
+  // The corridor is clad by the architecture kit; the ward walls are still primitives. Both have
+  // to be the same building, so the ward takes the kit's own loaded textures rather than a second
+  // decode of the same JPEGs. If the kit has not loaded (or failed), the legacy set below is the
+  // fallback and the room simply stays as it was.
+  const kit = await (hospitalSurfaces ?? Promise.resolve(null)).catch(() => null);
+  const kitWall: Surface | null = kit ? {
+    color: kit.wall.color,
+    normal: kit.wall.normal,
+    gloss: toGlossMap(app, kit.wall.rough),
+    tile: 2.4,
+    bumpiness: 0.55,
+    glossBase: 0.28,
+    metalness: 0.0,
+    tint: new pc.Color(0.7, 0.73, 0.68)
+  } : null;
+  const kitDado: Surface | null = kit ? {
+    color: kit.dado.color,
+    normal: kit.dado.normal,
+    gloss: toGlossMap(app, kit.dado.rough),
+    tile: 2.0,
+    bumpiness: 0.2,
+    glossBase: 0.34,
+    metalness: 0.02,
+    tint: new pc.Color(0.88, 0.88, 0.85)
+  } : null;
+
   const { wall, floor, concrete, trim } = level.materials;
   const upperWall = (level.materials as { upperWall?: pc.StandardMaterial }).upperWall;
   const corridorFloor = (level.materials as { corridorFloor?: pc.StandardMaterial }).corridorFloor;
@@ -303,7 +361,7 @@ export function applyHospitalLook(app: pc.Application, level: GrayboxScene, text
   const wallGloss = toGlossMap(app, textures.wallRough);
   const paintMap = derivePaint(app, textures.tilesColor, 18);
 
-  const wallSurface: Surface = {
+  const wallSurface: Surface = kitWall ?? {
     color: textures.wallColor,
     normal: textures.wallNormal,
     gloss: wallGloss,
@@ -332,7 +390,7 @@ export function applyHospitalLook(app: pc.Application, level: GrayboxScene, text
     tint: new pc.Color(0.58, 0.62, 0.57)
   };
   /** The dado band below trolley height: darker, harder, scuffed by everything that goes past. */
-  const dadoSurface: Surface = {
+  const dadoSurface: Surface = kitDado ?? {
     color: textures.wallColor,
     normal: textures.wallNormal,
     gloss: wallGloss,
@@ -383,6 +441,24 @@ export function applyHospitalLook(app: pc.Application, level: GrayboxScene, text
   if (upperWall) roles.set(upperWall, paintSurface);
   if (corridorFloor) roles.set(corridorFloor, { ...floorSurface, tile: 1.6 });
 
+  // One shared material per surface. Tiling and the per-panel offset move into the mesh's UVs
+  // (see bakeUvs), which is what lets the batcher below merge every panel that shares a surface.
+  const shared = new Map<Surface, pc.StandardMaterial>();
+  const sharedMaterial = (surface: Surface): pc.StandardMaterial => {
+    const existing = shared.get(surface);
+    if (existing) return existing;
+    const material = new pc.StandardMaterial();
+    applySurface(material, surface, [1, 1]);
+    shared.set(surface, material);
+    return material;
+  };
+
+  // A static batch group for the shell: the kit merges its own geometry, but everything built as
+  // a primitive - the ward walls, the dividers, the dado bands, the dressing - was one draw call
+  // per box until now.
+  const batcher = (app as pc.Application & { batcher?: pc.BatchManager }).batcher;
+  const batchId = batcher ? batcher.addGroup("hospital_surfaces", false, 240).id : null;
+
   // A box's UVs are 0..1 per face, so a 20 m wall and a 2 m wall built from the same material
   // end up with wildly different texel densities - that mismatch is a large part of why the
   // rooms read as painted boxes. Each surface entity gets its own material with the tiling the
@@ -413,22 +489,24 @@ export function applyHospitalLook(app: pc.Application, level: GrayboxScene, text
   });
 
   for (const { entity, surface } of surfaceEntities) {
-    const material = (entity.render!.meshInstances[0].material as pc.StandardMaterial).clone();
     const scale = entity.getLocalScale();
-    applySurface(material, surface, tilingFor(scale, surface.tile));
+    const tiling = tilingFor(scale, surface.tile);
     // Every panel of a size otherwise gets the same texture at the same offset, which is exactly
-    // what a repeated wall looks like. A deterministic offset and tone shift per panel breaks the
-    // repeat without a second texture: no two panels show the same patch of staining.
+    // what a repeated wall looks like. A deterministic offset per panel breaks the repeat - it is
+    // now an offset in the UVs, so it costs no material and no draw call.
     const shift = panelVariation(entity.getLocalPosition(), entity.name);
-    const offset = new pc.Vec2(shift.u, shift.v);
-    material.diffuseMapOffset = offset;
-    material.normalMapOffset = offset;
-    if (material.glossMap) material.glossMapOffset = offset;
-    const base = surface.tint ?? new pc.Color(1, 1, 1);
-    material.diffuse = new pc.Color(base.r * shift.tone, base.g * shift.tone, base.b * shift.tone);
-    material.update();
+    const mesh = entity.render!.meshInstances[0].mesh;
+    const baked = mesh ? bakeUvs(mesh, tiling, [shift.u, shift.v]) : false;
+    const material = baked ? sharedMaterial(surface) : (entity.render!.meshInstances[0].material as pc.StandardMaterial).clone();
+    if (!baked) applySurface(material, surface, tiling);
     entity.render!.meshInstances.forEach((instance) => { instance.material = material; });
+    // Static shell only: the batcher merges every panel that shares this material into one mesh.
+    if (batchId !== null && !MOVING.test(entity.name)) entity.render!.batchGroupId = batchId;
   }
+  // This pass now runs after the kit's textures land, which is after the batcher's own first
+  // generate. Assignments made that late do not rebuild a static group on their own: without this
+  // the frame goes back to one draw call per panel (1337 measured) while looking identical.
+  batcher?.generate();
 
   // Any surface material we did not own still gets textured at a sane repeat.
   for (const [material, surface] of roles) applySurface(material, surface, tilingFor(new pc.Vec3(3, 3, 6), surface.tile));

@@ -73,7 +73,11 @@ const WARM_LIGHTS = ["Undercroft_Light_One", "Undercroft_Light_Two", "Generator_
 // the game was black and the corridor's contrast came from an absence of light rather than from
 // its shape. This is the value the game sets before the grade touches it (Game.ts), kept here so
 // the grade has one place to change it.
-const AMBIENT = new pc.Color(0.18, 0.2, 0.24);
+// Contrast, not brightness. The ambient was the brightest thing in a ward, so every surface sat at
+// the same value and a normal map had no direction to respond to: the torch was a warm patch on an
+// already-lit room. Dropping it lets the practicals and the beam own the frame. Exposure and the
+// tone mapping are untouched, so this is a contrast change, not an exposure change.
+const AMBIENT = new pc.Color(0.1, 0.11, 0.13);
 const FOG = new pc.Color(0.016, 0.022, 0.03);
 
 /**

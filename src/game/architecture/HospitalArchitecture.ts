@@ -844,6 +844,22 @@ interface LoadedSurface {
   ao: pc.Texture | null;
 }
 
+/**
+ * The kit's own loaded surface textures, shared rather than decoded twice.
+ *
+ * HospitalLook still owns the pre-kit walls and the dressing bands, and the ward walls have to be
+ * the corridor's material or the two rooms are two buildings. Handing the same pc.Texture objects
+ * across is what keeps that free: the same four JPEGs decoded once, one copy in GPU memory.
+ */
+export interface HospitalSurfaceSet {
+  wall: LoadedSurface;
+  dado: LoadedSurface;
+  floor: LoadedSurface;
+  ceiling: LoadedSurface;
+}
+
+export let hospitalSurfaces: Promise<HospitalSurfaceSet> | null = null;
+
 async function loadSurface(app: pc.Application, surface: SurfaceSet): Promise<LoadedSurface> {
   const [color, normal, rough, ao] = await Promise.all([
     loadTexture(app, surface.color),
@@ -1215,7 +1231,7 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
     console.info(`[architecture] ${kit.count + service.count} modules, ${kit.triangles() + service.triangles()} triangles, ${kit.drawCalls() + service.drawCalls()} draw calls, detail ${detail}`);
   });
 
-  void Promise.all([
+  const surfaces = Promise.all([
     loadSurface(app, SURFACES.wall),
     loadSurface(app, SURFACES.dado),
     loadSurface(app, SURFACES.floor),
@@ -1246,8 +1262,10 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
       applySurface(serviceMats.doorFrame, wall, 1.2, { gloss: 0.26, metalness: 0.0, tint: SERVICE_PALETTE.frame });
       applySurface(serviceMats.ceilingTile, wall, 2.4, { gloss: 0.2, metalness: 0.0, tint: new pc.Color(0.34, 0.35, 0.33) });
       applySurface(serviceMats.floorService, wall, 2.4, { gloss: 0.3, metalness: 0.02, tint: new pc.Color(0.42, 0.43, 0.4) });
-    })
-    .catch((error) => console.warn("Architecture textures unavailable, keeping flat materials", error));
+      return { wall, dado, floor: floorSurface, ceiling };
+    });
+  hospitalSurfaces = surfaces;
+  void surfaces.catch((error) => console.warn("Architecture textures unavailable, keeping flat materials", error));
 
 
   return {
