@@ -9,10 +9,17 @@
 
 /** Clip words that mean the same thing, grouped by the state they serve. */
 const FAMILIES: Record<string, string[]> = {
-  idle: ["idle", "stand", "breath", "breathe", "rest", "pose", "loop"],
-  move: ["walk", "move", "crawl", "locomotion", "patrol", "stalk", "slither", "shamble"],
-  hunt: ["chase", "hunt", "run", "jog", "pursue", "sprint", "charge", "lunge", "approach"],
-  scare: ["scare", "scream", "shout", "roar", "strike", "grab", "kill", "hit", "attack"]
+  idle: ["idle", "stand", "breath", "breathe", "rest", "pose", "loop", "still", "hover", "wait", "sway"],
+  // Per-creature gaits are arriving as their own clips on the shared rig, and they will be named
+  // for the way the body moves rather than for the state it is in - a crawl, a stride, a shuffle,
+  // a glide. Every one of those has to resolve to "move" or the new clip loads and is never played.
+  move: [
+    "walk", "move", "crawl", "locomotion", "patrol", "stalk", "slither", "shamble", "stride",
+    "shuffle", "limp", "drag", "creep", "scuttle", "gallop", "lurch", "glide", "drift", "float",
+    "gait", "step"
+  ],
+  hunt: ["chase", "hunt", "run", "jog", "pursue", "sprint", "charge", "lunge", "approach", "rush", "bolt", "dart", "sprintloop"],
+  scare: ["scare", "scream", "shout", "roar", "strike", "grab", "kill", "hit", "attack", "bite", "lash", "swipe", "slam"]
 };
 
 /** The family a requested clip name belongs to, whichever word the caller used. */

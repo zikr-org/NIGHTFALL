@@ -499,6 +499,20 @@ for (const line of headLines) {
 
 console.log("NIGHTFALL content verification passed.");
 
+// Per-creature clips will arrive as new GLBs on the shared rig, and the loader must take whatever a
+// file carries rather than a list of four names it was written against - otherwise the new clips
+// land, load, and are never played. This asserts the loader assigns every clip in the file and that
+// nothing enumerates a fixed set of clip names.
+const monsterModels = read("src/game/systems/MonsterModelSystem.ts");
+assert.match(monsterModels, /for \(const clip of container\.animations\)/,
+  "The monster loader must assign every clip the file carries, not a fixed list.");
+assert.ok(!/\["Idle",\s*"Shamble",\s*"Attack",\s*"Drag"\]/.test(monsterModels),
+  "The monster loader must not hardcode the four MakeHuman clip names.");
+const clipNames = read("src/game/systems/clipNames.ts");
+for (const word of ["crawl", "stride", "shuffle", "glide", "drag"]) {
+  assert.ok(clipNames.includes(`"${word}"`), `Clip resolution has no "${word}" synonym, so a gait named that way would load and never play.`);
+}
+
 // The torch has two ways in - the F key and the HUD button - and they have to be one path. They
 // were two: the key called cycle() directly while the button went through the handler that also
 // plays the click, so the key was silent by construction and nothing in the build noticed. This
