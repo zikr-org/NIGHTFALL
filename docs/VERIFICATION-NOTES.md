@@ -102,20 +102,21 @@ building appeared afterwards. Read on `app.root`: 0 entities named `Arch_` at 30
 It is not a four-second window. Any reading taken before the shell flushes is a reading of the
 greybox, and it is worth stating which of the two a frame shows before drawing a conclusion from it.
 
-### Open: six Arch_ meshes lost when the shell flush moved earlier
+### The six "lost" Arch_ meshes were a read taken too early
 
-491a2b5 flushes the shell at install time and flushes again after the props bake. The first-frame
-number is proved (0 -> 39 entities named `Arch_` at 8 s), but the 55 s parity read is not: 0309e6b
-had 45, 491a2b5 has 39. The six missing are duplicate-named materials - `propWood` (2 -> 0), `glass`
-(3 -> 2), `propEnamel`, `propPlastic`, `stainless` (2 -> 1 each) - so the loss is in the second copy
-of a name, never in a name that appeared once.
+This entry used to say that 491a2b5 lost six Arch_ meshes. It did not. The 55 s read was taken before
+the prop bake resolved, so it counted the shell and not the props: 39 at 55 s, 45 at 100 s, and the
+sorted name lists at 100 s are identical between 0309e6b and 491a2b5 - propWood, glass, propEnamel,
+propPlastic and stainless all present, nothing else moved.
 
-Instrumentation added and reverted in the working tree: `[flush] first|grew|replace <name> indices=N`
-inside `Kit.finalize()`. In the run that produced 39, the captured log showed both kits' first flush
-and no replacement line in the slice read, so the destroy-and-recreate path is not yet proved to be
-the cause. Next run: log every flush line without truncation, then fix by swapping the mesh instance
-on the existing entity instead of destroying it, and make duplicate material names unique at creation
-so a name-keyed flush cannot confuse a duplicate with a replacement. Parity target is 45 exactly.
+What made the wrong reading believable: at 55 s the 0309e6b build had already merged its props (its
+single flush waits for them), so the same wall-clock second held 45 on one build and 39 on the other.
+The difference was never meshes leaving; it was one build having merged its props and the other not.
+Two builds cannot be compared at a fixed second when the fix changes when each one's work completes.
+
+The rule this leaves: a parity read must be taken after both builds have finished their work, not at
+a matched stopwatch, and the read has to show that the work finished - the `[props] baked` lines or a
+bucket count - rather than assuming it did because the clock says so.
 
 ### Queued: one exposure session covers both ends of the range
 
