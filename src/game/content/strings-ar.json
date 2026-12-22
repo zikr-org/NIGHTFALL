@@ -462,6 +462,12 @@
       ]
     },
     {
+      "text": "الأرشيف",
+      "where": [
+        "src/game/architecture/HospitalArchitecture.ts"
+      ]
+    },
+    {
       "text": "الأنظمة",
       "where": [
         "index.html"
@@ -748,6 +754,30 @@
       "where": [
         "index.html",
         "src/game/Game.ts"
+      ]
+    },
+    {
+      "text": "العزل 2",
+      "where": [
+        "src/game/architecture/HospitalArchitecture.ts"
+      ]
+    },
+    {
+      "text": "العمليات",
+      "where": [
+        "src/game/architecture/HospitalArchitecture.ts"
+      ]
+    },
+    {
+      "text": "العنابر A - C",
+      "where": [
+        "src/game/architecture/HospitalArchitecture.ts"
+      ]
+    },
+    {
+      "text": "الغسيل",
+      "where": [
+        "src/game/architecture/HospitalArchitecture.ts"
       ]
     },
     {
@@ -1663,6 +1693,12 @@
       ]
     },
     {
+      "text": "طريق الطوارئ",
+      "where": [
+        "src/game/architecture/HospitalArchitecture.ts"
+      ]
+    },
+    {
       "text": "طلعت منها",
       "where": [
         "index.html"
@@ -1696,6 +1732,24 @@
       "text": "عربي هادئ معتذر",
       "where": [
         "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
+      "text": "عنبر A",
+      "where": [
+        "src/game/architecture/HospitalArchitecture.ts"
+      ]
+    },
+    {
+      "text": "عنبر B",
+      "where": [
+        "src/game/architecture/HospitalArchitecture.ts"
+      ]
+    },
+    {
+      "text": "عنبر C",
+      "where": [
+        "src/game/architecture/HospitalArchitecture.ts"
       ]
     },
     {
@@ -1913,6 +1967,12 @@
       "text": "ماشية وراك",
       "where": [
         "src/game/systems/CompanionSystem.ts"
+      ]
+    },
+    {
+      "text": "مخزن البياض",
+      "where": [
+        "src/game/architecture/HospitalArchitecture.ts"
       ]
     },
     {

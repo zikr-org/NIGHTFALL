@@ -193,7 +193,33 @@ const registered = existsSync(REGISTER)
   : [];
 const approved = new Set(registered);
 
+// World signage is player-facing too, and it sat outside both halves of this check for a year:
+// every plate in the building was authored in Latin in HospitalArchitecture.ts - WARD 3, C-12,
+// STORE, LAUNDRY, RECORDS, ISO 2, THEATRE - and nothing looked at it, because the Arabic scan only
+// looks for Arabic and the Latin-only scan only looks at a named list of chrome files, and the
+// architecture was on neither list. A sign label must come from the register, so the next plate
+// anyone adds cannot be Latin by default.
+const signage = readFileSync(join(ROOT, "src/game/architecture/HospitalArchitecture.ts"), "utf8");
+const signLabels = new Set();
+for (const match of signage.matchAll(/labels:\s*\{[^}]*\}/g)) {
+  for (const label of match[0].matchAll(/"([^"]+)"/g)) signLabels.add(label[1]);
+}
+for (const match of signage.matchAll(/(?:kit|service)\.sign\(\[([^\]]*)\]/g)) {
+  for (const label of match[1].matchAll(/"([^"]+)"/g)) signLabels.add(label[1]);
+}
+// Plates still in Latin, each with the reason it is still Latin. Deliberately tiny and named, the
+// same way LATIN_ALLOWED is: a label here is a debt with an owner, not a category. C-12 is a room
+// code and stays Latin by decision; the rest are waiting on strings the story agent has not cut.
+const SIGN_LATIN_ALLOWED = new Map([
+  ["C-12", "room code, Latin by decision - the documents write it C-12"],
+  ["LAUNDRY", "direction sign: two words and two arrows in RTL, needs its own layout pass"],
+  ["RECORDS", "direction sign: same plate as LAUNDRY"]
+]);
 const problems = [];
+for (const label of [...signLabels].filter((entry) => !approved.has(entry) && !SIGN_LATIN_ALLOWED.has(entry))) {
+  problems.push(`Sign label not in the register: "${label}" (src/game/architecture/HospitalArchitecture.ts)`);
+}
+
 for (const [text, files] of strings) {
   if (!approved.has(text)) problems.push(`Arabic string not in the register: "${text}" (${[...files].join(", ")})`);
 }

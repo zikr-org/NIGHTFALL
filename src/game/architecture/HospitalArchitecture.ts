@@ -1064,7 +1064,7 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
     doors: CORRIDOR.wardCenters.map((center) => ({ center, width: CORRIDOR.doorWidth })),
     open: [1],
     rail: true,
-    labels: { 0: ["WARD 3"], 1: ["WARD 2"], 2: ["WARD 1"] }
+    labels: { 0: ["عنبر A"], 1: ["عنبر B"] }
   });
   kit.wallRun({
     axis: "z",
@@ -1076,7 +1076,7 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
     doors: [-10, 0].map((center) => ({ center, width: CORRIDOR.doorWidth })),
     open: [0],
     rail: true,
-    labels: { 0: ["C-12"], 1: ["STORE"] }
+    labels: { 0: ["عنبر C", "C-12"], 1: ["مخزن البياض"] }
   });
 
   // The end walls the player sees down the corridor.
@@ -1537,7 +1537,7 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
   }
   kit.piece("Isolation_Bin", new pc.Vec3(0.3, 0.46, 0.3), new pc.Vec3(9.85, 0.23, -35.0), binMat);
   // The bay has a number, because the card that names room 2 hangs on its door.
-  kit.sign(["ISO 2"], new pc.Vec3(6.63, 2.35, -34.6), 90, { w: 0.46, h: 0.2 });
+  kit.sign(["العزل 2"], new pc.Vec3(6.63, 2.35, -34.6), 90, { w: 0.46, h: 0.2 });
 
   // The linen store off the undercroft: folded stacks on the shelf unit the level already has, and
   // a linen cart. A store with empty shelves is a cupboard, not a store.
@@ -1573,7 +1573,7 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
     doors: [{ center: UNDERCROFT.laundry, width: CORRIDOR.doorWidth }],
     open: [0],
     rail: true,
-    labels: { 0: ["LAUNDRY"] }
+    labels: { 0: ["الغسيل"] }
   });
   service.wallRun({
     axis: "z",
@@ -1583,7 +1583,7 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
     inward: -1,
     height: CORRIDOR.wallHeight,
     doors: [{ center: UNDERCROFT.records, width: CORRIDOR.doorWidth }],
-    labels: { 0: ["RECORDS"] }
+    labels: { 0: ["الأرشيف"] }
   });
   // The threshold from the service passage, with the doorway the player comes through.
   service.wallRun({
@@ -1617,8 +1617,8 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
   void roomWash;
 
   // Directional signage at the corridor mouth, and a fire exit plate over the security gate.
-  kit.sign(["WARD 1 - 3", "THEATRE"], new pc.Vec3(-half + 0.02, 2.35, end - 2.2), 90, { w: 0.9, h: 0.34 }, { arrow: "right" });
-  kit.sign(["FIRE EXIT"], new pc.Vec3(0.0, 2.62, -end - CORRIDOR.wallThickness / 2 + 0.03), 0, { w: 0.7, h: 0.26 }, { invert: true });
+  kit.sign(["العنابر A - C", "العمليات"], new pc.Vec3(-half + 0.02, 2.35, end - 2.2), 90, { w: 0.9, h: 0.34 }, { arrow: "right" });
+  kit.sign(["طريق الطوارئ"], new pc.Vec3(0.0, 2.62, -end - CORRIDOR.wallThickness / 2 + 0.03), 0, { w: 0.7, h: 0.26 }, { invert: true });
 
   // The corridor floor is terrazzo, and it is a kit module like the rest: the old floor was a
   // primitive whose UVs run 0..1 per face, so a 30 m corridor stretched one tile over its length.
