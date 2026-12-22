@@ -43,6 +43,15 @@ const QUIET_RADIUS = 14;
  */
 export class CompanionSystem {
   private state: CompanionState = "trapped";
+  /**
+   * Whether the player has actually met her — that is, pried the linen store door open.
+   *
+   * Kept apart from `isDead` on purpose. The walk-away death kills a companion the player never
+   * met, which is the point of it, so "dead" cannot stand in for "known". The ending body is
+   * chosen by this flag, and it is the only thing that decides whether the game may tell him he
+   * left someone behind.
+   */
+  private met = false;
   private grade: SilenceGrade = "talking";
   private readonly animator = new CompanionRigAnimator();
   private footstepRemaining = 0;
@@ -80,6 +89,16 @@ export class CompanionSystem {
     return this.state === "dead";
   }
 
+  /** True once he has opened the door and seen her. Restored from the save, never inferred. */
+  get hasMet(): boolean {
+    return this.met;
+  }
+
+  /** Restores the meeting from a checkpoint. Separate from rescue(), which also moves her. */
+  markMet(): void {
+    this.met = true;
+  }
+
   get isDowned(): boolean {
     return this.state === "downed";
   }
@@ -106,9 +125,16 @@ export class CompanionSystem {
     this.die();
   }
 
-  /** Restores a run where she did not make it. */
-  markDead(): void {
-    if (this.state === "trapped") return;
+  /**
+   * Restores a run where she did not make it.
+   *
+   * `force` is for the restore path only. A saved death can belong to a companion who is still
+   * in the store — that is what the walk-away death writes — and without forcing it the world
+   * would come back with her alive behind the door while the save said she was gone. She is
+   * never resurrected by opening the door afterwards: rescue() refuses unless she is trapped.
+   */
+  markDead(force = false): void {
+    if (this.state === "trapped" && !force) return;
     this.state = "dead";
     this.layDown();
     this.refreshPanel();
@@ -128,6 +154,7 @@ export class CompanionSystem {
   /** The player pried the door open. */
   rescue(): void {
     if (this.state !== "trapped") return;
+    this.met = true;
     this.state = "following";
     this.voice.say("names");
     this.hooks.onRescued();

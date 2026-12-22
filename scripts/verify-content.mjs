@@ -143,7 +143,20 @@ assert.ok(game.includes("applyEnding(") && game.includes("VICTORY_BODY_ALONE"), 
 // A run where the linen store was never opened must not tell him about someone he never met:
 // the same ending line, a body that only says what happened.
 assert.ok(game.includes("VICTORY_BODY_NEVER_FOUND"), "The never-found run needs a body that claims no relationship.");
-assert.ok(game.includes("applyEnding(true, companion.isDead)"), "The alone ending must know whether she died or was never found.");
+// Met is a fact of its own. The walk-away death kills a companion the player never met, so the
+// ending may only speak of someone left behind when he actually met her.
+assert.ok(companionSystem.includes("private met = false"), "The companion must record whether the player met her.");
+assert.ok(companionSystem.includes("this.met = true"), "Meeting her is recorded when the door opens.");
+assert.ok(companionSystem.includes("get hasMet"), "The met flag needs a reader.");
+assert.ok(game.includes("companionMet: companion.hasMet"), "The save must carry met, not derive it from her state.");
+assert.ok(game.includes("applyEnding(true, companion.isDead && companion.hasMet)"), "The alone ending must require that he met her.");
+// A restored death may belong to a companion still in the store. She must not come back alive,
+// and the walk-away must not be able to fire a second time in the same save.
+assert.ok(companionSystem.includes("markDead(force = false)") && companionSystem.includes('this.state === "trapped" && !force'),
+  "The restore path must be able to force a saved death onto a trapped companion.");
+assert.ok(game.includes("companion.markDead(true)"), "A restored death must be forced, or she is alive behind the door again.");
+assert.ok(companionSystem.includes("if (this.state !== \"trapped\") return;\n    this.met = true;"),
+  "rescue() must refuse to revive a companion who is already dead.");
 assert.ok(html.includes('id="victory-body"'), "The victory panel needs a body that the alone ending can rewrite.");
 assert.ok(checkpoint.includes("data.hasGeneratorFuse === undefined"), "Existing version-1 saves must remain valid.");
 assert.equal(manifest.display, "standalone", "PWA display mode must remain standalone.");

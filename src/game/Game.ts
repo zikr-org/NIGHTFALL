@@ -360,7 +360,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
             // They share the ending line - the C-12 call stopping is the same fact - but not
             // the body, because a run where he never met her must not tell him about someone
             // who was never with him.
-            applyEnding(true, companion.isDead);
+            applyEnding(true, companion.isDead && companion.hasMet);
             escaped = true;
             soundscape.playCue("escape");
             refreshProgressHud();
@@ -523,7 +523,9 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     doorOpen: securityPuzzle?.doorOpen ?? false,
     hasGeneratorFuse: progress.hasGeneratorFuse,
     substationOnline: progress.substationOnline,
-    companionMet: companion.isPresent || companion.isDead,
+    // Met, not present and not dead: the walk-away death kills her before he ever sees her, so
+    // deriving this from her state is how the ending came to tell him about someone he never met.
+    companionMet: companion.hasMet,
     companionDead: companion.isDead
   }) === true;
   const savedRun = checkpoints.load();
@@ -538,7 +540,10 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     defense.restoreCharges(savedRun.flashCharges);
     interactions.restoreCollectedPickupIds(savedRun.collectedPickupIds);
     securityPuzzle.restoreProgress(savedRun.powerRestored, savedRun.doorOpen);
-    if (savedRun.companionDead) companion.markDead();
+    // Met first, then dead: a restored death may belong to a companion still in the store, and
+    // forcing it is what stops her coming back alive behind a door he can open again.
+    if (savedRun.companionMet) companion.markMet();
+    if (savedRun.companionDead) companion.markDead(true);
   }
 
   refreshProgressHud();
