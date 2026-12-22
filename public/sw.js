@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "nightfall-shell-";
-const CACHE_NAME = CACHE_PREFIX + "v5";
+const CACHE_NAME = CACHE_PREFIX + "v6";
 const APP_SHELL = [
   "/",
   "/index.html",
@@ -77,6 +77,26 @@ self.addEventListener("fetch", (event) => {
           return response;
         })
         .catch(async () => (await caches.match(request)) || (await caches.match("/index.html")))
+    );
+    return;
+  }
+
+  // Models are the one thing here that is replaced under a stable name. The character
+  // body at /models/nf_survivor_quaternius.glb changed bytes without changing URL when
+  // the clothing pass landed, and cache-first pinned the first copy anyone had loaded,
+  // so a correct build went on serving a naked body. Network first, cache only as the
+  // offline fallback.
+  if (url.pathname.startsWith("/models/")) {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          if (response.ok && response.type === "basic") {
+            const copy = response.clone();
+            void caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          }
+          return response;
+        })
+        .catch(async () => (await caches.match(request)) || Response.error())
     );
     return;
   }

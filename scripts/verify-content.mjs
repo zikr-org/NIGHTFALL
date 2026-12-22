@@ -110,7 +110,9 @@ assert.ok(manifest.icons?.some((icon) => icon.purpose === "maskable"), "Installe
 assert.equal(manifest.lang, "ar", "The installed app must declare its language.");
 assert.equal(manifest.dir, "rtl", "The installed app must declare its direction.");
 assert.ok(html.includes('rel="apple-touch-icon"'), "iOS home-screen install needs an apple-touch-icon.");
-assert.ok(serviceWorker.includes('CACHE_NAME = CACHE_PREFIX + "v5"'), "Offline cache version was not advanced.");
+assert.ok(serviceWorker.includes('CACHE_NAME = CACHE_PREFIX + "v6"'), "Offline cache version was not advanced.");
+// A model that changes bytes without changing URL must not be pinned by the cache.
+assert.ok(serviceWorker.includes('url.pathname.startsWith("/models/")'), "Model requests are not exempt from cache-first.");
 assert.ok(serviceWorker.includes("async function precacheAppShell") && serviceWorker.includes("html.matchAll"), "Built JS/CSS entrypoints must be pre-cached during install.");
 assert.ok(serviceWorker.includes("skipWaiting") && serviceWorker.includes("clients.claim"), "Service worker lifecycle is incomplete.");
 
