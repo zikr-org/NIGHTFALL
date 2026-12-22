@@ -29,7 +29,7 @@ import { resolveClipName } from "./clipNames";
  * The import pipeline in scripts/import-character.mjs writes the file; this line is the
  * whole swap. Left null, the procedural body is used, which is what ships today.
  */
-export const PLAYER_MODEL_URL: string | null = "/models/nf_survivor_arberry.glb";
+export const PLAYER_MODEL_URL: string | null = "/models/nf_survivor_quaternius.glb";
 
 /**
  * PLACEHOLDER COLOURS. Remove this block and its call site the moment the survivor's albedo maps
