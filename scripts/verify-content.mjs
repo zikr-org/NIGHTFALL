@@ -59,6 +59,21 @@ assert.ok(companionRig.includes("dataset.reducedMotion"), "Companion motion must
 assert.ok(companionVoice.includes("صوت مُولَّد"), "Companion lines must be labelled as generated audio.");
 assert.ok(companionVoice.includes('this.voice?.play("lilian." + id'), "Companion lines must play through the shared voice bus, with the subtitle as the fallback.");
 assert.ok(!companionVoice.includes("new Audio(") && !companionVoice.includes("/audio/lilian/"), "Companion voice must not carry its own audio elements or WAV path.");
+
+// She is abandoned at the exit, by an act, not by a corridor. An invisible line used to kill her
+// eleven metres before the door that saves her, which made the store unreachable on foot and meant
+// every player who finished the game had already abandoned her. The line is gone and the only way
+// she is lost without dying beside him is a second, deliberate press at the exit.
+assert.ok(!companionSystem.includes("ABANDON_Z"), "There must be no abandonment line in the corridor.");
+const trappedBody = companionSystem.slice(companionSystem.indexOf("private updateTrapped"),
+  companionSystem.indexOf("private updateTrapped") + 1200);
+assert.ok(!/this\.(abandon|die)\(/.test(trappedBody),
+  "updateTrapped must not be able to kill her: while she is trapped she is a door he has not opened, not a clock running out.");
+assert.equal((companionSystem.match(/this\.abandon\(\)/g) ?? []).length, 1,
+  "abandon() must have exactly one call site: the exit, when he insists.");
+assert.ok(game.includes("EXIT_INSIST_MS"), "The second press at the exit must be distinguishable from a hurried double-tap.");
+assert.ok(game.includes("companion.hasMet") && game.includes("ليليان ضاعت"),
+  "The death warning must be chosen by whether he ever met her.");
 for (const verse of ["بسم الله الرحمن الرحيم", "قل هو الله أحد", "حسبي الله لا إله إلا هو"]) {
   assert.ok(!companionVoice.includes(verse), "Lilian must never speak Quran: the line belongs to Layl alone.");
 }

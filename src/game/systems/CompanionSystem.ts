@@ -21,9 +21,6 @@ export interface CompanionHooks {
   onDeath: () => void;
 }
 
-/** Past this point in the undercroft the store is out of reach, and the run goes on without her. */
-const ABANDON_Z = -37.6;
-
 const DOWN_WINDOW = 12;
 const REVIVE_RADIUS = 1.6;
 const REVIVE_TIME = 2.5;
@@ -281,6 +278,17 @@ export class CompanionSystem {
     this.refreshPanel();
   }
 
+  /**
+   * He leaves without her. This is an act, not a corridor: it is called from the exit when the
+   * player insists after being told, and it is the only way a companion he never met is lost.
+   * An invisible line in the undercroft used to do this, which meant every player who finished the
+   * game had abandoned her before reaching the store that saves her.
+   */
+  leave(): void {
+    if (this.state === "dead") return;
+    this.abandon();
+  }
+
   private abandon(): void {
     this.state = "dead";
     this.voice.say("dying");
@@ -333,11 +341,6 @@ export class CompanionSystem {
   }
 
   private updateTrapped(dt: number): void {
-    // Walk past the store and keep going: the door stays shut and she does not come out of it.
-    if (this.player.getPosition().z < ABANDON_Z) {
-      this.abandon();
-      return;
-    }
     const distance = this.entity.getPosition().distance(this.player.getPosition());
     if (!this.metLinePlayed && distance < 7) {
       this.metLinePlayed = true;

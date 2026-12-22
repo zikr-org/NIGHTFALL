@@ -2251,6 +2251,12 @@
         "index.html",
         "src/game/systems/CompanionVoice.ts"
       ]
+    },
+    {
+      "text": "صوت باب بيتقفل ورايا. مش اللي في إيدي.",
+      "where": [
+        "src/game/Game.ts"
+      ]
     }
   ]
 }

@@ -118,9 +118,16 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       // Her death is durable: it saves immediately, so a later death of Layl reloads into a run without her.
       persistCheckpoint("companion-lost");
       const warning = document.querySelector<HTMLElement>("#threat-warning");
+      // Two audiences, two lines. A player who met her is told he lost her; a player who never
+      // opened the store has nobody to lose, and naming her would be the game knowing more than he
+      // does. His line is a fact about the building - a door closing behind him while his hands are
+      // full of the exit - and it pairs with the never-found body that says the door shut on what
+      // was inside.
       if (warning) {
         warning.hidden = false;
-        warning.textContent = "ليليان ضاعت — انت لوحدك هنا";
+        warning.textContent = companion.hasMet
+          ? "ليليان ضاعت — انت لوحدك هنا"
+          : "صوت باب بيتقفل ورايا. مش اللي في إيدي.";
       }
     }
   });
@@ -168,6 +175,9 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   let yassinFound = false;
   /** He has tried the exit and been told to open the lower-store door. */
   let yassinRequired = false;
+  /** When the exit warning went up, so a second press can be told from a hurried double-tap. */
+  let exitWarningAt = 0;
+  const EXIT_INSIST_MS = 1500;
 
   const storyPanel = document.querySelector<HTMLElement>("#story-note");
   const storyTitle = document.querySelector<HTMLElement>("#story-note-title");
@@ -346,10 +356,23 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
             warning.textContent = line;
           };
           if (companion.isPresent && !yassinFound) {
-            // Names the place, says a man is behind a door in it, and puts it on the list, so
-            // the information cannot be missed even if the ledger was never read.
-            yassinRequired = true;
-            say("المخزن التحتي جنب الباب. فيه راجل ورا باب مقفول. مش هخرج وأنا سايبه.");
+            // Leaving her is an act, not a corridor. The first press explains and puts the step on
+            // the list; a second press abandons her only after the warning has been up long enough
+            // to read, so a hurried double-tap cannot lose her by accident.
+            const insisted = yassinRequired && Date.now() - exitWarningAt >= EXIT_INSIST_MS;
+            if (insisted) {
+              companion.leave();
+              applyEnding(true, companion.hasMet);
+              escaped = true;
+              soundscape.playCue("escape");
+              refreshProgressHud();
+            } else {
+              // Names the place, says a man is behind a door in it, and puts it on the list, so
+              // the information cannot be missed even if the ledger was never read.
+              yassinRequired = true;
+              exitWarningAt = Date.now();
+              say("المخزن التحتي جنب الباب. فيه راجل ورا باب مقفول. مش هخرج وأنا سايبه.");
+            }
           } else if (companion.isPresent && !companion.isDead && companion.distanceToPlayer() >= 10) {
             // Alive and behind him: he walked too fast, which is not the same as losing her.
             say("ليليان لسه ورا. استناها تقرب");
