@@ -126,6 +126,23 @@ await page.evaluate(() => {
 });
 log("hud hidden");
 await sleep(1500);
-await page.screenshot({ path: `${OUT}/${NAME}.png` });
+// The software renderer drops the CDP connection at the shutter under load, which arrives as a
+// ProtocolError and a lost frame. Two retries, a beat apart, turn that from a lost run into a slow
+// one - and a frame that never arrives is better than a frame that arrives wrong.
+let captured = false;
+for (let attempt = 1; attempt <= 3 && !captured; attempt += 1) {
+  try {
+    await page.screenshot({ path: `${OUT}/${NAME}.png`, captureBeyondViewport: false });
+    captured = true;
+  } catch (error) {
+    log(`screenshot attempt ${attempt} failed: ${error && error.message}`);
+    await sleep(2000);
+  }
+}
+if (!captured) {
+  log("NOT CAPTURED");
+  await browser.close();
+  process.exit(3);
+}
 log(`shot ${OUT}/${NAME}.png`);
 await browser.close();

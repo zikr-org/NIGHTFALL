@@ -407,22 +407,16 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
 
   // Three washer drums against the west wall: housing, a round glass door facing the room,
   // a control strip and a folded stack on top, so the fronts read as machines.
+  // The machines are CC0 models now (CLN001 washer, CLN002 dryer, placed from the prop list in
+  // HospitalArchitecture). These boxes stay as the collider and are hidden: a baked prop carries no
+  // collision, and a player walking through a washing machine is worse than a flat box.
   for (const z of [-32.2, -30.2, -28.2]) {
-    addBox(app, `Laundry_Washer_${z}`, new pc.Vec3(-10.2, 0.78, z), new pc.Vec3(1.5, 1.56, 1.5), appliance, colliders);
-    const door = new pc.Entity(`Laundry_WasherDoor_${z}`);
-    door.addComponent("render", { type: "cylinder", material: darkGlass });
-    door.setLocalScale(0.66, 0.06, 0.66);
-    door.setLocalEulerAngles(0, 0, 90);
-    door.setLocalPosition(-9.42, 0.84, z);
-    app.root.addChild(door);
-    addBox(app, `Laundry_WasherPanel_${z}`, new pc.Vec3(-9.42, 1.36, z), new pc.Vec3(0.04, 0.18, 1.2), trim);
-    addBox(app, `Laundry_WasherLamp_${z}`, new pc.Vec3(-9.44, 1.36, z + 0.48), new pc.Vec3(0.03, 0.07, 0.07), glow(new pc.Color(0.2, 0.72, 0.4)));
-    addBox(app, `Laundry_WasherLoad_${z}`, new pc.Vec3(-10.2, 1.66, z), new pc.Vec3(1.1, 0.22, 1.1), linen);
+    addBox(app, `Laundry_Washer_${z}`, new pc.Vec3(-10.2, 0.78, z), new pc.Vec3(1.5, 1.56, 1.5), appliance, colliders).enabled = false;
   }
-  // A soiled-linen bin and a mop bucket, the two things every laundry floor has.
-  addBox(app, "Laundry_Bin", new pc.Vec3(-2.9, 0.55, -32.9), new pc.Vec3(0.9, 1.1, 0.9), trim, colliders);
-  addBox(app, "Laundry_BinLid", new pc.Vec3(-2.9, 1.13, -32.9), new pc.Vec3(0.96, 0.06, 0.96), appliance);
-  addBox(app, "Laundry_Bucket", new pc.Vec3(-2.9, 0.22, -27.6), new pc.Vec3(0.5, 0.44, 0.5), appliance, colliders);
+  // The bin, its lid and the bucket are CLN011 and CLN006 in the prop list; the boxes are collider
+  // only now.
+  addBox(app, "Laundry_Bin", new pc.Vec3(-2.9, 0.55, -32.9), new pc.Vec3(0.9, 1.1, 0.9), trim, colliders).enabled = false;
+  addBox(app, "Laundry_Bucket", new pc.Vec3(-2.9, 0.22, -27.6), new pc.Vec3(0.5, 0.44, 0.5), appliance, colliders).enabled = false;
   // Sluice sink in the south corner.
   addBox(app, "Laundry_Sluice", new pc.Vec3(-5.0, 0.55, -32.6), new pc.Vec3(2.4, 1.1, 0.95), appliance, colliders);
   addBox(app, "Laundry_SluiceBasin", new pc.Vec3(-5.0, 1.12, -32.6), new pc.Vec3(1.9, 0.08, 0.6), darkGlass);
@@ -445,6 +439,9 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   addCeilingLight(app, "Laundry_Light_One", -7.6, -28.4, ceilingPanel);
   addCeilingLight(app, "Laundry_Light_Two", -5.2, -31.8, ceilingPanel);
   addBox(app, "Sign_Laundry", new pc.Vec3(-1.87, 2.62, LAUNDRY.doorZ), new pc.Vec3(0.06, 0.22, 0.8), sign);
+  // The security log says a camera was moved from the service door to a stairwell. This gate is that
+  // service door; it has never been signed as one, so the clue pointed at nothing.
+  addBox(app, "Sign_ServiceDoor", new pc.Vec3(0, 2.78, backWallZ + WALL_THICKNESS / 2 + 0.03), new pc.Vec3(1.3, 0.24, 0.05), sign);
 
   // ---------------------------------------------------------------------------------
   // Chapter 05 — Records and isolation. East of the undercroft corridor: the archive that
@@ -612,6 +609,19 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
     );
   }
   addCeilingLight(app, "LinenStore_Light", -1.1, -30.7, ceilingPanel);
+  // A door that can only be found by accident is not the same as a door hidden on purpose. A plate
+  // and a small light so the player sees there is a door and chooses - he can still walk past it.
+  addBox(app, "LinenStore_Sign", new pc.Vec3(-0.9, 2.66, -29.33), new pc.Vec3(0.78, 0.22, 0.05), sign);
+  const linenDoorLight = new pc.Entity("LinenStore_DoorLight");
+  linenDoorLight.addComponent("light", {
+    type: "point",
+    color: new pc.Color(0.82, 0.78, 0.62),
+    intensity: 0.45,
+    range: 3.2,
+    castShadows: false
+  });
+  linenDoorLight.setLocalPosition(-0.9, 2.62, -28.95);
+  app.root.addChild(linenDoorLight);
   addBox(app, "LinenStore_Shelf_Unit", new pc.Vec3(-1.85, 0.95, -30.9), new pc.Vec3(0.42, 1.9, 1.9), trim);
   addBox(app, "LinenStore_Shelf_Rail", new pc.Vec3(-1.85, 1.95, -30.9), new pc.Vec3(0.5, 0.1, 2.0), trim);
 
@@ -936,6 +946,16 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
     colliders
   );
   addBox(app, "LowerStore_Sign", new pc.Vec3(-1.7, 2.62, -48.55), new pc.Vec3(0.62, 0.18, 0.05), glow(new pc.Color(0.5, 0.42, 0.22)));
+  const lowerStoreLight = new pc.Entity("LowerStore_DoorLight");
+  lowerStoreLight.addComponent("light", {
+    type: "point",
+    color: new pc.Color(0.85, 0.74, 0.5),
+    intensity: 0.5,
+    range: 3,
+    castShadows: false
+  });
+  lowerStoreLight.setLocalPosition(-1.7, 2.5, -48.2);
+  app.root.addChild(lowerStoreLight);
   pickups.push({
     id: "lower-store-door",
     entity: lowerStoreDoor,

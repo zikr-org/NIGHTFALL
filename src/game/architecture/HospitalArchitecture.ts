@@ -1065,7 +1065,7 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
     doors: [-10, 0].map((center) => ({ center, width: CORRIDOR.doorWidth })),
     open: [0],
     rail: true,
-    labels: { 0: ["TREATMENT"], 1: ["STORE"] }
+    labels: { 0: ["C-12"], 1: ["STORE"] }
   });
 
   // The end walls the player sees down the corridor.
@@ -1253,6 +1253,24 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
     };
     kit.ceiling(wardRect, ceilingY);
     if (!cell.lit) continue;
+    // C-12: the room the documents name and the player can open. It is a ward with everything
+    // taken out of it - the bed, the curtains, the chair, the locker - and three things left: a
+    // worn rectangle on the floor where the bed stood, the bedside handset hanging off its cord at
+    // the head of that rectangle, and the call panel by the door. The bed itself is downstairs in
+    // the laundry, and the player is meant to work that out himself.
+    const c12 = cell.side === 1 && cell.centre === -10;
+    if (c12) {
+      kit.luminaire(new pc.Vec3(cell.side * (wardOuterX - 1.2), ceilingY - 0.01, cell.centre));
+      const wornX = cell.side * (wardOuterX - 0.9);
+      kit.piece("C12_Worn_Floor", new pc.Vec3(1.02, 0.012, 2.14), new pc.Vec3(wornX, 0.008, cell.centre + 2.6), cabinetMat);
+      kit.piece("C12_Worn_Floor", new pc.Vec3(1.02, 0.012, 2.14), new pc.Vec3(wornX, 0.008, cell.centre - 2.6), cabinetMat);
+      // The handset, off the hook, hanging on its coiled cord.
+      const handX = cell.side * (wardOuterX - CORRIDOR.wallThickness / 2 - 0.03);
+      kit.piece("C12_Handset", new pc.Vec3(0.05, 0.26, 0.09), new pc.Vec3(handX, 1.12, cell.centre + 3.66), cabinetTopMat);
+      kit.piece("C12_Cord", new pc.Vec3(0.012, 0.3, 0.012), new pc.Vec3(handX, 1.4, cell.centre + 3.66), binMat);
+      kit.piece("C12_Call_Panel", new pc.Vec3(0.05, 0.2, 0.13), new pc.Vec3(handX, 1.6, cell.centre + 3.66), panelMat);
+      continue;
+    }
     // Over the beds, not over the middle of the room: the beds sit against the outer wall, and a
     // fitting in the centre would light the empty floor between the door and the beds instead.
     // Over the beds, which is what the comment always claimed and the arithmetic never did: the
@@ -1301,7 +1319,7 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
       // fitting and 225 on the wall above the dado. At 0.55 the floor under the fitting lifts by
       // about 35 and the wall above the dado by about 35, which is the honest price of a bare point
       // light in a room this size - see the note on the housing.
-      intensity: 1.0,
+      intensity: 0.4,
       range: 5.5,
       castShadows: true,
       shadowResolution: 512,
@@ -1474,6 +1492,9 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
       kit.piece("Records_Box", new pc.Vec3(0.36, 0.26, 0.6), new pc.Vec3(9.66, 0.42 + k * 0.52, shelfZ), binMat);
     }
   }
+  // The records room had no ceiling at all - the audit called it a black hole where a panel should
+  // be, and it was right: the room is built in the level, and the kit never cladded it.
+  kit.ceiling({ minX: 2.1, maxX: 10.1, minZ: -37.5, maxZ: -31.8 }, ceilingY);
   kit.piece("Records_Desk", new pc.Vec3(1.5, 0.06, 0.75), new pc.Vec3(4.4, 0.74, -33.2), cabinetTopMat);
   for (const [dx, dz] of [[-0.65, -0.3], [-0.65, 0.3], [0.65, -0.3], [0.65, 0.3]] as [number, number][]) {
     kit.piece("Records_Desk_Leg", new pc.Vec3(0.06, 0.72, 0.06), new pc.Vec3(4.4 + dx, 0.36, -33.2 + dz), steelMat);
@@ -1483,6 +1504,10 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
   for (const [dx, dz] of [[-0.17, -0.17], [-0.17, 0.17], [0.17, -0.17], [0.17, 0.17]] as [number, number][]) {
     kit.piece("Records_Chair_Leg", new pc.Vec3(0.04, 0.45, 0.04), new pc.Vec3(4.4 + dx, 0.225, -34.1 + dz), steelMat);
   }
+
+  // The bed from C-12, parked in the laundry against the washing machines. Same bed, same geometry,
+  // one object in two places: the empty room upstairs and this one downstairs are the payoff.
+  bedAt(-8.9, -29.6, 1);
 
   // The isolation room inside records: its own bed, a gas panel on the wall behind the head of it,
   // a chair and a bin. Small, because it is a room a player passes through rather than works in.
@@ -1497,6 +1522,8 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
     kit.piece("Isolation_Chair_Leg", new pc.Vec3(0.04, 0.45, 0.04), new pc.Vec3(7.1 + dx, 0.225, -36.0 + dz), steelMat);
   }
   kit.piece("Isolation_Bin", new pc.Vec3(0.3, 0.46, 0.3), new pc.Vec3(9.85, 0.23, -35.0), binMat);
+  // The bay has a number, because the card that names room 2 hangs on its door.
+  kit.sign(["ISO 2"], new pc.Vec3(6.63, 2.35, -34.6), 90, { w: 0.46, h: 0.2 });
 
   // The linen store off the undercroft: folded stacks on the shelf unit the level already has, and
   // a linen cart. A store with empty shelves is a cupboard, not a store.
@@ -1632,6 +1659,12 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
   const laundryProps: PropSpec[] = [
     { model: "CLN001_front-loading-washing-machine", position: [-10.35, 0, -28.3], yaw: 90, role: "enamel", maxTriangles: 12000 },
     { model: "CLN002_clothes-dryer", position: [-10.35, 0, -29.35], yaw: 90, role: "enamel", maxTriangles: 12000 },
+    { model: "CLN001_front-loading-washing-machine", position: [-10.35, 0, -30.4], yaw: 90, role: "enamel", maxTriangles: 12000 },
+    { model: "CLN001_front-loading-washing-machine", position: [-10.35, 0, -31.45], yaw: 90, role: "enamel", maxTriangles: 12000 },
+    { model: "CLN002_clothes-dryer", position: [-10.35, 0, -32.5], yaw: 90, role: "enamel", maxTriangles: 12000 },
+    { model: "CLN004_laundry-basket", position: [-4.6, 0, -27.6], yaw: 34, role: "plastic", maxTriangles: 12000 },
+    { model: "CLN004_laundry-basket", position: [-5.4, 0, -27.9], yaw: -12, role: "plastic", maxTriangles: 12000 },
+    { model: "CLN003_folding-drying-rack", position: [-7.9, 0, -31.4], yaw: -24, role: "steel", maxTriangles: 12000 },
     { model: "CLN003_folding-drying-rack", position: [-8.9, 0, -32.2], yaw: 12, role: "steel", maxTriangles: 12000 },
     { model: "CLN004_laundry-basket", position: [-7.4, 0, -27.4], yaw: -18, role: "plastic", maxTriangles: 12000 },
     { model: "CLN010_lockable-cleaning-cupboard", position: [-2.75, 0, -26.95], yaw: 0, role: "paint", maxTriangles: 12000 },
