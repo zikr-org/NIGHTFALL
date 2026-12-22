@@ -148,12 +148,21 @@ export class CinematicRender {
     fill.addComponent("light", {
       type: "point",
       color: new pc.Color(0.92, 0.82, 0.7),
-      intensity: 2.2,
-      range: 7,
+      // Measured at the spawn pose on the 844x390 frame packaging uses, region means 0-255,
+      // torso / upper wall left. Fill off: 28 / 87.
+      //   at the lens, 0.4, range 7 -> 47 / 108
+      //   at the lens, 0.8, range 7 -> 74 / 154   (wall already pale - this is the haze)
+      //   at the lens, 1.2, range 7 -> 93 / 193
+      //   this light, 0.5, range 2.2, 2.4 m down the lens axis -> 75 / 92
+      // The last row is the point: it buys the body separation of a 0.8 lens fill for a fifth of
+      // the wall lift. Inverse square spends a lens-mounted light on the pale wall beside it
+      // before it ever reaches a body four metres out; off his shoulder it lights him instead.
+      intensity: 0.5,
+      range: 2.2,
       castShadows: false,
       falloffMode: pc.LIGHTFALLOFF_INVERSESQUARED
     });
-    fill.setLocalPosition(0, 0.55, -0.6);
+    fill.setLocalPosition(0, 0.2, -2.4);
     this.camera.addChild(fill);
   }
 
@@ -190,6 +199,9 @@ export class CinematicRender {
       up.addComponent("light", {
         type: "spot",
         color: light.color.clone(),
+        // Left as it was: measured at the wedge pose, widening this and dropping it below the
+        // ceiling moved the ceiling band by 2.3 of 255 and nothing else, so the haze was never
+        // this light. It stays narrow and near the ceiling until something needs it changed.
         intensity: 1.6,
         range: 5.2,
         innerConeAngle: 70,
