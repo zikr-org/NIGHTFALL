@@ -21,7 +21,9 @@
     "bake:skin-frames": "node scripts/bake-skin-frames.mjs",
     "material:character": "node scripts/character-material.mjs",
     "test:bake": "node scripts/bake-skin-frames.test.mjs",
-    "shot:survivor": "node scripts/shot-survivor.mjs"
+    "shot:survivor": "node scripts/shot-survivor.mjs",
+    "head:bone": "node scripts/head-bone.mjs",
+    "test:headbone": "node scripts/head-bone.test.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.7.1",

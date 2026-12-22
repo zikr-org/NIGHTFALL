@@ -352,6 +352,40 @@ for (const name of modelFiles) {
 }
 assert.ok(skinnedModels > 0, "No skinned model was checked, so the bounds guard proved nothing.");
 
+// The creatures' threat cue is two emissive spheres parented to model.findByName("head"), and
+// that lookup is an exact, case-sensitive compare. When it misses, buildEyes returns [] and says
+// nothing: the creature loads, animates and hunts, and the player never sees the red eyes that
+// tell them it is coming. The six generated bodies carry a bone named exactly "head" and pass, so
+// this is green today - and it is written today because the sourced replacements will not. Every
+// candidate the sourcing agent measured was a Mixamo rig, where the bone is "mixamorig:Head".
+//
+// The check reads the models the loader actually opens, taken from the roster rather than from a
+// second list that could drift from it, and it checks all of them: a guard that reads the first
+// creature and reports the set clean is the fault that has cost this project the most time.
+const roster = read("src/game/systems/MonsterRoster.ts");
+const creatureUrls = [...roster.matchAll(/modelUrl:\s*"([^"]+)"/g)].map((match) => match[1]);
+assert.ok(creatureUrls.length > 0, "No creature modelUrl was found in MonsterRoster.ts, so the head-bone check would prove nothing.");
+const creatureFiles = creatureUrls.map((url) => `public${url}`);
+for (const file of creatureFiles) assert.ok(existsSync(file), `A creature in the roster points at a model that is not in the tree: ${file}`);
+
+// The guard's premise, asserted here so it cannot go stale: the loader must still look the head up
+// by that exact name, and must still build two eyes on it. If either changes, this check is
+// testing a name nothing reads any more, and it says so instead of passing quietly.
+assert.match(monsterModel, /model\.findByName\("head"\)/, "MonsterModelSystem no longer resolves the head by the name this check verifies.");
+assert.match(monsterModel, /for \(const sign of \[-1, 1\]\)/, "MonsterModelSystem no longer builds two eyes, so the head bone is no longer the anchor for them.");
+
+const heads = spawnSync(process.execPath, ["scripts/head-bone.mjs", ...creatureFiles], { encoding: "utf8" });
+assert.strictEqual(heads.status, 0, `A creature has no bone named exactly "head", so it would ship without eyes:\n${heads.stderr}`);
+const headLines = heads.stdout.split("\n").filter((line) => line.startsWith("check "));
+assert.strictEqual(headLines.length, creatureFiles.length, `The head-bone check reported on ${headLines.length} of ${creatureFiles.length} creatures, so it skipped one.`);
+for (const line of headLines) {
+  // Exactly one node named head, and the walk the loader performs reaches it. A name that exists
+  // somewhere in the file but not in the instantiated scene passes a name-only check and still
+  // ships a blind creature.
+  assert.match(line, /head=1/, `A creature has zero or several nodes named head: ${line}`);
+  assert.match(line, /attach=head/, `The loader's walk does not reach the node named head: ${line}`);
+}
+
 console.log("NIGHTFALL content verification passed.");
 
 // Every Arabic string the interface can render must be in the approved register
