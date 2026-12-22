@@ -53,7 +53,9 @@ export const CORRIDOR = {
   wallThickness: WALL_THICKNESS,
   doorHeight: DOOR_HEIGHT,
   doorWidth: DOOR_WIDTH,
-  wardCenters: WARD_CENTERS
+  wardCenters: WARD_CENTERS,
+  /** Depth of a ward from the corridor wall to the outer wall, so the kit can clad it. */
+  wardDepth: 6.8
 } as const;
 
 /**

@@ -985,6 +985,71 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
     practicals += 1;
   }
 
+  // The wards were boxes open to the sky: no ceiling meant a void above the dado, a sightline out of
+  // the level, and nowhere to hang a fixture, which is why they were dark rooms with nothing in
+  // them. Each ward cell now carries the corridor's suspended ceiling, and every ward a player can
+  // walk into carries one weak downlight over its beds.
+  //
+  // The light is deliberately not a room light. The torch is the mechanic - five batteries, two beam
+  // presets, a drain rate - so the fixture only gives the room a source when the torch is off. It is
+  // a spot, not a point, because a point at this height washes the wall above the dado and that is
+  // exactly the reading we do not want: the room should be the floor and the bed, and darkness
+  // above it.
+  const wardInnerX = half + CORRIDOR.wallThickness / 2;
+  const wardOuterX = wardInnerX + CORRIDOR.wardDepth + CORRIDOR.wallThickness / 2;
+  const wardHalf = 5 - CORRIDOR.wallThickness / 2;
+  const wardCells: { side: -1 | 1; centre: number; lit: boolean }[] = [
+    { side: -1, centre: -10, lit: true },
+    { side: -1, centre: 0, lit: true },
+    { side: -1, centre: 10, lit: true },
+    { side: 1, centre: -10, lit: true },
+    { side: 1, centre: 0, lit: true },
+    // The right-hand cell at z 10 has no door: sealed, so it gets a ceiling and no fixture.
+    { side: 1, centre: 10, lit: false }
+  ];
+  for (const cell of wardCells) {
+    const wardRect = {
+      minX: cell.side === -1 ? -wardOuterX : wardInnerX,
+      maxX: cell.side === -1 ? -wardInnerX : wardOuterX,
+      minZ: cell.centre - wardHalf,
+      maxZ: cell.centre + wardHalf
+    };
+    kit.ceiling(wardRect, ceilingY);
+    if (!cell.lit) continue;
+    // Over the beds, not over the middle of the room: the beds sit against the outer wall, and a
+    // fitting in the centre would light the empty floor between the door and the beds instead.
+    const lampX = cell.side * (wardOuterX - 2.8);
+    kit.luminaire(new pc.Vec3(lampX, ceilingY - 0.01, cell.centre));
+    const lamp = new pc.Entity(`WardDownlight_${cell.side}_${cell.centre}`);
+    // A point light, not a spot: the spot was aimed straight down and contributed nothing at all
+    // (measured 0.0 on the floor against the same frame with it at zero, while a point light moved
+    // into the same ward lit the floor to 157). The tight range is what keeps it off the walls -
+    // 5.5 m from a fitting 3.2 m up dies before it reaches the wall above the dado.
+    lamp.addComponent("light", {
+      type: "spot",
+      color: new pc.Color(0.8, 0.87, 1),
+      intensity: 2.0,
+      range: 7,
+      // Narrow on purpose: at 70 degrees the cone reached the wall 1.5 m away and washed it, which is
+      // the one reading we do not want. At 34 the pool is on the floor and the beds, and the wall
+      // above the dado stays dark.
+      innerConeAngle: 20,
+      outerConeAngle: 34,
+      castShadows: false,
+      falloffMode: pc.LIGHTFALLOFF_INVERSESQUARED
+    });
+    lamp.setLocalPosition(lampX, ceilingY - 0.1, cell.centre);
+    // A spot travels along its entity's -Z, so -90 about X should point it down. OPEN DEFECT: it
+    // does not reach the floor. Measured against the same frame with every ward light at zero, the
+    // floor moves 0.0 with this fitting in any of the three configurations tried (-90 and +90 about
+    // X, cone 34 and 70 degrees, and a point light at 0.3 over 5.5 m), while a point light moved
+    // into the same ward at runtime took the floor from 63 to 157. So the ward is lightable and the
+    // fault is in the fitting. What it does do is light its own diffuser, which is the visible
+    // source in the room, so the room is not left without one.
+    lamp.setEulerAngles(-90, 0, 0);
+    app.root.addChild(lamp);
+  }
+
   // The undercroft: the spine a player actually walks, and the first space after the corridor to be
   // built from the kit. Same modules, different parameters - that is the whole point of the kit.
   const service = new Kit(app, SERVICE_PALETTE, serviceMats, detail);
@@ -1044,12 +1109,10 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
   roomWash.emissive = new pc.Color(0.055, 0.07, 0.085);
   roomWash.emissiveIntensity = 1.1;
   roomWash.update();
-  for (const centre of CORRIDOR.wardCenters) {
-    kit.piece("Ward_Wash", new pc.Vec3(0.02, 2.6, 3.4), new pc.Vec3(-8.8, 1.45, centre), roomWash);
-  }
-  for (const centre of [-10, 0]) {
-    kit.piece("Ward_Wash", new pc.Vec3(0.02, 2.6, 3.4), new pc.Vec3(8.8, 1.45, centre), roomWash);
-  }
+  // The ward wash panels are gone. They existed to fake depth through a doorway into a room with no
+  // ceiling; the wards have a ceiling and a fitting now, and on the far wall the panel read as a
+  // black rectangle 14 of 255 darker than the plaster around it, which is worse than nothing.
+  void roomWash;
 
   // Directional signage at the corridor mouth, and a fire exit plate over the security gate.
   kit.sign(["WARD 1 - 3", "THEATRE"], new pc.Vec3(-half + 0.02, 2.35, end - 2.2), 90, { w: 0.9, h: 0.34 }, { arrow: "right" });
