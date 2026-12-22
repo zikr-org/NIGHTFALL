@@ -148,13 +148,15 @@ export function dressPickups(pickups: PickupTarget[], mats: ArchitectureMaterial
     const id = pickup.id as string;
     const build = DRESSED[id] ?? DRESSED[id.split("-")[0]];
     const entity = pickup.entity;
-    if (!build || !entity || entity.name.startsWith("Prop_")) continue;
     // A hide spot's visible form is the worn floor patch the kit lays down, so its box has no
-    // business rendering: it is the interactable volume and nothing else.
-    if (id.startsWith("hide-")) {
+    // business rendering: it is the interactable volume and nothing else. This has to come before
+    // the DRESSED lookup, because a hide spot has no dressed prop and the guard below would
+    // otherwise skip it with its box still standing.
+    if (entity && id.startsWith("hide-")) {
       if (entity.render) entity.removeComponent("render");
       continue;
     }
+    if (!build || !entity || entity.name.startsWith("Prop_")) continue;
     // The box was the placeholder; the prop is the object.
     if (entity.render) entity.render.enabled = false;
     entity.setLocalScale(1, 1, 1);
