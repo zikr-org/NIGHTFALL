@@ -1,4 +1,5 @@
 import * as pc from "playcanvas";
+import { fittingIntensityFor } from "../systems/RoomLighting";
 import type { GrayboxScene } from "../scenes/GrayboxLevel";
 import { CORRIDOR } from "../scenes/GrayboxLevel";
 import { dressCheckpoints, dressFurniture, dressPickups, dressWasteBags } from "./HospitalProps";
@@ -1333,7 +1334,7 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
       // 0.12, down from 1.0 in two cuts. Measured with the torch off at the ward pose, 0.4 still
       // left the room readable wall to wall, so the fixture is the term that goes - not the bounce
       // (27 of 128 at the doorway) and not the ambient (1.1 of 128).
-      intensity: 0.12,
+      intensity: fittingIntensityFor(lamp.name),
       range: 5.5,
       castShadows: true,
       shadowResolution: 512,

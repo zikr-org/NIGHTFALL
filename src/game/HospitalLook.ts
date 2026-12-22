@@ -1,4 +1,5 @@
 import * as pc from "playcanvas";
+import { panelEmissiveFor } from "./systems/RoomLighting";
 import type { GrayboxScene } from "./scenes/GrayboxLevel";
 import { hospitalSurfaces } from "./architecture/HospitalArchitecture";
 
@@ -760,7 +761,10 @@ function dressFloor(app: pc.Application, level: GrayboxScene, surface: Surface):
     const material = render?.meshInstances?.[0]?.material;
     if (material instanceof pc.StandardMaterial) {
       material.emissive = new pc.Color(0.86, 0.92, 1);
-      material.emissiveIntensity = 1.7;
+      // Whether a panel glows is the room's business, not the material's: every panel in the
+      // building used to be set to 1.7 here regardless of its room, which is why every room glowed
+      // faintly from above and the torch stopped being the thing you carry.
+      material.emissiveIntensity = panelEmissiveFor(node.name);
       material.update();
     }
   }
