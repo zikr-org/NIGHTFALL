@@ -91,3 +91,30 @@ partial.
 - Clips: decoded with ffmpeg from `public/audio/voice/*.ogg`.
 - Live mix: `MediaStreamAudioDestinationNode` off the engine master, recorded with
   `MediaRecorder`, decoded back to PCM.
+
+## The measured creature table
+
+Measured on each creature's own channel rather than the master, because the master mixes them and
+reports the same partial for everybody.
+
+| creature | dominant | centroid | energy above 1 kHz | what it is |
+| --- | --- | --- | --- | --- |
+| warden | 38 Hz | 47-91 Hz | ~0% | felt, not located |
+| stalker | 54 Hz | 58 Hz | 0% | bare foot on concrete |
+| patient | 210-226 Hz | 189-270 Hz | 0.2-2.4% | heavy, slow |
+| nurse | 377 Hz | 512-546 Hz | 8.4-10.2% | heel pairs, a pause between them |
+| crawler | 307-382 Hz | 653-699 Hz | 11% | nails, bursty |
+| awake | 59-266 Hz | 266-2158 Hz | 8.5-80% | leather sole, and a buckle that fires at random |
+| presence | none by design | - | - | silent while watched, cloth and air while moving |
+
+Five clearly separated centroids from 38 Hz to 2.2 kHz, one creature defined by silence and one by a
+random bright tick. That is what lets a player name what is coming with the torch off.
+
+Three of them share the 1.9-3.9 kHz band on purpose - the crawler's nails, the stalker's kit tick and
+the warden's chain tick. That band is the only one a head can shadow, so it is the only one that
+gives direction, and the rhythms differ: bursty, every other step, after every plant. Do not
+"fix" the overlap; the rhythm is the difference.
+
+**The stalker is measured separately.** His steps come from `StalkerAISystem`, not `MonsterVoices`, so
+a probe that taps the creature channels sees his channel silent. A table that omitted him would be
+quoted later as complete.
