@@ -102,10 +102,13 @@ function readRows(modelsDir) {
 }
 
 /**
- * The five statuses the register uses.
+ * The six statuses the register uses.
  *
  * credited: the model ships, so it is on the credits screen. A placeholder ships too, but the
  * panel says it is placeholder art.
+ * source: the file is not in the build, but its content is - a clip library the animations were
+ * authored from, hair merged into a body, a body recorded ahead of the swap. It is credited,
+ * because the credit is owed for what is on screen, and the reason says what it built.
  * explained: not in the game, so it is never credited - only explained, with its reason.
  * pending_login: a model we have not got, behind a login we cannot pass. It is neither
  * credited nor explained, and it must not fail the build.
@@ -113,6 +116,7 @@ function readRows(modelsDir) {
 export const STATUSES = {
   in_use: "credited",
   in_use_placeholder: "credited",
+  source: "credited",
   pending_login: "pending",
   rejected_for_now: "explained",
   removed: "explained"
