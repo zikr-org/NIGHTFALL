@@ -76,6 +76,19 @@ const WARM_LIGHTS = ["Undercroft_Light_One", "Undercroft_Light_Two", "Generator_
 const AMBIENT = new pc.Color(0.18, 0.2, 0.24);
 const FOG = new pc.Color(0.016, 0.022, 0.03);
 
+/**
+ * Where the camera fill sits relative to the survivor, in metres.
+ *
+ * The fill used to ride the camera, so its distance to the player was whatever the boom happened
+ * to be: 2.05 m at full boom, 0.81 m when the architecture kit put a prop behind the camera and
+ * the boom collapsed at spawn. Inverse square turned that into about 6.4x the light on him at the
+ * same intensity, and dark fabric lit that hard from 80 cm reads as skin. These numbers stop the
+ * boom from being an exposure control: a fixed distance behind him, at chest height, with the
+ * intensity set to the illuminance the fill gave at full boom.
+ */
+const FILL_DISTANCE = 1.4;
+const FILL_HEIGHT = 0.5;
+
 export class CinematicRender {
   readonly frame: pc.CameraFrame;
   private tier: RenderTier;
@@ -86,6 +99,9 @@ export class CinematicRender {
   private shadowResolution = 512;
   private readonly casterLights: Array<{ entity: pc.Entity; light: pc.LightComponent }> = [];
   private readonly bounceLights: pc.Entity[] = [];
+  private characterFill: pc.Entity | null = null;
+  private playerEntity: pc.Entity | null = null;
+  private readonly fillPosition = new pc.Vec3();
   private frameIndex = 0;
   private readonly lightBase = new Map<string, { color: pc.Color; intensity: number; range: number }>();
 
@@ -184,13 +200,39 @@ export class CinematicRender {
       // The last row is the point: it buys the body separation of a 0.8 lens fill for a fifth of
       // the wall lift. Inverse square spends a lens-mounted light on the pale wall beside it
       // before it ever reaches a body four metres out; off his shoulder it lights him instead.
-      intensity: 0.5,
-      range: 2.2,
+      // 0.23 at 1.4 m is the illuminance this light gave at full boom when it rode the camera:
+      // 0.5 / 2.05^2. Same look on the survivor, without the boom being able to change it.
+      intensity: 0.23,
+      range: 3.2,
       castShadows: false,
       falloffMode: pc.LIGHTFALLOFF_INVERSESQUARED
     });
-    fill.setLocalPosition(0, 0.2, -2.4);
-    this.camera.addChild(fill);
+    this.app.root.addChild(fill);
+    this.characterFill = fill;
+    this.placeCharacterFill();
+  }
+
+  /**
+   * Puts the fill a fixed distance behind the survivor, on the camera's side of him.
+   *
+   * The distance is what matters: inverse square means a light whose range to the subject changes
+   * with the camera boom is an exposure control nobody asked for. Placing it from the player each
+   * frame keeps his exposure constant at any boom length, and it takes the light off the lens as
+   * a side effect, so it no longer lands on the floor and the plaster in front of the camera.
+   */
+  private placeCharacterFill(): void {
+    const fill = this.characterFill;
+    if (!fill) return;
+    const player = this.playerEntity ?? (this.playerEntity = this.app.root.findByName("Player") as unknown as pc.Entity);
+    if (!player) return;
+    const forward = this.camera.forward;
+    const position = player.getPosition();
+    this.fillPosition.set(
+      position.x - forward.x * FILL_DISTANCE,
+      position.y + FILL_HEIGHT,
+      position.z - forward.z * FILL_DISTANCE
+    );
+    fill.setPosition(this.fillPosition);
   }
 
   /**
@@ -415,6 +457,7 @@ export class CinematicRender {
   update(dt: number, fps: number): void {
     // Per-frame work first: the fps guard below only lets the tier logic run twice a second.
     this.frameIndex = (this.frameIndex + 1) % 600;
+    this.placeCharacterFill();
     this.paceShadows();
 
     if (!Number.isFinite(fps) || fps <= 0) return;
