@@ -1107,7 +1107,7 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
       lamp.addComponent("light", {
         type: "point",
         color: new pc.Color(0.78, 0.86, 1),
-        intensity: 0.75,
+        intensity: 0.35,
         range: 9,
         castShadows: false
       });

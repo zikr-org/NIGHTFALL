@@ -197,13 +197,25 @@ function addBed(
   }
 }
 
+/**
+ * What a room's own fitting is worth now.
+ *
+ * It was 1.1 with a 13 m range, which lit a room well enough to read the floor with the torch off:
+ * the records room measured floor mean 152, p95 223, and textured surfaces on every box changed the
+ * frame by 0.8% because the light swamped them. The rule from here is that every room the player
+ * enters is lit by the torch; a fitting is a hint of a room's shape, not a substitute for looking.
+ * One constant, so the whole building is tuned in one place. The ward downlight is separate and
+ * already sits at 0.12.
+ */
+const CEILING_LIGHT_INTENSITY = 0.3;
+
 function addCeilingLight(
   app: pc.Application,
   name: string,
   x: number,
   z: number,
   panel: pc.StandardMaterial,
-  intensity = 1.1
+  intensity = CEILING_LIGHT_INTENSITY
 ): void {
   addBox(app, `${name}_panel`, new pc.Vec3(x, WALL_HEIGHT - 0.05, z), new pc.Vec3(0.9, 0.05, 0.25), panel);
 
