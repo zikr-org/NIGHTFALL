@@ -23,6 +23,7 @@ interface PropMaterials {
   red: pc.StandardMaterial;
   brass: pc.StandardMaterial;
   lens: pc.StandardMaterial;
+  fabric: pc.StandardMaterial;
 }
 
 function makeMaterials(mats: ArchitectureMaterials): PropMaterials {
@@ -63,7 +64,7 @@ function makeMaterials(mats: ArchitectureMaterials): PropMaterials {
   lens.emissiveIntensity = 0.6;
   lens.update();
 
-  return { steel: mats.stainless, rubber, plastic, enamel, red, brass, lens };
+  return { steel: mats.stainless, rubber, plastic, enamel, red, brass, lens, fabric: mats.propFabric };
 }
 
 function part(
@@ -141,6 +142,12 @@ export function dressPickups(pickups: PickupTarget[], mats: ArchitectureMaterial
     // The box was the placeholder; the prop is the object.
     if (entity.render) entity.render.enabled = false;
     entity.setLocalScale(1, 1, 1);
+    // The glow was doing work the object should do. With a real prop in place the halo reads as a
+    // floating disc and the point light washes the floor, so the prop carries it instead.
+    for (const child of [...entity.children]) {
+      if (/_Sheen$/.test(child.name)) child.destroy();
+    }
+    if (entity.light) entity.light.intensity *= 0.25;
     const group = new pc.Entity(`Prop_${pickup.id}`);
     entity.addChild(group);
     build(group, props);
@@ -153,8 +160,12 @@ export function dressPickups(pickups: PickupTarget[], mats: ArchitectureMaterial
 /** A gurney: mattress, frame, head and foot boards, side rails and four castors. */
 function gurney(parent: pc.Entity, mats: PropMaterials): void {
   const steel = mats.steel;
-  part(parent, "box", new pc.Vec3(0.9, 0.12, 1.85), new pc.Vec3(0, 0.62, 0), mats.enamel);
-  part(parent, "box", new pc.Vec3(0.94, 0.05, 1.9), new pc.Vec3(0, 0.55, 0), steel);
+  // The mattress is a soft object: a thin top with a skirt under it and a dark shadow gap, so it
+  // reads as a mattress on a frame rather than a light box on legs.
+  part(parent, "box", new pc.Vec3(0.86, 0.07, 1.8), new pc.Vec3(0, 0.655, 0), mats.fabric);
+  part(parent, "box", new pc.Vec3(0.9, 0.05, 1.84), new pc.Vec3(0, 0.6, 0), mats.fabric);
+  part(parent, "box", new pc.Vec3(0.82, 0.03, 1.76), new pc.Vec3(0, 0.575, 0), mats.plastic);
+  part(parent, "box", new pc.Vec3(0.94, 0.04, 1.9), new pc.Vec3(0, 0.55, 0), steel);
   for (const side of [-1, 1]) {
     part(parent, "box", new pc.Vec3(0.04, 0.06, 1.9), new pc.Vec3(side * 0.45, 0.5, 0), steel);
     part(parent, "box", new pc.Vec3(0.03, 0.05, 1.5), new pc.Vec3(side * 0.47, 0.71, 0), steel);
@@ -163,9 +174,10 @@ function gurney(parent: pc.Entity, mats: PropMaterials): void {
       part(parent, "cylinder", new pc.Vec3(0.11, 0.05, 0.11), new pc.Vec3(side * 0.38, 0.05, end * 0.78), mats.rubber, new pc.Vec3(0, 0, 90));
     }
   }
-  part(parent, "box", new pc.Vec3(0.9, 0.32, 0.05), new pc.Vec3(0, 0.78, 0.94), mats.enamel);
-  part(parent, "box", new pc.Vec3(0.9, 0.26, 0.05), new pc.Vec3(0, 0.74, -0.94), mats.enamel);
-  part(parent, "box", new pc.Vec3(0.55, 0.09, 0.34), new pc.Vec3(0, 0.71, 0.6), mats.enamel);
+  // Head and foot boards in the darker frame value, not the mattress value.
+  part(parent, "box", new pc.Vec3(0.9, 0.3, 0.05), new pc.Vec3(0, 0.76, 0.94), mats.plastic);
+  part(parent, "box", new pc.Vec3(0.9, 0.24, 0.05), new pc.Vec3(0, 0.72, -0.94), mats.plastic);
+  part(parent, "box", new pc.Vec3(0.55, 0.07, 0.32), new pc.Vec3(0, 0.7, 0.62), mats.fabric);
 }
 
 /** A supply trolley: three shelves, a drawer under the top one, castors. */
@@ -235,5 +247,44 @@ export function dressWasteBags(app: pc.Application, mats: ArchitectureMaterials)
     dressed += 1;
   }
   if (dressed > 0) console.info(`[architecture] dressed ${dressed} waste bin(s)`);
+  return dressed;
+}
+
+/**
+ * A checkpoint, dressed as what a hospital corridor actually has at that height on that wall: a
+ * fire alarm call point. The green box it used to be read as a placeholder from the far end of the
+ * corridor, which is exactly where the player sees it first.
+ */
+function callPoint(parent: pc.Entity, mats: PropMaterials): void {
+  const red = new pc.StandardMaterial();
+  red.diffuse = new pc.Color(0.52, 0.06, 0.05);
+  red.gloss = 0.4;
+  red.useMetalness = true;
+  red.metalness = 0.05;
+  red.update();
+  part(parent, "box", new pc.Vec3(0.14, 0.18, 0.06), new pc.Vec3(0, 0, 0), red);
+  part(parent, "box", new pc.Vec3(0.08, 0.07, 0.012), new pc.Vec3(0, 0.02, 0.035), mats.enamel);
+  part(parent, "cylinder", new pc.Vec3(0.016, 0.008, 0.016), new pc.Vec3(0.045, -0.055, 0.035), mats.lens);
+}
+
+export function dressCheckpoints(pickups: PickupTarget[], mats: ArchitectureMaterials): number {
+  const props = makeMaterials(mats);
+  let dressed = 0;
+  for (const pickup of pickups) {
+    if (!String(pickup.id).startsWith("checkpoint")) continue;
+    const entity = pickup.entity;
+    if (!entity || entity.name.startsWith("Prop_")) continue;
+    if (entity.render) entity.render.enabled = false;
+    entity.setLocalScale(1, 1, 1);
+    for (const child of [...entity.children]) {
+      if (/_Sheen$/.test(child.name)) child.destroy();
+    }
+    if (entity.light) entity.light.intensity *= 0.3;
+    const group = new pc.Entity(`Prop_${pickup.id}`);
+    entity.addChild(group);
+    callPoint(group, props);
+    dressed += 1;
+  }
+  if (dressed > 0) console.info(`[architecture] dressed ${dressed} checkpoint(s) as call points`);
   return dressed;
 }

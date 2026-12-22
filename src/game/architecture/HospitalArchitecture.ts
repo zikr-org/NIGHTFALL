@@ -1,7 +1,9 @@
 import * as pc from "playcanvas";
 import type { GrayboxScene } from "../scenes/GrayboxLevel";
 import { CORRIDOR } from "../scenes/GrayboxLevel";
-import { dressFurniture, dressPickups, dressWasteBags } from "./HospitalProps";
+import { dressCheckpoints, dressFurniture, dressPickups, dressWasteBags } from "./HospitalProps";
+import { bakeProps, type PropRole, type PropSpec } from "./PropBaker";
+import { ivStand, wheelchair } from "./HospitalEquipment";
 
 /**
  * A modular hospital interior.
@@ -85,6 +87,14 @@ export interface ArchitectureMaterials {
   floorService: pc.StandardMaterial;
   pipe: pc.StandardMaterial;
   signBack: pc.StandardMaterial;
+  /** Prop surfaces, by role: the baker assigns these instead of trusting a pack's own colours. */
+  propEnamel: pc.StandardMaterial;
+  propSteel: pc.StandardMaterial;
+  propPlastic: pc.StandardMaterial;
+  propWood: pc.StandardMaterial;
+  propFabric: pc.StandardMaterial;
+  propGlass: pc.StandardMaterial;
+  propSaline: pc.StandardMaterial;
 }
 
 function surfaceMaterial(color: pc.Color, gloss: number, metalness = 0.02): pc.StandardMaterial {
@@ -97,7 +107,59 @@ function surfaceMaterial(color: pc.Color, gloss: number, metalness = 0.02): pc.S
   return material;
 }
 
-export function createArchitectureMaterials(): ArchitectureMaterials {
+/**
+ * What a space is made of.
+ *
+ * One kit of modules, many rooms - and the rooms differ by data, not by geometry. A ward corridor
+ * is tiled to the waist, clean and fluorescent. The service level underneath is painted blockwork
+ * to the floor, a narrower skirting, exposed conduit and a floor that has been mopped ten thousand
+ * times. The same wall module builds both; only this changes.
+ */
+export interface SpacePalette {
+  name: string;
+  /** Tint of the painted wall above the dado. */
+  wall: pc.Color;
+  /** The dado band: a tiled or painted waist, or null for a wall painted to the floor. */
+  dado: { tint: pc.Color; top: number } | null;
+  skirting: { height: number; tint: pc.Color };
+  capping: pc.Color | null;
+  floor: "terrazzo" | "concrete";
+  /** Stainless crash rail along a working corridor. */
+  rail: boolean;
+  ceiling: "grid" | "exposed";
+  doorLeaf: pc.Color;
+  frame: pc.Color;
+}
+
+/** The hospital as it was meant to be: tiled to the waist, pale paint, a suspended ceiling. */
+export const WARD_PALETTE: SpacePalette = {
+  name: "ward",
+  wall: new pc.Color(0.7, 0.73, 0.68),
+  dado: { tint: new pc.Color(0.88, 0.88, 0.85), top: 1.2 },
+  skirting: { height: 0.11, tint: new pc.Color(0.24, 0.25, 0.23) },
+  capping: new pc.Color(0.16, 0.2, 0.19),
+  floor: "terrazzo",
+  rail: true,
+  ceiling: "grid",
+  doorLeaf: new pc.Color(0.46, 0.51, 0.47),
+  frame: new pc.Color(0.3, 0.32, 0.3)
+};
+
+/** The level underneath: painted blockwork to the floor, exposed services, sealed concrete. */
+export const SERVICE_PALETTE: SpacePalette = {
+  name: "service",
+  wall: new pc.Color(0.42, 0.44, 0.4),
+  dado: null,
+  skirting: { height: 0.08, tint: new pc.Color(0.18, 0.19, 0.17) },
+  capping: null,
+  floor: "concrete",
+  rail: false,
+  ceiling: "exposed",
+  doorLeaf: new pc.Color(0.34, 0.37, 0.34),
+  frame: new pc.Color(0.24, 0.26, 0.24)
+};
+
+export function createArchitectureMaterials(palette: SpacePalette): ArchitectureMaterials {
   const stainless = surfaceMaterial(new pc.Color(0.62, 0.64, 0.66), 0.72, 0.9);
   const diffuser = new pc.StandardMaterial();
   diffuser.diffuse = new pc.Color(0.92, 0.94, 0.9);
@@ -116,14 +178,14 @@ export function createArchitectureMaterials(): ArchitectureMaterials {
 
   return {
     // Pale institutional paint above the dado, a grubbier painted plaster.
-    wallPaint: surfaceMaterial(new pc.Color(0.52, 0.55, 0.5), 0.12),
-    // The tiled dado band every hospital corridor has.
-    dado: surfaceMaterial(new pc.Color(0.38, 0.44, 0.41), 0.3),
-    capping: surfaceMaterial(new pc.Color(0.16, 0.2, 0.19), 0.4),
-    skirting: surfaceMaterial(new pc.Color(0.1, 0.12, 0.12), 0.35),
+    wallPaint: surfaceMaterial(palette.wall, 0.12),
+    // The dado band: tiles in a ward, paint in a basement.
+    dado: surfaceMaterial(palette.dado ? palette.dado.tint : palette.wall, 0.3),
+    capping: surfaceMaterial(palette.capping ?? palette.skirting.tint, 0.4),
+    skirting: surfaceMaterial(palette.skirting.tint, 0.35),
     stainless,
-    doorLeaf: surfaceMaterial(new pc.Color(0.4, 0.43, 0.4), 0.28),
-    doorFrame: surfaceMaterial(new pc.Color(0.24, 0.28, 0.27), 0.34),
+    doorLeaf: surfaceMaterial(palette.doorLeaf, 0.28),
+    doorFrame: surfaceMaterial(palette.frame, 0.34),
     glass,
     ceilingTile: surfaceMaterial(new pc.Color(0.6, 0.6, 0.57), 0.08),
     // The grid is the brightest thing in the room if it is left white: dull it to a painted tee.
@@ -134,7 +196,26 @@ export function createArchitectureMaterials(): ArchitectureMaterials {
     // The undercroft was never terrazzo: sealed concrete over a screed.
     floorService: surfaceMaterial(new pc.Color(0.3, 0.32, 0.31), 0.35),
     pipe: surfaceMaterial(new pc.Color(0.44, 0.4, 0.34), 0.3, 0.6),
-    signBack: surfaceMaterial(new pc.Color(0.07, 0.16, 0.13), 0.3)
+    signBack: surfaceMaterial(new pc.Color(0.07, 0.16, 0.13), 0.3),
+    propEnamel: surfaceMaterial(new pc.Color(0.74, 0.76, 0.73), 0.45),
+    propSteel: stainless,
+    propPlastic: surfaceMaterial(new pc.Color(0.14, 0.15, 0.16), 0.4),
+    propWood: surfaceMaterial(new pc.Color(0.36, 0.28, 0.2), 0.3),
+    propFabric: surfaceMaterial(new pc.Color(0.3, 0.32, 0.31), 0.08),
+    propSaline: (() => {
+      const saline = surfaceMaterial(new pc.Color(0.62, 0.74, 0.78), 0.85, 0.0);
+      saline.opacity = 0.55;
+      saline.blendType = pc.BLEND_NORMAL;
+      saline.update();
+      return saline;
+    })(),
+    propGlass: (() => {
+      const glass = surfaceMaterial(new pc.Color(0.03, 0.04, 0.05), 0.9, 0.2);
+      glass.opacity = 0.85;
+      glass.blendType = pc.BLEND_NORMAL;
+      glass.update();
+      return glass;
+    })()
   };
 }
 
@@ -324,6 +405,7 @@ class Kit {
 
   constructor(
     private readonly app: pc.Application,
+    readonly palette: SpacePalette,
     private readonly mats: ArchitectureMaterials,
     private readonly detail: "full" | "cheap"
   ) {}
@@ -383,6 +465,54 @@ class Kit {
       }
       bucket.indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
     }
+    this.count += 1;
+  }
+
+  /** Which material a prop role lands in, so a whole room's props share a handful of them. */
+  private propMaterial(role: PropRole): pc.StandardMaterial {
+    switch (role) {
+      case "steel":
+        return this.mats.propSteel;
+      case "plastic":
+        return this.mats.propPlastic;
+      case "wood":
+        return this.mats.propWood;
+      case "fabric":
+        return this.mats.propFabric;
+      case "paint":
+        return this.mats.doorLeaf;
+      case "glass":
+        return this.mats.propGlass;
+      case "saline":
+        return this.mats.propSaline;
+      default:
+        return this.mats.propEnamel;
+    }
+  }
+
+  /**
+   * Bakes a prop's geometry into its material's batch. Vertices arrive in the model's own space and
+   * are transformed into the world here, so a baked prop costs no node and no draw call.
+   */
+  append(role: PropRole, positions: Float32Array, normals: Float32Array, uvs: Float32Array, indices: Uint32Array, matrix: pc.Mat4): void {
+    const bucket = this.bucket(this.propMaterial(role));
+    const base = bucket.positions.length / 3;
+    const point = new pc.Vec3();
+    const normal = new pc.Vec3();
+    for (let i = 0; i < positions.length; i += 3) {
+      point.set(positions[i], positions[i + 1], positions[i + 2]);
+      matrix.transformPoint(point, point);
+      bucket.positions.push(point.x, point.y, point.z);
+      normal.set(normals[i], normals[i + 1], normals[i + 2]);
+      matrix.transformVector(normal, normal);
+      normal.normalize();
+      bucket.normals.push(normal.x, normal.y, normal.z);
+      // Props carry no normal maps of ours, so an arbitrary tangent is enough.
+      bucket.tangents.push(1, 0, 0, 1);
+      const vertex = i / 3;
+      bucket.uvs.push(uvs[vertex * 2] ?? 0, uvs[vertex * 2 + 1] ?? 0);
+    }
+    for (const index of indices) bucket.indices.push(base + index);
     this.count += 1;
   }
 
@@ -566,13 +696,20 @@ class Kit {
       const a = edges[i];
       const b = edges[i + 1];
       if (b - a < 0.05) continue;
-      // Skirting, its chamfer, the dado band, the capping that finishes it, then the upper wall.
-      layer("Wall_Skirting", 0, SKIRT.base, SKIRT.thickness, this.mats.skirting, a, b);
-      layer("Wall_Skirting_Chamfer", SKIRT.base, SKIRT.base + SKIRT.chamfer, SKIRT.thickness * 0.6, this.mats.skirting, a, b);
-      layer("Wall_Dado", DADO.bottom, DADO.top, DADO.thickness, this.mats.dado, a, b);
-      layer("Wall_Capping", CAPPING.bottom, CAPPING.top, CAPPING.thickness, this.mats.capping, a, b);
-      layer("Wall_Upper", CAPPING.top, height, UPPER_THICKNESS, this.mats.wallPaint, a, b);
-      if (spec.rail && this.detail === "full") {
+      // Skirting, its chamfer, the dado band if the space has one, the capping that finishes it,
+      // then the wall above. A basement gets the skirting and paint to the ceiling and nothing else.
+      const skirt = this.palette.skirting.height;
+      layer("Wall_Skirting", 0, skirt, SKIRT.thickness, this.mats.skirting, a, b);
+      layer("Wall_Skirting_Chamfer", skirt, skirt + SKIRT.chamfer, SKIRT.thickness * 0.6, this.mats.skirting, a, b);
+      if (this.palette.dado) {
+        const top = this.palette.dado.top;
+        layer("Wall_Dado", skirt + SKIRT.chamfer, top, DADO.thickness, this.mats.dado, a, b);
+        layer("Wall_Capping", top, top + CAPPING.top - CAPPING.bottom, CAPPING.thickness, this.mats.capping, a, b);
+        layer("Wall_Upper", top + CAPPING.top - CAPPING.bottom, height, UPPER_THICKNESS, this.mats.wallPaint, a, b);
+      } else {
+        layer("Wall_Upper", skirt + SKIRT.chamfer, height, UPPER_THICKNESS, this.mats.wallPaint, a, b);
+      }
+      if (spec.rail && this.palette.rail && this.detail === "full") {
         layer("Wall_Rail", 0.94, 1.0, 0.075, this.mats.stainless, a, b);
       }
     }
@@ -601,6 +738,12 @@ class Kit {
     const depth = rect.maxZ - rect.minZ;
     const centreX = (rect.minX + rect.maxX) / 2;
     const centreZ = (rect.minZ + rect.maxZ) / 2;
+
+    if (this.palette.ceiling === "exposed") {
+      // A service level has no suspended ceiling: it has a slab with the services hung under it.
+      this.piece("Ceiling_Slab", new pc.Vec3(width, 0.06, depth), new pc.Vec3(centreX, y + 0.12, centreZ), this.mats.ceilingTile);
+      return;
+    }
 
     // The tile field. UVs are metres, and the tile material repeats at 0.6 m.
     this.piece("Ceiling_Tiles", new pc.Vec3(width, 0.04, depth), new pc.Vec3(centreX, y, centreZ), this.mats.ceilingTile);
@@ -750,13 +893,20 @@ export interface ArchitectureHandle {
  */
 export function installHospitalArchitecture(app: pc.Application, level: GrayboxScene, mobile: boolean): ArchitectureHandle {
   const detail: "full" | "cheap" = mobile ? "cheap" : "full";
-  const mats = createArchitectureMaterials();
-  const kit = new Kit(app, mats, detail);
+  const wardMats = createArchitectureMaterials(WARD_PALETTE);
+  const serviceMats = createArchitectureMaterials(SERVICE_PALETTE);
+  const mats = wardMats;
+  const kit = new Kit(app, WARD_PALETTE, wardMats, detail);
 
-  // The old dressing put its own bands and ceiling over the corridor. The kit owns those now.
+  // The old dressing put its own bands and ceiling over the corridor. The kit owns those now: its
+  // band edges showed through as a broken horizontal seam at dado height.
+  for (const node of [...app.root.find((entity: pc.GraphNode) => /^(Dado_Band|Dado_Edge|Wall_Upper)$/.test(entity.name))]) {
+    const position = (node as pc.Entity).getPosition();
+    if (Math.abs(position.x) > 1.7 && Math.abs(position.x) < 2.4) node.destroy();
+  }
   for (const node of [
     ...app.root.find((entity: pc.GraphNode) =>
-      /^(Ceiling_(Beam|Panel|Panel_Hanging|Runner_L|Runner_R)|Door_(Jamb|Lintel)|Sign_Left_-?\d+)$/.test(entity.name)
+      /^(Ceiling_(Beam|Panel|Panel_Hanging|Runner_L|Runner_R)|Door_(Jamb|Lintel)|Sign_(Left|Right)_-?\d+|Drip_(Pole|Base|Bag))$/.test(entity.name)
     )
   ]) {
     node.destroy();
@@ -814,15 +964,16 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
 
   // The undercroft: the spine a player actually walks, and the first space after the corridor to be
   // built from the kit. Same modules, different parameters - that is the whole point of the kit.
+  const service = new Kit(app, SERVICE_PALETTE, serviceMats, detail);
   const UNDERCROFT = { halfWidth: 2.1, from: -37.9, to: -23.2, laundry: -30, records: -35 };
   app.root.findByName("Undercroft_Corridor_Floor")?.destroy();
-  kit.piece(
+  service.piece(
     "Floor_Undercroft",
     new pc.Vec3(UNDERCROFT.halfWidth * 2, 0.02, UNDERCROFT.to - UNDERCROFT.from),
     new pc.Vec3(0, 0.005, (UNDERCROFT.from + UNDERCROFT.to) / 2),
-    mats.floorService
+    serviceMats.floorService
   );
-  kit.wallRun({
+  service.wallRun({
     axis: "z",
     at: -UNDERCROFT.halfWidth,
     from: UNDERCROFT.from,
@@ -834,7 +985,7 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
     rail: true,
     labels: { 0: ["LAUNDRY"] }
   });
-  kit.wallRun({
+  service.wallRun({
     axis: "z",
     at: UNDERCROFT.halfWidth,
     from: UNDERCROFT.from,
@@ -845,7 +996,7 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
     labels: { 0: ["RECORDS"] }
   });
   // The threshold from the service passage, with the doorway the player comes through.
-  kit.wallRun({
+  service.wallRun({
     axis: "x",
     at: UNDERCROFT.to,
     from: -UNDERCROFT.halfWidth,
@@ -855,12 +1006,27 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
     doors: [{ center: 0, width: 1.96 }]
   });
   const undercroftRect = { minX: -UNDERCROFT.halfWidth, maxX: UNDERCROFT.halfWidth, minZ: UNDERCROFT.from, maxZ: UNDERCROFT.to };
-  kit.ceiling(undercroftRect, ceilingY);
-  kit.services(undercroftRect, ceilingY);
+  service.ceiling(undercroftRect, ceilingY);
+  service.services(undercroftRect, ceilingY);
   for (let z = UNDERCROFT.to - 2.5; z > UNDERCROFT.from + 1; z -= 3.2) {
-    kit.luminaire(new pc.Vec3(0, ceilingY - 0.01, z));
+    service.luminaire(new pc.Vec3(0, ceilingY - 0.01, z));
   }
-  kit.sign(["LAUNDRY", "RECORDS"], new pc.Vec3(-UNDERCROFT.halfWidth + 0.02, 2.35, UNDERCROFT.to - 1.6), 90, { w: 0.9, h: 0.34 }, { arrow: "right" });
+  service.sign(["LAUNDRY", "RECORDS"], new pc.Vec3(-UNDERCROFT.halfWidth + 0.02, 2.35, UNDERCROFT.to - 1.6), 90, { w: 0.9, h: 0.34 }, { arrow: "right" });
+
+  // A doorway is a hole unless something is faintly visible through it. These are not lights - a
+  // wash on the far wall of each ward, so the opening reads as a room with depth rather than the
+  // inside of a sealed box. No practicals, nothing that changes the exposure of the scene.
+  const roomWash = new pc.StandardMaterial();
+  roomWash.diffuse = new pc.Color(0.02, 0.025, 0.03);
+  roomWash.emissive = new pc.Color(0.055, 0.07, 0.085);
+  roomWash.emissiveIntensity = 1.1;
+  roomWash.update();
+  for (const centre of CORRIDOR.wardCenters) {
+    kit.piece("Ward_Wash", new pc.Vec3(0.02, 2.6, 3.4), new pc.Vec3(-8.8, 1.45, centre), roomWash);
+  }
+  for (const centre of [-10, 0]) {
+    kit.piece("Ward_Wash", new pc.Vec3(0.02, 2.6, 3.4), new pc.Vec3(8.8, 1.45, centre), roomWash);
+  }
 
   // Directional signage at the corridor mouth, and a fire exit plate over the security gate.
   kit.sign(["WARD 1 - 3", "THEATRE"], new pc.Vec3(-half + 0.02, 2.35, end - 2.2), 90, { w: 0.9, h: 0.34 }, { arrow: "right" });
@@ -875,8 +1041,57 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
   dressPickups(level.pickups, mats);
   dressFurniture(app, mats);
   dressWasteBags(app, mats);
+  dressCheckpoints(level.pickups, mats);
 
-  kit.finalize();
+  // Dressing for the corridor, baked into the shell's materials. Everything here is something a
+  // hospital corridor actually has; anything we have no model for stays out of the scene rather
+  // than sitting there as a coloured cube.
+  const corridorProps: PropSpec[] = [
+    { model: "FIX019_red-fire-extinguisher", position: [-1.86, 0.35, 4.2], yaw: 90, role: "paint", maxTriangles: 3000 },
+    { model: "FIX019_red-fire-extinguisher", position: [1.86, 0.35, -7.6], yaw: -90, role: "paint", maxTriangles: 3000 },
+    { model: "FIX027_evacuation-route-notice", position: [-1.86, 1.55, 2.6], yaw: 90, role: "enamel", maxTriangles: 200 },
+    { model: "ADM008_round-wall-clock", position: [1.86, 2.15, 3.2], yaw: -90, role: "enamel", maxTriangles: 3000 },
+    { model: "ENT010_parent-noticeboard", position: [1.86, 1.45, -2.4], yaw: -90, role: "wood", maxTriangles: 3000 },
+    { model: "CLN011_pedal-rubbish-bin", position: [-1.6, 0, 8.6], yaw: 20, role: "plastic", maxTriangles: 3000 },
+    { model: "CLN011_pedal-rubbish-bin", position: [1.62, 0, -12.4], yaw: -35, role: "plastic", maxTriangles: 3000 },
+    { model: "MAT014_curtain-rail-segment", position: [-1.75, 2.62, 0], yaw: 0, role: "steel", maxTriangles: 3000 },
+    { model: "cardboardBoxClosed", position: [-1.45, 0, 6.2], yaw: 12, role: "wood", maxTriangles: 600 },
+    { model: "cardboardBoxClosed", position: [-1.15, 0, 6.7], yaw: -22, role: "wood", maxTriangles: 600 }
+  ];
+
+  // Equipment CC0 does not have, built in the kit: the IV stand is the object that says "hospital"
+  // from across a dark room, so the wards get one each and the corridor gets a wheelchair.
+  for (const [x, z] of [[-4.6, -8.6], [-4.6, -6.4], [4.6, -0.6]] as const) {
+    ivStand(kit, new pc.Vec3(x, 0, z), 20);
+  }
+  wheelchair(kit, new pc.Vec3(-3.3, 0, 2.2), 34);
+  wheelchair(kit, new pc.Vec3(1.35, 0, -9.2), -18);
+
+  // The laundry and the undercroft: the room a player stands in, dressed with the equipment that
+  // was actually in it - a washer, a dryer, a drying rack, a cleaning cupboard, shelving, a mop and
+  // a bucket. Baked into the service palette's materials like everything else.
+  const laundryProps: PropSpec[] = [
+    { model: "CLN001_front-loading-washing-machine", position: [-10.35, 0, -28.3], yaw: 90, role: "enamel", maxTriangles: 3000 },
+    { model: "CLN002_clothes-dryer", position: [-10.35, 0, -29.35], yaw: 90, role: "enamel", maxTriangles: 3000 },
+    { model: "CLN003_folding-drying-rack", position: [-8.9, 0, -32.2], yaw: 12, role: "steel", maxTriangles: 3000 },
+    { model: "CLN004_laundry-basket", position: [-7.4, 0, -27.4], yaw: -18, role: "plastic", maxTriangles: 3000 },
+    { model: "CLN010_lockable-cleaning-cupboard", position: [-2.75, 0, -26.95], yaw: 0, role: "paint", maxTriangles: 3000 },
+    { model: "CLN006_cleaning-bucket", position: [-3.4, 0, -32.6], yaw: 24, role: "plastic", maxTriangles: 3000 },
+    { model: "CLN005_flat-floor-mop", position: [-3.9, 0, -32.3], yaw: 68, role: "wood", maxTriangles: 3000 },
+    { model: "CLN011_pedal-rubbish-bin", position: [-2.6, 0, -33.0], yaw: -12, role: "plastic", maxTriangles: 3000 },
+    { model: "FUR007_deep-toy-bin", position: [-10.4, 0, -31.4], yaw: 90, role: "plastic", maxTriangles: 3000 },
+    { model: "cardboardBoxClosed", position: [-9.9, 0, -26.95], yaw: 34, role: "wood", maxTriangles: 600 },
+    // The undercroft corridor itself: what is left against the walls of a service passage.
+    { model: "CLN012_recycling-collection-bin", position: [-1.78, 0, -25.4], yaw: 8, role: "plastic", maxTriangles: 3000 },
+    { model: "cardboardBoxClosed", position: [1.75, 0, -33.6], yaw: -24, role: "wood", maxTriangles: 600 },
+    { model: "ADM001_compact-staff-desk", position: [1.6, 0, -24.4], yaw: -90, role: "wood", maxTriangles: 3000 },
+  ];
+
+  void Promise.all([bakeProps(app, kit, corridorProps), bakeProps(app, service, laundryProps)]).then(() => {
+    kit.finalize();
+    service.finalize();
+    console.info(`[architecture] ${kit.count + service.count} modules, ${kit.triangles() + service.triangles()} triangles, ${kit.drawCalls() + service.drawCalls()} draw calls, detail ${detail}`);
+  });
 
   void Promise.all([
     loadSurface(app, SURFACES.wall),
@@ -896,17 +1111,26 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
       applySurface(mats.doorLeaf, wall, 1.2, { gloss: 0.24, metalness: 0.0, tint: new pc.Color(0.46, 0.51, 0.47) });
       applySurface(mats.skirting, dado, 0.8, { gloss: 0.3, metalness: 0.02, tint: new pc.Color(0.24, 0.25, 0.23) });
       applySurface(mats.doorFrame, dado, 0.8, { gloss: 0.3, metalness: 0.02, tint: new pc.Color(0.3, 0.32, 0.3) });
+      // The service level: painted blockwork to the floor, sealed concrete, no tiles anywhere.
+      applySurface(serviceMats.wallPaint, wall, 2.4, { gloss: 0.16, metalness: 0.0, tint: SERVICE_PALETTE.wall });
+      applySurface(serviceMats.dado, wall, 2.4, { gloss: 0.16, metalness: 0.0, tint: SERVICE_PALETTE.wall });
+      applySurface(serviceMats.skirting, dado, 0.8, { gloss: 0.3, metalness: 0.02, tint: SERVICE_PALETTE.skirting.tint });
+      applySurface(serviceMats.capping, wall, 1.2, { gloss: 0.24, metalness: 0.02, tint: SERVICE_PALETTE.wall });
+      applySurface(serviceMats.doorLeaf, wall, 1.2, { gloss: 0.24, metalness: 0.0, tint: SERVICE_PALETTE.doorLeaf });
+      applySurface(serviceMats.doorFrame, wall, 1.2, { gloss: 0.26, metalness: 0.0, tint: SERVICE_PALETTE.frame });
+      applySurface(serviceMats.ceilingTile, wall, 2.4, { gloss: 0.2, metalness: 0.0, tint: new pc.Color(0.34, 0.35, 0.33) });
+      applySurface(serviceMats.floorService, wall, 2.4, { gloss: 0.3, metalness: 0.02, tint: new pc.Color(0.42, 0.43, 0.4) });
     })
     .catch((error) => console.warn("Architecture textures unavailable, keeping flat materials", error));
 
-  console.info(`[architecture] ${kit.count} modules, ${kit.triangles()} triangles, ${kit.drawCalls()} draw calls, detail ${detail}`);
 
   return {
-    modules: kit.count,
-    triangleCount: () => kit.triangles(),
-    drawCalls: () => kit.drawCalls(),
+    modules: kit.count + service.count,
+    triangleCount: () => kit.triangles() + service.triangles(),
+    drawCalls: () => kit.drawCalls() + service.drawCalls(),
     destroy: () => {
       kit.destroy();
+      service.destroy();
       void level;
     }
   };

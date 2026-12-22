@@ -41,7 +41,9 @@ page.on("pageerror", (e) => log(`PAGEERROR ${e.message}`));
 page.on("console", (m) => {
   if (true) log(`C_${m.type().toUpperCase()} ${m.text()}`);
 });
-await page.setViewport({ width: 512, height: 288, deviceScaleFactor: 1 });
+const SIZE = process.argv[5] ?? "768x432";
+const [vw, vh] = SIZE.split("x").map(Number);
+await page.setViewport({ width: vw, height: vh, deviceScaleFactor: 1 });
 await page.goto("http://localhost:5173/", { waitUntil: "domcontentloaded", timeout: 120000 });
 log("goto");
 
@@ -64,6 +66,22 @@ if (!ready) {
   log("NOT READY");
   await browser.close();
   process.exit(2);
+}
+
+// An optional detached camera, given as "x,y,z,yaw,pitch". The third-person camera owns the camera
+// transform every frame, so a small room cannot be photographed from inside a boom; this stops it
+// owning the transform and puts the camera where the shot needs it.
+const FREE = process.argv[4] ?? "";
+if (FREE) {
+  const [x, y, z, yaw, pitch] = FREE.split(",").map(Number);
+  const result = await page.evaluate(({ x, y, z, yaw, pitch }) => {
+    const nf = window.__nightfall;
+    nf.followCamera.update = () => {};
+    nf.camera.setPosition(x, y, z);
+    nf.camera.setEulerAngles(pitch, yaw, 0);
+    return `${x},${y},${z} @ ${yaw},${pitch}`;
+  }, { x, y, z, yaw, pitch });
+  log(`freecam ${result}`);
 }
 
 if (SETUP) {

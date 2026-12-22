@@ -427,7 +427,7 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   addBox(app, "Laundry_Drain", new pc.Vec3(-6.6, 0.02, -31.7), new pc.Vec3(0.5, 0.02, 0.5), darkGlass);
   addCeilingLight(app, "Laundry_Light_One", -7.6, -28.4, ceilingPanel);
   addCeilingLight(app, "Laundry_Light_Two", -5.2, -31.8, ceilingPanel);
-  addBox(app, "Sign_Laundry", new pc.Vec3(-1.92, 2.62, LAUNDRY.doorZ), new pc.Vec3(0.06, 0.22, 0.8), sign);
+  addBox(app, "Sign_Laundry", new pc.Vec3(-1.87, 2.62, LAUNDRY.doorZ), new pc.Vec3(0.06, 0.22, 0.8), sign);
 
   // ---------------------------------------------------------------------------------
   // Chapter 05 — Records and isolation. East of the undercroft corridor: the archive that
@@ -477,7 +477,7 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   addBox(app, "Records_Isolation_DoorLeaf", new pc.Vec3(7.5, 1.2, -33.7), new pc.Vec3(1.15, 2.4, 0.08), darkGlass);
   addCeilingLight(app, "Records_Light_One", 4.2, -33.2, ceilingPanel);
   addCeilingLight(app, "Records_Light_Two", 8.4, -36.2, ceilingPanel);
-  addBox(app, "Sign_Records", new pc.Vec3(1.92, 2.62, RECORDS.doorZ), new pc.Vec3(0.06, 0.22, 0.8), sign);
+  addBox(app, "Sign_Records", new pc.Vec3(1.87, 2.62, RECORDS.doorZ), new pc.Vec3(0.06, 0.22, 0.8), sign);
 
   // ---------------------------------------------------------------------------------
   // Chapter 06 — Control sublevel. Off the generator room: the board that shows who moved
@@ -544,7 +544,7 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
     ["ExitVestibule_Handrail", new pc.Vec3(EXIT.minX + 0.2, 0.92, -51.7), new pc.Vec3(0.12, 0.1, 5.2)],
     ["ExitVestibule_DoorLeaf", new pc.Vec3(0, 1.25, EXIT.minZ + 0.16), new pc.Vec3(2.6, 2.5, 0.14)],
     ["ExitVestibule_DoorBar", new pc.Vec3(0, 1.05, EXIT.minZ + 0.26), new pc.Vec3(1.8, 0.1, 0.08)],
-    ["ExitVestibule_ExitSign", new pc.Vec3(0, 2.86, EXIT.minZ + 0.2), new pc.Vec3(1.2, 0.3, 0.08)],
+    ["ExitVestibule_ExitSign", new pc.Vec3(0, 2.86, EXIT.minZ + 0.04), new pc.Vec3(1.2, 0.3, 0.08)],
     ["ExitVestibule_HoseReel", new pc.Vec3(EXIT.maxX - 0.3, 1.4, -53.6), new pc.Vec3(0.2, 0.9, 0.9)]
   ];
   for (const [name, position, scale] of vestibuleDressing) {
@@ -557,6 +557,8 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
     // The player walks past this dressing; the camera must not pass through it.
     cameraBlockers.push(boxCollider(position, scale));
   }
+  // The exit sign is mounted: a housing box against the wall, with the lit face on the front of it.
+  addBox(app, "ExitVestibule_ExitSign_Housing", new pc.Vec3(0, 2.86, EXIT.minZ + 0.06), new pc.Vec3(1.3, 0.4, 0.12), trim);
   addCeilingLight(app, "ExitVestibule_Light", 0, -51.6, ceilingPanel);
   addCeilingLight(app, "ExitVestibule_Light_End", 0, -53.9, ceilingPanel);
 
@@ -820,13 +822,13 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   pickups.push(
     addPickup(
       app, "Checkpoint_Start", "checkpoint-start",
-      new pc.Vec3(0, 0.48, 4.8), new pc.Vec3(0.34, 0.45, 0.12),
+      new pc.Vec3(-1.78, 1.25, 4.8), new pc.Vec3(0.14, 0.18, 0.06),
       glow(new pc.Color(0.12, 0.72, 0.48)), new pc.Color(0.12, 1, 0.58),
       "احفظ — عنبر التمريض", 1.2, "interactive"
     ),
     addPickup(
       app, "Checkpoint_Security", "checkpoint-security",
-      new pc.Vec3(0, 0.48, -10.1), new pc.Vec3(0.34, 0.45, 0.12),
+      new pc.Vec3(1.78, 1.25, -10.1), new pc.Vec3(0.14, 0.18, 0.06),
       glow(new pc.Color(0.12, 0.72, 0.48)), new pc.Color(0.12, 1, 0.58),
       "احفظ — صالة الأمن", 1.2, "interactive"
     ),
