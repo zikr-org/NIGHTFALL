@@ -14,7 +14,7 @@ import { DefenseSystem } from "./systems/DefenseSystem";
 import { CheckpointSystem } from "./systems/CheckpointSystem";
 import { InventorySystem } from "./systems/InventorySystem";
 import { ChapterSystem } from "./systems/ChapterSystem";
-import { ENDING_LINE } from "./content/storyBeats";
+import { ENDING_LINE, ENDING_LINE_ALONE } from "./content/storyBeats";
 import { ObjectiveSystem } from "./systems/ObjectiveSystem";
 import { SoundscapeSystem } from "./systems/SoundscapeSystem";
 import { AudioEngine } from "./systems/AudioEngine";
@@ -166,6 +166,8 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   let interactions: InteractionSystem | null = null;
   let escaped = false;
   let yassinFound = false;
+  /** He has tried the exit and been told to open the lower-store door. */
+  let yassinRequired = false;
 
   const storyPanel = document.querySelector<HTMLElement>("#story-note");
   const storyTitle = document.querySelector<HTMLElement>("#story-note-title");
@@ -191,7 +193,9 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       gateOpen: securityPuzzle?.doorOpen ?? false,
       generatorFuseFound: progress.hasGeneratorFuse,
       substationOnline: progress.substationOnline,
-      escaped
+      escaped,
+      yassinRequired,
+      yassinOpened: yassinFound
     });
 
     if (inventorySummary) {
@@ -332,15 +336,31 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
         }
       } else if (target.id === "hospital-exit") {
         if (progress.substationOnline) {
+          // The door is conditional on her, so every branch below is one of the ways that
+          // condition can be met or missed. None of them is silent: a gate the player cannot
+          // read is the same as a wall.
+          const warning = document.querySelector<HTMLElement>("#threat-warning");
+          const say = (line: string): void => {
+            if (!warning) return;
+            warning.hidden = false;
+            warning.textContent = line;
+          };
           if (companion.isPresent && !yassinFound) {
-            const warning = document.querySelector<HTMLElement>("#threat-warning");
-            if (warning) {
-              warning.hidden = false;
-              warning.textContent = "مش هتمشي من غيره — المخزن التحتي";
-            }
-          } else if (companion.isPresent && companion.distanceToPlayer() < 10) {
+            // Names the place, says a man is behind a door in it, and puts it on the list, so
+            // the information cannot be missed even if the ledger was never read.
+            yassinRequired = true;
+            say("المخزن التحتي جنب الباب. فيه راجل ورا باب مقفول. مش هخرج وأنا سايبه.");
+          } else if (companion.isPresent && !companion.isDead && companion.distanceToPlayer() >= 10) {
+            // Alive and behind him: he walked too fast, which is not the same as losing her.
+            say("ليليان لسه ورا. استناها تقرب");
+          } else if (companion.isPresent) {
             openExitChoice();
           } else {
+            // Two ways to arrive here alone: she died, or the linen store was never opened.
+            // They share the ending line - the C-12 call stopping is the same fact - but not
+            // the body, because a run where he never met her must not tell him about someone
+            // who was never with him.
+            applyEnding(true, companion.isDead);
             escaped = true;
             soundscape.playCue("escape");
             refreshProgressHud();
@@ -523,8 +543,23 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
 
   refreshProgressHud();
 
+  // Two endings, and the panel says which one he got. A run that ends without her closes on a
+  // different line and a different body: it is an ending that costs something, not a failure
+  // screen, and nothing about the objectives changes.
   const victoryLine = document.querySelector<HTMLElement>("#victory-line");
-  if (victoryLine) victoryLine.textContent = ENDING_LINE;
+  const victoryBody = document.querySelector<HTMLElement>("#victory-body");
+  const VICTORY_BODY_WITH_HER = "باب الطوارئ اتفتح. المستشفى سكت وراك.";
+  const VICTORY_BODY_ALONE = "باب الطوارئ اتفتح. طلعت لوحدي، واللي كان معايا فضل جوه.";
+  const VICTORY_BODY_NEVER_FOUND = "باب الطوارئ اتفتح. طلعت لوحدي، والباب قفل على اللي جوه.";
+  function applyEnding(alone: boolean, sheDied = false): void {
+    if (victoryLine) victoryLine.textContent = alone ? ENDING_LINE_ALONE : ENDING_LINE;
+    if (victoryBody) {
+      victoryBody.textContent = !alone
+        ? VICTORY_BODY_WITH_HER
+        : sheDied ? VICTORY_BODY_ALONE : VICTORY_BODY_NEVER_FOUND;
+    }
+  }
+  applyEnding(false);
 
   const newRunButton = document.querySelector<HTMLButtonElement>("#new-run");
   const handleNewRun = (): void => {

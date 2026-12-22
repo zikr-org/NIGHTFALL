@@ -124,7 +124,27 @@ for (const [id, title] of Object.entries(documents)) {
 }
 assert.ok(game.includes("hasGeneratorFuse") && game.includes("substationOnline"), "Substation progression is not wired.");
 assert.ok(objectives.includes('title: "دوّر على فيوز المحطة"'), "Undercroft objective is missing.");
-assert.equal((objectives.match(/title: "/g) ?? []).length, 7, "Expected exactly seven main objectives.");
+// Seven objectives plus one conditional one. The conditional step is the exit gate's
+// explanation: it exists only after the player has tried the door and been told about the lower
+// store, so the list is seven until it is eight and the counter never lies about how many are
+// left. Exactly one step may be conditional, or the list has two ways to grow and no rule.
+assert.equal((objectives.match(/title: "/g) ?? []).length, 8, "Expected seven objectives plus the conditional lower-store step.");
+assert.equal((objectives.match(/conditional: "/g) ?? []).length, 1, "Exactly one objective may be conditional.");
+assert.ok(objectives.includes('conditional: "yassin"'), "The conditional objective must be the lower-store door.");
+
+// The exit cannot be a wall with no handle: trying it has to say where to go and put the step
+// on the list, and the two endings have to be distinguishable.
+assert.ok(game.includes("yassinRequired = true"), "Trying the exit must push the lower-store objective.");
+assert.ok(game.includes("المخزن التحتي جنب الباب"), "The exit warning must name the lower store.");
+assert.ok(game.includes("ليليان لسه ورا"), "Walking ahead of her must be answered, not ignored.");
+const endingBeats = read("src/game/content/storyBeats.ts");
+assert.ok(endingBeats.includes("ENDING_LINE_ALONE"), "The alone ending has no line of its own.");
+assert.ok(game.includes("applyEnding(") && game.includes("VICTORY_BODY_ALONE"), "The two endings are not told apart on the panel.");
+// A run where the linen store was never opened must not tell him about someone he never met:
+// the same ending line, a body that only says what happened.
+assert.ok(game.includes("VICTORY_BODY_NEVER_FOUND"), "The never-found run needs a body that claims no relationship.");
+assert.ok(game.includes("applyEnding(true, companion.isDead)"), "The alone ending must know whether she died or was never found.");
+assert.ok(html.includes('id="victory-body"'), "The victory panel needs a body that the alone ending can rewrite.");
 assert.ok(checkpoint.includes("data.hasGeneratorFuse === undefined"), "Existing version-1 saves must remain valid.");
 assert.equal(manifest.display, "standalone", "PWA display mode must remain standalone.");
 assert.ok(manifest.icons?.some((icon) => icon.src === "/nightfall-icon.svg"), "PWA icon is missing.");
@@ -260,7 +280,7 @@ assert.equal((beats.match(/id: "chapter-0/g) ?? []).length, 7, "Expected exactly
 assert.equal((beats.match(/title: "/g) ?? []).length, 8, "Every beat, including the opening, needs a title.");
 assert.ok(!/TODO|FIXME|placeholder line/i.test(beats), "Story text must not ship placeholders.");
 assert.ok(game.includes("chapters.update(dt, playerPosition.x, playerPosition.z)"), "Chapter cards are not driven by the player's position.");
-assert.ok(game.includes("victoryLine.textContent = ENDING_LINE"), "The ending line is not shown on the victory panel.");
+assert.ok(game.includes("victoryLine.textContent = alone ? ENDING_LINE_ALONE : ENDING_LINE"), "The ending line must be chosen by which ending was reached, not hard-coded to one of them.");
 
 // Every model that ships must be credited in the product, not just in the repository.
 // The credits panel is generated from this register at build time, so an unlisted model

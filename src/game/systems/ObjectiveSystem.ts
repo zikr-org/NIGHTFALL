@@ -6,11 +6,21 @@ export interface ObjectiveState {
   generatorFuseFound: boolean;
   substationOnline: boolean;
   escaped: boolean;
+  /** He has tried the exit and been told what is behind the lower-store door. */
+  yassinRequired: boolean;
+  /** The lower-store door is open. */
+  yassinOpened: boolean;
 }
 
 interface ObjectiveStep {
   id: string;
   title: string;
+  /**
+   * A step that only exists once the game has told him about it. The exit is gated on Yassin,
+   * and a gate the player has no line for is a wall with no handle, so trying the door is what
+   * puts this on the list. Until then the list is seven and the counter says seven.
+   */
+  conditional?: "yassin";
 }
 
 const STEPS: ObjectiveStep[] = [
@@ -20,7 +30,8 @@ const STEPS: ObjectiveStep[] = [
   { id: "gate", title: "افتح بوابة الأمن" },
   { id: "fuse", title: "دوّر على فيوز المحطة" },
   { id: "substation", title: "رجّع الكهربا في غرفة المولّد" },
-  { id: "escape", title: "شغّل باب الطوارئ" }
+  { id: "escape", title: "شغّل باب الطوارئ" },
+  { id: "yassin", title: "افتح باب المخزن التحتي. فيه راجل جواه", conditional: "yassin" }
 ];
 
 /** Derives the active objective and checklist from authoritative gameplay state. */
@@ -33,23 +44,26 @@ export class ObjectiveSystem {
   get isComplete(): boolean { return this.complete; }
 
   update(state: ObjectiveState): void {
-    const completed = [
-      state.flashlightFound,
-      state.utilityKeyFound,
-      state.powerRestored,
-      state.gateOpen,
-      state.generatorFuseFound,
-      state.substationOnline,
-      state.escaped
-    ];
+    const flags: Record<string, boolean> = {
+      flashlight: state.flashlightFound,
+      key: state.utilityKeyFound,
+      power: state.powerRestored,
+      gate: state.gateOpen,
+      fuse: state.generatorFuseFound,
+      substation: state.substationOnline,
+      escape: state.escaped,
+      yassin: state.yassinOpened
+    };
+    const steps = STEPS.filter((step) => !step.conditional || (step.conditional === "yassin" && state.yassinRequired));
+    const completed = steps.map((step) => flags[step.id] ?? false);
     const done = completed.filter(Boolean).length;
-    const next = STEPS.find((_, index) => !completed[index]);
+    const next = steps.find((_, index) => !completed[index]);
 
     if (this.activeElement) {
       this.activeElement.textContent = next ? next.title.toUpperCase() : "خرجت من المستشفى";
     }
     if (this.progressElement) {
-      this.progressElement.textContent = STEPS.map((step, index) =>
+      this.progressElement.textContent = steps.map((step, index) =>
         (completed[index] ? "✓ " : "• ") + step.title
       ).join("\n");
     }
@@ -57,7 +71,7 @@ export class ObjectiveSystem {
     this.complete = state.escaped;
     if (this.victory) this.victory.hidden = !this.complete;
     const counter = document.querySelector<HTMLElement>("#objective-count");
-    if (counter) counter.textContent = done + " من " + STEPS.length;
+    if (counter) counter.textContent = done + " من " + steps.length;
   }
 
   destroy(): void {

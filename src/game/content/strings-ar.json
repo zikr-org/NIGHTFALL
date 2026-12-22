@@ -56,12 +56,6 @@
       ]
     },
     {
-      "text": "<p>باب الطوارئ اتفتح. المستشفى سكت وراك.</p>",
-      "where": [
-        "index.html"
-      ]
-    },
-    {
       "text": "<span>الحالة</span>",
       "where": [
         "index.html"
@@ -347,6 +341,12 @@
       ]
     },
     {
+      "text": "افتح باب المخزن التحتي. فيه راجل جواه",
+      "where": [
+        "src/game/systems/ObjectiveSystem.ts"
+      ]
+    },
+    {
       "text": "افتح باب المخزن اللي تحت",
       "where": [
         "src/game/scenes/GrayboxLevel.ts"
@@ -408,6 +408,18 @@
     },
     {
       "text": "اقرا سجل نقل المرضى",
+      "where": [
+        "src/game/scenes/GrayboxLevel.ts"
+      ]
+    },
+    {
+      "text": "اقرا ملاحظة عامل الغسيل",
+      "where": [
+        "src/game/scenes/GrayboxLevel.ts"
+      ]
+    },
+    {
+      "text": "اقرا ورقة المراقبة",
       "where": [
         "src/game/scenes/GrayboxLevel.ts"
       ]
@@ -892,6 +904,12 @@
       ]
     },
     {
+      "text": "المخزن التحتي جنب الباب. فيه راجل ورا باب مقفول. مش هخرج وأنا سايبه.",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
       "text": "المريض",
       "where": [
         "src/game/content/dhikrLines.ts",
@@ -1118,7 +1136,32 @@
     {
       "text": "باب الطوارئ اتفتح. المستشفى سكت وراك.",
       "where": [
-        "index.html"
+        "index.html",
+        "src/game/Game.ts"
+      ]
+    },
+    {
+      "text": "باب الطوارئ اتفتح. طلعت لوحدي، والباب قفل على اللي جوه.",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
+      "text": "باب الطوارئ اتفتح. طلعت لوحدي، واللي كان معايا فضل جوه.",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
+      "text": "بتمشي بليل",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
+      "text": "بتمشي بليليان — مش معاها كشاف ومش بتعرف تجري · TAB للرجوع",
+      "where": [
+        "src/game/Game.ts"
       ]
     },
     {
@@ -1341,6 +1384,12 @@
       "text": "خد وميض (2 شحنة)",
       "where": [
         "src/game/scenes/GrayboxLevel.ts"
+      ]
+    },
+    {
+      "text": "خرجت لوحدي. الباب قفل ورايا، ومحدش نده عليّا من جوه.",
+      "where": [
+        "src/game/content/storyBeats.ts"
       ]
     },
     {
@@ -1823,6 +1872,12 @@
       ]
     },
     {
+      "text": "ليليان لسه ورا. استناها تقرب",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
       "text": "ليليان معاك — بس مش بتجري",
       "where": [
         "src/game/Game.ts"
@@ -1898,12 +1953,6 @@
       "text": "مش هبص… أمشي وخلاص، أمشي وخلاص.",
       "where": [
         "src/game/content/dhikrLines.ts"
-      ]
-    },
-    {
-      "text": "مش هتمشي من غيره — المخزن التحتي",
-      "where": [
-        "src/game/Game.ts"
       ]
     },
     {

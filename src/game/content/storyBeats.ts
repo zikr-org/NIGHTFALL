@@ -38,6 +38,15 @@ export const OPENING_BEAT: StoryBeat = {
 /** Chapter 07 closes on one thread deliberately left open, per the story bible. */
 export const ENDING_LINE = "النداء اللي في الغرفة C-12 وقف قبل ما تخرج. محدش عرف ليه.";
 
+/**
+ * The ending he gets when he goes through alone.
+ *
+ * Same night, same open thread, and a price he can read: the escape was always conditional on
+ * her, so a run that ends without her must not close on the same line as one that ends with
+ * her. It is an ending, not a failure screen - no objective changes because of it.
+ */
+export const ENDING_LINE_ALONE = "خرجت لوحدي. الباب قفل ورايا، ومحدش نده عليّا من جوه.";
+
 export const STORY_BEATS: StoryBeat[] = [
   {
     id: "chapter-01-ward-c",
