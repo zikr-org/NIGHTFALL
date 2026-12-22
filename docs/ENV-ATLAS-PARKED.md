@@ -96,11 +96,11 @@ fails. The check is cheap, it caught a deliberately broken skeleton on the first
 else in the build would have caught the 549-metre character at all.
 
 
-## The instrument faults, all six
+## The instrument faults, all eight
 
-Six times in one night a measurement was wrong in the same way: it verified a proxy rather than the
-thing itself. They are worth keeping together, because the individual accounts read like accidents
-and the list reads like a pattern.
+Eight times in a day and a night a measurement was wrong in the same way: it verified a proxy rather
+than the thing itself. They are worth keeping together, because the individual accounts read like
+accidents and the list reads like a pattern.
 
 1. **A runtime toggle that never recompiles a material.** PlayCanvas binds the reflection source at
    shader-compile time, so switching the environment map at runtime changed nothing and three
@@ -127,15 +127,23 @@ and the list reads like a pattern.
    1.8 m in front of and below the character. One axis of one box is the same mistake as
    `skins[0]`, and it cost six hours of chasing an animation that was never wrong.
 
+8. **A comparison whose two frames were not held the same way.** The beam's intensity decays as the
+   battery drains, so two frames taken seconds apart differed by 77% of the frame, all of it the beam
+   pool, and that read as a result. With the intensity pinned to the same value every frame and
+   `castShadows` the only difference between the pair, the real effect is 24.8% of the frame and every
+   changed pixel is darker. Same shape as the torch-off control that never turned off: two things
+   compared as if they were held still while one of them was moving.
+
 The rule: a number or a frame is evidence only when you can say what it measured. Before acting on
 an implausible reading, ask what else could produce it - a stale cache, an unbound shader, the first
-element of a collection, a card over the lens, a scene that had not finished loading. Five of these
-six were caught by somebody disbelieving the reading rather than by any check we have.
+element of a collection, a card over the lens, a scene that had not finished loading, a battery
+draining under the comparison. Most of them were caught by somebody disbelieving the reading rather
+than by any check we have.
 
-## The seventh fault was not a bad measurement
+## The fault that was not a bad measurement
 
-The other six were measurements of the wrong thing. This one was a measurement of the right thing
-that disagreed with the engine, because the engine was following a rule nobody had read:
+The faults in the list above were measurements of the wrong thing. This one was a measurement of the
+right thing that disagreed with the engine, because the engine was following a rule nobody had read:
 
 > Only the joint transforms are applied to the skinned mesh; the transform of the skinned mesh node
 > MUST be ignored. - glTF 2.0, Skinned Mesh Nodes
