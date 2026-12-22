@@ -818,6 +818,39 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
     )
   );
 
+  // Four more cells, one in each place the torch gives out: the security gate at the end of the
+  // first hall, the generator room, the records room and the exit vestibule. They sit at floor
+  // height because a loose battery is on the floor - the prop's own base is its origin, so a
+  // pickup at 0.05 stands the cell on the concrete instead of hanging it in the air. Each one
+  // carries its own id: a checkpoint restores collected pickups by id, and four targets sharing
+  // "battery" would all come back collected after one was taken.
+  pickups.push(
+    addPickup(
+      app, "Pickup_Battery_Gate", "battery-gate",
+      new pc.Vec3(-1.75, 0.05, -14.3), new pc.Vec3(0.2, 0.34, 0.16),
+      glow(new pc.Color(0.25, 0.72, 0.82)), new pc.Color(0.22, 0.72, 1),
+      "خد بطارية", 1.2
+    ),
+    addPickup(
+      app, "Pickup_Battery_Generator", "battery-generator",
+      new pc.Vec3(-3.9, 0.05, -47.3), new pc.Vec3(0.2, 0.34, 0.16),
+      glow(new pc.Color(0.25, 0.72, 0.82)), new pc.Color(0.22, 0.72, 1),
+      "خد بطارية", 1.2
+    ),
+    addPickup(
+      app, "Pickup_Battery_Records", "battery-records",
+      new pc.Vec3(3.0, 0.05, -37.0), new pc.Vec3(0.2, 0.34, 0.16),
+      glow(new pc.Color(0.25, 0.72, 0.82)), new pc.Color(0.22, 0.72, 1),
+      "خد بطارية", 1.2
+    ),
+    addPickup(
+      app, "Pickup_Battery_Vestibule", "battery-vestibule",
+      new pc.Vec3(-2.1, 0.05, -53.9), new pc.Vec3(0.2, 0.34, 0.16),
+      glow(new pc.Color(0.25, 0.72, 0.82)), new pc.Color(0.22, 0.72, 1),
+      "خد بطارية", 1.2
+    )
+  );
+
   // Optional manual checkpoints and the final undercroft emergency exit.
   pickups.push(
     addPickup(

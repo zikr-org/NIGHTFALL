@@ -370,6 +370,10 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
         dhikr.notify("found");
         break;
       case "battery":
+      case "battery-gate":
+      case "battery-generator":
+      case "battery-records":
+      case "battery-vestibule":
         progress.batteriesCollected += 1;
         flashlight.addCharge(32);
         break;

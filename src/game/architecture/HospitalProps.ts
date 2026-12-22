@@ -92,11 +92,18 @@ function flashlight(parent: pc.Entity, mats: PropMaterials): void {
   part(parent, "box", new pc.Vec3(0.018, 0.012, 0.05), new pc.Vec3(0, 0.055, 0.02), mats.rubber);
 }
 
-/** A battery: a cell with a bright band, standing up the way a loose battery does not. */
+/**
+ * A battery: a body, a darker band and a cap that stands proud of the body.
+ *
+ * The silhouette is the point. At this size under a torch beam a cylinder is a grey blob, and the
+ * band is what separates a cell from the cartridges and vials lying around the same rooms. The cap
+ * steps up out of the body rather than sitting flush, so the top end reads as an end.
+ */
 function battery(parent: pc.Entity, mats: PropMaterials): void {
   part(parent, "cylinder", new pc.Vec3(0.028, 0.09, 0.028), new pc.Vec3(0, 0.045, 0), mats.plastic);
-  part(parent, "cylinder", new pc.Vec3(0.0285, 0.02, 0.0285), new pc.Vec3(0, 0.062, 0), mats.brass);
-  part(parent, "cylinder", new pc.Vec3(0.012, 0.012, 0.012), new pc.Vec3(0, 0.096, 0), mats.steel);
+  part(parent, "cylinder", new pc.Vec3(0.0295, 0.022, 0.0295), new pc.Vec3(0, 0.058, 0), mats.rubber);
+  part(parent, "cylinder", new pc.Vec3(0.016, 0.014, 0.016), new pc.Vec3(0, 0.097, 0), mats.steel);
+  part(parent, "cylinder", new pc.Vec3(0.009, 0.006, 0.009), new pc.Vec3(0, 0.107, 0), mats.brass);
 }
 
 /** A medkit: enamel case, a red cross on the lid, and a handle. */
@@ -136,7 +143,10 @@ export function dressPickups(pickups: PickupTarget[], mats: ArchitectureMaterial
   const props = makeMaterials(mats);
   let dressed = 0;
   for (const pickup of pickups) {
-    const build = DRESSED[pickup.id as string];
+    // The prop is chosen by the thing, not by the exact id: four cells with four ids are all
+    // batteries, and the part before the first dash is what says so.
+    const id = pickup.id as string;
+    const build = DRESSED[id] ?? DRESSED[id.split("-")[0]];
     const entity = pickup.entity;
     if (!build || !entity || entity.name.startsWith("Prop_")) continue;
     // The box was the placeholder; the prop is the object.

@@ -1436,6 +1436,24 @@
       ]
     },
     {
+      "text": "شعاع أوسع",
+      "where": [
+        "src/game/systems/FlashlightSystem.ts"
+      ]
+    },
+    {
+      "text": "شعاع ضيق",
+      "where": [
+        "src/game/systems/FlashlightSystem.ts"
+      ]
+    },
+    {
+      "text": "شعاع واسع",
+      "where": [
+        "src/game/systems/FlashlightSystem.ts"
+      ]
+    },
+    {
       "text": "شغّل الدايرة الحمرا",
       "where": [
         "src/game/scenes/GrayboxLevel.ts"

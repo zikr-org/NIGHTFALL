@@ -1,10 +1,50 @@
 import * as pc from "playcanvas";
 
 /**
- * A camera-mounted spotlight with a finite battery.
+ * The torch: a camera-mounted spotlight with a finite battery and two beams.
  * The light component's native beam points along local -Y, so it is rotated
  * 90 degrees around X to align with the camera's local -Z view direction.
+ *
+ * Two intensities, because a corridor and a room want different light. Narrow-bright is the
+ * default: a tight cone that reaches further and costs more charge. Wide-soft is dimmer, shorter
+ * and cheaper, for reading a room rather than finding a doorway. The HUD reports the drain in
+ * percentage points per second for the beam that is on, so the cost of the choice is visible
+ * rather than something the player finds out by going dark.
  */
+export interface BeamPreset {
+  readonly id: "narrow" | "wide";
+  readonly label: string;
+  readonly intensity: number;
+  readonly range: number;
+  readonly innerConeAngle: number;
+  readonly outerConeAngle: number;
+  /** Percentage points of charge per second of continuous use. */
+  readonly drainPerSecond: number;
+}
+
+const BEAMS: Record<BeamPreset["id"], BeamPreset> = {
+  narrow: {
+    id: "narrow",
+    label: "شعاع ضيق",
+    intensity: 5.4,
+    range: 24,
+    innerConeAngle: 9,
+    outerConeAngle: 17,
+    drainPerSecond: 0.32
+  },
+  wide: {
+    id: "wide",
+    label: "شعاع واسع",
+    intensity: 2.4,
+    range: 14,
+    innerConeAngle: 22,
+    outerConeAngle: 40,
+    drainPerSecond: 0.2
+  }
+};
+
+const DEFAULT_BEAM: BeamPreset["id"] = "narrow";
+
 export class FlashlightSystem {
   private readonly keyboard?: pc.Keyboard;
   private readonly beam: pc.Entity;
@@ -15,24 +55,26 @@ export class FlashlightSystem {
   private active = false;
   private suppressed = false;
   private charge = 0;
+  private beamMode: BeamPreset["id"] = DEFAULT_BEAM;
   private lastStatus = "";
 
-  private readonly handleToggle = (): void => {
-    this.toggle();
+  private readonly handleCycle = (): void => {
+    this.cycle();
     this.refreshHud();
   };
 
   constructor(app: pc.Application, camera: pc.Entity) {
     this.keyboard = app.keyboard ?? undefined;
 
+    const preset = this.preset;
     this.beam = new pc.Entity("PlayerFlashlightBeam");
     this.beam.addComponent("light", {
       type: "spot",
       color: new pc.Color(0.82, 0.9, 1),
-      intensity: 4.2,
-      range: 22,
-      innerConeAngle: 13,
-      outerConeAngle: 25,
+      intensity: preset.intensity,
+      range: preset.range,
+      innerConeAngle: preset.innerConeAngle,
+      outerConeAngle: preset.outerConeAngle,
       castShadows: false
     });
     this.beam.setLocalPosition(0, -0.08, -0.18);
@@ -40,7 +82,7 @@ export class FlashlightSystem {
     camera.addChild(this.beam);
     this.beam.enabled = false;
 
-    this.toggleButton?.addEventListener("click", this.handleToggle);
+    this.toggleButton?.addEventListener("click", this.handleCycle);
     this.refreshHud();
   }
 
@@ -54,6 +96,15 @@ export class FlashlightSystem {
 
   get batteryPercent(): number {
     return Math.ceil(this.charge);
+  }
+
+  /** The beam that is selected, whether or not the torch is currently on. */
+  get beamId(): BeamPreset["id"] {
+    return this.beamMode;
+  }
+
+  private get preset(): BeamPreset {
+    return BEAMS[this.beamMode];
   }
 
   /** Grants the flashlight once and initializes its first battery charge. */
@@ -71,7 +122,8 @@ export class FlashlightSystem {
     this.owned = owned;
     this.charge = owned && Number.isFinite(charge) ? Math.max(0, Math.min(100, charge)) : 0;
     this.active = false;
-    this.beam.enabled = false;
+    this.beamMode = DEFAULT_BEAM;
+    this.applyBeam();
     this.refreshHud();
   }
 
@@ -92,28 +144,39 @@ export class FlashlightSystem {
     this.refreshHud();
   }
 
-  toggle(): void {
-    if (this.suppressed) return;
-    if (!this.owned || this.charge <= 0) {
+  /**
+   * One press moves the torch through its three states: off, narrow, wide, off. Switching on always
+   * gives the default beam, so a player who left it wide does not have to remember to set it back.
+   * The dock button and the F key both call this, so the button says what the key will do.
+   */
+  cycle(): void {
+    if (this.suppressed || !this.owned || this.charge <= 0) {
       this.active = false;
       this.beam.enabled = false;
       this.refreshHud();
       return;
     }
 
-    this.active = !this.active;
-    this.beam.enabled = this.active;
+    if (!this.active) {
+      this.beamMode = DEFAULT_BEAM;
+      this.active = true;
+    } else if (this.beamMode === "narrow") {
+      this.beamMode = "wide";
+    } else {
+      this.active = false;
+    }
+
+    this.applyBeam();
     this.refreshHud();
   }
 
   update(dt: number): void {
     if (this.keyboard?.wasPressed(pc.KEY_F)) {
-      this.toggle();
+      this.cycle();
     }
 
     if (this.active) {
-      // A full battery lasts roughly four minutes of continuous use.
-      this.charge = Math.max(0, this.charge - dt * 0.25);
+      this.charge = Math.max(0, this.charge - dt * this.preset.drainPerSecond);
       if (this.charge === 0) {
         this.active = false;
         this.beam.enabled = false;
@@ -124,14 +187,30 @@ export class FlashlightSystem {
   }
 
   destroy(): void {
-    this.toggleButton?.removeEventListener("click", this.handleToggle);
+    this.toggleButton?.removeEventListener("click", this.handleCycle);
     this.beam.destroy();
   }
 
+  /** Point the light at the selected beam. The cone angles are what make the two beams different. */
+  private applyBeam(): void {
+    const preset = this.preset;
+    if (this.beam.light) {
+      this.beam.light.intensity = preset.intensity;
+      this.beam.light.range = preset.range;
+      this.beam.light.innerConeAngle = preset.innerConeAngle;
+      this.beam.light.outerConeAngle = preset.outerConeAngle;
+    }
+    this.beam.enabled = this.active;
+  }
+
   private refreshHud(): void {
+    const preset = this.preset;
+    const percent = Math.ceil(this.charge);
     const label = !this.owned
       ? "الكشاف: لسه ملقيتهوش"
-      : `الكشاف: ${this.active ? "شغال" : "مقفول"} · البطارية ${Math.ceil(this.charge)}%`;
+      : this.active
+        ? `الكشاف: شغال · ${preset.label} · البطارية ${percent}% · بتنقص ${preset.drainPerSecond.toFixed(2)}% في الثانية`
+        : `الكشاف: مقفول · ${preset.label} · البطارية ${percent}% · بتنقص ${preset.drainPerSecond.toFixed(2)}% في الثانية`;
 
     if (label !== this.lastStatus && this.statusElement) {
       this.statusElement.textContent = label;
@@ -140,7 +219,8 @@ export class FlashlightSystem {
 
     if (this.toggleButton) {
       this.toggleButton.disabled = !this.owned || this.charge <= 0 || this.suppressed;
-      this.toggleButton.textContent = this.active ? "اقفل الكشاف" : "شغّل الكشاف";
+      // The label is the next state, not the current one: off, then the wider beam, then off again.
+      this.toggleButton.textContent = !this.active ? "شغّل الكشاف" : this.beamMode === "narrow" ? "شعاع أوسع" : "اقفل الكشاف";
       this.toggleButton.setAttribute("aria-pressed", String(this.active));
     }
   }
