@@ -1241,7 +1241,12 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
       // Painted plaster above the dado, at 2.4 m a repeat, kept pale and slightly green.
       applySurface(mats.wallPaint, wall, 2.4, { gloss: 0.13, metalness: 0.0, tint: new pc.Color(0.7, 0.73, 0.68) });
       // Tiles 141 is a 2 m tile field, so one repeat is 2 m.
-      applySurface(mats.dado, dado, 2.0, { gloss: 0.34, metalness: 0.02, tint: new pc.Color(0.88, 0.88, 0.85) });
+      // The dado is the one surface a torch gets close to, and it was the one surface that blew
+      // out: pale tile at gloss 0.34 under a spot at arm's length measured 254/255 with 99% of the
+      // band at or above 240, which reads as a white bar rather than as tile. Dropping the
+      // specular and taking the albedo down leaves the tiles readable under the beam without
+      // dimming the torch, which is the light the whole game is played by.
+      applySurface(mats.dado, dado, 2.0, { gloss: 0.02, metalness: 0.02, tint: new pc.Color(0.68, 0.68, 0.65) });
       applySurface(mats.ceilingTile, ceiling, 2.4, { gloss: 0.1, metalness: 0.0, tint: new pc.Color(0.74, 0.74, 0.71) });
       applySurface(mats.floorService, wall, 2.4, { gloss: 0.3, metalness: 0.02, tint: new pc.Color(0.42, 0.43, 0.4) });
       // The terrazzo map measures mean sRGB 209/204/198 - linear albedo about 0.65 before any tint,

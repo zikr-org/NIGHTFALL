@@ -348,9 +348,11 @@ export async function applyHospitalLook(app: pc.Application, level: GrayboxScene
     gloss: toGlossMap(app, kit.dado.rough),
     tile: 2.0,
     bumpiness: 0.2,
-    glossBase: 0.34,
+    // Same value as the kit's own dado: the ward band and the corridor band have to read as one
+    // material, and this is the surface the torch is pointed at.
+    glossBase: 0.02,
     metalness: 0.02,
-    tint: new pc.Color(0.88, 0.88, 0.85)
+    tint: new pc.Color(0.68, 0.68, 0.65)
   } : null;
 
   const { wall, floor, concrete, trim } = level.materials;

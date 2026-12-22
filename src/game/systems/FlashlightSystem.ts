@@ -78,7 +78,16 @@ export class FlashlightSystem {
       // A torch that cannot cast a shadow is a torch whose light goes through walls, and the
       // whole design of this game is a dark corridor and one beam. The tier decides the cost:
       // RenderQuality turns this off at the low tier and leaves it on where a phone actually runs.
-      castShadows: true
+      castShadows: true,
+      // Per-light bias, because the global 0.05 / 0.03 in RenderQuality is tuned for the
+      // corridor's big flat walls and this beam is a narrow spot held at arm's length. Measured
+      // on the ward dado from the doorway: at 0.05 / 0.03 the tile band under the beam carried
+      // horizontal stripes with a row ripple of 59.6 - the beam self-shadowing across its own
+      // grazing surface - and at 0.02 / 0.06 the same frame measured 0.12. The stripes were never
+      // the tile rows and never the normal map; they were shadow acne on a surface the spot was
+      // hitting at a shallow angle.
+      shadowBias: 0.02,
+      normalOffsetBias: 0.06
     });
     this.beam.setLocalPosition(0, -0.08, -0.18);
     this.beam.setLocalEulerAngles(90, 0, 0);
