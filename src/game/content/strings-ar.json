@@ -425,18 +425,6 @@
       ]
     },
     {
-      "text": "اقرا ملاحظة عامل الغسيل",
-      "where": [
-        "src/game/scenes/GrayboxLevel.ts"
-      ]
-    },
-    {
-      "text": "اقرا ورقة المراقبة",
-      "where": [
-        "src/game/scenes/GrayboxLevel.ts"
-      ]
-    },
-    {
       "text": "اقرا ورقة المريض",
       "where": [
         "src/game/scenes/GrayboxLevel.ts"
@@ -678,6 +666,12 @@
       "text": "الشنطة",
       "where": [
         "index.html"
+      ]
+    },
+    {
+      "text": "الصاحي",
+      "where": [
+        "src/game/systems/MonsterRoster.ts"
       ]
     },
     {
@@ -1165,18 +1159,6 @@
       ]
     },
     {
-      "text": "بتمشي بليل",
-      "where": [
-        "src/game/Game.ts"
-      ]
-    },
-    {
-      "text": "بتمشي بليليان — مش معاها كشاف ومش بتعرف تجري · TAB للرجوع",
-      "where": [
-        "src/game/Game.ts"
-      ]
-    },
-    {
       "text": "بتنفس… بتنفس… سامعك.",
       "where": [
         "src/game/content/dhikrLines.ts"
@@ -1539,6 +1521,12 @@
       ]
     },
     {
+      "text": "سمعت الزعيق. وهو لسه بيقوم.",
+      "where": [
+        "src/game/systems/MonsterRoster.ts"
+      ]
+    },
+    {
       "text": "سورة الإخلاص",
       "where": [
         "src/game/content/dhikrLines.ts"
@@ -1631,9 +1619,23 @@
       ]
     },
     {
+      "text": "صوت باب بيتقفل ورايا. مش اللي في إيدي.",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
       "text": "صوت مؤقت",
       "where": [
+        "index.html",
         "src/game/systems/DhikrSystem.ts"
+      ]
+    },
+    {
+      "text": "صوت مُولَّد",
+      "where": [
+        "index.html",
+        "src/game/systems/CompanionVoice.ts"
       ]
     },
     {
@@ -1779,6 +1781,12 @@
       "text": "قولت اسم قريته على ورق بس.\\n\\nحاجة على الناحية التانية بطلت تتحرك. بعد شوية رد صوت، رفيع، ومن زمان ما اتكلمش.\\n\\nالباب ما فتحتوش.",
       "where": [
         "src/game/Game.ts"
+      ]
+    },
+    {
+      "text": "كان بيتنفس من الأول.",
+      "where": [
+        "src/game/systems/MonsterRoster.ts"
       ]
     },
     {
@@ -2243,19 +2251,6 @@
       "text": "• دور على الكشاف",
       "where": [
         "index.html"
-      ]
-    },
-    {
-      "text": "صوت مُولَّد",
-      "where": [
-        "index.html",
-        "src/game/systems/CompanionVoice.ts"
-      ]
-    },
-    {
-      "text": "صوت باب بيتقفل ورايا. مش اللي في إيدي.",
-      "where": [
-        "src/game/Game.ts"
       ]
     }
   ]

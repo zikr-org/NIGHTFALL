@@ -405,6 +405,7 @@ Two observations recorded, not fixed:
   the wall is centred on `wardOuterX` and the panels were placed at `wardOuterX - 0.02`. Anything
   else hung on that wall must come off the face at `wardOuterX - wallThickness / 2`.
 
+<<<<<<< HEAD
 ## Two doors, and only one of them is the linen store
 
 Walking the ending in a harness cost twenty minutes to this, so it is written down. `lower-store-door`
@@ -416,3 +417,22 @@ rather than as the wrong door. Open the linen store first, then walk to the exit
 
 The other thing this walk taught: a teleport that lands inside a pickup's own origin clears the
 interaction prompt. Stand a step in front of it, not on it.
+=======
+## The eighth fault: a frame that is plausible and wrong
+
+Four shots in a row on the same build, same camera, same freecam arguments. The first returned the
+bed with the patient on it. The next returned a bare wall with the torch blob on it, twice, with no
+error anywhere: the page logged its normal boot, the architecture reported 2723 modules and 59 draw
+calls, the freecam logged the pose it applied, and the shutter wrote a PNG. The last two crashed the
+harness outright.
+
+That is worse than the crash. A crash tells you it failed. A plausible wrong frame looks exactly
+like evidence, and it will be read as evidence by anyone who was not there when it was taken. The
+same run had 76 chrome processes left behind by earlier shots whose bash call had timed out, and the
+frames that came back wrong are the frames taken while they were accumulating: a software renderer
+under memory pressure will render the scene it has, not the scene you asked for.
+
+The rule this leaves: a frame only counts if the run that produced it also printed the numbers you
+expect for the build - module count, draw calls - AND you looked at it. If the numbers are right and
+the picture is wrong, believe the picture and stop, because the picture is what the player sees.
+>>>>>>> 195b575 (env: the wards furnished, the patient a sheet, and the building mapped)

@@ -79,8 +79,12 @@ export function validateRegister({ header, rows, missingColumns }) {
     if (!VALID_STATUS.has(row.status)) problems.push(`${where}: status "${row.status}" is not in_use or removed`);
     if (!row.role) problems.push(`${where}: no role`);
     if (!row.licence) problems.push(`${where}: no licence`);
-    if (!row.licence_url) problems.push(`${where}: no licence URL`);
-    if (!row.source_url) problems.push(`${where}: no source URL`);
+    // A URL is only required when the asset came from somewhere external. An owner-supplied file
+    // arrived as an archive from the person who owns the game; there is no page to point at, and
+    // demanding one invites a made-up link. Such a row says so in its licence instead.
+    const ownerSupplied = !row.source_url && /owner-supplied/i.test(row.licence || "");
+    if (!row.licence_url && !ownerSupplied) problems.push(`${where}: no licence URL - a licence URL is required when the source is external, and only then`);
+    if (!row.source_url && !ownerSupplied) problems.push(`${where}: no source URL, and the licence does not say it is owner-supplied`);
 
     if (row.status === "in_use") {
       if (!row.planned_file) problems.push(`${where}: in_use row has no planned file name`);

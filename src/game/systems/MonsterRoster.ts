@@ -23,7 +23,7 @@
  * rate by speed, which is what clipSpeedReference is for.
  */
 
-export type MonsterId = "stalker" | "crawler" | "presence" | "nurse" | "patient" | "warden";
+export type MonsterId = "stalker" | "crawler" | "presence" | "nurse" | "patient" | "warden" | "zombie";
 
 /**
  * How a creature closes on the player. The state machine is shared; this is what makes
@@ -284,6 +284,39 @@ export const MONSTERS: MonsterDefinition[] = [
     behavior: { awakenRadius: 20, noticeRadius: 14, noticeCone: 110, huntRadius: 10, scareRadius: 2.0, resetRadius: 12 },
     threatLine: "الغفير ساب المحطة",
     scareLine: "حطّ إيده في الباب."
+  },
+  {
+    id: "zombie",
+    name: "الصاحي",
+    signature: "a wet cough that starts before the body does, then a bare heel on tile",
+    movement: "it gets up in stages, and every stage is a decision it has to make again",
+    modelUrl: "/models/zombie.glb",
+    // The corridor at z -36, which is open floor on the walked route rather than a room the
+    // player might not enter. The asset is 1.824 m as imported, so the eye sits just under it.
+    spawn: { x: -1.2, z: -36.0 },
+    yaw: 90,
+    scale: 1,
+    eyeHeight: 1.7,
+    eyeLocal: { x: 0.03, y: 0.02, z: -0.09 },
+    eyeColor: [0.95, 0.85, 0.55],
+    tone: 1.4,
+    // The asset names its clips itself: idle1, walk, run, atack1. The misspelling is kept on
+    // purpose - a renamed clip is a clip that does not play. death1, death2 and gethit exist in
+    // the file and are deliberately unmapped: the game has no death or hit state for a creature.
+    gait: {
+      patrolSpeed: 0.8,
+      huntSpeed: 2.6,
+      idleClip: "idle1",
+      moveClip: "walk",
+      huntClip: "run",
+      scareClip: "atack1",
+      clipSpeedReference: 1.0,
+      footfallInterval: 1.1
+    },
+    trait: "relentless",
+    behavior: { awakenRadius: 16, noticeRadius: 11, noticeCone: 140, huntRadius: 8, scareRadius: 1.9, resetRadius: 10 },
+    threatLine: "سمعت الزعيق. وهو لسه بيقوم.",
+    scareLine: "كان بيتنفس من الأول."
   }
 ];
 

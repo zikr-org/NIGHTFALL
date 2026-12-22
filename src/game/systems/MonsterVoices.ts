@@ -33,13 +33,18 @@ interface VoiceChannel {
  * amplitudes, so each gets the gain that lands it at the same peak as the crawler. The
  * point is that the player hears which creature it is, not which one is loudest.
  */
-const VOICE_LEVEL: Record<MonsterId, number> = {
+const VOICE_LEVEL: Record<string, number> = {
   stalker: 1,
   crawler: 0.7,
   presence: 1,
   nurse: 52,
   patient: 23,
-  warden: 32
+  warden: 32,
+  /**
+   * The seventh creature, the one that was a person and is now up and walking. Its recipes
+   * are written quieter in absolute terms than the six whispers, so it carries a bigger trim.
+   */
+  zombie: 28
 };
 
 const reducedMotion = (): boolean => document.documentElement.dataset.reducedMotion === "true";
@@ -139,7 +144,7 @@ export class MonsterVoices {
       }
       if (state.id === "presence") this.ensureDrone(channel, state.motion === "hunt" ? 0.07 : 0.045);
       // Makeup for distance, so a creature across the corridor is still a creature.
-      const level = VOICE_LEVEL[state.id] ?? 1;
+      const level = VOICE_LEVEL[state.id] ?? VOICE_LEVEL.zombie;
       const makeup = Math.min(60, level * (1 + Math.max(0, state.distance - 5) * 0.12));
       channel.gain.gain.setTargetAtTime(makeup, now, 0.4);
 
@@ -195,6 +200,7 @@ export class MonsterVoices {
   private step(state: VoiceState, channel: VoiceChannel): void {
     const out = channel.gain;
     const heavy = state.motion === "hunt";
+    if (this.isSeventh(state.id)) { this.seventhStep(out, heavy); return; }
     switch (state.id) {
       case "stalker": {
         // A long stride with one leg dragging: the wet slap lands on every second step,
@@ -254,6 +260,7 @@ export class MonsterVoices {
 
   private breath(state: VoiceState, channel: VoiceChannel): void {
     const out = channel.gain;
+    if (this.isSeventh(state.id)) { this.seventhBreath(out); return; }
     switch (state.id) {
       case "stalker":
         this.noise(out, 0.05, "bandpass", 700, 1.4, 0.85);
@@ -283,6 +290,7 @@ export class MonsterVoices {
   }
 
   private notice(id: MonsterId, out: AudioNode): void {
+    if (this.isSeventh(id)) { this.seventhRoar(out, 1.5, 0.9); return; }
     switch (id) {
       case "stalker":
         this.tone(out, 132, 1.1, "sawtooth", 0.13, 74);
@@ -314,6 +322,7 @@ export class MonsterVoices {
   }
 
   private hunt(id: MonsterId, out: AudioNode): void {
+    if (this.isSeventh(id)) { this.seventhGrowl(out, 0.55, 0.6); return; }
     switch (id) {
       case "stalker":
         this.tone(out, 118, 0.5, "sawtooth", 0.05, 96);
@@ -341,6 +350,7 @@ export class MonsterVoices {
   private scare(id: MonsterId, out: AudioNode): void {
     const context = this.engine.context;
     if (!context) return;
+    if (this.isSeventh(id)) { this.seventhRoar(out, 1.9, 1); return; }
     switch (id) {
       case "stalker":
         this.tone(out, 340, 0.5, "sawtooth", 0.2, 62);
@@ -376,6 +386,7 @@ export class MonsterVoices {
   }
 
   private calm(id: MonsterId, out: AudioNode): void {
+    if (this.isSeventh(id)) { this.noise(out, 0.55, "lowpass", 700, 0.9, 0.1); return; }
     switch (id) {
       case "presence":
         this.tone(out, 120, 2.0, "sine", 0.05, 60);
@@ -389,7 +400,108 @@ export class MonsterVoices {
     }
   }
 
+
+  // ---------------------------------------------------- the seventh creature
+
+  /**
+   * The seventh creature: the one that was a person and is now up and walking.
+   *
+   * Every other creature in the game is a sound without a body in it: clicks, whispers, a
+   * drone, a horn. This one is the opposite, because the thing that makes it frightening is
+   * that it is still somebody. So the voice is built from breath and formants rather than
+   * from tones: a saw through two moving formants gives a throat, a wet click gives a mouth,
+   * and a flat heavy foot gives weight. It also carries a rasp at 2.1 kHz and a buckle at
+   * 2.6 kHz, because a body alone is not locatable in a dark corridor - the high band is
+   * what tells the player which way to run.
+   */
+  private isSeventh(id: string): boolean {
+    return id === "zombie";
+  }
+
+  private seventhStep(out: AudioNode, heavy: boolean): void {
+    this.tone(out, 64, heavy ? 0.3 : 0.24, "sine", 0.24, 44);
+    this.noise(out, 0.13, "lowpass", 300, 0.9, 0.13);
+    this.noise(out, 0.05, "bandpass", 950, 5, 0.05, 0.03);
+    // The buckle again: bearing, not presence.
+    if (Math.random() < 0.55) this.tone(out, 2600 + Math.random() * 600, 0.05, "triangle", 0.05, 1800, 0.05);
+  }
+
+  private seventhBreath(out: AudioNode): void {
+    this.formantVoice(out, 1.0, 104, 86, 0.55);
+    this.noise(out, 0.45, "bandpass", 2100, 1.3, 0.035, 0.05);
+  }
+
+  private seventhGrowl(out: AudioNode, duration: number, level: number): void {
+    this.formantVoice(out, duration, 118, 92, level);
+    this.noise(out, duration, "bandpass", 2200, 1.2, 0.05);
+  }
+
+  private seventhRoar(out: AudioNode, duration: number, level: number): void {
+    const context = this.engine.context;
+    if (!context) return;
+    const now = context.currentTime;
+    const osc = context.createOscillator();
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(92, now);
+    osc.frequency.linearRampToValueAtTime(152, now + duration * 0.35);
+    osc.frequency.exponentialRampToValueAtTime(72, now + duration);
+    const first = context.createBiquadFilter();
+    first.type = "bandpass";
+    first.Q.value = 3;
+    first.frequency.setValueAtTime(480, now);
+    first.frequency.linearRampToValueAtTime(920, now + duration * 0.4);
+    first.frequency.linearRampToValueAtTime(560, now + duration);
+    const second = context.createBiquadFilter();
+    second.type = "bandpass";
+    second.frequency.value = 1180;
+    second.Q.value = 5;
+    const gain = context.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(level, now + duration * 0.22);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    osc.connect(first);
+    osc.connect(second);
+    first.connect(gain);
+    second.connect(gain);
+    gain.connect(out);
+    osc.start(now);
+    osc.stop(now + duration + 0.05);
+    // The rasp on top of the roar: the air in a throat that is not breathing properly.
+    this.noise(out, duration, "bandpass", 2300, 1.1, 0.09);
+  }
+
+  /** A voiced sound with two formants over it: the difference between a tone and a throat. */
+  private formantVoice(out: AudioNode, duration: number, from: number, to: number, level: number): void {
+    const context = this.engine.context;
+    if (!context) return;
+    const now = context.currentTime;
+    const osc = context.createOscillator();
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(from, now);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(30, to), now + duration);
+    const first = context.createBiquadFilter();
+    first.type = "bandpass";
+    first.frequency.value = 520;
+    first.Q.value = 4;
+    const second = context.createBiquadFilter();
+    second.type = "bandpass";
+    second.frequency.value = 1150;
+    second.Q.value = 6;
+    const gain = context.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(level, now + duration * 0.25);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    osc.connect(first);
+    osc.connect(second);
+    first.connect(gain);
+    second.connect(gain);
+    gain.connect(out);
+    osc.start(now);
+    osc.stop(now + duration + 0.05);
+  }
+
   // ------------------------------------------------------------- primitives
+
 
   private tone(
     destination: AudioNode,

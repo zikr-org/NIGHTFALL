@@ -188,9 +188,10 @@ if (write) {
   process.exit(0);
 }
 
-const approved = existsSync(REGISTER)
-  ? new Set(JSON.parse(readFileSync(REGISTER, "utf8")).strings.map((entry) => entry.text))
-  : new Set();
+const registered = existsSync(REGISTER)
+  ? JSON.parse(readFileSync(REGISTER, "utf8")).strings.map((entry) => entry.text)
+  : [];
+const approved = new Set(registered);
 
 const problems = [];
 for (const [text, files] of strings) {
@@ -199,6 +200,15 @@ for (const [text, files] of strings) {
 for (const text of approved) {
   if (!strings.has(text)) problems.push(`Register entry no longer rendered anywhere: "${text}"`);
 }
+// A duplicate row is invisible to the set above, so a deletion can hide behind one: the register
+// can lose a string and still read as complete because the same text sits in it twice. It must
+// hold each text once.
+const seen = new Set();
+const duplicates = new Set();
+for (const text of registered) {
+  if (seen.has(text)) duplicates.add(text); else seen.add(text);
+}
+for (const text of duplicates) problems.push(`Register carries the same string twice: "${text}"`);
 for (const leak of latinLeaks(ROOT)) problems.push(`Latin-only player-facing string: ${leak}`);
 
 if (selfTest) {

@@ -85,6 +85,10 @@ function groupFor(authorUrl, sourceUrl) {
 
 /** The credit line in the exact form the register specifies. */
 export function creditLine(record) {
+  // An owner-supplied body has no page to link to and nobody to credit but the person who
+  // already owns the game. Crediting him to himself in his own credits screen reads oddly, so
+  // the line says where the file came from instead of pretending it has an author and a URL.
+  if (!record.sourceUrl && !record.licenceUrl) return `${record.title} - supplied by the project owner`;
   const author = record.author ? ` by ${record.author}` : "";
   return `"${record.title}"${author} - ${record.licence} - ${record.sourceUrl}`;
 }
@@ -287,11 +291,16 @@ export function registerProblems(modelsDir) {
   for (const record of records) {
     if (!record.title) problems.push(`Licence row for ${record.file} has no title.`);
     if (!record.licence) problems.push(`Licence row for ${record.file} has no licence.`);
+    // An owner-supplied file arrived as an archive from the person who owns the game: there is no
+    // author page and no source page to point at, so neither is missing, and demanding one invites
+    // a made-up link. What such a row must carry instead is the fact that it is owner-supplied,
+    // which its licence text says.
+    const ownerSupplied = !record.sourceUrl && !record.licenceUrl && /owner-supplied/i.test(record.licence || "");
     // CC0 asks for nothing, so a missing author there is not a licensing failure.
-    if (!record.author && !record.noCreditRequired) {
+    if (!record.author && !record.noCreditRequired && !ownerSupplied) {
       problems.push(`Licence row for ${record.file} has no author.`);
     }
-    if (!record.sourceUrl) problems.push(`Licence row for ${record.file} has no source URL.`);
+    if (!record.sourceUrl && !ownerSupplied) problems.push(`Licence row for ${record.file} has no source URL.`);
   }
 
   for (const row of notUsed) {

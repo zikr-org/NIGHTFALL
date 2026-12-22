@@ -294,9 +294,28 @@ for (const surface of ["tile", "concrete", "metal", "carpet", "wet-tile", "grati
 for (const room of ["corridor", "undercroft", "laundry", "records", "control", "generator", "vestibule"]) {
   assert.ok(roomAmbience.includes(`"${room}"`), `Room ambience is missing the ${room}.`);
 }
-// Every creature keeps its own sound family.
-for (const creature of ["stalker", "crawler", "presence", "nurse", "patient", "warden"]) {
-  assert.ok(monsterVoices.includes(`case "${creature}"`), `The ${creature} has no voice.`);
+// Every creature in the roster keeps its own sound family. This reads the union from the
+// roster rather than a fixed list, so a seventh creature cannot be added and ship silent.
+const rosterSource = read("src/game/systems/MonsterRoster.ts");
+const union = rosterSource.match(/export type MonsterId =([^;]+);/);
+assert.ok(union, "The monster roster has no MonsterId union.");
+const creatureIds = [...union[1].matchAll(/"([a-z-]+)"/g)].map((match) => match[1]);
+assert.ok(creatureIds.length >= 6, "The monster roster is missing creatures.");
+for (const creature of creatureIds) {
+  const hasCase = monsterVoices.includes(`case "${creature}"`);
+  const hasRecipe = monsterVoices.includes(`"${creature}"`) && /isSeventh|VOICE_LEVEL/.test(monsterVoices);
+  assert.ok(hasCase || hasRecipe, `The ${creature} has no voice in MonsterVoices.`);
+  assert.ok(new RegExp(`\\b${creature}:`).test(monsterVoices), `The ${creature} has no level in VOICE_LEVEL.`);
+}
+// The one creature whose recipe is dispatched by name rather than by a switch case. The name it
+// dispatches on has to be an id the roster defines: twice in one day two agents used two names for
+// one thing - "awake" against "zombie" - and the build stayed green through both, because the
+// guard asked whether every id had a recipe and never whether the recipe could be reached.
+const hooked = [...monsterVoices.matchAll(/id === "([a-z-]+)"/g)].map((match) => match[1]);
+assert.ok(hooked.length > 0, "The seventh creature's recipe hook is missing.");
+for (const name of hooked) {
+  assert.ok(creatureIds.includes(name),
+    `MonsterVoices dispatches a creature recipe on "${name}", which is not an id in the MonsterId union (${creatureIds.join(", ")}).`);
 }
 assert.ok(stalkerAi.includes("playerNoise"), "The voice must reach the Stalker's hearing as a subtle noise factor.");
 read("docs/ARABIC-VOICE-SCRIPT.md");
@@ -337,8 +356,11 @@ assert.deepEqual(licenceProblems, [], `Model licence register problems:\n  ${lic
 for (const record of licenceRecords) {
   assert.ok(record.title, `Licence row for ${record.file} has no title.`);
   assert.ok(record.licence, `Licence row for ${record.file} has no licence.`);
-  // CC0 asks for nothing, so a blank author there is not a licensing failure.
-  if (!needsNoCredit(record.licence)) {
+  // CC0 asks for nothing, so a blank author there is not a licensing failure. Neither is an
+  // owner-supplied file: it came from the person who owns the game, so there is no author page to
+  // name and no source page to link. The row says so in its licence instead.
+  const ownerSupplied = !record.sourceUrl && !record.licenceUrl && /owner-supplied/i.test(record.licence || "");
+  if (!needsNoCredit(record.licence) && !ownerSupplied) {
     assert.ok(record.author, `Licence row for ${record.file} has no author.`);
   }
 }
