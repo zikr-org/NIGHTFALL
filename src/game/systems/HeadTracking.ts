@@ -22,8 +22,13 @@ export interface HeadTrack {
 }
 
 export const HEAD_TRACK: Record<string, HeadTrack> = {
-  // The presence waits. The model agent is measuring what the collar and neck skin hold through a
-  // full turn and will give a number; until then 150, and it is one line to change.
+  // 150, and the reason is the hair rather than the neck. Measured on the rig: the neck and the
+  // collar hold to 180 - the collar gap is 1.87 mm at every angle because the collar is skinned to
+  // the same neck bones, and the strain in the neck band rises to about 150 and then flatlines
+  // (p95 1.55 at 150, 1.56 at 165, 1.55 at 180) because past that the turn is carried by the
+  // widened blend rather than by any one band of skin. What fails first is the hair: it swings
+  // rather than drapes, and its lower edge leaves the nape between 150 and 165. At 180 the face is
+  // a dark mass with pale gaps through it. So a clamp past 150 buys nothing and loses the face.
   presence: { clampDegrees: 150, rate: 1.6 },
   // The stalker hunts, so it reaches further past the shoulders - but the neck still stops short of
   // a full turn so the throat cannot tear.
