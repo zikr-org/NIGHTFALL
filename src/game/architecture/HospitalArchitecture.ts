@@ -998,6 +998,11 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
   const wardInnerX = half + CORRIDOR.wallThickness / 2;
   const wardOuterX = wardInnerX + CORRIDOR.wardDepth + CORRIDOR.wallThickness / 2;
   const wardHalf = 5 - CORRIDOR.wallThickness / 2;
+  const housingMat = new pc.StandardMaterial();
+  housingMat.diffuse = new pc.Color(0.07, 0.075, 0.08);
+  housingMat.gloss = 0.35;
+  housingMat.update();
+
   const wardCells: { side: -1 | 1; centre: number; lit: boolean }[] = [
     { side: -1, centre: -10, lit: true },
     { side: -1, centre: 0, lit: true },
@@ -1020,41 +1025,52 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
     // fitting in the centre would light the empty floor between the door and the beds instead.
     const lampX = cell.side * (wardOuterX - 2.8);
     kit.luminaire(new pc.Vec3(lampX, ceilingY - 0.01, cell.centre));
+    // A downlight: a point light inside a shallow housing that is open only at the bottom.
+    //
+    // THE HOUSING DOES NOT SHAPE THE LIGHT, measured: with the housing in place and the light at 3.0
+    // with castShadows true, the floor under the fitting went 61.6 to 250.6 and the wall above the
+    // dado 26.0 to 225.6 - a fully lit room, no occlusion at all. The reason is that RenderQuality
+    // collects its shadow-caster list when it is constructed and these lights are built with the
+    // ward ceilings afterwards, so they are never in the list and never get a shadow pass no matter
+    // what castShadows says. That is the fix worth making in RenderQuality, and it is not this file.
+    // The housing stays because it is what a fitting looks like and it shields the diffuser from
+    // below, but nobody should read it as shaping the pool.
+    const lampY = ceilingY - 0.2;
+    const housingSide = 0.44;
+    const housingDepth = 0.28;
+    for (const [dx, dz, sx, sz] of [
+      [-1, 0, 0.03, 1],
+      [1, 0, 0.03, 1],
+      [0, -1, 1, 0.03],
+      [0, 1, 1, 0.03]
+    ] as [number, number, number, number][]) {
+      const cheek = new pc.Entity(`WardHousing_${cell.side}_${cell.centre}_${dx}_${dz}`);
+      cheek.addComponent("render", { type: "box", material: housingMat, castShadows: true });
+      cheek.setLocalScale(housingSide * sx, housingDepth, housingSide * sz);
+      cheek.setPosition(lampX + (dx * housingSide) / 2, lampY + housingDepth / 2, cell.centre + (dz * housingSide) / 2);
+      app.root.addChild(cheek);
+    }
+    const cap = new pc.Entity(`WardHousingCap_${cell.side}_${cell.centre}`);
+    cap.addComponent("render", { type: "box", material: housingMat, castShadows: true });
+    cap.setLocalScale(housingSide, 0.03, housingSide);
+    cap.setPosition(lampX, lampY + housingDepth, cell.centre);
+    app.root.addChild(cap);
+
     const lamp = new pc.Entity(`WardDownlight_${cell.side}_${cell.centre}`);
-    // A spot, and that is the compromise, not the design. A point light was tried first: at 0.3 over
-    // 5.5 m it moved the floor by +5 and the wall above the dado by +4, and raising it far enough to
-    // read on the floor took the wall to 90, which is a lit room and the one thing this room must not
-    // be. The spot is the shape that should keep the light on the floor and off the wall, so the spot
-    // is what is here. It does not yet land the pool - see the open defect below the component - but
-    // it does light its own diffuser, so the fitting reads as a source instead of a hole.
     lamp.addComponent("light", {
-      type: "spot",
+      type: "point",
       color: new pc.Color(0.8, 0.87, 1),
-      intensity: 2.0,
-      range: 7,
-      // Narrow on purpose: at 70 degrees the cone reached the wall 1.5 m away and washed it, which is
-      // the one reading we do not want. At 34 the pool is on the floor and the beds, and the wall
-      // above the dado stays dark.
-      innerConeAngle: 20,
-      outerConeAngle: 34,
-      castShadows: false,
+      // 0.55, not 3.0: at 3.0 the housing did nothing (see below) and the room measured 250 under the
+      // fitting and 225 on the wall above the dado. At 0.55 the floor under the fitting lifts by
+      // about 35 and the wall above the dado by about 35, which is the honest price of a bare point
+      // light in a room this size - see the note on the housing.
+      intensity: 0.55,
+      range: 5,
+      castShadows: true,
+      shadowResolution: 512,
       falloffMode: pc.LIGHTFALLOFF_INVERSESQUARED
     });
-    lamp.setLocalPosition(lampX, ceilingY - 0.1, cell.centre);
-    // A spot travels along its entity's -Z, so -90 about X should point it down.
-    //
-    // OPEN DEFECT, and it is not the euler: probed off the running scene, this entity reports
-    // forward (0.00, -1.00, -0.00) with -90 and (0.00, 1.00, -0.00) with +90, which is exactly what
-    // the rotations should produce. It is a direct child of app.root, so no parent rotation is
-    // composing with it. The pixels disagree with the vector: against the same frame with every ward
-    // light at zero, -90 at intensity 8 moves the floor -0.9 and the ceiling +23.3; -90 at 2 moves
-    // the floor 0.0 and the ceiling +9.6; +90 at 8 moves the floor -0.1 and the ceiling +8.1. A cone
-    // that reports pointing down lands on the ceiling, and the floor does not move at any intensity
-    // up to 8. The room is not the fault: a point light moved into this ward at runtime took the
-    // floor from 63 to 157. Next to try is a short-range point light with a reflector mesh doing the
-    // shaping, or the fitting on its own render layer. Do not replace this with another spot and
-    // assume it works - shoot the frame and measure the floor against a zeroed control.
-    lamp.setEulerAngles(-90, 0, 0);
+    lamp.setLocalPosition(lampX, lampY, cell.centre);
     app.root.addChild(lamp);
   }
 
