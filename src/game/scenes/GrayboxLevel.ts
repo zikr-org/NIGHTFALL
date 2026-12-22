@@ -1030,9 +1030,19 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
     "LowerStore_Door_Leaf",
     new pc.Vec3(-2.52, 1.2, -50.8),
     new pc.Vec3(0.12, 2.35, 1.15),
-    material(new pc.Color(0.17, 0.19, 0.2), 0.45, "doorLeaf"),
+    // Painted, not black. The leaf sat at 0.17 against a wall of the same value and a player
+    // standing in the lit vestibule could not tell there was a door there at all.
+    material(new pc.Color(0.34, 0.35, 0.31), 0.28, "doorLeaf"),
     colliders
   );
+  // A steel reveal round the opening. This is the part that makes the door findable: a narrow
+  // face standing proud of the wall catches light at a grazing angle and reads as an edge, which
+  // a flat leaf in a flat wall cannot do no matter what value it is painted.
+  // The reveal stands PROUD of the wall face at x -2.5, not inside the wall: the first attempt
+  // was centred on the wall's middle line and lived entirely within it, so nothing showed.
+  addBox(app, "LowerStore_Reveal_Jamb_Near", new pc.Vec3(-2.43, 1.175, -50.2), new pc.Vec3(0.12, 2.35, 0.1), trim);
+  addBox(app, "LowerStore_Reveal_Jamb_Far", new pc.Vec3(-2.43, 1.175, -51.4), new pc.Vec3(0.12, 2.35, 0.1), trim);
+  addBox(app, "LowerStore_Reveal_Head", new pc.Vec3(-2.43, 2.39, -50.8), new pc.Vec3(0.12, 0.1, 1.3), trim);
   // The lower store is a room, not a door hung on a solid wall. It sits west of the exit
   // vestibule: five metres by four, entered from the vestibule through the opening cut in the
   // vestibule's west wall. Built here rather than in the architecture kit because a room the
@@ -1043,7 +1053,15 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   const storeMidX = (STORE.minX + STORE.maxX) / 2;
   const storeMidZ = (STORE.minZ + STORE.maxZ) / 2;
   addBox(app, "LowerStore_Floor", new pc.Vec3(storeMidX, -0.15, storeMidZ), new pc.Vec3(storeWidth, 0.3, storeDepth), concrete);
-  addBox(app, "LowerStore_Ceiling", new pc.Vec3(storeMidX, WALL_HEIGHT + 0.1, storeMidZ), new pc.Vec3(storeWidth, 0.2, storeDepth), concrete);
+  const chairWood = material(new pc.Color(0.3, 0.24, 0.18), 0.3, "wood");
+  const ceilingDark = material(new pc.Color(0.09, 0.1, 0.11), 0.1, "ceilingTile");
+  const beamSteel = material(new pc.Color(0.16, 0.17, 0.18), 0.5, "steel");
+  addBox(app, "LowerStore_Ceiling", new pc.Vec3(storeMidX, WALL_HEIGHT + 0.1, storeMidZ), new pc.Vec3(storeWidth, 0.2, storeDepth), ceilingDark);
+  // Two beams across the ceiling. Unlit and dark, but a player who looks up sees a top with a
+  // structure under it rather than a black void above the beds.
+  for (const beamZ of [-49.9, -51.7]) {
+    addBox(app, `LowerStore_Beam_${beamZ}`, new pc.Vec3(storeMidX, WALL_HEIGHT - 0.12, beamZ), new pc.Vec3(storeWidth, 0.24, 0.18), beamSteel);
+  }
   addWallAlongZ(app, "LowerStore_WallWest", STORE.minX, STORE.minZ, STORE.maxZ, [], wall, colliders);
   addWallAlongX(app, "LowerStore_WallSouth", STORE.minZ, STORE.minX, STORE.maxX, wall, colliders);
   addWallAlongX(app, "LowerStore_WallNorth", STORE.maxZ, STORE.minX, STORE.maxX, wall, colliders);
@@ -1067,8 +1085,14 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   addBox(app, "LowerStore_Bed_MadeUp_Pillow", new pc.Vec3(-7.28, 0.68, -52.3), new pc.Vec3(0.44, 0.16, 0.7), storeSheet);
   addBox(app, "LowerStore_Bed_MadeUp_Blanket", new pc.Vec3(-6.45, 0.66, -52.3), new pc.Vec3(0.9, 0.1, 1.85), material(new pc.Color(0.36, 0.33, 0.28), 1, "fabric"));
   // The chair pulled up beside it, and the bucket that says somebody has been here for days.
-  addBox(app, "LowerStore_Chair_Seat", new pc.Vec3(-5.45, 0.45, -52.3), new pc.Vec3(0.45, 0.06, 0.45), trim, colliders);
-  addBox(app, "LowerStore_Chair_Back", new pc.Vec3(-5.25, 0.78, -52.3), new pc.Vec3(0.06, 0.6, 0.45), trim);
+  // The chair is the only object in the room that says somebody stayed with him, so it has to
+  // read as a chair: four legs you can see daylight between, and a back standing above the seat.
+  addBox(app, "LowerStore_Chair_Seat", new pc.Vec3(-5.45, 0.44, -52.3), new pc.Vec3(0.44, 0.05, 0.44), chairWood, colliders);
+  for (const [legX, legZ] of [[-0.18, -0.18], [-0.18, 0.18], [0.18, -0.18], [0.18, 0.18]] as const) {
+    addBox(app, `LowerStore_Chair_Leg_${legX}_${legZ}`, new pc.Vec3(-5.45 + legX, 0.21, -52.3 + legZ), new pc.Vec3(0.045, 0.42, 0.045), chairWood);
+  }
+  addBox(app, "LowerStore_Chair_BackRail", new pc.Vec3(-5.66, 0.9, -52.3), new pc.Vec3(0.04, 0.86, 0.44), chairWood);
+  addBox(app, "LowerStore_Chair_BackSlat", new pc.Vec3(-5.66, 0.72, -52.3), new pc.Vec3(0.035, 0.3, 0.36), chairWood);
   addBox(app, "LowerStore_Bucket", new pc.Vec3(-7.0, 0.18, -50.9), new pc.Vec3(0.32, 0.36, 0.32), trim, colliders);
   const lowerStoreLight = new pc.Entity("LowerStore_DoorLight");
   lowerStoreLight.addComponent("light", {
