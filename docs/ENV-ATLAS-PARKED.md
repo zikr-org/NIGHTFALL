@@ -289,13 +289,32 @@ been eliminated by measurement on the same camera against the same zeroed contro
   light, which is a real reflector's proportions and outside any plausible near plane: floor 104.7 to
   104.0, wall 80.3 to 80.0. Nothing.
 
-Five explanations, five numbers, no movement. A housing four times the volume with eight times the
-wall thickness and the cheeks more than twice as far from the light changes the wall by 2 of 255. The
-honest conclusion is that this build does not resolve shadow occlusion through a small housing at all,
-whatever the geometry, and the ward keeps the compromise it has: a point light at 0.55, floor 61.6 to
-103.0, beds by about 7, wall above the dado by 49, and a room that still needs the torch. Anyone
-picking this up should start from that conclusion rather than from the theory - the theory has been
-tested and it is wrong.
+Five explanations, five numbers, no movement - and each row is its own run, with only that one thing
+changed, so they are not a sum. The largest single effect of the five is 1.3 of 255, and no run ever
+combined them: a reader who adds the column is adding measurements that were never taken together.
+
+The honest conclusion is that this build does not resolve shadow occlusion through a small housing at
+all, whatever the geometry, and the ward keeps the compromise it has: a point light at 0.55, floor
+61.6 to 103.0, beds by about 7, wall above the dado by 49, and a room that still needs the torch.
+Anyone picking this up should start from that conclusion rather than from the theory - the theory has
+been tested and it is wrong.
+
+**What small occluders do cast under: the torch, and only the torch.** Same corridor pose, practicals
+zeroed so the beam is the only light, the beam's intensity pinned to 6 every frame so battery drain
+cannot masquerade as a result, and the only difference between the two frames is `castShadows` on the
+beam. 24.8% of the frame changed and every changed pixel was darker with shadows on - no brighter
+pixel anywhere, which is what a shadow looks like and what an exposure difference does not. The
+removed light is a band across the wall where the dado rail and the door jamb cut the beam.
+
+So the limitation is specific and worth stating that way: a small occluder casts under a spot, and
+does not cast under a point light, and points are the ones we are not turning shadows on for because
+six cube faces each is how the frame budget dies. Nothing in the game needs a point light to show a
+doorframe's shadow; the torch will do it.
+
+**A number written next to a list goes stale the moment the list grows.** This section said "four
+things ruled out" over five rows, and "changes the wall by 2 of 255" over rows that do not sum to 2.
+Both were caught by someone else reading the table and not the sentence. When a list is the evidence,
+count it from the list and let the prose describe the shape rather than the arithmetic.
 
 **One caveat on the bias row, recorded because it is easy to read as a clean A/B and it is not.** The
 bias run was captured from a build whose housing was still the enlarged one, because the source was
