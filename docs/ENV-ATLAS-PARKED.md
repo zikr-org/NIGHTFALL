@@ -58,3 +58,16 @@ transformation, and nobody has judged whether that is enough to be worth keeping
   to work; the handmade cubemap exists because it cannot fail silently.
 - Metals are the target, not walls: a metal with nothing to reflect is black by definition, so a
   black steel frame is evidence about the environment, not about the metalness value.
+
+## The other trap: a stale service worker is a stale build
+
+The second way a frame lies: the app registers a service worker, and a capture taken through
+a port that has served a build before can be answered by the previous bundle. The result is
+not a slightly old frame, it is the previous picture pixel for pixel, so a real change looks
+like a no-op.
+
+Measured on the night this was written: the same pose, same code, fill enabled versus fill
+disabled, came out byte-identical through port 5173 and correctly different on a fresh port.
+
+The rule: navigate with a per-run query string and a port that has not served this app
+before. A frame is evidence only when the commit is named **and** the port was fresh.
