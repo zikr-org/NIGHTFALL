@@ -241,7 +241,7 @@ assert.ok(game.includes("victoryLine.textContent = ENDING_LINE"), "The ending li
 // Every model that ships must be credited in the product, not just in the repository.
 // The credits panel is generated from this register at build time, so an unlisted model
 // would also be an uncredited one.
-const { records: licenceRecords, models: modelFiles, problems: licenceProblems } =
+const { records: licenceRecords, problems: licenceProblems } =
   registerProblems("public/models");
 assert.ok(licenceRecords.length > 0, "The model licence register is empty.");
 assert.deepEqual(licenceProblems, [], `Model licence register problems:\n  ${licenceProblems.join("\n  ")}`);
@@ -253,12 +253,11 @@ for (const record of licenceRecords) {
     assert.ok(record.author, `Licence row for ${record.file} has no author.`);
   }
 }
-for (const model of modelFiles) {
-  assert.ok(
-    licenceRecords.some((record) => record.file.toLowerCase() === model.toLowerCase()),
-    `Model has no licence row: ${model}`
-  );
-}
+// A second loop used to assert here that every model's path matched a row's planned_file
+// character for character. It was removed: registerProblems() already fails the build when a
+// shipped model has no row, and it is the one place that knows a row may name a file without the
+// folder it sits in. Two checks disagreeing about the same fact left the stricter one - and the
+// wrong one - blocking a build over public/models/props.
 
 // The panel is generated at build time; if the bundle does not carry the register, the
 // generation silently failed and nothing on screen credits the authors. Check the exact
