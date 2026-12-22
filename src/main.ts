@@ -1,3 +1,5 @@
+import * as pc from "playcanvas";
+
 import { createGame } from "./game/Game";
 import "./styles.css";
 
@@ -22,6 +24,13 @@ const status = document.querySelector<HTMLElement>("#status");
 if (!canvas) {
   throw new Error("NIGHTFALL: game canvas was not found.");
 }
+
+// The survivor's body is meshopt compressed. A compressed model with no decoder registered
+// does not degrade: it fails to load, and the procedural body quietly takes its place. The
+// decoder is the meshoptimizer module served from public/wasm, it carries its own wasm, and
+// the URL is imported the first time a compressed file loads - so this call has to happen
+// before the first model load, which is why it is here and not in the level.
+pc.meshoptInitialize({ url: "/wasm/meshopt_decoder.module.js" });
 
 try {
   const game = createGame(canvas);

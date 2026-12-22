@@ -29,7 +29,7 @@ import { resolveClipName } from "./clipNames";
  * The import pipeline in scripts/import-character.mjs writes the file; this line is the
  * whole swap. Left null, the procedural body is used, which is what ships today.
  */
-export const PLAYER_MODEL_URL: string | null = "/models/nf_survivor_quaternius.glb";
+export const PLAYER_MODEL_URL: string | null = "/models/nf_survivor_arberry.glb";
 
 /** Height the body is fitted to, in metres, measured from the feet. */
 export const PLAYER_MODEL_HEIGHT = 1.8;
@@ -134,8 +134,16 @@ export function createPlayerBody(
   if (modelUrl && app) {
     app.assets.loadFromUrl(modelUrl, "container", (error, asset) => {
       if (error || !asset?.resource) {
-        // Keeping the primitive body is the whole point of the fallback.
-        console.warn(`[player] ${modelUrl} failed to load, keeping the procedural body`, error);
+        // Keeping the primitive body is the whole point of the fallback, but a fallback that
+        // says nothing is how a character that skins to 549 metres and a decoder that was never
+        // registered both pass for a working build: a greybox survivor in a screenshot looks
+        // exactly like a build. So this is loud, and it is recorded where a packaged build can
+        // be asked about it instead of being judged by eye.
+        const reason = error instanceof Error ? error.message : String(error ?? "no resource");
+        console.error(`[player] ${modelUrl} failed to load, keeping the procedural body: ${reason}`);
+        (window as unknown as { __nfPlayerModel?: unknown }).__nfPlayerModel = {
+          url: modelUrl, loaded: false, reason
+        };
         return;
       }
       const container = asset.resource as pc.ContainerResource;
@@ -168,6 +176,9 @@ export function createPlayerBody(
       setOpacity(opacity);
       if (reducedMotion()) anim.enabled = false;
       play("idle");
+      (window as unknown as { __nfPlayerModel?: unknown }).__nfPlayerModel = {
+        url: modelUrl, loaded: true, clips: modelClips.length
+      };
     });
   }
 

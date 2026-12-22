@@ -50,3 +50,19 @@ Recorded, not fixed. Neither is caused by the retarget harness.
    will map fewer, and the failure is silent.
 2. **With a single clip in a file, the idle family matches `Walk_Loop`** through the word "loop"
    and renames it to idle, so the walk goes missing. Only bites on a one-clip model.
+
+## Correction: there was no eleven-skin bug
+
+Earlier notes - including the commit that landed the stripper - described the joint-removal bug as
+"the stripper rewrote only the first of eleven skins". That was wrong. The fix was right, the
+reason given for it was not.
+
+gltf-transform's `node.dispose()` detaches a node from every skin it appears in, so removing a
+joint always removed it from all eleven. What was actually broken was narrower: the inverse bind
+matrix accessor was rebuilt and applied to skin zero only, so skins one through ten kept 160 bind
+matrices against 55 joints. The importer's refusal - "160 bind matrices against 55 joints" - came
+from those ten skins, not from skin zero.
+
+Two things survive the correction. The guard now iterates every skin rather than reading
+`listSkins()[0]`, which is what would have shown the difference. And the pattern is worth naming:
+a check that reads the first element of a collection reports on the collection.

@@ -71,3 +71,26 @@ disabled, came out byte-identical through port 5173 and correctly different on a
 
 The rule: navigate with a per-run query string and a port that has not served this app
 before. A frame is evidence only when the commit is named **and** the port was fresh.
+
+## The third trap: a check that measures a proxy
+
+Three failures tonight had the same shape, and each one came back green.
+
+- The service worker verified a URL rather than a build. Cache-first pinned whichever copy a
+  player loaded first, so a correct build went on serving the body it had replaced.
+- The stripped skin verified skin zero rather than every skin. Ten of eleven still carried the
+  joints the stripper had just dropped, and the assertion that would have noticed read the first.
+- The compressed model verified size, triangle count, joint count and `getBounds` rather than
+  where the vertices land. Quantisation divides positions by 32767 and compensates in the inverse
+  bind matrices, but a skinned mesh is placed by its joints and its node transform is ignored, so
+  the two adjustments do not cancel. The character skinned to 549 metres while every number in
+  hand read 1.996 and agreed with the build that worked.
+
+The rule: check the thing the player will see, not a number that correlates with it. For a
+skinned model that means applying the joints and the bind matrices - not reading `getBounds`,
+which reports the rest pose and calls it done.
+
+`scripts/skin-bounds.mjs` does that, and `verify:content` runs it on every GLB under
+`public/models`: the skinned top and the rest-pose top have to agree within 3 cm or the build
+fails. The check is cheap, it caught a deliberately broken skeleton on the first run, and nothing
+else in the build would have caught the 549-metre character at all.
