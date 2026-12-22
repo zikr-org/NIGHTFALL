@@ -26,7 +26,11 @@ const BEAMS: Record<BeamPreset["id"], BeamPreset> = {
   narrow: {
     id: "narrow",
     label: "شعاع ضيق",
-    intensity: 5.4,
+    // 5.4 put the corridor wall in the beam at 1.2 scene-linear with 89% of the sampled window clipped,
+    // and clipped a 0.90 albedo card at every distance from 1.5 m to 4 m. 3.6 is the local half of the
+    // exposure cut: it dims the pool the torch makes without touching the room's own light. It costs
+    // reach - the cone edge is the same 17 degrees, but the far end of the corridor reads dimmer.
+    intensity: 3.6,
     range: 24,
     innerConeAngle: 9,
     outerConeAngle: 17,
@@ -35,7 +39,9 @@ const BEAMS: Record<BeamPreset["id"], BeamPreset> = {
   wide: {
     id: "wide",
     label: "شعاع واسع",
-    intensity: 2.4,
+    // Kept at two thirds of the narrow beam's new level, so the choice between the presets is still
+    // "tight and bright" against "wide and soft" and not a choice between two dim beams.
+    intensity: 1.6,
     range: 14,
     innerConeAngle: 22,
     outerConeAngle: 40,

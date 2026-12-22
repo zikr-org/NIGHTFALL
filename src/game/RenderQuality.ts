@@ -139,6 +139,18 @@ export class CinematicRender {
     const scene = this.app.scene;
     scene.ambientLight = AMBIENT;
     scene.fog.color = FOG;
+    // Exposure: considered and rejected, with the measurement that rejects it.
+    //
+    // The frame's highlights are over the curve - the corridor wall in the beam reads 234/236/238 with
+    // 89% of a 21x21 window at or above 254, and a 0.90 albedo card clips at 1.5, 2.5 and 4 m - and
+    // the obvious lever is this line. It is the wrong one. The same wall patch with the torch off reads
+    // 31/36/36, which is 0.015 display-linear: the room is already almost black without the torch.
+    // Halving the global term would take it to roughly 15/18/18 and this game is built on being able to
+    // see what is coming.
+    //
+    // The blowout is local: the beam takes a white surface past the top of the curve from four metres
+    // while the room behind it sits at 0.015. That is a hot torch and a bloom that spreads it, so the
+    // fixes are the beam intensity in FlashlightSystem and the bloom threshold below. Leave this at 1.0.
     scene.exposure = 1.0;
 
     this.app.root.forEach((node) => {
@@ -346,7 +358,10 @@ export class CinematicRender {
 
     frame.bloom.enabled = settings.bloom;
     frame.bloom.intensity = 0.55;
-    frame.bloom.threshold = 0.85;
+    // The threshold is a highlight cut, not a look: at 0.85 a lit wall was over it, so the wall itself
+    // bloomed and the bloom was what carried 213/249/255 across 3,824 pixels of the C-12 doorway.
+    // Above the wall's own level, only the practicals and the emissive panels bleed.
+    frame.bloom.threshold = 1.15;
     frame.bloom.blurLevel = 8;
     frame.bloom.highQuality = false;
 
