@@ -454,6 +454,73 @@ export async function applyHospitalLook(app: pc.Application, level: GrayboxScene
     tint: new pc.Color(0.72, 0.74, 0.72)
   };
 
+  /**
+   * The service level's dressing, which had no surface of its own.
+   *
+   * Everything the level builds as a primitive outside the four shared shell materials - the
+   * archive's shelving and files, the desk and the chair, the laundry's washers and their loads -
+   * was one flat colour with one flat gloss, and the shelving was worse than flat: it borrowed the
+   * stainless trim surface at gloss 1.0 and metalness 1.0, so a shelf slab under a torch is a
+   * mirror. That is the same fault the capping rail had, and the same answer: keep it metal, take
+   * the polish out. The three surfaces below reuse maps that are already decoded, so they cost no
+   * texture memory - only a material each, and the batcher folds every panel that shares one.
+   */
+  /** Painted steel racking and the archive's shelf slabs: metal, not a mirror. */
+  const shelfSurface: Surface = {
+    color: textures.metalColor,
+    normal: textures.metalNormal,
+    gloss: toGlossMap(app, textures.metalRough),
+    tile: 0.9,
+    bumpiness: 0.85,
+    glossBase: 0.3,
+    metalness: 0.25,
+    tint: new pc.Color(0.3, 0.33, 0.31)
+  };
+  /** Files, box folders and paper stacks: matte, fine-grained, and darker than the wall behind. */
+  const paperSurface: Surface = {
+    color: textures.concreteColor,
+    normal: textures.concreteNormal,
+    gloss: null,
+    tile: 0.4,
+    bumpiness: 0.6,
+    glossBase: 0.04,
+    metalness: 0.0,
+    tint: new pc.Color(0.34, 0.32, 0.27)
+  };
+  /** Laminate and painted office furniture: flat, slightly satin, scuffed rather than polished. */
+  const laminateSurface: Surface = {
+    color: textures.concreteColor,
+    normal: textures.concreteNormal,
+    gloss: toGlossMap(app, textures.concreteRough),
+    tile: 0.8,
+    bumpiness: 0.45,
+    glossBase: 0.3,
+    metalness: 0.04,
+    tint: new pc.Color(0.26, 0.28, 0.27)
+  };
+  /** A washer's enamel body: pale, smooth, the one bright thing in a laundry. */
+  const enamelSurface: Surface = {
+    color: textures.wallColor,
+    normal: textures.wallNormal,
+    gloss: wallGloss,
+    tile: 0.7,
+    bumpiness: 0.25,
+    glossBase: 0.45,
+    metalness: 0.08,
+    tint: new pc.Color(0.5, 0.52, 0.5)
+  };
+  /** Ward flooring: vinyl sheet, seams every couple of metres, a satin rather than a mirror. */
+  const vinylSurface: Surface = {
+    color: textures.tilesColor,
+    normal: textures.tilesNormal,
+    gloss: toGlossMap(app, textures.tilesRough),
+    tile: 2.0,
+    bumpiness: 0.9,
+    glossBase: 0.34,
+    metalness: 0.0,
+    tint: new pc.Color(0.36, 0.38, 0.35)
+  };
+
   const roles = new Map<pc.StandardMaterial, Surface>([
     [wall, wallSurface],
     [floor, floorSurface],
@@ -505,6 +572,33 @@ export async function applyHospitalLook(app: pc.Application, level: GrayboxScene
       surfaceEntities.push({ entity, surface: cappingSurface });
       return;
     }
+    // The service level's dressing, matched by the name the level gave it. The archive is the
+    // worst room in the building and its shelving was the reason: every slab and every file was a
+    // flat box, and the slabs were mirrors on top of it.
+    if (/^Records_Files_/.test(entity.name)) {
+      surfaceEntities.push({ entity, surface: paperSurface });
+      return;
+    }
+    if (/^Records_Shelf(Post|Slab)_/.test(entity.name) || /^Records_(Cabinet|Chair)(_|$)/.test(entity.name)) {
+      surfaceEntities.push({ entity, surface: shelfSurface });
+      return;
+    }
+    if (/^Records_(Desk|BedsideTable)(_|$)/.test(entity.name) || /^Isolation_Chair/.test(entity.name)) {
+      surfaceEntities.push({ entity, surface: laminateSurface });
+      return;
+    }
+    if (/^Isolation_Bin/.test(entity.name)) {
+      surfaceEntities.push({ entity, surface: shelfSurface });
+      return;
+    }
+    if (/^Laundry_Washer_-?\d/.test(entity.name)) {
+      surfaceEntities.push({ entity, surface: enamelSurface });
+      return;
+    }
+    if (/^Laundry_WasherLoad_/.test(entity.name)) {
+      surfaceEntities.push({ entity, surface: paperSurface });
+      return;
+    }
     const surface = roles.get(material);
     if (!surface) return;
     surfaceEntities.push({ entity, surface });
@@ -533,6 +627,133 @@ export async function applyHospitalLook(app: pc.Application, level: GrayboxScene
   // Any surface material we did not own still gets textured at a sane repeat.
   for (const [material, surface] of roles) applySurface(material, surface, tilingFor(new pc.Vec3(3, 3, 6), surface.tile));
 
+
+/**
+ * The floor, dressed.
+ *
+ * It was one box - 18.6 by 30.3 metres, twenty-four vertices - carrying one albedo at one gloss for
+ * the whole building. Measured on the ward frame, the floor's own texture contributed 0.8 of 255 of
+ * neighbour-to-neighbour contrast at phone resolution: everything the eye read in that floor was the
+ * light falling on it. The pattern repeated every 2.2 metres and the corner was the same brightness
+ * as the middle, which is the strongest "a box with a texture on it" signal in the frame.
+ *
+ * Three things fix it, and none of them costs a texture or a draw call:
+ *   - the box becomes a 2 metre grid, so there are vertices for a gradient to live on;
+ *   - every vertex carries a colour: dark against the wall bases and in the corners, a broad drift
+ *     of value noise at 2.5 metres so no two square metres are identical, and a lighter worn line
+ *     across each ward where people walk in from the door;
+ *   - the material multiplies that in through diffuseVertexColor, and the gloss comes off, because
+ *     0.9 on a floor is a mirror and a mirror under a torch is a hot blob rather than a floor.
+ */
+
+function dressFloor(app: pc.Application, level: GrayboxScene, surface: Surface): void {
+  const floor = (app.root.find((node: pc.GraphNode) => node.name === "Floor_Main") as pc.GraphNode[])[0] as pc.Entity | undefined;
+  const instance = floor?.render?.meshInstances?.[0];
+  if (!floor || !instance) return;
+
+  const scale = floor.getLocalScale();
+  const position = floor.getLocalPosition();
+  const top = position.y + scale.y / 2;
+  const step = 2;
+  const cols = Math.max(2, Math.round(scale.x / step));
+  const rows = Math.max(2, Math.round(scale.z / step));
+  const halfX = scale.x / 2;
+  const halfZ = scale.z / 2;
+
+  const hash = (ix: number, iz: number): number => {
+    const value = Math.sin(ix * 127.1 + iz * 311.7) * 43758.5453;
+    return value - Math.floor(value);
+  };
+  /** Value noise at 2.5 m cells: cheap, deterministic, and continuous, so it has no visible grid. */
+  const drift = (x: number, z: number): number => {
+    const sx = x / 2.5;
+    const sz = z / 2.5;
+    const ix = Math.floor(sx);
+    const iz = Math.floor(sz);
+    const fx = sx - ix;
+    const fz = sz - iz;
+    const ux = fx * fx * (3 - 2 * fx);
+    const uz = fz * fz * (3 - 2 * fz);
+    const a = hash(ix, iz);
+    const b = hash(ix + 1, iz);
+    const c = hash(ix, iz + 1);
+    const d = hash(ix + 1, iz + 1);
+    return (a * (1 - ux) + b * ux) * (1 - uz) + (c * (1 - ux) + d * ux) * uz;
+  };
+  /** Dirt: anything the level put a collider around is something the floor is dirty next to. */
+  const dirt = (x: number, z: number): number => {
+    let nearest = Infinity;
+    for (const collider of level.colliders) {
+      const dx = Math.max(collider.min.x - x, 0, x - collider.max.x);
+      const dz = Math.max(collider.min.z - z, 0, z - collider.max.z);
+      const distance = Math.hypot(dx, dz);
+      if (distance < nearest) nearest = distance;
+    }
+    if (!Number.isFinite(nearest)) return 1;
+    const t = Math.min(1, Math.max(0, nearest / 1.4));
+    return 0.42 + 0.58 * (t * t * (3 - 2 * t));
+  };
+  /** The line a person walks: in through the ward door and across the room. */
+  const worn = (x: number, z: number): number => {
+    const inward = Math.min(1, Math.max(0, (Math.abs(x) - 2.2) / 1.2));
+    let band = 0;
+    for (const centre of [-10, 0, 10]) {
+      const offset = (z - centre) / 1.8;
+      band = Math.max(band, Math.exp(-(offset * offset)));
+    }
+    return band * inward;
+  };
+
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const uvs: number[] = [];
+  const colors: number[] = [];
+  const indices: number[] = [];
+  const tile = surface.tile;
+
+  for (let row = 0; row <= rows; row += 1) {
+    const z = -halfZ + (scale.z * row) / rows;
+    for (let col = 0; col <= cols; col += 1) {
+      const x = -halfX + (scale.x * col) / cols;
+      positions.push(x, top, z);
+      normals.push(0, 1, 0);
+      uvs.push(x / tile, z / tile);
+      const shade = Math.min(1, Math.max(0, dirt(x, z) * (0.86 + 0.26 * drift(x, z)) * (1 + 0.10 * worn(x, z))));
+      colors.push(shade, shade, shade);
+    }
+  }
+  for (let row = 0; row < rows; row += 1) {
+    for (let col = 0; col < cols; col += 1) {
+      const a = row * (cols + 1) + col;
+      const b = a + 1;
+      const c = a + cols + 1;
+      const d = c + 1;
+      indices.push(a, c, b, b, c, d);
+    }
+  }
+
+  const mesh = new pc.Mesh(app.graphicsDevice);
+  mesh.setPositions(positions);
+  mesh.setNormals(normals);
+  mesh.setUvs(0, uvs);
+  mesh.setColors(colors);
+  mesh.setIndices(indices);
+  mesh.update(pc.PRIMITIVE_TRIANGLES);
+
+  // Its own material, so the vertex colours belong to one mesh and the shared concrete surface is
+  // untouched everywhere else. Gloss 0.9 to 0.3: a floor with a mirror finish is a light source.
+  const material = new pc.StandardMaterial();
+  applySurface(material, { ...surface, glossBase: 0.3, bumpiness: 1.35 }, [1, 1]);
+  material.diffuseVertexColor = true;
+  material.update();
+
+  instance.mesh = mesh;
+  instance.material = material;
+  // Out of the static batch: it is the only mesh with a colour stream, and a merged batch that
+  // mixes meshes with and without one is a crash waiting for a rebuild.
+  if (floor.render) floor.render.batchGroupId = -1;
+}
+
   // The ceiling panels are the light source the eye reads first; push them into bloom range.
   for (const node of app.root.find(function (entity: pc.GraphNode) { return /_panel$/.test(entity.name); })) {
     const render = (node as pc.Entity).render;
@@ -543,4 +764,9 @@ export async function applyHospitalLook(app: pc.Application, level: GrayboxScene
       material.update();
     }
   }
+
+  dressFloor(app, level, vinylSurface);
+  // The floor left the static batch and carries its own material, so the group has to be rebuilt
+  // or the merged mesh keeps the old floor geometry in it.
+  batcher?.generate();
 }
