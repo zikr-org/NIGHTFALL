@@ -80,7 +80,9 @@ const LINES: Record<CompanionLineId, CompanionLine> = {
 
 import { DEBUG_READOUTS } from "../debug";
 
-const PLACEHOLDER_TAG = "صوت مؤقت";
+// Her lines are generated performances now, not a browser voice, so the tag says whose
+// voice it is instead of calling it temporary.
+const VOICE_TAG = "صوتها";
 
 /** Line ids that exist as clips in the shared Opus set, under `lilian.<id>`. */
 const CLIPPED: ReadonlySet<CompanionLineId> = new Set([
@@ -104,7 +106,7 @@ export class CompanionVoice {
    * and the one spatial mix cover her too. No Audio elements of her own, no separate volume.
    */
   constructor(private readonly voice?: VoicePlayer) {
-    if (this.tagElement) this.tagElement.textContent = PLACEHOLDER_TAG;
+    if (this.tagElement) this.tagElement.textContent = VOICE_TAG;
     if (this.lineElement) this.lineElement.hidden = true;
   }
 

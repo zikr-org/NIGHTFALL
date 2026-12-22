@@ -1240,6 +1240,29 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
       kit.piece("Ward_Monitor_Screen", new pc.Vec3(0.29, 0.2, 0.02), new pc.Vec3(monX - cell.side * 0.06, 1.4, monZ), screenMat);
 
 
+
+      // Tubes, on the one bed that has a patient in it. A bed with tubes in it reads as a patient;
+      // a bed with a body on it reads as a prop. Axis-aligned boxes, no new material.
+      if (occupied) {
+        const chestZ = head - hz * 0.9;
+        // Oxygen, in four joined lengths: down from the outlet at 1.4, along the wall at 1.0, out
+        // over the bed at 1.0, then down onto the chest at 0.86. The first attempt ran the wall
+        // length at 1.14 with a 0.26 drop that never reached the outlet, and stopped the last drop
+        // 3 cm above the chest - in the frame it read as two white sticks standing over the bed.
+        // Every joint below shares its coordinate with the piece it meets.
+        const tubeX = wallOut(0.14);
+        const panelZ = head - hz * 0.12;
+        kit.piece("Ward_Oxygen_Tube", new pc.Vec3(0.02, 0.4, 0.02), new pc.Vec3(tubeX, 1.2, panelZ), paperMat);
+        kit.piece("Ward_Oxygen_Tube", new pc.Vec3(0.02, 0.02, Math.abs(panelZ - chestZ)), new pc.Vec3(tubeX, 1.0, (panelZ + chestZ) / 2), paperMat);
+        kit.piece("Ward_Oxygen_Tube", new pc.Vec3(Math.abs(bedX - tubeX), 0.02, 0.02), new pc.Vec3((bedX + tubeX) / 2, 1.0, chestZ), paperMat);
+        kit.piece("Ward_Oxygen_Tube", new pc.Vec3(0.02, 0.16, 0.02), new pc.Vec3(bedX, 0.93, chestZ), paperMat);
+        // The monitor lead: from the case at 1.4 down to 1.0, across to the chest, down onto it.
+        kit.piece("Ward_Monitor_Lead", new pc.Vec3(0.015, 0.4, 0.015), new pc.Vec3(monX, 1.2, monZ), binMat);
+        kit.piece("Ward_Monitor_Lead", new pc.Vec3(0.015, 0.015, Math.abs(monZ - chestZ)), new pc.Vec3(monX, 1.0, (monZ + chestZ) / 2), binMat);
+        kit.piece("Ward_Monitor_Lead", new pc.Vec3(Math.abs(bedX - monX), 0.015, 0.015), new pc.Vec3((bedX + monX) / 2, 1.0, chestZ), binMat);
+        kit.piece("Ward_Monitor_Lead", new pc.Vec3(0.015, 0.18, 0.015), new pc.Vec3(bedX, 0.92, chestZ), binMat);
+      }
+
       // EYE LEVEL, which is what a room is actually read by from the doorway. The gas panel is the
       // piece that turns a bare band of wall above a bed into a hospital wall.
       kit.piece("Ward_Gas_Panel", new pc.Vec3(0.1, 0.44, 0.86), new pc.Vec3(wallOut(0.06), 1.48, head - hz * 0.12), panelMat);
