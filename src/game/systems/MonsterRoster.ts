@@ -123,10 +123,10 @@ export const STALKER: MonsterDefinition = {
     gait: {
       patrolSpeed: 1.5,
       huntSpeed: 3.6,
-      idleClip: "idle",
-      moveClip: "walk",
-      huntClip: "chase",
-      scareClip: "scare",
+      idleClip: "Idle",
+      moveClip: "Shamble",
+      huntClip: "Shamble",
+      scareClip: "Attack",
       clipSpeedReference: 1.5,
       footfallInterval: 1.15
     },
@@ -159,10 +159,10 @@ export const MONSTERS: MonsterDefinition[] = [
     gait: {
       patrolSpeed: 0.9,
       huntSpeed: 3.1,
-      idleClip: "idle",
-      moveClip: "walk",
-      huntClip: "chase",
-      scareClip: "scare",
+      idleClip: "Idle",
+      moveClip: "Shamble",
+      huntClip: "Shamble",
+      scareClip: "Attack",
       clipSpeedReference: 0.9,
       footfallInterval: 1.5
     },
@@ -187,10 +187,10 @@ export const MONSTERS: MonsterDefinition[] = [
     gait: {
       patrolSpeed: 0.8,
       huntSpeed: 1.9,
-      idleClip: "idle",
-      moveClip: "walk",
-      huntClip: "approach",
-      scareClip: "scare",
+      idleClip: "Idle",
+      moveClip: "Shamble",
+      huntClip: "Shamble",
+      scareClip: "Attack",
       clipSpeedReference: 0.8,
       footfallInterval: 2.6
     },
@@ -215,10 +215,10 @@ export const MONSTERS: MonsterDefinition[] = [
     gait: {
       patrolSpeed: 0.85,
       huntSpeed: 2.6,
-      idleClip: "idle",
-      moveClip: "walk",
-      huntClip: "chase",
-      scareClip: "scare",
+      idleClip: "Idle",
+      moveClip: "Shamble",
+      huntClip: "Shamble",
+      scareClip: "Attack",
       clipSpeedReference: 0.85,
       footfallInterval: 1.6
     },
@@ -243,10 +243,10 @@ export const MONSTERS: MonsterDefinition[] = [
     gait: {
       patrolSpeed: 0.6,
       huntSpeed: 2.2,
-      idleClip: "idle",
-      moveClip: "walk",
-      huntClip: "chase",
-      scareClip: "scare",
+      idleClip: "Idle",
+      moveClip: "Shamble",
+      huntClip: "Shamble",
+      scareClip: "Attack",
       clipSpeedReference: 0.6,
       footfallInterval: 1.9
     },
@@ -273,10 +273,10 @@ export const MONSTERS: MonsterDefinition[] = [
     gait: {
       patrolSpeed: 1.2,
       huntSpeed: 3.0,
-      idleClip: "idle",
-      moveClip: "walk",
-      huntClip: "chase",
-      scareClip: "scare",
+      idleClip: "Idle",
+      moveClip: "Shamble",
+      huntClip: "Shamble",
+      scareClip: "Attack",
       clipSpeedReference: 1.2,
       footfallInterval: 1.35
     },
