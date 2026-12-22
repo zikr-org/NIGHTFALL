@@ -48,9 +48,9 @@ interface TierSettings {
  * gives up the light entirely.
  */
 const TIERS: Record<RenderTier, TierSettings> = {
-  high: { ssao: true, ssaoSamples: 12, bloom: true, fringing: true, renderScale: 1, shadowAtlas: 2048, shadowCasters: 5, ssaoRadius: 22, ssaoScale: 1 },
-  balanced: { ssao: true, ssaoSamples: 8, bloom: true, fringing: false, renderScale: 0.9, shadowAtlas: 1024, shadowCasters: 3, ssaoRadius: 22, ssaoScale: 1 },
-  low: { ssao: true, ssaoSamples: 5, bloom: true, fringing: false, renderScale: 0.8, shadowAtlas: 512, shadowCasters: 1, ssaoRadius: 15, ssaoScale: 0.7 }
+  high: { ssao: true, ssaoSamples: 16, bloom: true, fringing: true, renderScale: 1, shadowAtlas: 2048, shadowCasters: 5, ssaoRadius: 2, ssaoScale: 1 },
+  balanced: { ssao: true, ssaoSamples: 12, bloom: true, fringing: false, renderScale: 0.9, shadowAtlas: 1024, shadowCasters: 3, ssaoRadius: 2, ssaoScale: 1 },
+  low: { ssao: true, ssaoSamples: 8, bloom: true, fringing: false, renderScale: 0.8, shadowAtlas: 512, shadowCasters: 1, ssaoRadius: 2, ssaoScale: 0.7 }
 };
 
 /** Every practical that could be worth a shadow map, wherever the player stands. */
@@ -331,6 +331,11 @@ export class CinematicRender {
 
     frame.ssao.type = settings.ssao ? pc.SSAOTYPE_COMBINE : pc.SSAOTYPE_NONE;
     frame.ssao.samples = settings.ssaoSamples;
+    // 22 metres is not an occlusion radius, it is the width of the building: at that size the pass
+    // can only produce broad soft darkening, so a wall meeting a floor had no contact shadow and a
+    // dado band had no lip. Two metres is the scale of a corner. The tap count goes up with it,
+    // because at a small radius the same taps go noisy rather than crisp, and the fix for noise is
+    // samples rather than radius.
     frame.ssao.radius = settings.ssaoRadius;
     frame.ssao.intensity = 0.9;
     frame.ssao.power = 3.2;
