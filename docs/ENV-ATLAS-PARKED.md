@@ -205,3 +205,29 @@ await page.screenshot({ path: "/downloads/shots/name.png" });
   detached (`setsid nohup node scripts/shot-survivor.mjs ... &`) and read
   `/tmp/shot-survivor.log` from the next call. It logs every step with a timestamp, because a
   silent run and a hung run look the same.
+
+## Known and failing, on purpose: `check:register`
+
+`scripts/check-register.mjs` (`npm run check:register`) is not part of `verify:content` and does
+not pass: 125 failing rows on the register as it stands at `5f3dda0`. It rejects the 14
+`dressing_lowpoly` rows that are marked `removed` while still carrying a planned filename, and one
+clothing row with no source URL, and it wants every row to be `in_use` or `removed` with nothing
+else. It is a hygiene job, not the CI gate. The gate is `verify:content`, and that is green.
+
+Do not discover this cold. If it is picked up, it is one commit on its own with its own test, and
+it should not ride along with a build that is going somewhere.
+
+## The head bone, which fails silently
+
+The creatures' threat cue is two emissive spheres parented to `model.findByName("head")`
+(`MonsterModelSystem.buildEyes`). That lookup is an exact, case-sensitive compare, and when it
+misses the function returns an empty array without a word: the creature loads, animates, hunts and
+scares, and the player never sees the eyes that say it is coming. Nothing else in the build
+notices.
+
+`scripts/head-bone.mjs` reads each creature model the roster points at, requires a node named
+exactly `head`, and names the file and the head-like names it did find when it fails;
+`scripts/head-bone.test.mjs` proves it refuses `mixamorig:Head`, `Head` and `skull_top` on a copy
+of a real creature, and `verify:content` runs it over every creature in the roster. It is green on
+the six generated bodies. It is written now because every sourced candidate measured so far is a
+Mixamo rig, where the bone is `mixamorig:Head`, and a rename is the whole fix.
