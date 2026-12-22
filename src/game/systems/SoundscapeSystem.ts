@@ -9,7 +9,7 @@ export type HorrorCue =
   | "hiding" | "power"
   | "torch-on" | "torch-off" | "door-locked" | "paper-open" | "paper-close"
   | "hinge" | "door-slam" | "c12-call" | "c12-silence-first" | "c12-silence-final"
-  | "stair-answer" | "room-pipe" | "room-tile";
+  | "stair-answer" | "stair-door" | "room-pipe" | "room-tile";
 
 /**
  * Cues, breathing and the sound button.
@@ -257,6 +257,14 @@ export class SoundscapeSystem {
       // C-12 with nobody in it: a pipe taking the strain two rooms away, and a ceiling tile
       // ticking as it cools. The room has no bed under it on purpose - it is empty, so the only
       // things in it are what the player brings in, the bell, and the building settling.
+      // The sealed fire door at the top of the flight: something on the far side of it, heard
+      // through a door rather than through air. Everything here is low and dull because a
+      // fire door is a slab of steel and mineral board, and nothing arrives from above it.
+      case "stair-door":
+        this.tone(bus, 38, 2.2, "sine", 0.09, 26, 0.08);
+        this.tone(bus, 91, 1.4, "triangle", 0.03, 74, 0.12);
+        this.noiseBurst(bus, 1.1, 0.03, 180);
+        break;
       case "room-pipe":
         this.tone(bus, 182, 1.7, "triangle", 0.03, 149, 0.1);
         this.tone(bus, 273, 0.9, "sine", 0.012, 240, 0.12);

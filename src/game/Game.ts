@@ -55,14 +55,28 @@ import { STALKER } from "./systems/MonsterRoster";
  *   door           - the sealed fire door at the top
  */
 export const STAIRWELL = {
-  landing: { x: 0, y: 0, z: -21 },
-  descendsToward: { x: 0, z: -1 },
-  flightLength: 6,
-  drop: 3.2,
-  door: { x: 0, y: 2.2, z: -18 }
+  // From the environment agent, 22 Dec: the landing is up at 1.40 m, the flight descends east
+  // toward the service corridor in eight risers of 0.175 over treads of 0.28, and the sealed
+  // fire door is on the landing's west wall - 2.1 m tall, centre 1.05 m above the landing, so
+  // y 2.45. The climb is westward, so a player in the corridor looks up the flight and sees the
+  // door without climbing it.
+  //
+  // The foot of the flight is open to the corridor: a 1.2 m opening in the service-passage wall
+  // with no leaf of any kind. That sightline is the point of the room, so nothing in the audio
+  // may treat the bottom of the stairs as a barrier - the fire door at the top is the only one.
+  landing: { x: -5.4, y: 1.4, z: -35.8 },
+  descendsToward: { x: 1, z: 0 },
+  flightLength: 2.24,
+  drop: 1.4,
+  door: { x: -6.45, y: 2.45, z: -35.8 }
 };
 
-/** Where the answer comes from: the bottom of the flight, not the landing. */
+/** Where the answer comes from: the sealed door at the top of the flight. */
+export function stairwellDoor(): { x: number; y: number; z: number } {
+  return { x: STAIRWELL.door.x, y: STAIRWELL.door.y, z: STAIRWELL.door.z };
+}
+
+/** The foot of the flight, for anything that has to arrive from behind him as he climbs. */
 export function stairwellBottom(): { x: number; y: number; z: number } {
   const length = Math.hypot(STAIRWELL.descendsToward.x, STAIRWELL.descendsToward.z) || 1;
   return {
@@ -892,7 +906,11 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
           // The landing above the stairs down. Placed below the gate, so it arrives from where
           // he would have to go. When the environment agent sends the coordinates, they go into
           // STAIRWELL and nothing else in the audio changes.
-          listen: (position = stairwellBottom()) => soundscape.playCueAt("stair-answer", position),
+          // The flight ascends to a sealed door rather than descending into darkness, so the
+          // sound belongs at the top of it, muffled by the door, not at the bottom of a shaft
+          // that this geometry does not have.
+          listen: (position = stairwellDoor()) => soundscape.playCueAt("stair-door", position),
+          foot: (position = stairwellBottom()) => soundscape.playCueAt("stair-answer", position),
           space: "stairwell" as const,
           geometry: STAIRWELL
         },

@@ -66,7 +66,11 @@ export const REVERB_SPACES: Record<ReverbSpace, SpaceShape> = {
   },
   // A vertical shaft: the tail comes back in taps, evenly spaced, and the top of it is
   // brighter than the bottom because the concrete is wet.
-  stairwell: { seconds: 3.2, decay: 2.2, air: 0.5, wet: 1.1, flutter: [0.11, 12, 0.42] },
+  // The stair enclosure: a landing half a flight up with a sealed fire door at the top. It is
+  // not a shaft - 1.4 m of rise over 2.24 m of run inside a small hard box - so its tail is
+  // short and its flutter is the enclosure's own height (about 2.4 m up, 4.8 m round trip,
+  // 14 ms), not a tower's.
+  stairwell: { seconds: 1.2, decay: 3.6, air: 0.72, wet: 0.95, flutter: [0.014, 5, 0.3] },
   // C-12: a small empty tiled room with a bell in it. Not a big hard room - tile is bright and
   // tight, and the reflections come back fast off four close walls. The brightness is what makes
   // it a treatment room rather than the corridor with a bed in it.
