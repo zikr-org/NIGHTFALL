@@ -75,7 +75,10 @@ export class FlashlightSystem {
       range: preset.range,
       innerConeAngle: preset.innerConeAngle,
       outerConeAngle: preset.outerConeAngle,
-      castShadows: false
+      // A torch that cannot cast a shadow is a torch whose light goes through walls, and the
+      // whole design of this game is a dark corridor and one beam. The tier decides the cost:
+      // RenderQuality turns this off at the low tier and leaves it on where a phone actually runs.
+      castShadows: true
     });
     this.beam.setLocalPosition(0, -0.08, -0.18);
     this.beam.setLocalEulerAngles(90, 0, 0);

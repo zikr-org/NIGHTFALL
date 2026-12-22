@@ -421,6 +421,13 @@ export class CinematicRender {
     // the player is.
     this.casterBudget = casters;
     this.shadowResolution = atlasResolution >= 2048 ? 1024 : 512;
+    // The player's torch casts a shadow at every tier but the lowest. It is the one light in the
+    // game whose shadows are not decoration - without them the beam goes through walls - but it is
+    // also the light that moves every frame, so it is the first thing to give up when the frame
+    // budget is tight. Low tier is where the frame budget is tight.
+    const beam = this.app.root.findByName("PlayerFlashlightBeam") as pc.Entity | null;
+    if (beam?.light) beam.light.castShadows = this.tier !== "low";
+    this.refreshCasters();
     this.selectCasters(true);
   }
 
