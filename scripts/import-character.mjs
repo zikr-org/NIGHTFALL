@@ -33,6 +33,7 @@ import process from "node:process";
 import { Document, NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 import { dedup, prune, simplify, weld } from "@gltf-transform/functions";
+import { stripUndrivenJoints } from "./strip-bones.mjs";
 import { MeshoptSimplifier } from "meshoptimizer";
 
 import { findInUse, parseRegister, validateRegister } from "./check-register.mjs";
@@ -928,6 +929,12 @@ async function main() {
   const families = loadFamilies(repoRoot);
   const clips = normalizeClips(doc, root, families.families, args.keepClips);
 
+  // Every joint no shipped clip moves comes out here, before decimation, so the joints
+  // that survive are the ones the clips the runtime asks for actually drive. A bone with
+  // no animated channel deforms exactly like its parent, so its weights are folded into
+  // that parent and the skin is unchanged - this is a deletion, not a reduction.
+  const stripped = stripUndrivenJoints(doc, root, { keepNames: REQUIRED_BONES });
+
   // Decimation runs last, after the skeleton is renamed, so nothing can rename a
   // simplified joint out from under the weights.
   let decimation = { applied: false, trianglesBefore: before.triangles, trianglesAfter: before.triangles, budget, ratio: null };
@@ -1030,6 +1037,7 @@ async function main() {
     recolour,
     borrowedClips: borrowed ? { from: borrowed.from, copied: borrowed.copied, skipped: borrowed.skipped, bonesWithNoMatch: borrowed.missingBones } : null,
     decimation,
+    stripped: { applied: stripped.applied, jointsIn: stripped.jointsIn, jointsOut: stripped.jointsOut, removedCount: stripped.removed?.length ?? 0 },
     clips: {
       vocabulary: families.source,
       renamed: clips.renames,
