@@ -161,6 +161,37 @@ For any future import, this step belongs in `scripts/import-character.mjs` **bef
 `orientAndScale` measures the model, because that function measures with node transforms applied
 and will otherwise report a height and a footprint the player will never see.
 
+## The eighth fault: a flag that is set correctly and never read
+
+`RenderQuality` collects the lights it is allowed to cast shadows from once, in its constructor
+(`collectCasters`), and then spends a budget of three on the ones nearest the player. Anything
+created after that constructor runs is not in the list, so it never gets a shadow pass - and it does
+not matter what `castShadows` says on the component, because nothing reads it.
+
+The proof case is the ward fitting. A shallow open-bottomed housing was built around a point light,
+four cheeks and a cap, dark material, `castShadows: true` on every piece, exactly the shape a real
+luminaire uses to keep its light off the wall. At intensity 3.0 the floor under the fitting measured
+61.6 to 250.6 and the wall above the dado 26.0 to 225.6 against a zeroed control: the housing
+occluded nothing at all. It is not a reflector, it is a box that looks like one, because the ward
+lights are built with the ward ceilings and the caster list was fixed before those existed.
+
+This is the same shape as the other faults, which is why it belongs here rather than in a commit
+message: **a setting that looks like it is doing something and is not.** Fault 1 was a toggle that
+never recompiled, fault 3 was a guard that read the first element, this is a flag whose consumer
+stopped looking before the flag was set. All three read as configured in the source and as absent in
+the frame.
+
+The consequence is bigger than one room. The torch is created after the renderer too. If it is a
+shadow-casting light, it is casting no shadow, and light is going through walls - which is the sort
+of thing a player notices long before they notice a missing pool. The fix is one call:
+re-collect the casters after the level and its props have been built, or make the collection lazy.
+Then the ward housing works, the wall above the dado comes back down at the same floor level, and
+the torch's shadow is real.
+
+Until it lands, the ward fitting is a point light at 0.55 with the housing around it for looks: the
+floor under it lifts 61.6 to 103.0, the beds by about 7, and the wall above the dado by 49 - the
+price of a bare point light, stated rather than hidden.
+
 ## Capturing a frame
 
 Three agents lost runs to "Page.captureScreenshot never returns" tonight. It returns; the page is
