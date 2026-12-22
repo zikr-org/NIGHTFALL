@@ -110,3 +110,69 @@ export function skinnedMinWorldY(instance: pc.MeshInstance): number | null {
   }
   return Number.isFinite(minY) ? minY : null;
 }
+
+/**
+ * Stand a loaded body on the floor, measured on the pose its animation drives.
+ *
+ * Two things make a single measurement wrong. The lowest point of a walk moves as the swing and
+ * planted feet swap, and the anim component starts playing some frames after it is created, so an
+ * early frame is not a pose at all - an unbound skin reports vertices pushed out by the bones'
+ * world transforms. So the driven pose is watched for a window, the model is lowered whenever a
+ * new low appears, and each measurement is converted back to an unshifted frame so a value taken
+ * before a correction stays comparable to one taken after it. A second window then measures the
+ * settled pose and warns when the lowest vertex is off the floor by more than the tolerance.
+ *
+ * The caller passes the floor in world space, because the entity a body hangs under usually sits
+ * at hip height rather than on the ground.
+ */
+export function groundModelToFloor(
+  app: pc.Application,
+  model: pc.Entity,
+  label: string,
+  floorWorldY: () => number,
+  watchMs = 12000,
+  checkMs = 2000,
+  tolerance = 0.005
+): void {
+  let applied = 0;
+  let lowest = Infinity;
+  const window = (ms: number, each: (minY: number) => void, onDone: () => void): void => {
+    const until = performance.now() + ms;
+    const tick = (): void => {
+      const minY = measureMinWorldY(model);
+      if (Number.isFinite(minY)) each(minY);
+      if (performance.now() < until) {
+        app.on("update", tick);
+        return;
+      }
+      app.off("update", tick);
+      onDone();
+    };
+    app.on("update", tick);
+  };
+  window(watchMs, (minY) => {
+    const unshifted = minY - applied;
+    if (unshifted < lowest - 0.0005) {
+      lowest = unshifted;
+      const correction = floorWorldY() - lowest - applied;
+      applied += correction;
+      const position = model.getLocalPosition();
+      model.setLocalPosition(position.x, position.y + correction, position.z);
+    }
+  }, () => {
+    if (!Number.isFinite(lowest)) {
+      console.warn(`[${label}] no skinned bounds to ground from, feet may float`);
+      return;
+    }
+    console.info(`[${label}] grounded by ${(-applied).toFixed(3)} m from the driven pose (lowest ${lowest.toFixed(3)}, floor ${floorWorldY().toFixed(3)})`);
+    let checked = Infinity;
+    window(checkMs, (minY) => { if (minY < checked) checked = minY; }, () => {
+      const delta = checked - floorWorldY();
+      if (!Number.isFinite(delta) || Math.abs(delta) > tolerance) {
+        console.warn(`[${label}] floor check FAILED: lowest skinned vertex is ${(delta * 1000).toFixed(0)} mm off the floor (floor ${floorWorldY().toFixed(3)})`);
+      } else {
+        console.info(`[${label}] floor check: lowest skinned vertex is ${(delta * 1000).toFixed(1)} mm off the floor`);
+      }
+    });
+  });
+}

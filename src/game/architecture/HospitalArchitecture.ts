@@ -250,7 +250,7 @@ function boxFaces(w: number, h: number, d: number): Face[] {
   ];
 }
 
-function createBoxMesh(device: pc.GraphicsDevice, w: number, h: number, d: number): pc.Mesh {
+function createBoxMesh(device: pc.GraphicsDevice, w: number, h: number, d: number, unitUvs = false): pc.Mesh {
   const positions: number[] = [];
   const normals: number[] = [];
   const tangents: number[] = [];
@@ -277,8 +277,13 @@ function createBoxMesh(device: pc.GraphicsDevice, w: number, h: number, d: numbe
       normals.push(nx, ny, nz);
       // The tangent is the face's own u axis, so normal mapping lines up on every face.
       tangents.push(ux, uy, uz, 1);
-      // UVs in metres: a 3 m panel repeats the map three times over 1 m of surface.
-      uvs.push(face.halfU * su, face.halfV * sv);
+      // UVs in metres: a 3 m panel repeats the map three times over 1 m of surface. A sign is the
+      // one piece that wants the whole texture on its face, so it asks for 0..1 here rather than
+      // rewriting the UV stream after the vertex buffer exists.
+      // v runs the other way from the canvas's y: a plate mapped 0..1 straight shows every glyph
+      // upside down, which reads as C-TS rather than C-12.
+      if (unitUvs) uvs.push(su < 0 ? 0 : 1, sv < 0 ? 1 : 0);
+      else uvs.push(face.halfU * su, face.halfV * sv);
     }
     indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
   }
@@ -352,6 +357,9 @@ function signTexture(app: pc.Application, lines: string[], options: { arrow?: "l
     anisotropy: 4
   });
   texture.setSource(canvas);
+  // Without this the canvas never reaches the GPU and the plate renders as flat white: every sign
+  // in the building was a blank rectangle, including the WARD plates that predate this work.
+  texture.upload();
   return texture;
 }
 
@@ -642,14 +650,17 @@ class Kit {
     options?: { arrow?: "left" | "right"; invert?: boolean }
   ): void {
     const material = signMaterial(this.app, lines, options);
-    // UVs are metres, so the plate maps the whole sign face with tiling 1/size and a half-plate
-    // offset (a box face runs -w/2..w/2 around zero). Signs keep their own mesh because each one
-    // carries its own words.
-    material.diffuseMapTiling = new pc.Vec2(1 / size.w, 1 / size.h);
-    material.diffuseMapOffset = new pc.Vec2(0.5, 0.5);
+    // The plate's UVs are written as 0..1 per face below, so the material needs no tiling at all.
+    //
+    // They used to be left in metres with a tiling of 1/size to compensate, and every sign in the
+    // building came out a blank white rectangle: two plates were photographed - the new C-12 plate
+    // and the WARD 3 plate that has been on that wall since the kit went in - and both were white
+    // with no text and no border. A 0..1 UV cannot be wrong.
+    material.diffuseMapTiling = new pc.Vec2(1, 1);
+    material.diffuseMapOffset = new pc.Vec2(0, 0);
     material.update();
     const entity = new pc.Entity(`Sign_${lines.join("_")}`);
-    const mesh = createBoxMesh(this.app.graphicsDevice, size.w, size.h, 0.02);
+    const mesh = createBoxMesh(this.app.graphicsDevice, size.w, size.h, 0.02, true);
     entity.addComponent("render", { meshInstances: [new pc.MeshInstance(mesh, material)] });
     entity.setLocalPosition(position);
     entity.setLocalEulerAngles(0, yaw, 0);

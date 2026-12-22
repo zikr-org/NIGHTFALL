@@ -2,6 +2,7 @@ import * as pc from "playcanvas";
 
 import { createProceduralCharacter, type ProceduralCharacterRig } from "./CharacterRigSystem";
 import { resolveClipName } from "./clipNames";
+import { groundModelToFloor } from "./modelBounds";
 
 /**
  * The survivor's visible body, in one place.
@@ -123,8 +124,13 @@ export function createPlayerBody(
     if (!Number.isFinite(minY) || !Number.isFinite(maxY) || maxY - minY < 0.01) return;
     const scale = targetHeight / (maxY - minY);
     entity.setLocalScale(scale, scale, scale);
-    const lifted = (minY - HIP_HEIGHT) * scale;
-    entity.setLocalPosition(0, -lifted, 0);
+    // The old line spent a world-space AABB minimum as a local offset, the same fault the
+    // companion had: it left the body a hip height above the floor. Scaling happens about the
+    // entity's origin, so the world minimum after scaling is rootY + scale * (minY - rootY),
+    // and the offset that puts it on the ground is its negative. The driven pose is corrected
+    // and checked after the animation starts; this only lands the rest pose.
+    const rootY = entity.getWorldTransform().getTranslation(new pc.Vec3()).y;
+    entity.setLocalPosition(0, -(rootY + scale * (minY - rootY)), 0);
   };
 
   const hidePrimitives = (): void => {
@@ -181,6 +187,10 @@ export function createPlayerBody(
       setOpacity(opacity);
       if (reducedMotion()) anim.enabled = false;
       play("idle");
+      if (app) {
+        groundModelToFloor(app, loaded, "player", () =>
+          root.getWorldTransform().getTranslation(new pc.Vec3()).y - HIP_HEIGHT);
+      }
       (window as unknown as { __nfPlayerModel?: unknown }).__nfPlayerModel = {
         url: modelUrl, loaded: true, clips: modelClips.length
       };
