@@ -101,3 +101,18 @@ building appeared afterwards. Read on `app.root`: 0 entities named `Arch_` at 30
 
 It is not a four-second window. Any reading taken before the shell flushes is a reading of the
 greybox, and it is worth stating which of the two a frame shows before drawing a conclusion from it.
+
+### Open: six Arch_ meshes lost when the shell flush moved earlier
+
+491a2b5 flushes the shell at install time and flushes again after the props bake. The first-frame
+number is proved (0 -> 39 entities named `Arch_` at 8 s), but the 55 s parity read is not: 0309e6b
+had 45, 491a2b5 has 39. The six missing are duplicate-named materials - `propWood` (2 -> 0), `glass`
+(3 -> 2), `propEnamel`, `propPlastic`, `stainless` (2 -> 1 each) - so the loss is in the second copy
+of a name, never in a name that appeared once.
+
+Instrumentation added and reverted in the working tree: `[flush] first|grew|replace <name> indices=N`
+inside `Kit.finalize()`. In the run that produced 39, the captured log showed both kits' first flush
+and no replacement line in the slice read, so the destroy-and-recreate path is not yet proved to be
+the cause. Next run: log every flush line without truncation, then fix by swapping the mesh instance
+on the existing entity instead of destroying it, and make duplicate material names unique at creation
+so a name-keyed flush cannot confuse a duplicate with a replacement. Parity target is 45 exactly.
