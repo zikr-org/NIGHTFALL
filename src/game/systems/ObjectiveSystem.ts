@@ -1,3 +1,4 @@
+import { bidiNumber } from "./bidiNumber";
 export interface ObjectiveState {
   flashlightFound: boolean;
   utilityKeyFound: boolean;
@@ -24,13 +25,13 @@ interface ObjectiveStep {
 }
 
 const STEPS: ObjectiveStep[] = [
-  { id: "flashlight", title: "دور على الكشاف" },
-  { id: "key", title: "دوّر على مفتاح الخدمة في مكتب التمريض" },
-  { id: "power", title: "رجّع الكهربا — أزرق، أحمر، أخضر" },
+  { id: "flashlight", title: "دوّر على الكشاف" },
+  { id: "key", title: "دوّر على مفتاح الخدمة في محطة التمريض" },
+  { id: "power", title: "رجّع الدايره. أزرق، أحمر، أخضر" },
   { id: "gate", title: "افتح بوابة الأمن" },
   { id: "fuse", title: "دوّر على فيوز المحطة" },
-  { id: "substation", title: "رجّع الكهربا في غرفة المولّد" },
-  { id: "escape", title: "شغّل باب الطوارئ" },
+  { id: "substation", title: "شغّل المحطة في غرفة المولّد" },
+  { id: "escape", title: "افتح باب الطوارئ" },
   { id: "yassin", title: "افتح باب المخزن التحتي. فيه راجل جواه", conditional: "yassin" }
 ];
 
@@ -75,7 +76,9 @@ export class ObjectiveSystem {
     this.complete = state.escaped;
     if (this.victory) this.victory.hidden = !this.complete;
     const counter = document.querySelector<HTMLElement>("#objective-count");
-    if (counter) counter.textContent = done + " من " + steps.length;
+    if (counter) {
+      counter.innerHTML = bidiNumber(done) + " من " + bidiNumber(steps.length);
+    }
   }
 
   destroy(): void {

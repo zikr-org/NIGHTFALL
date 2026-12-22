@@ -8,6 +8,12 @@
       ]
     },
     {
+      "text": "3 من 7",
+      "where": [
+        "src/game/systems/bidiNumber.ts"
+      ]
+    },
+    {
       "text": "<h2>إعدادات</h2>",
       "where": [
         "index.html"
@@ -335,6 +341,12 @@
       ]
     },
     {
+      "text": "افتح باب الطوارئ",
+      "where": [
+        "src/game/systems/ObjectiveSystem.ts"
+      ]
+    },
+    {
       "text": "افتح باب المخزن التحتي. فيه راجل جواه",
       "where": [
         "src/game/systems/ObjectiveSystem.ts"
@@ -477,12 +489,6 @@
       "text": "الاسم: م. عبد الحميد. غرفة العزل ٢. ملاحظة الطبيب: بيسمع حاجة في الليل، وبيقفل الباب على نفسه من جوه. مكتوب إنه خرج قبل الإخلاء بيومين. البطاقة لسه معلّقة على الباب، والسرير متسوّى، والقفل متقفل من جوه.",
       "where": [
         "src/game/Game.ts"
-      ]
-    },
-    {
-      "text": "الاعتمادات",
-      "where": [
-        "index.html"
       ]
     },
     {
@@ -1448,13 +1454,6 @@
       ]
     },
     {
-      "text": "دور على الكشاف",
-      "where": [
-        "index.html",
-        "src/game/systems/ObjectiveSystem.ts"
-      ]
-    },
-    {
       "text": "دوس E",
       "where": [
         "src/game/systems/InteractionSystem.ts"
@@ -1473,13 +1472,20 @@
       ]
     },
     {
+      "text": "دوّر على الكشاف",
+      "where": [
+        "index.html",
+        "src/game/systems/ObjectiveSystem.ts"
+      ]
+    },
+    {
       "text": "دوّر على فيوز المحطة",
       "where": [
         "src/game/systems/ObjectiveSystem.ts"
       ]
     },
     {
-      "text": "دوّر على مفتاح الخدمة في مكتب التمريض",
+      "text": "دوّر على مفتاح الخدمة في محطة التمريض",
       "where": [
         "src/game/systems/ObjectiveSystem.ts"
       ]
@@ -1503,13 +1509,7 @@
       ]
     },
     {
-      "text": "رجّع الكهربا في غرفة المولّد",
-      "where": [
-        "src/game/systems/ObjectiveSystem.ts"
-      ]
-    },
-    {
-      "text": "رجّع الكهربا — أزرق، أحمر، أخضر",
+      "text": "رجّع الدايره. أزرق، أحمر، أخضر",
       "where": [
         "src/game/systems/ObjectiveSystem.ts"
       ]
@@ -1624,10 +1624,15 @@
       ]
     },
     {
+      "text": "شغّل المحطة في غرفة المولّد",
+      "where": [
+        "src/game/systems/ObjectiveSystem.ts"
+      ]
+    },
+    {
       "text": "شغّل باب الطوارئ",
       "where": [
-        "src/game/scenes/GrayboxLevel.ts",
-        "src/game/systems/ObjectiveSystem.ts"
+        "src/game/scenes/GrayboxLevel.ts"
       ]
     },
     {
@@ -1664,7 +1669,6 @@
     {
       "text": "صوت مُولَّد",
       "where": [
-        "index.html",
         "src/game/systems/CompanionVoice.ts"
       ]
     },
@@ -2104,26 +2108,27 @@
     {
       "text": "من",
       "where": [
-        "src/game/systems/ObjectiveSystem.ts"
+        "src/game/systems/DefenseSystem.ts",
+        "src/game/systems/ObjectiveSystem.ts",
+        "src/game/systems/PlayerHealthSystem.ts"
       ]
     },
     {
       "text": "من 100",
       "where": [
-        "src/game/systems/InventorySystem.ts",
-        "src/game/systems/PlayerHealthSystem.ts"
-      ]
-    },
-    {
-      "text": "من 2",
-      "where": [
-        "src/game/systems/DefenseSystem.ts"
+        "src/game/systems/InventorySystem.ts"
       ]
     },
     {
       "text": "من السقف",
       "where": [
         "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
+      "text": "مين عمل اللعبة",
+      "where": [
+        "index.html"
       ]
     },
     {
@@ -2314,7 +2319,7 @@
       ]
     },
     {
-      "text": "• دور على الكشاف",
+      "text": "• دوّر على الكشاف",
       "where": [
         "index.html"
       ]

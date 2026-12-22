@@ -1,3 +1,4 @@
+import { bidiNumber } from "./bidiNumber";
 import * as pc from "playcanvas";
 
 /** Limited-use defensive flash device. A charge is spent only when the Stalker is stunned. */
@@ -60,8 +61,9 @@ export class DefenseSystem {
   }
 
   private refreshHud(): void {
-    if (this.status) this.status.textContent = this.chargesRemaining > 0
-      ? "الوميض: " + this.chargesRemaining + " من 2" : "الوميض: فاضي";
+    if (this.status) this.status.innerHTML = this.chargesRemaining > 0
+      ? "الوميض: " + bidiNumber(this.chargesRemaining) + " من " + bidiNumber(2)
+      : "الوميض: فاضي";
     if (this.button) {
       this.button.disabled = this.chargesRemaining <= 0 || this.cooldownRemaining > 0;
       this.button.textContent = this.chargesRemaining > 0 ? "وميض (" + this.chargesRemaining + ")" : "الوميض";

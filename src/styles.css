@@ -1082,3 +1082,12 @@ html[data-high-contrast="true"] #exit-choice-body { color: #fff; }
    competing with the objective. */
 #audio-action.is-settled { opacity: .55; border-color: rgba(190, 205, 214, .16); }
 #audio-action.is-settled:hover, #audio-action.is-settled:focus-visible { opacity: 1; }
+
+/* A number inside an Arabic sentence needs to be its own run, or bidi reorders it
+   against the word beside it and "3 من 7" comes out as "من 07". Isolation is the
+   point: the digits are told to keep their own order without declaring a direction
+   for anything around them. Never put a direction on the parent. */
+.bidi-num {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
