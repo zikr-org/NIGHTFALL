@@ -434,6 +434,26 @@ export async function applyHospitalLook(app: pc.Application, level: GrayboxScene
     metalness: 1.0
   };
 
+  /**
+   * The dado's capping rail, and only it.
+   *
+   * It used to share the stainless trim surface at gloss 1.0 and metalness 1.0, and a polished
+   * metal rail under a torch is a mirror: measured on the ward doorway camera it produced a single
+   * row of pixels at y=370 with 76% of the width at or above 245 while the rows either side sat at
+   * 190. A six centimetre rail read as a white line across the room. Rougher and less metallic
+   * keeps it metal without making it a light source.
+   */
+  const cappingSurface: Surface = {
+    color: textures.metalColor,
+    normal: textures.metalNormal,
+    gloss: toGlossMap(app, textures.metalRough),
+    tile: 1.1,
+    bumpiness: 0.8,
+    glossBase: 0.38,
+    metalness: 0.7,
+    tint: new pc.Color(0.72, 0.74, 0.72)
+  };
+
   const roles = new Map<pc.StandardMaterial, Surface>([
     [wall, wallSurface],
     [floor, floorSurface],
@@ -482,7 +502,7 @@ export async function applyHospitalLook(app: pc.Application, level: GrayboxScene
       return;
     }
     if (/^Dado_Edge/.test(entity.name)) {
-      surfaceEntities.push({ entity, surface: trimSurface });
+      surfaceEntities.push({ entity, surface: cappingSurface });
       return;
     }
     const surface = roles.get(material);

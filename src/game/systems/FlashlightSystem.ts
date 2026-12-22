@@ -45,6 +45,63 @@ const BEAMS: Record<BeamPreset["id"], BeamPreset> = {
 
 const DEFAULT_BEAM: BeamPreset["id"] = "narrow";
 
+
+/**
+ * The torch's own falloff, as a projected cookie.
+ *
+ * A spot's penumbra is a linear ramp in angle between the inner and outer cone, so the only way to
+ * soften the edge with angles is to widen the cone - and widening it was measured to flood the
+ * room (12/34 lit 82.6% of a ward frame against 29.9% at 9/17, 16/44 lit 99.3%) without making the
+ * boundary any softer in screen space. A cookie does the job the cone cannot: a bright core, a long
+ * shoulder, and a rim that reaches black before the cone does. The rim is wobbled by a few percent
+ * so the boundary is not a perfect circle, and only by a few percent, because anything stronger
+ * reads as a texture artefact rather than as a reflector.
+ */
+function createTorchCookie(app: pc.Application): pc.Texture {
+  const size = 256;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const context = canvas.getContext("2d");
+  const texture = new pc.Texture(app.graphicsDevice, {
+    width: size,
+    height: size,
+    mipmaps: true,
+    minFilter: pc.FILTER_LINEAR_MIPMAP_LINEAR,
+    magFilter: pc.FILTER_LINEAR,
+    addressU: pc.ADDRESS_CLAMP_TO_EDGE,
+    addressV: pc.ADDRESS_CLAMP_TO_EDGE,
+    anisotropy: 4
+  });
+  if (!context) return texture;
+
+  context.fillStyle = "#000";
+  context.fillRect(0, 0, size, size);
+  // The rim, wobbled by three harmonics of a few percent each.
+  const radius = (angle: number): number => size * 0.5 * (1 + 0.035 * Math.sin(angle * 3 + 0.7) + 0.018 * Math.sin(angle * 5 + 2.1));
+  context.beginPath();
+  for (let i = 0; i <= 240; i += 1) {
+    const angle = (i / 240) * Math.PI * 2;
+    const r = radius(angle);
+    const x = size * 0.5 + Math.cos(angle) * r;
+    const y = size * 0.5 + Math.sin(angle) * r;
+    if (i === 0) context.moveTo(x, y); else context.lineTo(x, y);
+  }
+  context.closePath();
+  context.clip();
+  // Core to a third of the radius, then a long shoulder, then black before the cone's edge.
+  const gradient = context.createRadialGradient(size * 0.5, size * 0.5, 0, size * 0.5, size * 0.5, size * 0.5);
+  gradient.addColorStop(0.0, "#ffffff");
+  gradient.addColorStop(0.34, "#f4f4f4");
+  gradient.addColorStop(0.58, "#9a9a9a");
+  gradient.addColorStop(0.78, "#3c3c3c");
+  gradient.addColorStop(1.0, "#000000");
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, size, size);
+  texture.setSource(canvas);
+  return texture;
+}
+
 export class FlashlightSystem {
   private readonly keyboard?: pc.Keyboard;
   private readonly beam: pc.Entity;
@@ -89,6 +146,19 @@ export class FlashlightSystem {
       shadowBias: 0.02,
       normalOffsetBias: 0.06
     });
+    // The cookie is the falloff; the cone is only the extent it is projected into. The outer cone
+    // is widened a little past the narrow preset so the cookie's dark rim lands inside the cone
+    // instead of being cut off by it. Intensity and drain are untouched.
+    const component = this.beam.light as (pc.LightComponent & {
+      light?: { cookie: pc.Texture | null; cookiesEnabled: boolean };
+    }) | null;
+    const light = component?.light;
+    if (light) {
+      light.cookie = createTorchCookie(app);
+      light.cookiesEnabled = true;
+      const scene = app.scene as pc.Scene & { lighting?: { cookiesEnabled?: boolean } };
+      if (scene.lighting) scene.lighting.cookiesEnabled = true;
+    }
     this.beam.setLocalPosition(0, -0.08, -0.18);
     this.beam.setLocalEulerAngles(90, 0, 0);
     camera.addChild(this.beam);

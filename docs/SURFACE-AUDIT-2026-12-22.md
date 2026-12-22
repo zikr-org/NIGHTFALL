@@ -68,3 +68,46 @@ vibrance -0.10 dehaze 0.10, fringing 0.12, vignette off, 4x MSAA, render scale 1
 
 Known harness bug: the torch-off shot calls `flashlight.setSuppressed(true)` and never clears it,
 so a following torch-on shot stays dark. Call `setSuppressed(false)` before `restoreState`.
+
+## What shipped after this audit
+
+The audit above describes the state before the fix. This is what the lane actually landed, so
+nobody reads the findings as current:
+
+- The normal and roughness maps were derived from their own albedo (sobel on a high-passed
+  luminance, gradient normalised to a target slope) at the resolution the set already shipped, so
+  the GPU cost did not change. `scripts/derive-surface-maps.py` regenerates them.
+- Tiling and the per-panel offset moved out of cloned materials and into each panel's own UVs, one
+  shared material per surface, and the static shell goes into a batch group. 1410 draw calls -> 345,
+  410 materials -> 196. An explicit `batcher.generate()` is required because the pass now runs
+  after the batcher's first generate; without it the frame looks identical at 1337 draw calls.
+- The ward walls and dado take the kit's own loaded textures (exported from HospitalArchitecture),
+  so the corridor and the wards are one building rather than two material systems.
+- The dado sits at gloss 0.0 / albedo 0.62 (band mean 211, nothing clipped). The capping rail
+  (Dado_Edge) got its own surface at gloss 0.38 / metalness 0.7: it was sharing gloss 1.0 metal,
+  and a mirror rail under a torch measured one row of pixels at 236 with 190 either side.
+- The torch casts a shadow with per-light bias 0.02 / 0.06. The stripes on the ward dado were
+  shadow acne, not tile rows: row ripple 59.56 -> 0.12 with nothing else changed.
+- The torch projects a generated 256 px cookie, because a spot's penumbra is a linear ramp in angle
+  and widening the cone floods the room (12/34 lit 82.6% of a ward frame against 29.9% at 9/17)
+  without softening the edge in screen space. Per-pixel edge step p99 25.1 -> 16.9, coverage 29.9%
+  -> 25.9%.
+- The ward downlights moved from `wardOuterX - 2.8` to `wardOuterX - 1.2` and 0.55 to 1.0, range 5
+  to 5.5, so a patient standing at the bed is visible with the torch off.
+
+## Open disagreement: the ward ceiling
+
+A player entering a ward sees the ceiling grid at full brightness above a room that is otherwise
+black, so the first thing the eye finds is the ceiling rather than the bed.
+
+- **My position:** that is the emissive panel out-shouting the room, and it is why the wards read as
+  pools of torchlight with a lit lid rather than as rooms. If the wards ever look flat, this is the
+  first thing to test: take the panel emissive down and see whether the room gains depth.
+- **Main's position:** a lit ceiling over a dark floor is what a hospital looks like at night with
+  the power half on, and the eye finding the ceiling first is correct if the ceiling is the only
+  thing still alive in the room.
+
+Nothing was changed. The disagreement is recorded here because the panel emissive is the term that
+would be adjusted first if the wards stop reading as intended, and because the ambient cut already
+proved that ambient is not the lever in a room lit by an emissive panel: 45% off moved the ward
+frame by 2.7%.

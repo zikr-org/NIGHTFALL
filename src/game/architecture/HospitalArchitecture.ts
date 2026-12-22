@@ -1128,7 +1128,12 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
     if (!cell.lit) continue;
     // Over the beds, not over the middle of the room: the beds sit against the outer wall, and a
     // fitting in the centre would light the empty floor between the door and the beds instead.
-    const lampX = cell.side * (wardOuterX - 2.8);
+    // Over the beds, which is what the comment always claimed and the arithmetic never did: the
+    // bed centre is at wardOuterX - 0.9, so a fitting at -2.8 sat 1.9 m to the inner side of it and
+    // 3.05 m from the mattress, where inverse-square turns 0.55 into about 0.06. A patient under a
+    // sheet was invisible to anyone who did not happen to point a torch at the bed. At -1.2 the
+    // fitting is 0.3 m from the bed centre line and 2.5 m from the mattress.
+    const lampX = cell.side * (wardOuterX - 1.2);
     kit.luminaire(new pc.Vec3(lampX, ceilingY - 0.01, cell.centre));
     // A downlight: a point light inside a shallow housing that is open only at the bottom.
     //
@@ -1169,8 +1174,8 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
       // fitting and 225 on the wall above the dado. At 0.55 the floor under the fitting lifts by
       // about 35 and the wall above the dado by about 35, which is the honest price of a bare point
       // light in a room this size - see the note on the housing.
-      intensity: 0.55,
-      range: 5,
+      intensity: 1.0,
+      range: 5.5,
       castShadows: true,
       shadowResolution: 512,
       falloffMode: pc.LIGHTFALLOFF_INVERSESQUARED
@@ -1519,7 +1524,11 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
       // the tint brings the product down to a plausible 0.45 and the gloss off the blown pool.
       applySurface(mats.vinyl, floorSurface, 2.0, { gloss: 0.34, metalness: 0.02, tint: new pc.Color(0.42, 0.43, 0.41) });
       // The leaf, frame and skirting reuse those sets with their own paint, so nothing reads plastic.
-      applySurface(mats.doorLeaf, wall, 1.2, { gloss: 0.24, metalness: 0.0, tint: new pc.Color(0.46, 0.51, 0.47) });
+      // A painted door at 0.46 albedo, a metre from a torch at 5.4, clips: the leaf read as a
+      // solid white rectangle at the exact moment a player walks toward it, which is a mesh that
+      // failed to load rather than a door with a light on it. Darker and less glossy keeps the
+      // paint readable under the beam.
+      applySurface(mats.doorLeaf, wall, 1.2, { gloss: 0.14, metalness: 0.0, tint: new pc.Color(0.28, 0.31, 0.29) });
       applySurface(mats.skirting, dado, 0.8, { gloss: 0.3, metalness: 0.02, tint: new pc.Color(0.24, 0.25, 0.23) });
       applySurface(mats.doorFrame, dado, 0.8, { gloss: 0.3, metalness: 0.02, tint: new pc.Color(0.3, 0.32, 0.3) });
       // The service level: painted blockwork to the floor, sealed concrete, no tiles anywhere.

@@ -164,7 +164,12 @@ assert.ok(companionSystem.includes("private met = false"), "The companion must r
 assert.ok(companionSystem.includes("this.met = true"), "Meeting her is recorded when the door opens.");
 assert.ok(companionSystem.includes("get hasMet"), "The met flag needs a reader.");
 assert.ok(game.includes("companionMet: companion.hasMet"), "The save must carry met, not derive it from her state.");
-assert.ok(game.includes("applyEnding(true, companion.isDead && companion.hasMet)"), "The alone ending must require that he met her.");
+// The abandonment happens at the exit, not at a line: a player who met her insists, and the panel
+// speaks of someone left behind only when he met her. A player who never opened the store reaches
+// the same panel with the never-found body.
+assert.ok(game.includes("applyEnding(true, companion.hasMet)"), "Insisting past her must still record that he met her.");
+assert.ok(game.includes("if (!companion.hasMet)") && game.includes("applyEnding(true, false)"), "A never-met run must reach the alone panel with no relationship claimed.");
+assert.ok(game.includes("applyEnding(true, true)"), "Walking out over her death must still say she was with him.");
 // A restored death may belong to a companion still in the store. She must not come back alive,
 // and the walk-away must not be able to fire a second time in the same save.
 assert.ok(companionSystem.includes("markDead(force = false)") && companionSystem.includes('this.state === "trapped" && !force'),
