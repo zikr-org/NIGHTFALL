@@ -134,6 +134,12 @@ export class FlashlightSystem {
       range: preset.range,
       innerConeAngle: preset.innerConeAngle,
       outerConeAngle: preset.outerConeAngle,
+      // Linear, not inverse-square. A torch held at arm's length from a door leaf is the one place
+      // inverse-square is wrong for a game: the leaf sits a fifth of a metre from the lens and
+      // renders as a white rectangle with no material on it, which is what the doorway frame showed.
+      // Linear falloff keeps the near field finite and costs nothing in the mid range, where the
+      // intensity carries it.
+      falloffMode: pc.LIGHTFALLOFF_LINEAR,
       // A torch that cannot cast a shadow is a torch whose light goes through walls, and the
       // whole design of this game is a dark corridor and one beam. The tier decides the cost:
       // RenderQuality turns this off at the low tier and leaves it on where a phone actually runs.

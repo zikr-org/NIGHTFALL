@@ -1319,7 +1319,10 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
       // fitting and 225 on the wall above the dado. At 0.55 the floor under the fitting lifts by
       // about 35 and the wall above the dado by about 35, which is the honest price of a bare point
       // light in a room this size - see the note on the housing.
-      intensity: 0.4,
+      // 0.12, down from 1.0 in two cuts. Measured with the torch off at the ward pose, 0.4 still
+      // left the room readable wall to wall, so the fixture is the term that goes - not the bounce
+      // (27 of 128 at the doorway) and not the ambient (1.1 of 128).
+      intensity: 0.12,
       range: 5.5,
       castShadows: true,
       shadowResolution: 512,

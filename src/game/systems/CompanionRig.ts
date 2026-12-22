@@ -1,6 +1,7 @@
 import * as pc from "playcanvas";
 
 import { resolveClipName } from "./clipNames";
+import { measureMinWorldY } from "./modelBounds";
 
 /**
  * Lilian's procedural rig. Same primitive budget and shared-material approach as
@@ -118,7 +119,7 @@ export function createCompanionRig(root: pc.Entity): CompanionRig {
  * The one line that swaps Lilian's body. The import pipeline writes the file; this
  * constant is the whole change. Null keeps the procedural rig.
  */
-export const COMPANION_MODEL_URL: string | null = "/models/nf_companion_quaternius.glb";
+export const COMPANION_MODEL_URL: string | null = "/models/nf_companion_mpfb.glb";
 
 /** Height her body is fitted to, measured from the feet. */
 const COMPANION_MODEL_HEIGHT = 1.72;
@@ -130,6 +131,9 @@ const COMPANION_HIP_HEIGHT = 0.78;
 let modelAnim: pc.AnimComponent | null = null;
 let modelClipNames: string[] = [];
 let currentClip: string | null = null;
+
+/** Set while the floor is being measured, so she cannot drift into idle mid-window. */
+let pinnedClip: string | null = null;
 
 /** True once a real body is driving her instead of the primitive pivots. */
 export function companionHasModel(): boolean {
@@ -143,19 +147,30 @@ export function companionHasModel(): boolean {
  */
 export function updateCompanionClips(moving: boolean, speedRatio: number, frozen: boolean): void {
   if (!modelAnim) return;
+  if (pinnedClip) {
+    if (currentClip !== pinnedClip) {
+      currentClip = pinnedClip;
+      modelAnim.baseLayer?.play(pinnedClip);
+    }
+    return;
+  }
   if (document.documentElement.dataset.reducedMotion === "true" || frozen) {
     modelAnim.enabled = false;
     return;
   }
   if (!modelAnim.enabled) modelAnim.enabled = true;
-  const hurry = resolveClipName(modelClipNames, "chase").clip;
-  const wanted = !moving ? resolveClipName(modelClipNames, "idle").clip
-    : speedRatio > 0.55 ? hurry : resolveClipName(modelClipNames, "walk").clip;
+  const chase = resolveClipName(modelClipNames, "chase").clip;
+  const walk = resolveClipName(modelClipNames, "walk").clip;
+  // A hurry with no hurry clip is the walk played faster. Returning with no clip at all is
+  // how she ended up sprinting to catch up while the idle loop played under her.
+  const hurrying = moving && speedRatio > 0.55;
+  const wanted = !moving ? resolveClipName(modelClipNames, "idle").clip : hurrying ? chase ?? walk : walk;
   if (!wanted) return;
   if (currentClip !== wanted) {
     currentClip = wanted;
     modelAnim.baseLayer?.play(wanted);
   }
+  modelAnim.speed = hurrying && wanted !== chase ? 1.35 : 1;
 }
 
 function attachModel(root: pc.Entity, primitives: pc.Entity[]): void {
@@ -187,11 +202,22 @@ function attachModel(root: pc.Entity, primitives: pc.Entity[]): void {
       minY = Math.min(minY, box.getMin().y);
       maxY = Math.max(maxY, box.getMax().y);
     }
+    // Height comes from the file's rest pose, which is what a static AABB describes. The
+    // floor contact does not: it is measured again below, from the pose the animation drives,
+    // because the offset that stood her on the floor in the rest pose left her a hand's width
+    // above it in the walk.
+    // The offset is the distance from the model's lowest point to the floor, and the old line
+    // spent a world-space measurement as if it were a local one: -(minY - HIP) came out at
+    // about zero for a body whose feet were already 0.78 m up, so she hung at hip height.
+    // Scaling happens about the entity's origin, so the world minimum after scaling is
+    // rootY + scale * (minY - rootY), and the offset that puts it on the floor is its negative.
+    const rootY = root.getWorldTransform().getTranslation(new pc.Vec3()).y;
     if (Number.isFinite(minY) && Number.isFinite(maxY) && maxY - minY > 0.01) {
       const scale = COMPANION_MODEL_HEIGHT / (maxY - minY);
       model.setLocalScale(scale, scale, scale);
-      model.setLocalPosition(0, -(minY - COMPANION_HIP_HEIGHT) * scale, 0);
+      model.setLocalPosition(0, -(rootY + scale * (minY - rootY)), 0);
     }
+    const restMinY = minY;
 
     for (const part of primitives) part.enabled = false;
 
@@ -208,7 +234,95 @@ function attachModel(root: pc.Entity, primitives: pc.Entity[]): void {
         .map((state) => `${state}=${resolveClipName(modelClipNames, state).clip ?? "MISSING"}`).join(" ");
       console.info(`[companion] clips ${mapping}`);
       const idle = resolveClipName(modelClipNames, "idle").clip;
-      if (idle) { currentClip = idle; modelAnim.baseLayer?.play(idle); }
+      const walk = resolveClipName(modelClipNames, "walk").clip;
+      // Measure the floor on the walk clip: it is the pose she spends the game in, and a clip
+      // whose feet sit higher than idle's would leave her hovering every time she moves.
+      const measureOn = walk ?? idle;
+      if (measureOn) { currentClip = measureOn; modelAnim.baseLayer?.play(measureOn); }
+      const floorWorldY = (): number =>
+        root.getWorldTransform().getTranslation(new pc.Vec3()).y - COMPANION_HIP_HEIGHT;
+      // A walk's lowest point moves from frame to frame: the swing foot is up, the planted one is
+      // down, and the pair swap. One measurement on one frame is a number from a pose she is not
+      // in a moment later, which is how she ended up 124 mm off the floor after a single-shot fix.
+      // So the driven pose is sampled across a whole cycle, and the model is lowered whenever a
+      // new low appears. What it converges on is the cycle's lowest point sitting on the floor.
+      // The lowest point of the driven pose moves through a walk - swing foot up, planted foot
+      // down, then the pair swap - and it also arrives late, because the anim component starts
+      // playing some frames after it is created. So the driven pose is watched for the first
+      // seconds and the model is lowered whenever a new low appears, with each measurement
+      // converted back to an unshifted frame so a value taken before a correction stays
+      // comparable to one taken after it. One measurement, or one taken too early, is how this
+      // ended up 124 mm and then 109 mm above the floor on two earlier attempts.
+      let applied = 0;
+      let cycleLow = Infinity;
+      const watch = (until: number, onDone: () => void): void => {
+        const tick = (): void => {
+          const minY = measureMinWorldY(model);
+          // A skin that has not been bound yet reports vertices pushed out by the bones' world
+          // transforms - about 1.75 m up for this body - so early frames are not poses at all.
+          // Anything that far from the rest measurement is skipped rather than believed.
+          const plausible = Number.isFinite(minY) && Math.abs(minY - applied) < 3.0;
+          if (plausible) {
+            const unshifted = minY - applied;
+            if (unshifted < cycleLow - 0.0005) {
+              cycleLow = unshifted;
+              const correction = floorWorldY() - cycleLow - applied;
+              applied += correction;
+              const position = model.getLocalPosition();
+              model.setLocalPosition(position.x, position.y + correction, position.z);
+            }
+          }
+          if (performance.now() < until) {
+            app.on("update", tick);
+            return;
+          }
+          app.off("update", tick);
+          onDone();
+        };
+        app.on("update", tick);
+      };
+      // The check samples a window and takes its lowest point, because a single frame of a walk
+      // is a pose whose lowest vertex is usually well above the floor - only the instant both
+      // feet are down touches it. A one-frame check fails a body that is standing correctly.
+      const lowestOver = (ms: number, onDone: (low: number) => void): void => {
+        const until = performance.now() + ms;
+        let low = Infinity;
+        const tick = (): void => {
+          const minY = measureMinWorldY(model);
+          if (Number.isFinite(minY) && minY < low) low = minY;
+          if (performance.now() < until) {
+            app.on("update", tick);
+            return;
+          }
+          app.off("update", tick);
+          onDone(low);
+        };
+        app.on("update", tick);
+      };
+      const settle = (): void => {
+        // Hold the walk clip for the whole measurement: she walks up to the player during it and
+        // would otherwise settle into idle, and the floor was then measured on a pose she is not
+        // standing in when the walk's swing brings her lower.
+        pinnedClip = walk ?? idle;
+        watch(performance.now() + 25000, () => {
+          if (!Number.isFinite(cycleLow)) {
+            console.warn(`[companion] ${COMPANION_MODEL_URL}: no skinned bounds to ground from, feet may float`);
+            return;
+          }
+          console.info(`[companion] grounded by ${(-applied).toFixed(3)} m from the driven pose over a walk cycle (rest min y ${Number.isFinite(restMinY) ? restMinY.toFixed(3) : "n/a"}, cycle low ${cycleLow.toFixed(3)}, floor ${floorWorldY().toFixed(3)})`);
+          lowestOver(2000, (low) => {
+            const delta = low - floorWorldY();
+            if (!Number.isFinite(delta) || Math.abs(delta) > 0.005) {
+              console.warn(`[companion] floor check FAILED: lowest skinned vertex over a cycle is ${(delta * 1000).toFixed(0)} mm off the floor (floor ${floorWorldY().toFixed(3)})`);
+            } else {
+              console.info(`[companion] floor check: lowest skinned vertex over a cycle is ${(delta * 1000).toFixed(1)} mm off the floor`);
+            }
+            pinnedClip = null;
+            if (idle && currentClip !== idle) { currentClip = idle; modelAnim?.baseLayer?.play(idle); }
+          });
+        });
+      };
+      app.once("update", settle);
     }
 
     console.info(`[companion] model ${COMPANION_MODEL_URL}: ${instances.length} mesh instance(s), ${container.animations.length} clip(s)`);

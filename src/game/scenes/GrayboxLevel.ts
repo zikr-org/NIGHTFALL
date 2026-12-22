@@ -202,7 +202,8 @@ function addCeilingLight(
   name: string,
   x: number,
   z: number,
-  panel: pc.StandardMaterial
+  panel: pc.StandardMaterial,
+  intensity = 1.1
 ): void {
   addBox(app, `${name}_panel`, new pc.Vec3(x, WALL_HEIGHT - 0.05, z), new pc.Vec3(0.9, 0.05, 0.25), panel);
 
@@ -210,7 +211,7 @@ function addCeilingLight(
   light.addComponent("light", {
     type: "point",
     color: new pc.Color(0.82, 0.9, 1),
-    intensity: 1.1,
+    intensity,
     range: 13,
     castShadows: false
   });
@@ -489,8 +490,11 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   addBed(app, "Records_Isolation_Bed", 8.4, -36.4, frame, linen, colliders, false);
   addBox(app, "Records_BedsideTable", new pc.Vec3(7.4, 0.3, -36.8), new pc.Vec3(0.7, 0.6, 0.5), desk, colliders);
   addBox(app, "Records_Isolation_DoorLeaf", new pc.Vec3(7.5, 1.2, -33.7), new pc.Vec3(1.15, 2.4, 0.08), darkGlass);
-  addCeilingLight(app, "Records_Light_One", 4.2, -33.2, ceilingPanel);
-  addCeilingLight(app, "Records_Light_Two", 8.4, -36.2, ceilingPanel);
+  // Below the ward, not at it. Measured before this: records floor mean 152, p95 223, bright enough
+  // that textured surfaces on every box in the room changed the frame by 0.8% - the light swamped
+  // them. A room with no windows and no reason to be lit is the one room where the dark is the point.
+  addCeilingLight(app, "Records_Light_One", 4.2, -33.2, ceilingPanel, 0.08);
+  addCeilingLight(app, "Records_Light_Two", 8.4, -36.2, ceilingPanel, 0.08);
   addBox(app, "Sign_Records", new pc.Vec3(1.87, 2.62, RECORDS.doorZ), new pc.Vec3(0.06, 0.22, 0.8), sign);
 
   // ---------------------------------------------------------------------------------
