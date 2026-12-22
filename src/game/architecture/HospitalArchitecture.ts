@@ -1328,8 +1328,20 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
       kit.piece("C12_Worn_Floor", new pc.Vec3(1.02, 0.012, 2.14), new pc.Vec3(wornX, 0.008, cell.centre - 2.6), cabinetMat);
       // The handset, off the hook, hanging on its coiled cord.
       const handX = cell.side * (wardOuterX - CORRIDOR.wallThickness / 2 - 0.03);
-      kit.piece("C12_Handset", new pc.Vec3(0.05, 0.26, 0.09), new pc.Vec3(handX, 1.12, cell.centre + 3.66), cabinetTopMat);
-      kit.piece("C12_Cord", new pc.Vec3(0.012, 0.3, 0.012), new pc.Vec3(handX, 1.4, cell.centre + 3.66), binMat);
+      // A handset alone at five metres is a thin mark on a dark wall. What made it visible in a
+      // real ward was never the handset: it was the brushed cradle plate behind it catching
+      // whatever light is in the room, and a pale cord hanging in a loop. The handset keeps its
+      // true size - a phone the size of a brick would be worse than a phone that does not read.
+      const handZ = cell.centre + 3.66;
+      // The wall behind it measures 213, 249, 255 inside the torch pool - the blue channel is
+      // clipped. A bright plate against a saturated wall has nowhere to go, so the plate is DARK:
+      // a near-black rectangle is the highest-contrast object a blown wall can have, and the
+      // handset then reads as a light shape across it.
+      kit.piece("C12_Cradle", new pc.Vec3(0.025, 0.34, 0.14), new pc.Vec3(handX, 1.24, handZ), surfaceMaterial(new pc.Color(0.06, 0.06, 0.07), 0.45, 0.3, "c12Cradle"));
+      kit.piece("C12_Handset", new pc.Vec3(0.05, 0.26, 0.09), new pc.Vec3(handX - 0.035, 1.12, handZ), cabinetTopMat);
+      kit.piece("C12_Cord_Drop", new pc.Vec3(0.012, 0.16, 0.012), new pc.Vec3(handX - 0.02, 1.3, handZ + 0.05), panelMat);
+      kit.piece("C12_Cord_Loop", new pc.Vec3(0.012, 0.012, 0.13), new pc.Vec3(handX - 0.02, 1.06, handZ + 0.11), panelMat);
+      kit.piece("C12_Cord_Rise", new pc.Vec3(0.012, 0.14, 0.012), new pc.Vec3(handX - 0.02, 1.29, handZ + 0.17), panelMat);
       kit.piece("C12_Call_Panel", new pc.Vec3(0.05, 0.2, 0.13), new pc.Vec3(handX, 1.6, cell.centre + 3.66), panelMat);
       continue;
     }
@@ -1663,16 +1675,8 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
   service.sign(["الغسيل", "الأرشيف"], new pc.Vec3(-UNDERCROFT.halfWidth + 0.02, 2.35, UNDERCROFT.to - 1.6), 90, { w: 0.9, h: 0.34 }, { arrow: "right" });
   // Two doorways had a glow bar and no word on it. They get the same plate the wards get.
   service.sign(["غرفة التحكم"], new pc.Vec3(4.92, 2.62, CONTROL.doorZ), -90, { w: 0.62, h: 0.31 });
-  // The lower store door moved to the vestibule's west wall, so the plate moved with it. A plate
-  // left over a wall is worse than no plate: it names a door that is not there.
+  // The lower store door moved to the vestibule's west wall, so the plate moved with it.
   kit.sign(["المخزن التحتي"], new pc.Vec3(-2.46, 2.62, -50.8), 90, { w: 0.62, h: 0.31 });
-  kit.sign(["مخزن البياض"], new pc.Vec3(-0.9, 2.66, -29.33), 0, { w: 0.7, h: 0.35 });
-  // The gate the night-shift log calls the service door. It has a plate now, and the checkpoint
-  // label says the same words: one place, one name.
-  // Above the gate and clear of the puzzle panel to its left. The panel is where the player's hands
-  // go, so it keeps the hand height; the sign is wayfinding and wayfinding goes above the thing it
-  // names. It is larger than a room plate because it is read from eight to ten metres down the
-  // corridor, not at arm's length.
   kit.sign(["بوابة الأمن"], new pc.Vec3(-1.32, 2.6, -14.94), 0, { w: 0.95, h: 0.34 });
 
   // A doorway is a hole unless something is faintly visible through it. These are not lights - a
