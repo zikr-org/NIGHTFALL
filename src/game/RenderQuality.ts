@@ -68,7 +68,12 @@ const SHADOW_CASTERS = [
 /** Practicals that read as warm sodium rather than cold fluorescent. */
 const WARM_LIGHTS = ["Undercroft_Light_One", "Undercroft_Light_Two", "Generator_Room_Light"];
 
-const AMBIENT = new pc.Color(0.052, 0.062, 0.082);
+// A neutral ambient, not the near-black one the grade started with. At 0.052/0.062/0.082 the
+// only thing lighting a surface facing away from a practical was nothing, so every unlit face in
+// the game was black and the corridor's contrast came from an absence of light rather than from
+// its shape. This is the value the game sets before the grade touches it (Game.ts), kept here so
+// the grade has one place to change it.
+const AMBIENT = new pc.Color(0.18, 0.2, 0.24);
 const FOG = new pc.Color(0.016, 0.022, 0.03);
 
 export class CinematicRender {
