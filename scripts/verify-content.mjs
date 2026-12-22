@@ -508,6 +508,17 @@ console.log("NIGHTFALL content verification passed.");
 // file carries rather than a list of four names it was written against - otherwise the new clips
 // land, load, and are never played. This asserts the loader assigns every clip in the file and that
 // nothing enumerates a fixed set of clip names.
+// A kit material with no name is a surface nothing can address: the look pass derives its key from
+// material.name, and an unnamed material made every module carry Arch_surface/"Untitled", which is
+// why the cladding was dead for a day while looking like it ran.
+const archSource = read("src/game/architecture/HospitalArchitecture.ts");
+assert.match(archSource, /material\.name = name/, "surfaceMaterial must set the material's name.");
+const unnamedCalls = archSource.split("\n").filter((line) => /surfaceMaterial\(/.test(line) && !/"/.test(line));
+assert.deepEqual(unnamedCalls, [], `Every surfaceMaterial call must name its surface: ${unnamedCalls.length} do not.`);
+for (const handMade of ["diffuser", "glass", "wardHousing", "roomWash"]) {
+  assert.ok(archSource.includes(`.name = "${handMade}"`), `The ${handMade} material is hand-made and must be named too.`);
+}
+
 const monsterModels = read("src/game/systems/MonsterModelSystem.ts");
 assert.match(monsterModels, /for \(const clip of container\.animations\)/,
   "The monster loader must assign every clip the file carries, not a fixed list.");
