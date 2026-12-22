@@ -142,6 +142,28 @@ export class CinematicRender {
    * the cold corridor, low enough that it lifts a silhouette without touching the mood. It sits
    * in front of the lens rather than behind it, because a point light at the camera's own origin
    * loses almost all of its output to inverse-square before it reaches a body four metres away.
+   *
+   * KNOWN LIMIT - the wall pool. This is a camera-space light and it sits approximately at the
+   * player, so it lights any surface within about two metres of him. In a corridor that is
+   * invisible. When he stands 0.4 m off a wall and faces it, it is a lamp on the plaster:
+   * measured on the 844x390 wall pose against a fill-on/fill-off control, the pool peaked at
+   * 200.7 of 255 where the same spot reads 38.2 with the fill off, +162 of hotspot, while every
+   * wall sample away from the pool was identical (88.0/88.0, 39.3/39.3, 52.9/52.9).
+   *
+   * The fix is a character-only render layer, and it is not the one-line version. It needs the
+   * fill moved onto its own layer, the camera rendering that layer, the survivor drawn in it
+   * instead of World, and every practical added to that layer as well - without the last part
+   * the fill becomes his only light and he goes black. Tagging his meshes with the fill's layer
+   * while he is still drawn in World does nothing, because lighting is per rendered layer: that
+   * attempt was built and measured, and the pool went to a 0.0 delta and so did the light on
+   * him, torso 74.6 to 27.6, which is exactly the fill-off value.
+   *
+   * The open question on that fix is cost, not looks: a practical on two rendered layers may
+   * render its shadow map twice. At balanced, shadowMapUpdates reads 18 (three casting point
+   * lights x six cube faces), so a double shows as 36 - invisible on a harness, felt on a phone.
+   * Measure it on a settled frame, polling the frame stats until they stop changing, not on a
+   * fixed timeout: a timeout catches the scene mid-load and reports two different scenes as an
+   * A/B (primitives 150660 against 35686 in samples 400 ms apart).
    */
   private addCharacterFill(): void {
     const fill = new pc.Entity("Camera_Fill");
