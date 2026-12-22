@@ -512,6 +512,22 @@ assert.ok(/wasPressed\(pc\.KEY_F\)[\s\S]{0,80}this\.handleCycle\(\)/.test(flashl
 assert.ok(!/wasPressed\(pc\.KEY_F\)[\s\S]{0,80}this\.cycle\(\)/.test(flashlightSource),
   "The F key must not call cycle() directly: that bypasses the handler and the click is silent.");
 
+// A debug aid must not be able to reach a phone. DEBUG_READOUTS used to be true in a harness
+// build, and the APK is built from a harness build, so every readout we added in order to measure
+// the game was a readout we handed to the player - that is how an English subtitle shipped under
+// Lilian's Arabic line. The flag may be on in dev and only when the page asks for it with ?debug,
+// which a phone cannot pass by accident.
+const debugSource = read("src/game/debug.ts");
+assert.ok(!/MODE\s*===\s*["']harness["']/.test(debugSource),
+  "Debug readouts must not be enabled in a harness build: the APK is built from one.");
+assert.ok(!/MODE\s*===\s*["']production["']/.test(debugSource),
+  "Debug readouts must not be keyed off a production build either - say what turns them on, not what leaves them off.");
+assert.match(debugSource, /import\.meta\.env\.DEV/, "Debug readouts must still be on in a dev build.");
+assert.match(debugSource, /has\("debug"\)/, "Debug readouts must be opt-in through ?debug.");
+const pkgScripts = JSON.parse(read("package.json")).scripts ?? {};
+assert.match(pkgScripts["android:apk:harness"] ?? "", /build:harness/,
+  "The APK build is expected to go through the harness mode; if that changed, re-read this guard.");
+
 // Every Arabic string the interface can render must be in the approved register
 // (src/game/content/strings-ar.json). This is what stops a typo, a half-translated line or an
 // English label reaching a player without anyone having looked at it.
