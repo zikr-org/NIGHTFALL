@@ -26,6 +26,16 @@ export const GAME_CONFIG = {
    * same rate so the body does not vanish before the camera arrives.
    */
   cameraCollapseRate: 16,
+  /**
+   * When the eased collapse is blocked - every position between the old and new boom is inside a
+   * wall - the camera takes the collision answer whole and the view cuts. These three fade the rig
+   * out on exactly that frame and back in as the boom settles, so the cut does not land with the
+   * player's back filling the screen. Ordinary play never reaches them: the 0.85 m threshold above
+   * still handles every close camera that geometry did not force.
+   */
+  cameraClampFadeRate: 25,
+  cameraClampFadeHold: 0.45,
+  cameraClampRecoverRate: 5,
   /** Height above the player's origin that the camera looks at. */
   cameraPivotHeight: 0.8,
   /** Extra boom length at a full run. */

@@ -39,6 +39,12 @@ export class ThirdPersonCamera {
   private boomValue = 0;
   /** How far the shoulder slide is actually applied, 0..1, after the walls have their say. */
   private shoulderValue = 0;
+  /** Rig opacity while a blocked collapse is being cut, 1 = not involved. */
+  private clampFade = 1;
+  /** Seconds left before the clamp fade starts coming back. */
+  private clampHold = 0;
+  /** Blocked collapses seen, for tests. */
+  private clampCount = 0;
 
   constructor(
     app: pc.Application,
@@ -74,9 +80,15 @@ export class ThirdPersonCamera {
     return this.shoulderValue;
   }
 
-  /** 1 while the rig should be visible, 0 when the boom is too close to show it. */
+  /** 1 while the rig should be visible, 0 when the boom is too close to show it, or when a
+   * blocked collapse has just cut the view. */
   get rigOpacity(): number {
-    return this.rigFade;
+    return Math.min(this.rigFade, this.clampFade);
+  }
+
+  /** How many blocked collapses have been cut, for tests. */
+  get blockedCollapses(): number {
+    return this.clampCount;
   }
 
   /** Adds a look delta in radians. Mouse and touch both land here. */
@@ -149,6 +161,12 @@ export class ThirdPersonCamera {
     const eased = this.boomScale + (targetScale - this.boomScale) * (1 - Math.exp(-rate * dt));
     const easedBlocked = shrinking && eased > targetScale && !this.isClearAt(this.direction, eased * length);
     this.boomScale = easedBlocked ? targetScale : eased;
+    if (easedBlocked) {
+      // The wall is between the old and the new boom, so the camera has to cut. Start the rig
+      // fade on this exact frame, not near it: this is the frame the view jumps.
+      this.clampCount += 1;
+      this.clampHold = GAME_CONFIG.cameraClampFadeHold;
+    }
 
     this.lookPoint.copy(this.lookAt);
     const boomLength = length * this.boomScale;
@@ -196,6 +214,14 @@ export class ThirdPersonCamera {
     // Same rate as the collapse, so the body is still there while the camera is arriving and is
     // gone by the time it has arrived.
     this.rigFade += (fadeTarget - this.rigFade) * (1 - Math.exp(-GAME_CONFIG.cameraCollapseRate * dt));
+
+    // A blocked collapse cuts the view to a camera sitting on the player's back. Fade the rig out
+    // over the next tenth of a second and back in once the boom has settled, so the cut lands on
+    // an empty frame rather than on his shoulders. Only fires when the clamp fired.
+    this.clampHold = Math.max(0, this.clampHold - dt);
+    const clampTarget = this.clampHold > 0 ? 0 : 1;
+    const clampRate = clampTarget < this.clampFade ? GAME_CONFIG.cameraClampFadeRate : GAME_CONFIG.cameraClampRecoverRate;
+    this.clampFade += (clampTarget - this.clampFade) * (1 - Math.exp(-clampRate * dt));
 
     this.camera.setPosition(this.position);
     this.camera.lookAt(this.lookPoint);
