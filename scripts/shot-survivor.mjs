@@ -73,6 +73,11 @@ log("goto");
 log(`waiting ${BOOT_WAIT} ms for the boot`);
 await sleep(BOOT_WAIT);
 
+// The service worker can take control and reload the document between the boot wait and the
+// first call, which leaves __nfPlayerModel set and __nightfall not yet rebuilt. Wait for the
+// handle rather than assuming the first page survived.
+await page.waitForFunction("Boolean(window.__nightfall && window.__nightfall.player)", { timeout: 60000 })
+  .catch((error) => log(`handle never appeared ${error}`));
 const model = await page.evaluate(() => window.__nfPlayerModel ?? null).catch((error) => ({ error: String(error) }));
 log(`model state ${JSON.stringify(model)}`);
 
@@ -179,10 +184,16 @@ if (MODE === "clips") {
     const nf = window.__nightfall;
     const player = nf.player;
     const p = player.getPosition();
+    const model = player.findByName("Player_Model");
+    // Aim at the head joint itself rather than guessing a pitch: the camera carries its own
+    // starting angles, and a hand-set Euler put the frame on his knees.
+    const head = model?.findByName?.("head") ?? null;
+    const target = head ? head.getPosition() : new nf.pc.Vec3(p.x, 1.62, p.z);
     nf.followCamera.update = () => {};
-    nf.camera.setPosition(p.x, 1.58, p.z - 0.85);
-    nf.camera.setEulerAngles(0, 180, 0);
-  }).catch((error) => log(`face camera failed ${error}`));
+    nf.camera.setPosition(target.x, target.y, target.z - 0.55);
+    nf.camera.lookAt(target);
+    return target.toString();
+  }).then((result) => log(`face camera aimed at ${result}`)).catch((error) => log(`face camera failed ${error}`));
   await sleep(1500);
   await shoot("face");
   log(`face camera ${JSON.stringify(await state())}`);
