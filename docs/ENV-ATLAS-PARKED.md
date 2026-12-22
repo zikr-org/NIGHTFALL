@@ -271,12 +271,12 @@ to the same agent, about three hours after it was written down here. It was caug
 number refused to move when it should have. Writing a fault down does not stop it happening; it
 only makes it faster to recognise.
 
-**The proof case, and the four things ruled out.** A shallow open-bottomed housing was built around
+**The proof case, and the five things ruled out.** A shallow open-bottomed housing was built around
 the ward fitting - four cheeks and a cap, dark material, `castShadows: true` on every piece - and at
 intensity 3.0 the floor under it went 61.6 to 250.6 and the wall above the dado 26.0 to 225.6 against
 a zeroed control. The housing occluded nothing, which is what led to the allow-list.
 
-With the caster list fixed (`7bc8713`) the housing still occludes nothing, and four explanations have
+With the caster list fixed (`7bc8713`) the housing still occludes nothing, and five explanations have
 been eliminated by measurement on the same camera against the same zeroed control:
 
 - **the caster set.** The visual agent read the set back at that camera: the downlight is in it, at
