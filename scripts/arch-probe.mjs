@@ -21,7 +21,7 @@ const page = await browser.newPage();
 await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
-page.on("console", (m) => { const t = m.text(); if (/arch|architecture|bake/i.test(t) || m.type() === "error") errors.push(`${new Date().toISOString().slice(11,19)} ${m.type()}: ${t.slice(0, 240)}`); });
+page.on("console", (m) => { const t = m.text(); if (/arch|architecture|bake|flush/i.test(t) || m.type() === "error") errors.push(`${new Date().toISOString().slice(11,19)} ${m.type()}: ${t.slice(0, 240)}`); });
 await page.goto(url, { waitUntil: "domcontentloaded", timeout: 45000 });
 await new Promise((r) => setTimeout(r, WAIT * 1000));
 const out = await page.evaluate(() => {
@@ -55,9 +55,9 @@ const out = await page.evaluate(() => {
     }
     batches.set(r.batchGroupId, g);
   }
-  return { nf: true, entities: all.length, archCount: arch.length, archNames: arch.map((n) => n.name).slice(0, 12),
+  return { nf: true, entities: all.length, archCount: arch.length, archNames: arch.map((n) => n.name),
     batches: [...batches.values()].map((g) => ({ ...g, names: [...g.names].slice(0, 8) })),
     meshes, untitled, matNames: [...matNames.entries()].sort((a, b) => b[1] - a[1]).slice(0, 25) };
 });
-console.log(JSON.stringify({ url, wait: WAIT, ...out, errors: errors.slice(0, 8) }, null, 1));
+console.log(JSON.stringify({ url, wait: WAIT, ...out, errors: errors.slice(0, 400) }, null, 1));
 await browser.close(); server.close();
