@@ -163,34 +163,48 @@ and will otherwise report a height and a footprint the player will never see.
 
 ## The eighth fault: a flag that is set correctly and never read
 
-`RenderQuality` collects the lights it is allowed to cast shadows from once, in its constructor
-(`collectCasters`), and then spends a budget of three on the ones nearest the player. Anything
-created after that constructor runs is not in the list, so it never gets a shadow pass - and it does
-not matter what `castShadows` says on the component, because nothing reads it.
+`RenderQuality.collectCasters()` chose the lights allowed to cast a shadow from a **hard-coded list
+of eight names**, once, in its constructor, and then spent a budget of three on the nearest of them.
+A light whose name was not in that list never got a shadow pass, and it did not matter what
+`castShadows` said on the component, because nothing read it.
+
+The mechanism was first written down here as "the list was collected before the lights existed".
+That was wrong, and the correction is the useful part: the architecture kit runs **before**
+`CinematicRender`, so the ward lights were in the scene and still could not be in a list of eight
+names written by hand. And every light the kit creates - `Corridor_Practical_*`, `WardDownlight_*` -
+is built with `castShadows: false` of its own accord, so even a derived list would have skipped them
+until that flag changed. The original diagnosis was right about the effect and wrong about why.
 
 The proof case is the ward fitting. A shallow open-bottomed housing was built around a point light,
 four cheeks and a cap, dark material, `castShadows: true` on every piece, exactly the shape a real
 luminaire uses to keep its light off the wall. At intensity 3.0 the floor under the fitting measured
 61.6 to 250.6 and the wall above the dado 26.0 to 225.6 against a zeroed control: the housing
-occluded nothing at all. It is not a reflector, it is a box that looks like one, because the ward
-lights are built with the ward ceilings and the caster list was fixed before those existed.
+occluded nothing at all. It is not a reflector, it is a box that looks like one.
 
-This is the same shape as the other faults, which is why it belongs here rather than in a commit
-message: **a setting that looks like it is doing something and is not.** Fault 1 was a toggle that
-never recompiled, fault 3 was a guard that read the first element, this is a flag whose consumer
-stopped looking before the flag was set. All three read as configured in the source and as absent in
-the frame.
+This is the same shape as the other faults: **a setting that looks like it is doing something and is
+not.** Fault 1 was a toggle that never recompiled, fault 3 was a guard that read the first element,
+this is a flag whose only consumer was a list of names written by hand. All three read as configured
+in the source and as absent in the frame.
 
-The consequence is bigger than one room. The torch is created after the renderer too. If it is a
-shadow-casting light, it is casting no shadow, and light is going through walls - which is the sort
-of thing a player notices long before they notice a missing pool. The fix is one call:
-re-collect the casters after the level and its props have been built, or make the collection lazy.
-Then the ward housing works, the wall above the dado comes back down at the same floor level, and
-the torch's shadow is real.
+**Fixed, in two commits.** `collectCasters` now derives the list from the scene - any point or spot
+light that is one of the named practicals or has asked for shadows itself - and `refreshCasters`
+rebuilds it on a slow tick and re-runs the budget when the set moves, so a light added at any point
+in the game's life is picked up. Then the torch: `PlayerFlashlightBeam` had been built with
+`castShadows: false` since it was written, a hard-coded false rather than a stale list, so the
+player's light had gone through walls in every build. It is on at high and balanced and off at low,
+where the frame budget is tight.
 
-Until it lands, the ward fitting is a point light at 0.55 with the housing around it for looks: the
-floor under it lifts 61.6 to 103.0, the beds by about 7, and the wall above the dado by 49 - the
-price of a bare point light, stated rather than hidden.
+What the torch's shadow costs is not measured, and must not be written down as if it were: this
+harness has no draw call counter and renders on SwiftShader at about a frame per second, so there is
+no frame time and no draw call delta. What is known is structural - one more shadow-casting spot, one
+depth pass per frame over what is inside its cone, where a point practical costs six. The figure of
+602 shadow draw calls against 286 forward at 390x844 is a measurement of five casting point lights,
+not of the torch.
+
+Still open on the ward fitting: it is a point light at 0.55 with the housing around it for looks,
+because the housing does not shape its light even now - the wall above the dado sits 49 above where
+it started. With the caster list fixed the housing can be probed again, and the intensity can go up
+while the wall comes back down.
 
 ## Capturing a frame
 
