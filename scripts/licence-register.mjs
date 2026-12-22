@@ -204,8 +204,24 @@ export function registerProblems(modelsDir) {
 
   // Both registers are read here, so a delivered file never fails because its row lives in a
   // different CSV from the one someone expected.
+  //
+  // A row names the file, not the folder it sits in: the register was written for a flat
+  // public/models and the props arrived later in public/models/props. So a model matches a row by
+  // its path under public/models or by its bare filename. If two models share a filename, the row
+  // can only be describing one of them, and that is reported rather than silently credited twice.
+  const baseCounts = new Map();
   for (const model of models) {
-    if (!byFile.has(model.toLowerCase())) {
+    const base = model.toLowerCase().split("/").pop();
+    baseCounts.set(base, (baseCounts.get(base) || 0) + 1);
+  }
+  for (const model of models) {
+    const key = model.toLowerCase();
+    const base = key.split("/").pop();
+    if (baseCounts.get(base) > 1) {
+      problems.push(`Two model files share the filename ${base}, so one licence row cannot describe both: ${model}`);
+      continue;
+    }
+    if (!byFile.has(key) && !byFile.has(base)) {
       problems.push(`Model has no in_use licence row in public/models/licences: ${model}`);
     }
   }
