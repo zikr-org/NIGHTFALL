@@ -16,6 +16,8 @@ interface LoadedMonster {
   groundingCorrections: number;
   /** The model's local Y as the load-time grounding left it: the pose baseline. */
   groundBaseY: number;
+  /** Where this body is in its own stride, for the roll and pitch overlay. */
+  gaitPhase: number;
 }
 
 const reducedMotion = (): boolean => document.documentElement.dataset.reducedMotion === "true";
@@ -141,7 +143,8 @@ export class MonsterModelSystem {
         eyes,
         groundingElapsed: 0,
         groundingCorrections: 0,
-        groundBaseY: model.getLocalPosition().y
+        groundBaseY: model.getLocalPosition().y,
+        gaitPhase: 0
       };
       this.loaded.set(definition.id, entry);
       const wanted = this.pending.get(definition.id) ?? "idle";
@@ -456,6 +459,22 @@ export class MonsterModelSystem {
     const elapsed = Math.min(Math.max(dt, 0), 0.25);
     for (const [id, entry] of this.loaded) {
       if (entry.anim.speed === 0) entry.anim.speed = calm;
+      // The body's own walk, on top of whatever clip it is playing.
+      //
+      // Six of the seven creatures share one 52-joint rig and the same four clips, so a crawler and a
+      // warden are the same animation at different playback rates. That is the root of "they all
+      // read as one family", and it is not fixable by tuning clip speed. What is fixable is the body
+      // carrying the walk: how far it rocks, how far it tips, and how fast that cycle runs. A crawl
+      // rocks 14 degrees and tips 24; a warden rocks 2 and tips 1; the presence does neither.
+      const definition = this.definitions.find((d) => d.id === id);
+      if (definition) {
+        const gait = definition.gait;
+        entry.gaitPhase += elapsed * Math.max(0.2, entry.anim.speed) * gait.bobRate;
+        const yaw = entry.model.getEulerAngles().y;
+        const roll = Math.sin(entry.gaitPhase * Math.PI * 2) * gait.bodyRoll;
+        const pitch = gait.bodyPitch + Math.sin(entry.gaitPhase * Math.PI * 4) * (gait.bodyRoll * 0.25);
+        entry.model.setEulerAngles(pitch, yaw, roll);
+      }
       entry.groundingElapsed += elapsed;
       if (entry.groundingElapsed < 0.18) continue;
       entry.groundingElapsed = 0;

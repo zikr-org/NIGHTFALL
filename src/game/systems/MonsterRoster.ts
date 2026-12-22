@@ -45,6 +45,26 @@ export interface MonsterGait {
   clipSpeedReference: number;
   /** Sound of one cycle, in seconds, used by the voice scheduler. */
   footfallInterval: number;
+  /**
+   * The rest of the walk, which is what a player actually reads.
+   *
+   * Speed alone does not make two creatures different: a crawler that walks at 2 m/s is a walking
+   * creature that happens to be fast. These are the numbers that make one body move unlike another -
+   * how fast it can turn, how quickly it gets going, and the shape of the body while it does.
+   */
+  /** Radians per second the body can turn. A thing that has to swing its whole mass round turns slowly. */
+  turnRate: number;
+  /** Metres per second squared. Low is a body that leans into its first step and cannot stop. */
+  acceleration: number;
+  /** Body roll in degrees at full stride: a crawl rocks side to side, a warden barely moves. */
+  bodyRoll: number;
+  /** Body pitch in degrees: positive tips the chest down, which is how a crawl reads as a crawl. */
+  bodyPitch: number;
+  /** Vertical bob in metres, and how many cycles per second at walking pace. */
+  bob: number;
+  bobRate: number;
+  /** Sideways sway in metres. */
+  sway: number;
 }
 
 export interface MonsterBehavior {
@@ -128,7 +148,8 @@ export const STALKER: MonsterDefinition = {
       huntClip: "Shamble",
       scareClip: "Attack",
       clipSpeedReference: 1.5,
-      footfallInterval: 1.15
+      footfallInterval: 1.15,
+      turnRate: 2.1, acceleration: 6.0, bodyRoll: 3, bodyPitch: 4, bob: 0.025, bobRate: 1.7, sway: 0.02
     },
     // Unused by the director: StalkerAISystem drives the antagonist. Kept so the
     // definition stays one shape.
@@ -160,11 +181,13 @@ export const MONSTERS: MonsterDefinition[] = [
       patrolSpeed: 0.9,
       huntSpeed: 3.1,
       idleClip: "Idle",
-      moveClip: "Shamble",
-      huntClip: "Shamble",
+      moveClip: "Drag",
+      huntClip: "Drag",
       scareClip: "Attack",
       clipSpeedReference: 0.9,
-      footfallInterval: 1.5
+      footfallInterval: 1.5,
+      // Low and wrong: it drags, it rocks, and it tips its chest at the floor. Nothing about it walks.
+      turnRate: 3.4, acceleration: 9.0, bodyRoll: 14, bodyPitch: 24, bob: 0.01, bobRate: 2.6, sway: 0.06
     },
     trait: "skitter",
     behavior: { awakenRadius: 16, noticeRadius: 9, noticeCone: 180, huntRadius: 6.5, scareRadius: 1.3, resetRadius: 8 },
@@ -192,7 +215,9 @@ export const MONSTERS: MonsterDefinition[] = [
       huntClip: "Shamble",
       scareClip: "Attack",
       clipSpeedReference: 0.8,
-      footfallInterval: 2.6
+      footfallInterval: 2.6,
+      // It does not walk at all: no bob, no sway, and it turns as if it were being aimed.
+      turnRate: 1.1, acceleration: 2.2, bodyRoll: 0, bodyPitch: 2, bob: 0, bobRate: 0.4, sway: 0
     },
     trait: "gaze",
     behavior: { awakenRadius: 14, noticeRadius: 11, noticeCone: 180, huntRadius: 8, scareRadius: 1.8, resetRadius: 9 },
@@ -220,7 +245,8 @@ export const MONSTERS: MonsterDefinition[] = [
       huntClip: "Shamble",
       scareClip: "Attack",
       clipSpeedReference: 0.85,
-      footfallInterval: 1.6
+      footfallInterval: 1.6,
+      turnRate: 2.6, acceleration: 5.0, bodyRoll: 5, bodyPitch: 3, bob: 0.02, bobRate: 2.0, sway: 0.03
     },
     trait: "patrol",
     behavior: { awakenRadius: 15, noticeRadius: 10, noticeCone: 70, huntRadius: 7, scareRadius: 1.5, resetRadius: 8 },
@@ -248,7 +274,8 @@ export const MONSTERS: MonsterDefinition[] = [
       huntClip: "Shamble",
       scareClip: "Attack",
       clipSpeedReference: 0.6,
-      footfallInterval: 1.9
+      footfallInterval: 1.9,
+      turnRate: 1.8, acceleration: 3.0, bodyRoll: 8, bodyPitch: 8, bob: 0.02, bobRate: 1.3, sway: 0.05
     },
     trait: "relentless",
     behavior: { awakenRadius: 15, noticeRadius: 8, noticeCone: 180, huntRadius: 6, scareRadius: 1.4, resetRadius: 7 },
@@ -278,7 +305,9 @@ export const MONSTERS: MonsterDefinition[] = [
       huntClip: "Shamble",
       scareClip: "Attack",
       clipSpeedReference: 1.2,
-      footfallInterval: 1.35
+      footfallInterval: 1.35,
+      // It does not need to hurry: it barely accelerates, it turns like a door, and it does not rock.
+      turnRate: 0.75, acceleration: 1.1, bodyRoll: 2, bodyPitch: 1, bob: 0.035, bobRate: 0.9, sway: 0.015
     },
     trait: "interceptor",
     behavior: { awakenRadius: 20, noticeRadius: 14, noticeCone: 110, huntRadius: 10, scareRadius: 2.0, resetRadius: 12 },
@@ -311,7 +340,8 @@ export const MONSTERS: MonsterDefinition[] = [
       huntClip: "run",
       scareClip: "atack1",
       clipSpeedReference: 1.0,
-      footfallInterval: 1.1
+      footfallInterval: 1.1,
+      turnRate: 1.5, acceleration: 2.4, bodyRoll: 7, bodyPitch: 6, bob: 0.03, bobRate: 1.2, sway: 0.04
     },
     trait: "relentless",
     behavior: { awakenRadius: 16, noticeRadius: 11, noticeCone: 140, huntRadius: 8, scareRadius: 1.9, resetRadius: 10 },

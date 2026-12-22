@@ -336,7 +336,12 @@ export class MonsterDirector {
       entry.speed = 0;
       return;
     }
-    direction.normalize().mulScalar(Math.min(speed * dt, distance));
+    // A body has to get going: the target speed is approached at the creature's own acceleration,
+    // so a warden leans into its first step and a crawler is already moving.
+    const gait = entry.definition.gait;
+    const wanted = Math.min(speed, entry.speed + gait.acceleration * dt);
+    entry.speed = Math.max(0, wanted);
+    direction.normalize().mulScalar(Math.min(entry.speed * dt, distance));
     const before = position.clone();
     resolveMovement(position, direction, 0.34, position.y + 0.2, position.y + entry.definition.eyeHeight, this.colliders);
     const moved = before.distance(position);
@@ -350,8 +355,20 @@ export class MonsterDirector {
     const dx = target.x - position.x;
     const dz = target.z - position.z;
     if (Math.abs(dx) < 1e-4 && Math.abs(dz) < 1e-4) return;
-    // Authored facing is -Z, which is what PlayCanvas' lookAt already uses.
-    entry.entity.lookAt(target.x, position.y, target.z);
+    // Authored facing is -Z, which is what PlayCanvas' lookAt already uses. A body that cannot turn
+    // instantly is a body with weight, so the facing is turned towards the target at the creature's
+    // own rate rather than snapped to it.
+    const wanted = Math.atan2(dx, dz);
+    const current = Math.atan2(
+      Math.sin(entry.entity.getEulerAngles().y * Math.PI / 180),
+      Math.cos(entry.entity.getEulerAngles().y * Math.PI / 180)
+    );
+    let delta = wanted - current;
+    while (delta > Math.PI) delta -= Math.PI * 2;
+    while (delta < -Math.PI) delta += Math.PI * 2;
+    const step = entry.definition.gait.turnRate * 0.016;
+    const next = current + Math.max(-step, Math.min(step, delta));
+    entry.entity.setEulerAngles(0, next * 180 / Math.PI, 0);
   }
 
   private hasLineOfSight(origin: pc.Vec3, target: pc.Vec3): boolean {
