@@ -229,8 +229,14 @@ export class MonsterVoices {
         break;
       }
       case "presence":
-        // No footfall and no transient of any kind: it makes no impact sound when it
-        // moves, which is the whole signature. Its drone carries it instead.
+        // No impact and no footfall: it never touches the floor, so it cannot have a step. What
+        // it does have is cloth, because it is a body moving through a room, and cloth drags.
+        // The band matters more than the level: 700-1600 Hz is what a head can shadow, so the
+        // drag gives a direction the drone never could. Nothing here has an attack, so it still
+        // reads as something passing rather than something walking.
+        this.noise(out, 0.05, "bandpass", 1100, 1.5, 0.42, 0.02);
+        this.noise(out, 0.035, "bandpass", 620, 1.1, 0.5, 0.14);
+        this.tone(out, 44, 0.6, "sine", 0.05, 34, 0.05);
         break;
       case "nurse":
         this.noise(out, 0.14, "bandpass", 1750, 6, 0.035);
@@ -271,6 +277,10 @@ export class MonsterVoices {
         this.tone(out, 210, 0.18, "square", 0.012, 160);
         break;
       case "presence":
+        // A breath, and air around it, rather than another held tone: a body this close is
+        // heard as breathing before it is heard as anything else.
+        this.noise(out, 0.045, "bandpass", 480, 0.9, 1.1, 0.05);
+        this.noise(out, 0.03, "bandpass", 900, 1.3, 0.7, 0.55);
         this.drone(out, state.motion === "hunt" ? 0.09 : 0.055, 2.6);
         break;
       case "nurse":
@@ -663,6 +673,44 @@ export class MonsterVoices {
       osc.start();
       oscillators.push(osc);
     }
+    // Air, not a tone. The Presence never touches anything, so it cannot have a footfall, and a
+    // pure drone reads as a humming object rather than a body moving through a room. What a body
+    // moving through a room actually does is push air around, so that is the layer it gets: a
+    // breath of filtered noise that swells slowly, and a sub an octave below the body for the
+    // pressure of something with mass going past.
+    const air = context.createBufferSource();
+    air.buffer = this.engine.noise(2);
+    air.loop = true;
+    const airFilter = context.createBiquadFilter();
+    airFilter.type = "bandpass";
+    airFilter.frequency.value = 320;
+    airFilter.Q.value = 0.6;
+    const airGain = context.createGain();
+    airGain.gain.value = volume * 0.45;
+    air.connect(airFilter);
+    airFilter.connect(airGain);
+    airGain.connect(gain);
+    if (!reducedMotion()) {
+      const swell = context.createOscillator();
+      const swellDepth = context.createGain();
+      swell.frequency.value = 0.07 + Math.random() * 0.04;
+      swellDepth.gain.value = volume * 0.28;
+      swell.connect(swellDepth);
+      swellDepth.connect(airGain.gain);
+      swell.start();
+      oscillators.push(swell);
+    }
+    air.start();
+    oscillators.push(air as unknown as OscillatorNode);
+    const sub = context.createOscillator();
+    sub.type = "sine";
+    sub.frequency.value = 33;
+    const subGain = context.createGain();
+    subGain.gain.value = 0.5;
+    sub.connect(subGain);
+    subGain.connect(gain);
+    sub.start();
+    oscillators.push(sub);
     filter.connect(gain);
     gain.connect(channel.gain);
     channel.drone = { oscillators, gain, filter };
