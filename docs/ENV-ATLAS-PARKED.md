@@ -285,13 +285,17 @@ been eliminated by measurement on the same camera against the same zeroed contro
   80.3 to 79.0, floor 104.7 to 101.2.
 - **the wall thickness.** 3 cm cheeks against 8 cm: wall 80.3 to 80.3.
 - **the housing volume.** 0.46 by 0.32 against 0.7 by 0.5 deep: wall 80.3 to 79.0.
+- **the shadow camera's near plane.** A housing wide enough that the cheeks sit half a metre from the
+  light, which is a real reflector's proportions and outside any plausible near plane: floor 104.7 to
+  104.0, wall 80.3 to 80.0. Nothing.
 
-A housing four times the volume with eight times the wall thickness, changing the wall by 1.3 of 255,
-is not a shadow-resolution problem. What is left is the shadow camera's near plane: every cheek sits
-0.23 m from the light, and a near plane larger than that clips the housing out of the shadow map
-entirely, which produces exactly this signature - geometry changes that do nothing at all. The test
-is a housing with the cheeks half a metre from the light, which is also what a real reflector looks
-like, and it needs no renderer change and no extra entities.
+Five explanations, five numbers, no movement. A housing four times the volume with eight times the
+wall thickness and the cheeks more than twice as far from the light changes the wall by 2 of 255. The
+honest conclusion is that this build does not resolve shadow occlusion through a small housing at all,
+whatever the geometry, and the ward keeps the compromise it has: a point light at 0.55, floor 61.6 to
+103.0, beds by about 7, wall above the dado by 49, and a room that still needs the torch. Anyone
+picking this up should start from that conclusion rather than from the theory - the theory has been
+tested and it is wrong.
 
 **One caveat on the bias row, recorded because it is easy to read as a clean A/B and it is not.** The
 bias run was captured from a build whose housing was still the enlarged one, because the source was
