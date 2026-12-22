@@ -73,15 +73,25 @@ function skinSpaceRoot(meshNode, joints) {
   return null;
 }
 
-/** The transform from the mesh node up to (excluding) `stop`, in scene-root space. */
+/**
+ * The transform from the mesh node up to (excluding) `stop`, in scene-root space, and the chain
+ * of nodes it came from.
+ *
+ * The chain matters: the transform has to be cleared from every node it was read from, not just
+ * the mesh node. A wrapper above the mesh - which is what an exporter writes - otherwise keeps its
+ * rotation, and the authored bounds stay rotated while the vertices have already been baked, so
+ * the model measures as broken in a different way.
+ */
 function transformTo(meshNode, stop) {
   let matrix = IDENTITY;
+  const chain = [];
   let current = meshNode;
   while (current && current !== stop) {
     matrix = multiply(current.getMatrix(), matrix);
+    chain.push(current);
     current = current.getParentNode();
   }
-  return matrix;
+  return { matrix, chain };
 }
 
 /** Skinned vertex positions at rest: the picture the engine actually draws. */
@@ -174,21 +184,40 @@ async function main() {
 
   const before = skinnedBounds(root);
   const baked = [];
+  const skipped = [];
   for (const node of root.listNodes()) {
     const mesh = node.getMesh();
     const skin = node.getSkin();
     if (!mesh || !skin) continue;
+    // If a joint hangs off the mesh node, the node's transform is already part of every joint's
+    // world matrix, so the vertices are in the same space as the bind matrices and there is
+    // nothing to bake. Baking there would apply the transform twice - once to the vertices, once
+    // through the joints - and the model would come out rotated twice as far as it was.
+    const ancestorOfJoint = skin.listJoints().some((joint) => {
+      let current = joint.getParentNode();
+      while (current) {
+        if (current === node) return true;
+        current = current.getParentNode();
+      }
+      return false;
+    });
+    if (ancestorOfJoint) {
+      skipped.push({ node: node.getName(), reason: "the mesh node is an ancestor of the skin's joints" });
+      continue;
+    }
     const stop = skinSpaceRoot(node, skin.listJoints());
-    const matrix = transformTo(node, stop);
+    const { matrix, chain } = transformTo(node, stop);
     if (isIdentity(matrix)) continue;
     transformMesh(mesh, matrix);
-    // The transform now lives in the vertices. Leaving it on the node would apply it twice in any
-    // renderer that honours the spec for a rigid mesh, and once-in-the-wrong-place in this one.
-    node.setMatrix(IDENTITY);
+    // The transform now lives in the vertices. Leaving it on any node in the chain would apply it
+    // twice in a renderer that honours the spec for a rigid mesh, and once-in-the-wrong-place in
+    // one that ignores the transform for a skinned mesh.
+    for (const entry of chain) entry.setMatrix(IDENTITY);
     baked.push({
       node: node.getName(),
       mesh: mesh.getName(),
       matrix: matrix.map((value) => Math.round(value * 10000) / 10000),
+      cleared: chain.map((entry) => entry.getName()),
       vertices: mesh.listPrimitives().reduce((sum, prim) => sum + (prim.getAttribute("POSITION")?.getCount() ?? 0), 0)
     });
   }
@@ -199,6 +228,7 @@ async function main() {
       input: input.split("/").pop(),
       output: output.split("/").pop(),
       baked,
+      skipped,
       before: { extent: before.extent.map((v) => Math.round(v * 1000) / 1000), worstJoints: before.worst.slice(0, 5) },
       after: { extent: after.extent.map((v) => Math.round(v * 1000) / 1000), worstJoints: after.worst.slice(0, 5) }
     };
@@ -210,6 +240,7 @@ async function main() {
     file: output.split("/").pop(),
     bytes: fs.statSync(output).size,
     bakedNodes: baked.length,
+    skipped: skipped.length,
     bakedVertices: baked.reduce((sum, entry) => sum + entry.vertices, 0),
     before: { extent: before.extent.map((v) => Math.round(v * 1000) / 1000), worst: before.worst[0] },
     after: { extent: after.extent.map((v) => Math.round(v * 1000) / 1000), worst: after.worst[0] }

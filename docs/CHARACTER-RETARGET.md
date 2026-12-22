@@ -66,3 +66,60 @@ from those ten skins, not from skin zero.
 Two things survive the correction. The guard now iterates every skin rather than reading
 `listSkins()[0]`, which is what would have shown the difference. And the pattern is worth naming:
 a check that reads the first element of a collection reports on the collection.
+
+## A skinned mesh node's transform is ignored, and the exporter wrote one anyway
+
+The Arberry survival body arrived with five of its eleven meshes - Eyebrows, Eyeleash, Eye, Mouth1
+and Body3, which is the head, the neck and the bare arms - carrying a -90 degree X rotation on their
+node. glTF is explicit that a skinned mesh node's transform MUST be ignored: the joints place the
+vertices. So those 9,181 vertices were drawn in the node's local space, 1.8 m in front of and below
+the head, at rest and under every clip.
+
+That single fault produced every symptom the pipeline chased for six hours. Two dark blades crossing
+the corridor. A mesh that measured 1.12 m of span at rest against 2.96 m under the idle pose. A
+weight fold that "put 22,285 vertices under the head joint" - the count was real, and it was the head
+mesh plus the hair, which is what should be under the head joint; the vertices were in the wrong
+place, not the wrong joint. Ten vertices "dominated by clav_r at 2.98 m" were head-chunk vertices
+that happened to carry a clavicle weight. Stripping bones, correcting the rest pose and re-running
+the retarget all changed nothing, because none of them touches a node transform.
+
+The measurement, from the file itself, skinning every vertex against its own joint matrices and
+inverse bind matrices:
+
+| | before the bake | after |
+|---|---|---|
+| depth of the character at rest | 2.197 m | 0.627 m |
+| furthest vertex from the head joint | 2.512 m | 0.264 m |
+| worst joint in the file | head, 2.512 m | thigh_l, 0.434 m |
+| height | 1.88 m | 1.88 m |
+| X span at rest | 1.121 m | 1.121 m |
+
+The 1.12 was the arm span. It never disagreed with anything.
+
+`scripts/bake-skin-frames.mjs` bakes the transform from the mesh node up to the shared ancestor of
+the mesh and the skin's joints into POSITION and NORMAL, then clears it from every node in that
+chain. Two traps, both found by rendering rather than reasoning:
+
+- Bake the node's **world** matrix and the importer's own 180 degree wrapper is folded in, and the
+  character comes out mirrored.
+- Clear the transform only from the mesh node and a wrapper above it keeps its rotation, so the
+  authored bounds stay rotated while the vertices have already moved.
+
+`npm run test:bake` builds the fault into the shipped stalker - a wrapper with a -90 X rotation
+above its mesh - and asserts that the fault is real before the fix, that the fix clears it on every
+axis, that the node transform is gone, and that a second bake changes nothing.
+
+**For the next import:** this step belongs in `scripts/import-character.mjs` before
+`orientAndScale` measures the model. That function measures with node transforms applied, so it
+reports a height and a footprint the player will never see - which is exactly how this shipped.
+
+## The material, when there are no textures at all
+
+The file carries eight materials, five of them authored `baseColorFactor [1, 1, 0, 0.498]` - yellow
+and half transparent - and one embedded image, a 1x1 PNG standing in for a normal map. There is
+nothing to sample.
+
+The body is cut into named parts, so `scripts/character-material.mjs` gives each part its own
+material: jacket, backpack, gloves, jeans, shoes, hair, brows, lashes, eyes, mouth, and skin for the
+head, neck and arms. That is the decision, not a placeholder: it is what ships until real maps
+exist, and the palette table is the single place to change when they do.

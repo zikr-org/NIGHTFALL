@@ -121,7 +121,87 @@ and the list reads like a pattern.
    architecture kit was still being constructed. The answer to "why does this frame look like a
    different game" was "wait for the kit", not "chase the lighting".
 
+7. **A guard that read one axis of one box.** The survivor's skin check compared the top of the
+   skinned model against the top of the authored model. Both were the hair, both were correct, and
+   they agreed to the millimetre while 9,181 vertices of head, face and mouth were being drawn
+   1.8 m in front of and below the character. One axis of one box is the same mistake as
+   `skins[0]`, and it cost six hours of chasing an animation that was never wrong.
+
 The rule: a number or a frame is evidence only when you can say what it measured. Before acting on
 an implausible reading, ask what else could produce it - a stale cache, an unbound shader, the first
 element of a collection, a card over the lens, a scene that had not finished loading. Five of these
 six were caught by somebody disbelieving the reading rather than by any check we have.
+
+## The seventh fault was not a bad measurement
+
+The other six were measurements of the wrong thing. This one was a measurement of the right thing
+that disagreed with the engine, because the engine was following a rule nobody had read:
+
+> Only the joint transforms are applied to the skinned mesh; the transform of the skinned mesh node
+> MUST be ignored. - glTF 2.0, Skinned Mesh Nodes
+
+Five of the eleven meshes in the Arberry survival body - Eyebrows, Eyeleash, Eye, Mouth1 and Body3,
+which is the head, the neck and the bare arms - carried a -90 degree X rotation on their node. The
+FBX exporter wrote it because the source scene had it. PlayCanvas ignores it, as the spec says, so
+those 9,181 vertices were drawn in the node's local space: 1.8 m in front of the head, in every
+clip, which is the pair of dark blades that crossed the corridor.
+
+Every number we took from the file agreed with the wrong picture, because every tool we used -
+gltf-transform, our own bounds helpers, the importer's height fit - applies the node transform. The
+character measured 1.88 m tall and 1.12 m wide, all of it true, while the depth it was drawn at was
+2.20 m instead of 0.63.
+
+The fix is `scripts/bake-skin-frames.mjs`: bake the transform from the mesh node up to the shared
+ancestor of the mesh and the skin's joints into the vertices, then clear it from the node. Bake the
+node's **world** matrix and the importer's own 180 degree wrapper is folded in, and the character
+comes out mirrored - which is how that mistake was caught, by rendering it, not by reasoning about
+it.
+
+For any future import, this step belongs in `scripts/import-character.mjs` **before**
+`orientAndScale` measures the model, because that function measures with node transforms applied
+and will otherwise report a height and a footprint the player will never see.
+
+## Capturing a frame
+
+Three agents lost runs to "Page.captureScreenshot never returns" tonight. It returns; the page is
+not answering yet, and the call is queued behind a blocked main thread.
+
+What works, exactly:
+
+```js
+const browser = await puppeteer.launch({
+  executablePath: "/usr/bin/google-chrome",
+  headless: true,
+  args: ["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage",
+         "--enable-unsafe-swiftshader", "--use-gl=angle", "--use-angle=swiftshader",
+         "--autoplay-policy=no-user-gesture-required", "--mute-audio"]
+});
+const page = await browser.newPage();
+page.setDefaultTimeout(240000);
+await page.setViewport({ width: 768, height: 432, deviceScaleFactor: 1 });
+await page.setCacheEnabled(false);
+await page.goto(`http://localhost:PORT/?shot=${Date.now()}`, { waitUntil: "domcontentloaded" });
+await sleep(55000);            // the boot blocks the main thread; wait it out on the clock
+await page.evaluate(...);      // now it answers
+await page.screenshot({ path: "/downloads/shots/name.png" });
+```
+
+- **It is `page.screenshot()`**, which is `Page.captureScreenshot` underneath. No canvas readback,
+  no `toDataURL`.
+- **The build is the harness build** (`vite build --mode harness`) served by `vite preview`. In a
+  dev server the same boot took 93 s; in the production bundle it took 48 s. The dev server's
+  module graph is a large part of the cost.
+- **The wait is on the clock, not on a poll.** A `page.evaluate` made while the level is building
+  does not fail and does not return - it queues. A harness that polls for readiness from the first
+  second looks identical to a hung screenshot, which is what "never returns" was.
+- **Give the shutter its own time.** The first screenshot on SwiftShader took 30 s. Do not put a
+  short `timeout` around it; the whole run is two to three minutes.
+- **The service worker is the other trap.** A fresh port and a `?shot=<timestamp>` query string per
+  run, plus `setCacheEnabled(false)`, is what stops the previous bundle being served.
+- **Do not fight the camera.** `__nightfall.followCamera` owns the camera transform every frame.
+  To put the camera anywhere else, replace `followCamera.update` with a no-op first, then
+  `camera.setPosition(...)` and `camera.setEulerAngles(...)`.
+- **Long runs outlive a single shell call.** The whole sequence takes 2-3 minutes, so start it
+  detached (`setsid nohup node scripts/shot-survivor.mjs ... &`) and read
+  `/tmp/shot-survivor.log` from the next call. It logs every step with a timestamp, because a
+  silent run and a hung run look the same.

@@ -17,7 +17,11 @@
     "android:apk:harness": "npm run build:harness && cap sync android && cd android && ./gradlew assembleDebug",
     "import:character": "node scripts/import-character.mjs",
     "test:import": "node scripts/import-character.test.mjs",
-    "check:register": "node scripts/check-register.mjs"
+    "check:register": "node scripts/check-register.mjs",
+    "bake:skin-frames": "node scripts/bake-skin-frames.mjs",
+    "material:character": "node scripts/character-material.mjs",
+    "test:bake": "node scripts/bake-skin-frames.test.mjs",
+    "shot:survivor": "node scripts/shot-survivor.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.7.1",

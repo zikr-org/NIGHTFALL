@@ -292,25 +292,63 @@ for (const row of dropped) {
 // bounds without skinning therefore reports the rest pose and looks right - which is how a model
 // quantised for compression came to skin to 549 metres while every number in hand said 1.996 and
 // agreed with the build that worked. Size, triangle count and joint count cannot tell the
-// difference; the two sets of bounds can. This is the check that catches it, and it is cheap.
+// difference; the two sets of bounds can.
+//
+// The survivor then showed that one axis of one box is not enough either. Five of its meshes were
+// drawn in their node's local space, which put 22,285 head-dominated vertices 1.8 m in front of
+// the character; the highest vertex in the model was the hair, the hair was in the right place,
+// and a guard that compared the tops agreed to the millimetre while the character was wrong. So
+// the guard now reads:
+//
+//   1. rest bounds against authored bounds, on every axis - catches a mesh drawn in the wrong
+//      space, which is exactly what happened (the pre-fix file differs by 1.57 m in Z);
+//   2. every vertex's distance from the joint that dominates it, over every clip - catches a mesh
+//      part bound to the wrong joint, or bound correctly and drawn somewhere else (the pre-fix
+//      file reaches 2.512 m from the head joint; no shipped model exceeds 1.221 m);
+//   3. the widest clip extent against the rest extent, as a warning rather than a failure,
+//      because a pose legitimately changes the extent and a factor tight enough to catch the
+//      pre-fix file (1.66x) is close enough to a real swing (warden 1.25x) to cry wolf.
+//
+// Both of the first two fail on the pre-fix survivor and pass on all eight shipped models.
 const modelFiles = readdirSync("public/models").filter((name) => name.endsWith(".glb")).sort();
 assert.ok(modelFiles.length > 0, "No models found under public/models to check.");
 let skinnedModels = 0;
 for (const name of modelFiles) {
   const bounds = spawnSync(process.execPath, ["scripts/skin-bounds.mjs", `public/models/${name}`], { encoding: "utf8" });
   assert.strictEqual(bounds.status, 0, `skin-bounds.mjs failed on ${name}: ${bounds.stderr}`);
-  const parsed = bounds.stdout.match(/skins (\d+) .* top (-?[\d.]+)  restTop (-?[\d.]+)/);
+  const parsed = bounds.stdout.match(
+    /check  skins (\d+)  restDelta \[([-\d.,]+)\]  worstJointRadius ([-\d.]+)  worstJoint (\S+)  widestClipExtent ([-\d.]+)  restExtent ([-\d.]+)/
+  );
   assert.ok(parsed, `skin-bounds.mjs printed no comparison for ${name}: ${bounds.stdout}`);
   if (Number(parsed[1]) === 0) continue;
   skinnedModels += 1;
-  const skinnedTop = Number(parsed[2]);
-  const restTop = Number(parsed[3]);
-  assert.ok(Number.isFinite(skinnedTop) && Number.isFinite(restTop), `${name} has no measurable bounds.`);
+
+  const axisDeltas = parsed[2].split(",").map(Number);
+  const jointRadius = Number(parsed[3]);
+  const worstJoint = parsed[4];
+  const widestClip = Number(parsed[5]);
+  const restExtent = Number(parsed[6]);
+  assert.ok(axisDeltas.every(Number.isFinite) && Number.isFinite(jointRadius) && Number.isFinite(restExtent),
+    `${name} has no measurable bounds.`);
+
+  const worstAxis = axisDeltas.indexOf(Math.max(...axisDeltas));
   assert.ok(
-    Math.abs(skinnedTop - restTop) <= 0.03,
-    `${name} skins to ${skinnedTop.toFixed(3)} m but is authored at ${restTop.toFixed(3)} m. `
-    + "A skinned mesh is placed by its joints, so this is the height the player will see, not the one the file reports."
+    Math.max(...axisDeltas) <= 0.03,
+    `${name} is skinned to bounds that differ from its authored bounds by ${axisDeltas[worstAxis].toFixed(3)} m `
+    + `on ${"xyz"[worstAxis]} (per axis [${axisDeltas.join(", ")}]). A skinned mesh is placed by its joints, not by `
+    + "its node, so this is the geometry the player will see. A mesh part drawn in its node's local space looks "
+    + "exactly like this."
   );
+  assert.ok(
+    jointRadius <= restExtent * 0.8,
+    `${name}: a vertex sits ${jointRadius.toFixed(3)} m from ${worstJoint}, the joint that dominates it, which is `
+    + `${(jointRadius / restExtent).toFixed(2)} of the model's ${restExtent.toFixed(2)} m extent. A vertex bound to a `
+    + "joint has to stay near it; beyond that the mesh is bound to the wrong joint or drawn in the wrong space."
+  );
+  if (widestClip > restExtent * 1.4) {
+    console.warn(`[bounds] ${name}: widest clip reaches ${widestClip.toFixed(2)} m against a ${restExtent.toFixed(2)} m `
+      + "rest extent. Legitimate for a wide pose, worth a look if the clip was meant to be tight.");
+  }
 }
 assert.ok(skinnedModels > 0, "No skinned model was checked, so the bounds guard proved nothing.");
 
