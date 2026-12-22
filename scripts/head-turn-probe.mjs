@@ -38,7 +38,10 @@ const rows = await page.evaluate(() => {
       const rad = (bearing * Math.PI) / 180;
       const target = new nf.pc.Vec3(Math.sin(rad) * 4, 1.4, Math.cos(rad) * 4);
       nf.monsters.setLookTarget(target);
-      nf.step(1 / 60, 60);
+      // Call the update the game calls, rather than the harness step: step does not appear to run
+      // MonsterModelSystem.update, which is what made the first version of this probe report a
+      // constant angle for four different bearings.
+      for (let i = 0; i < 120; i++) nf.monsters.update(1 / 60);
       const y = (head.getLocalEulerAngles().y * 180) / Math.PI;
       out.push({ id, bearing, headYaw: Math.round(y * 10) / 10 });
     }
