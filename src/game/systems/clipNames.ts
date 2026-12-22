@@ -30,7 +30,7 @@ export interface ClipResolution {
   /** The clip to play, or null when the model carries nothing that fits. */
   clip: string | null;
   /** How it was found, so the load log can say what it guessed. */
-  via: "exact" | "normalized" | "synonym" | "partial" | "none";
+  via: "loop" | "exact" | "normalized" | "synonym" | "partial" | "none";
 }
 
 /**
@@ -42,9 +42,18 @@ export interface ClipResolution {
  */
 export function resolveClipName(available: readonly string[], wanted: string): ClipResolution {
   if (!available.length) return { clip: null, via: "none" };
-  if (available.includes(wanted)) return { clip: wanted, via: "exact" };
 
   const target = normalize(wanted);
+
+  // A clip named exactly "idle" is not always the animation. The survivor ships a crouched pose
+  // called "idle" beside the real standing loop, "Idle_Loop", and the exact match won: measured,
+  // the pose called idle puts his head at 0.76 m and his hands at 0.87 m, i.e. hunched with his
+  // hands over his head, which is the first frame of the game. When the file carries the loop of
+  // the same word, the loop is the animation and the bare name is a still, so the loop wins.
+  const looping = available.find((clip) => normalize(clip) === `${target}loop`);
+  if (looping) return { clip: looping, via: "loop" };
+
+  if (available.includes(wanted)) return { clip: wanted, via: "exact" };
   const sameName = available.find((clip) => normalize(clip) === target);
   if (sameName) return { clip: sameName, via: "normalized" };
 

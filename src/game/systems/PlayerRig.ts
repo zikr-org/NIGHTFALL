@@ -31,6 +31,35 @@ import { resolveClipName } from "./clipNames";
  */
 export const PLAYER_MODEL_URL: string | null = "/models/nf_survivor_arberry.glb";
 
+/**
+ * PLACEHOLDER COLOURS. Remove this block and its call site the moment the survivor's albedo maps
+ * arrive.
+ *
+ * The delivered body has no base colour textures - one embedded image, a normal map - and five of
+ * its eight materials are authored baseColorFactor [1, 1, 0], so the player rendered as a flat
+ * yellow figure in the opening frame of the game. These two greys stand in for cloth and skin so he
+ * reads as a person rather than a yellow shape. They are not art and they are not a decision: a
+ * placeholder that quietly becomes permanent is how a placeholder ships, which is why this says so
+ * in the code as well as in the commit.
+ */
+const PLACEHOLDER_SKIN = 0.44;
+const PLACEHOLDER_FABRIC = 0.36;
+const FABRIC_MATERIAL_WORDS = ["jacket", "hair", "brow", "leash", "cloth", "coat", "shirt", "trouser"];
+
+/** Give every material with no base colour map a neutral grey. Returns how many were touched. */
+function neutralisePlaceholderColours(materials: readonly pc.StandardMaterial[]): number {
+  let touched = 0;
+  for (const material of materials) {
+    if (material.diffuseMap) continue;
+    const name = (material.name ?? "").toLowerCase();
+    const value = FABRIC_MATERIAL_WORDS.some((word) => name.includes(word)) ? PLACEHOLDER_FABRIC : PLACEHOLDER_SKIN;
+    material.diffuse = new pc.Color(value, value, value);
+    material.update();
+    touched += 1;
+  }
+  return touched;
+}
+
 /** Height the body is fitted to, in metres, measured from the feet. */
 export const PLAYER_MODEL_HEIGHT = 1.8;
 
@@ -158,6 +187,10 @@ export function createPlayerBody(
       // away the only surface detail a scanned or generated body has.
       for (const instance of meshInstancesOf(loaded)) {
         if (instance.material instanceof pc.StandardMaterial) modelMaterials.push(instance.material);
+      }
+      const recoloured = neutralisePlaceholderColours(modelMaterials);
+      if (recoloured > 0) {
+        console.warn(`[player] ${modelUrl}: ${recoloured} material(s) carry no base colour map, using placeholder greys until the albedo maps land`);
       }
       root.addChild(loaded);
       fitAndGround(loaded);
