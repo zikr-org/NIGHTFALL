@@ -547,6 +547,8 @@ function drapeSurface(x: number, y: number, sections: DrapeSection[]): Surface {
 class Kit {
   /** Static geometry, accumulated per material so the whole shell merges into one mesh each. */
   private readonly buckets = new Map<pc.StandardMaterial, Bucket>();
+  /** What each material already has in the scene, so a second flush replaces rather than duplicates. */
+  private readonly flushed = new Map<pc.StandardMaterial, { entity: pc.Entity; indices: number }>();
   private readonly meshes: pc.Entity[] = [];
   private readonly signs: pc.Entity[] = [];
   /** How many modules were placed, for the report and the PR. */
@@ -703,10 +705,23 @@ class Kit {
     this.count += 1;
   }
 
-  /** Builds one mesh per material and puts it in the scene. */
+  /**
+   * Builds one mesh per material and puts it in the scene.
+   *
+   * Callable twice, and that is the point: the shell is flushed the moment it is built, so the
+   * building exists from the first frame, and a second flush after the props bake replaces only the
+   * buckets that grew. It used to run once, behind a Promise.all over 29 prop GLBs, and the whole
+   * shell waited about 48 s for a washing machine - a greybox the player could walk through.
+   */
   finalize(): void {
     for (const [material, bucket] of this.buckets) {
       if (!bucket.indices.length) continue;
+      const prior = this.flushed.get(material);
+      if (prior && prior.indices === bucket.indices.length) continue;
+      if (prior) {
+        prior.entity.destroy();
+        this.meshes.splice(this.meshes.indexOf(prior.entity), 1);
+      }
       const mesh = new pc.Mesh(this.app.graphicsDevice);
       mesh.setPositions(bucket.positions);
       mesh.setNormals(bucket.normals);
@@ -718,6 +733,7 @@ class Kit {
       entity.addComponent("render", { meshInstances: [new pc.MeshInstance(mesh, material)] });
       this.app.root.addChild(entity);
       this.meshes.push(entity);
+      this.flushed.set(material, { entity, indices: bucket.indices.length });
     }
   }
 
@@ -1735,11 +1751,16 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
     { model: "ADM001_compact-staff-desk", position: [1.6, 0, -24.4], yaw: -90, role: "wood", maxTriangles: 12000 },
   ];
 
+  // The shell first, on its own: walls, ceiling and services are already in the buckets by now, and
+  // nothing about them depends on a prop. The props bake behind this and are merged in afterwards.
+  kit.finalize();
+  service.finalize();
+
   void Promise.all([bakeProps(app, kit, corridorProps), bakeProps(app, service, laundryProps)]).then(() => {
     kit.finalize();
     service.finalize();
     console.info(`[architecture] ${kit.count + service.count} modules, ${kit.triangles() + service.triangles()} triangles, ${kit.drawCalls() + service.drawCalls()} draw calls, detail ${detail}`);
-  });
+  }).catch((error) => console.error("[arch] the prop bake failed; the shell is up but the props are missing", error));
 
   const surfaces = Promise.all([
     loadSurface(app, SURFACES.wall),

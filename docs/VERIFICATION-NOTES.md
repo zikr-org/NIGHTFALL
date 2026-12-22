@@ -89,3 +89,15 @@ Static batching merges meshes into shared geometry, so disabling an entity's ren
 not remove its triangles from the batch. Any test of the form "hide it and see whether it is still
 there" is worthless in a batched scene: it passes whether the thing was hidden or not. Count what is
 in the scene and read the material, the way the panel check had to.
+
+### The blind window is about forty-eight seconds, and it is a greybox
+
+The kit's shell used to be flushed by `HospitalArchitecture.ts` only after `Promise.all` over the two
+prop bakes resolved: 29 baked GLBs, about 131k triangles, 48 s in a harness build on a phone profile.
+Until then the kit had built nothing that drew, and the only walls in the scene were the level's own
+boxes - so the first ~48 s of every session was a greybox the player could walk through, and the
+building appeared afterwards. Read on `app.root`: 0 entities named `Arch_` at 30 s, 45 at 55 s, with
+`[props] baked 10 prop(s)` and `[props] baked 19 prop(s)` logged at +48 s.
+
+It is not a four-second window. Any reading taken before the shell flushes is a reading of the
+greybox, and it is worth stating which of the two a frame shows before drawing a conclusion from it.
