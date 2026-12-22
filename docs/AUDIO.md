@@ -114,7 +114,56 @@ offline render is the route to take, not another live capture.
 
 The rhythm check needs longer windows per creature. Both are rig work, not game work.
 
-## 8. Re-running the checks
+## 8. The duck curve, isolated
+
+`scripts/duck-curve.mjs`: the player stands in one room for the whole run, every bus except
+ambience is muted at the gain node, and the duck is driven by script through the same
+`AudioEngine.duck` the game calls. Each reading averages five seconds, because the corridor
+bed's own flicker is several decibels and would otherwise swamp the step. The drop is the
+baseline minus the reading.
+
+| Stalker distance | duck factor | bed level | drop |
+|---|---|---|---|
+| 12 m or more | 1.0 | -24.5 dB | 0 |
+| 9.6 m | 0.9 | -25.3 dB | -0.8 dB |
+| 7.2 m | 0.8 | -26.4 dB | -1.9 dB |
+| 4.8 m | 0.7 | -27.4 dB | -2.9 dB |
+| 2.4 m | 0.6 | -28.7 dB | -4.2 dB |
+| contact | 0.5 | -30.3 dB | -5.8 dB |
+
+That tracks 20*log10(factor) to within 0.3 dB at every step, so the room tone really does
+step back as the creature closes, and by 5.8 dB at contact.
+
+## 9. Direction, which is only half measured
+
+At 60 degrees off axis in the corridor, the warden (30-45 Hz sub band) gives an interaural
+level difference of -1.6 dB at 3 m, -1.3 dB at 5 m and -1.6 dB at 8 m. That is not a
+direction a player can use, and it is not a bug in the panner: a 30-45 Hz source has almost
+no shadow across a human head, so the physics gives no level cue to work with.
+
+The interaural time difference could not be measured reliably in this rig: with a sparse
+transient source the cross-correlation locks onto whichever loudest event is in the window,
+which gave a 604 us reading for a source straight ahead. The high-band creatures (the
+crawler's nails at 2.5-4 kHz) should localise far better, but the comparison run did not
+complete, so it is not claimed.
+
+What follows from the part that did measure: direction in this game comes from the high band,
+not from the low. The crawler's clicks and the nurse's heels carry it; the warden and the
+stalker carry distance and presence, not bearing.
+
+So both low-band creatures gained a high-band component on their footfall: the stalker a
+quiet buckle tick at 2.9-3.6 kHz on about six steps in ten, the warden a chain link tick at
+1.9-2.8 kHz on half of his plants. Quiet on purpose: they should locate him, not announce him.
+
+The panner itself is fine, and that was measured in isolation rather than through the game: a
+2.5 kHz oscillator through the same HRTF panner gives 5.6 dB of interaural level at 3 m off
+axis one way and 3.8 dB the other. What could not be measured is the same figure inside the
+game: injecting a fixed voice state into the director produced the same 2.1 dB at every
+bearing and distance, which means the injection never reached the panner. That is a fault in
+the rig, not a finding about the game, so it is not quoted. Judging the bearing of the new
+tick needs a listener, not this harness.
+
+## 10. Re-running the checks
 
 ```
 npx vite --port 5173 --host 127.0.0.1 &
@@ -124,7 +173,7 @@ node scripts/duck-probe2.mjs         # the bed under a spoken line
 python3 scripts/audio-analyze.py     # needs the captures converted to /tmp/an/*.wav
 ```
 
-## 9. Payload, and two facts worth not re-litigating
+## 11. Payload, and two facts worth not re-litigating
 
 **The audio layer is 1.3 MB.** That is 53 Opus clips under `public/audio/voice`, measured from the
 tree. The master WAVs those were encoded from are 8.34 MB and are deliberately not in the

@@ -203,6 +203,13 @@ export class MonsterVoices {
         this.noise(out, heavy ? 0.16 : 0.11, "lowpass", 420, 0.7, 0.09);
         this.tone(out, 58, heavy ? 0.22 : 0.16, "sine", 0.16, 42);
         if (dragging) this.noise(out, 0.1, "bandpass", 2100, 3.5, 0.09, 0.07);
+        // Bearing, not presence: something on his kit that ticks in the 1.5-4 kHz band the
+        // head can actually shadow. Quiet, and only on some steps, so it locates him without
+        // announcing him - his 30-45 Hz body gives distance and no direction at all.
+        if (Math.random() < 0.6) {
+          this.noise(out, 0.05, "bandpass", 2900 + Math.random() * 700, 6, 0.045, 0.02);
+          this.tone(out, 2400 + Math.random() * 500, 0.05, "triangle", 0.022, 1700, 0.02);
+        }
         break;
       }
       case "crawler": {
@@ -233,10 +240,12 @@ export class MonsterVoices {
         break;
       case "warden":
         // The plant lands first, the chain catches up a beat later, so the room feels him
-        // before it hears what is dragging.
+        // before it hears what is dragging. The chain carries a link tick in the 1.5-3 kHz
+        // band, because his sub thud gives the player distance and no bearing.
         this.tone(out, 42, 0.42, "sine", 0.3, 30);
         this.noise(out, 0.16, "lowpass", 220, 0.9, 0.16);
         this.metal(out, 0.06, 0.14);
+        if (Math.random() < 0.5) this.tone(out, 1900 + Math.random() * 900, 0.06, "triangle", 0.05, 1400, 0.18);
         break;
       default:
         break;
