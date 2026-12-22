@@ -7,6 +7,22 @@
  * loop that makes the creature present in the level.
  */
 
+/**
+ * Clip names for a replacement body, written down because it is the thing that gets lost between
+ * runs. The MakeHuman bodies name their clips Idle, Shamble, Attack and Drag with no suffixes, and
+ * they are matched by name through resolveClipName() in ./clipNames.ts, which compares case-
+ * insensitively and by synonym family. So a roster entry asking for "Idle" finds "Idle", and one
+ * asking for "Shamble" finds it in the move family.
+ *
+ * Per creature, when those bodies land: idleClip "Idle", moveClip "Shamble", huntClip "Shamble",
+ * scareClip "Attack". Drag is unused - the game has no drag state.
+ *
+ * huntClip is the one that bites if it is missed. That set has no chase and no hunt clip, so a hunt
+ * state still asking for "chase" resolves to nothing and falls back to idle, and a creature hunting
+ * at 3.6 m/s slides along standing still. Point it at Shamble and let the state machine scale the
+ * rate by speed, which is what clipSpeedReference is for.
+ */
+
 export type MonsterId = "stalker" | "crawler" | "presence" | "nurse" | "patient" | "warden";
 
 /**
