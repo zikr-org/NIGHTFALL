@@ -703,8 +703,10 @@ function retargetClip(animation, clipRig, bodyRig, map, options) {
     }
   }
   const tgtLocalPos = {};
-  const sourceHipHeight = clipRig.position[map.slots.pelvis]?.[1] ?? 1;
-  const targetHipHeight = bodyRig.position[map.slots.pelvis]?.[1] ?? 1;
+  // The source's pelvis is a different joint index from the target's: indexing one rig's
+  // positions with the other's index silently divided by the wrong number.
+  const sourceHipHeight = clipRig.position[sourceOfSlot.pelvis]?.[1] ?? 1;
+  const targetHipHeight = bodyRig.position[targetOfSlot.pelvis]?.[1] ?? 1;
   const srcWorld = new Array(clipRig.joints.length);
   const srcRestRot = clipRig.world.map((m) => rotationOf(m));
   const srcRestPos = clipRig.position;
@@ -855,6 +857,11 @@ function retargetClip(animation, clipRig, bodyRig, map, options) {
       ];
     }
 
+    if (process.env.NF_DEBUG_FK && f === 0) {
+      const worst = tgtWorldPos.map((p, i) => ({ n: bodyRig.joints[i].getName(), m: Math.max(...p.map(Math.abs)) }))
+        .sort((a, b) => b.m - a.m).slice(0, 3);
+      process.stderr.write(`fk worst ${JSON.stringify(worst)} pelvis=${JSON.stringify(tgtWorldPos[targetOfSlot.pelvis])} local=${JSON.stringify(tgtLocalPos[targetOfSlot.pelvis])}\n`);
+    }
     // 5. Fidelity: the angle between each bone's direction in the source and in the
     //    target. Near zero means the limbs point where the animator pointed them.
     for (const [slot, childSlot] of BONE_PAIRS) {
@@ -869,11 +876,18 @@ function retargetClip(animation, clipRig, bodyRig, map, options) {
       const aRest = restDirectionSource[slot];
       const bRest = restDirectionTarget[slot];
       if (!a || !b || !aRest || !bRest) continue;
-      const swept = (from, to) => {
+      // Absolute, not swept: the question is whether this bone points where the animator
+      // pointed it, and a swept comparison flatters a rig whose rest pose is wrong.
+      const angleBetween = (from, to) => {
         const dot = Math.min(1, Math.max(-1, from[0] * to[0] + from[1] * to[1] + from[2] * to[2]));
         return (Math.acos(dot) * 180) / Math.PI;
       };
-      const error = Math.abs(swept(aRest, a) - swept(bRest, b));
+      const error = angleBetween(a, b);
+      void aRest; void bRest;
+      if (process.env.NF_DEBUG_DIRS && f === 0) {
+        const fmt = (v) => v.map((x) => x.toFixed(2)).join(",");
+        process.stderr.write(`${slot.padEnd(10)} srcDir=${fmt(a)} tgtDir=${fmt(b)} srcRest=${fmt(aRest)} tgtRest=${fmt(bRest)} swing=${restPoseDeltaDeg[slot] ?? "-"}\n`);
+      }
       directionError.sum += error;
       directionError.count += 1;
       directionError.max = Math.max(directionError.max, error);
@@ -1003,7 +1017,7 @@ function parseArgs(argv) {
   const args = {
     body: null, library: null, out: null, report: null, clips: null,
     toeDegrade: "drop", toeFold: 0.5, fingers: false, fps: 30, hipRatio: null, dryRun: false,
-    restCorrection: 0
+    restCorrection: 1
   };
   const rest = argv.slice(2);
   for (let i = 0; i < rest.length; i += 1) {

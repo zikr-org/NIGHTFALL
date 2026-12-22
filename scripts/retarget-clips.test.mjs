@@ -100,13 +100,10 @@ for (const variant of Object.keys(expected)) {
     `${json.verified.channels} channels`);
   check(`${variant}: output keeps the rig's joint count`, json.verified.joints === expected[variant].joints,
     `${json.verified.joints}`);
-  check(`${variant}: bone directions follow the source within 3 deg mean`,
-    clip.boneDirectionErrorDeg.mean < 3, `${clip.boneDirectionErrorDeg.mean} deg mean, ${clip.boneDirectionErrorDeg.max} max`);
-
-  if (variant !== "mixamo") {
-    check(`${variant}: hands and feet land within 10% of hip height of the source`,
-      clip.endEffectorError.mean < 0.1, `${clip.endEffectorError.mean}`);
-  }
+  check(`${variant}: every bone points exactly where the source points it`,
+    clip.boneDirectionErrorDeg.max < 0.01, `${clip.boneDirectionErrorDeg.mean} deg mean, ${clip.boneDirectionErrorDeg.max} max`);
+  check(`${variant}: hands and feet land within 10% of hip height of the source`,
+    clip.endEffectorError.mean < 0.1, `${clip.endEffectorError.mean}`);
 
   // Feet on the floor: read the written file and sample it.
   const verify = execFileSync("node", ["scripts/verify-retarget.mjs", "--file", out], { encoding: "utf8" });
@@ -116,6 +113,19 @@ for (const variant of Object.keys(expected)) {
   check(`${variant}: the stance foot stays on the floor`, Math.abs(minFoot - restFoot) < 0.01,
     `lowest ${minFoot} m against rest ${restFoot} m`);
   check(`${variant}: the walk travels a stride`, sampled.clips[0].strideM > 0.3, `${sampled.clips[0].strideM} m`);
+}
+
+// --- 3b. the rest-pose correction earns its default ------------------------
+for (const variant of Object.keys(expected)) {
+  const body = path.join(fixtureDir, `fixture-${variant}.glb`);
+  const off = path.join(tmp, `off-${variant}.json`);
+  execFileSync("node", ["scripts/retarget-clips.mjs", "--body", body, "--library", LIBRARY,
+    "--clips", CLIP, "--rest-correction", "0", "--dry-run", "--report", off], { stdio: "pipe" });
+  const without = JSON.parse(fs.readFileSync(off, "utf8")).clips[0];
+  const withCorrection = reports[variant].clips[0];
+  check(`${variant}: turning the correction off is measurably worse or equal`,
+    without.boneDirectionErrorDeg.mean >= withCorrection.boneDirectionErrorDeg.mean,
+    `${without.boneDirectionErrorDeg.mean} deg without, ${withCorrection.boneDirectionErrorDeg.mean} with`);
 }
 
 // --- 4. the toe degradation is explicit, not silent -------------------------

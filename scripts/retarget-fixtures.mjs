@@ -63,7 +63,9 @@ function rotateInWorld(rig, index, axis, degrees) {
   const localDelta = mul(inverseRigid(parentWorldRot), mul(worldDelta, parentWorldRot));
   const existing = compose(node.getTranslation(), node.getRotation(), node.getScale());
   const combined = mul(localDelta, existing);
-  node.setTranslation([combined[12], combined[13], combined[14]]);
+  // The translation stays put: a local rotation turns the bone, it does not move where
+  // the bone starts. Composing the full matrix and taking its translation back out moved
+  // the arm half a metre off the shoulder, which then read as a retarget error.
   node.setRotation(quatFromMat(rotationOf(combined)));
 }
 

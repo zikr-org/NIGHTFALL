@@ -18,16 +18,23 @@ still disagree about which way their local axes point.
 The output is a body GLB with the clips baked onto its own joints, which
 `scripts/import-character.mjs` then fits, renames and registers as usual.
 
+`scripts/fbx-inspect.mjs` answers the question before that one, for a model that arrives as FBX:
+nothing in this environment reads FBX - no Blender, no assimp, no FBX2glTF - so it reads the binary
+format directly and reports the geometry, the skeleton's rest transforms, the materials and the
+texture files the model expects but does not contain. `--json` for a machine-readable report.
+
 ## What it reports rather than hides
 
-On a rig with no toe joints it prints the exact degrees of toe-off lost per clip (25.3 on the walk,
-50.8 on the crouch), so the loss is a number in the report rather than a surprise on screen.
+On a rig with no toe joints it prints the exact degrees of toe-off lost per clip, so the loss is a
+number in the report rather than a surprise on screen.
+
+The fidelity figure is an absolute angle per bone - does this bone point where the animator pointed
+it - not a swept comparison, which flattered any rig whose rest pose was wrong. Two bugs found and
+fixed by that change: hip height was being read with the other rig's joint index, so the pelvis
+scale was divided by the wrong number, and the rest-pose correction is now on by default.
 
 ## Known limitations
 
-- **`--rest-correction` over-corrects badly on A-posed rigs** - hands land about 1.2 m from the
-  pelvis - so it defaults to off. If the character we buy turns out to be A-posed, that option is
-  the piece to finish before using it.
 - **The self-test cannot run on a clean checkout.** `scripts/retarget-clips.test.mjs` reads two
   external files from fixed paths, `/downloads/UAL1_Standard-*.glb` (the clip library) and
   `/downloads/nf_survivor_quaternius_male_*.glb` (the body). Neither is in the repo, by size and by
