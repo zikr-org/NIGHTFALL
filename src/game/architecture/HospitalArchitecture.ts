@@ -98,8 +98,13 @@ export interface ArchitectureMaterials {
   propSaline: pc.StandardMaterial;
 }
 
-function surfaceMaterial(color: pc.Color, gloss: number, metalness = 0.02): pc.StandardMaterial {
+function surfaceMaterial(color: pc.Color, gloss: number, metalness = 0.02, name = ""): pc.StandardMaterial {
   const material = new pc.StandardMaterial();
+  // Named, and named with the key the look pass looks up. It was unnamed, so every kit module was
+  // called Arch_surface and carried a material called "Untitled" - and HospitalLook, which derives
+  // its surface from the material's name, matched nothing and clad nothing. A material with no name
+  // is a bug on its own terms; that it also hid the cladding being dead for a day is the symptom.
+  material.name = name;
   material.diffuse = color;
   material.gloss = gloss;
   material.useMetalness = true;
@@ -161,7 +166,7 @@ export const SERVICE_PALETTE: SpacePalette = {
 };
 
 export function createArchitectureMaterials(palette: SpacePalette): ArchitectureMaterials {
-  const stainless = surfaceMaterial(new pc.Color(0.62, 0.64, 0.66), 0.72, 0.9);
+  const stainless = surfaceMaterial(new pc.Color(0.62, 0.64, 0.66), 0.72, 0.9, "stainless");
   const diffuser = new pc.StandardMaterial();
   diffuser.diffuse = new pc.Color(0.92, 0.94, 0.9);
   diffuser.emissive = new pc.Color(0.86, 0.92, 1);
@@ -183,21 +188,21 @@ export function createArchitectureMaterials(palette: SpacePalette): Architecture
 
   return {
     // Pale institutional paint above the dado, a grubbier painted plaster.
-    wallPaint: surfaceMaterial(palette.wall, 0.12),
+    wallPaint: surfaceMaterial(palette.wall, 0.12, 0.02, "wallPaint"),
     // The dado band: tiles in a ward, paint in a basement.
-    dado: surfaceMaterial(palette.dado ? palette.dado.tint : palette.wall, 0.3),
-    capping: surfaceMaterial(palette.capping ?? palette.skirting.tint, 0.4),
-    skirting: surfaceMaterial(palette.skirting.tint, 0.35),
+    dado: surfaceMaterial(palette.dado ? palette.dado.tint : palette.wall, 0.3, 0.02, "dado"),
+    capping: surfaceMaterial(palette.capping ?? palette.skirting.tint, 0.4, 0.02, "capping"),
+    skirting: surfaceMaterial(palette.skirting.tint, 0.35, 0.02, "skirting"),
     stainless,
-    doorLeaf: surfaceMaterial(palette.doorLeaf, 0.28),
-    doorFrame: surfaceMaterial(palette.frame, 0.34),
+    doorLeaf: surfaceMaterial(palette.doorLeaf, 0.28, 0.02, "doorLeaf"),
+    doorFrame: surfaceMaterial(palette.frame, 0.34, 0.02, "doorFrame"),
     glass,
-    ceilingTile: surfaceMaterial(new pc.Color(0.6, 0.6, 0.57), 0.08),
+    ceilingTile: surfaceMaterial(new pc.Color(0.6, 0.6, 0.57), 0.08, 0.02, "ceilingTile"),
     // The grid is the brightest thing in the room if it is left white: dull it to a painted tee.
-    ceilingTee: surfaceMaterial(new pc.Color(0.52, 0.52, 0.49), 0.28, 0.05),
+    ceilingTee: surfaceMaterial(new pc.Color(0.52, 0.52, 0.49), 0.28, 0.05, "ceilingTee"),
     fittingShell: surfaceMaterial(new pc.Color(0.3, 0.32, 0.31), 0.45, 0.35),
     diffuser,
-    vinyl: surfaceMaterial(new pc.Color(0.44, 0.46, 0.44), 0.42),
+    vinyl: surfaceMaterial(new pc.Color(0.44, 0.46, 0.44), 0.42, 0.02, "vinyl"),
     // The undercroft was never terrazzo: sealed concrete over a screed.
     floorService: surfaceMaterial(new pc.Color(0.3, 0.32, 0.31), 0.35),
     pipe: surfaceMaterial(new pc.Color(0.44, 0.4, 0.34), 0.3, 0.6),
