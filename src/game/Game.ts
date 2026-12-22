@@ -394,14 +394,26 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
           } else if (companion.isPresent) {
             openExitChoice();
           } else {
-            // Two ways to arrive here alone: she died, or the linen store was never opened.
-            // They share the ending line - the C-12 call stopping is the same fact - but not
-            // the body, because a run where he never met her must not tell him about someone
-            // who was never with him.
-            applyEnding(true, companion.isDead && companion.hasMet);
-            escaped = true;
-            soundscape.playCue("escape");
-            refreshProgressHud();
+            // Two ways to arrive here alone: she died, or the linen store was never opened. They
+            // share the ending line - the C-12 call stopping is the same fact - but not the body,
+            // because a run where he never met her must not tell him about someone who was never
+            // with him. A player who never met her also gets a beat first: a sound he cannot place,
+            // and then the panel that explains it. There is nobody for him to insist about, so the
+            // line lives here rather than on a second press he will never make.
+            if (!companion.hasMet) {
+              say("صوت باب بيتقفل ورايا. مش اللي في إيدي.");
+              window.setTimeout(() => {
+                applyEnding(true, false);
+                escaped = true;
+                soundscape.playCue("escape");
+                refreshProgressHud();
+              }, 1200);
+            } else {
+              applyEnding(true, true);
+              escaped = true;
+              soundscape.playCue("escape");
+              refreshProgressHud();
+            }
           }
         } else {
           const warning = document.querySelector<HTMLElement>("#threat-warning");
