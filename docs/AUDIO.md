@@ -123,3 +123,24 @@ node scripts/creature-probe.mjs      # one creature at a time, bed ducked away
 node scripts/duck-probe2.mjs         # the bed under a spoken line
 python3 scripts/audio-analyze.py     # needs the captures converted to /tmp/an/*.wav
 ```
+
+## 9. Payload, and two facts worth not re-litigating
+
+**The audio layer is 1.3 MB.** That is 53 Opus clips under `public/audio/voice`, measured from the
+tree. The master WAVs those were encoded from are 8.34 MB and are deliberately not in the
+repository, and the companion's own WAVs used to take 2.73 MB of the payload before her lines moved
+onto the shared voice bus. So: masters are 8.34 MB, what ships is 1.3 MB. The saving is real, and it
+is easy to re-litigate months later by someone who finds the masters on a disk and assumes they are
+in the build.
+
+**The Stalker has a voice; it was just never asked to speak.** `MonsterVoices.ts` carries a full
+recipe for it, plus a panner and a bus, and its three Arabic lines (`stalker-1`, `stalker-2`,
+`stalker-3`) existed as clips. But the voice wiring only covered the director's roaming cast, and
+the Stalker is not one of those, so for the whole of the game the thing that hunts you had a stride
+and a breath and no voice. It now speaks on the state change: `stalker-3` when it commits to a
+chase, `stalker-1` or `stalker-2` at random when it starts investigating or searching.
+
+**The 35.5 dB duck figure is unverified.** It was measured at 100 Hz as the Stalker closed, but the
+player changed rooms during the test, so most of the drop was the previous room's bed ending rather
+than the duck itself. The duck exists and is wired to the same bus and limiter - half the room tone
+at contact - but the number needs re-measuring with the voice bus silenced before anyone quotes it.

@@ -145,6 +145,8 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     fearMultiplier: () => companion.fearMultiplier
   });
   let voiceStarted = false;
+  let previousStalkerVoiceState: StalkerState = "dormant";
+  let lastProximity = -1;
   let previousFear = 0;
   let completedSteps = 0;
   let previousStalkerState: StalkerState = "dormant";
@@ -615,6 +617,23 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       // The Stalker is not one of the director's roaming cast, so its voice is handed in
       // here: the same six-family engine, keyed to its own state and stride.
       const stalkerPosition = level.stalker.getPosition();
+      // Its own words, from its own position, when it commits or closes in. The procedural
+      // layer carries the stride and the breath; these are the moments it speaks.
+      if (stalkerState !== previousStalkerVoiceState) {
+        if (stalkerState === "chase") {
+          void voice.play("stalker-3", { position: stalkerPosition.clone(), volume: 1 });
+        } else if (stalkerState === "investigate" || stalkerState === "search") {
+          void voice.play(Math.random() < 0.5 ? "stalker-1" : "stalker-2", { position: stalkerPosition.clone(), volume: 0.85 });
+        }
+        previousStalkerVoiceState = stalkerState;
+      }
+      // The room gets out of the way as it closes: the thing you cannot see is louder than
+      // the building, which is what makes hiding behind a door tense.
+      const proximity = Math.max(0, Math.min(1, 1 - stalkerDistance / 12));
+      if (Math.abs(proximity - lastProximity) > 0.06) {
+        lastProximity = proximity;
+        audio.duck("ambience", 1 - 0.5 * proximity, 0.7);
+      }
       monsters.extraVoices[0] = {
         id: "stalker",
         position: stalkerPosition.clone(),
