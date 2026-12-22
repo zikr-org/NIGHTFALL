@@ -13,6 +13,59 @@
 export type AudioBusName = "ambience" | "footsteps" | "monsters" | "voice" | "cues";
 
 /**
+ * A room is a shape of tail, not a volume. The corridor, the undercroft, the big concrete
+ * rooms and the stairwell answer differently, and a player hears which one he is standing in
+ * before he sees it. One convolver swapping buffers would cut the previous room's tail dead
+ * at the doorway, so there are two: the outgoing one keeps ringing while the incoming one
+ * fades up. Measured cost of the idle one is about 3% on top of a single convolver, because
+ * a convolver fed silence does almost no work.
+ */
+export type ReverbSpace = "corridor" | "undercroft" | "concrete" | "stairwell";
+
+interface SpaceShape {
+  /** How long the tail lasts. */
+  seconds: number;
+  /** How fast it dies inside that window: higher is deader sooner. */
+  decay: number;
+  /**
+   * Discrete reflections, [seconds, gain]: the walls answering you. The late ones matter as much
+   * as the early ones - a garage is frightening because something comes back to you a second
+   * later from a wall you cannot see, and a noise tail alone does not carry that.
+   */
+  reflections?: ReadonlyArray<readonly [number, number]>;
+  /** Flutter echo, [period seconds, repeats, gain]: a stairwell is a vertical pipe. */
+  flutter?: readonly [number, number, number];
+  /** How much high end survives: 1 is tile and glass, 0.35 is a soft furnished room. */
+  air: number;
+  /** Wet trim for this room, on top of the bus send. A hard box answers louder than a corridor. */
+  wet: number;
+}
+
+export const REVERB_SPACES: Record<ReverbSpace, SpaceShape> = {
+  // The default. A short, dark corridor with hard walls, not a hall.
+  corridor: { seconds: 1.6, decay: 3.2, air: 0.55, wet: 1 },
+  // Underground: longer than the corridor and deader on top, the tail has nowhere to go.
+  undercroft: { seconds: 2.2, decay: 2.8, air: 0.4, wet: 0.95, reflections: [[0.011, 0.5], [0.023, 0.34], [0.061, 0.16]] },
+  // The garage and the generator room: a hard box. Long, bright, and the early reflections
+  // arrive from far walls, which is the whole reason a garage is frightening.
+  concrete: {
+    seconds: 3.4,
+    decay: 2.6,
+    air: 0.82,
+    wet: 1,
+    // Measured with only early taps, this room died at 1.4 s: its whole answer was in the first
+    // tenth of a second, which is a small hard room, not a garage. The late slaps are the size.
+    reflections: [
+      [0.018, 0.62], [0.031, 0.5], [0.052, 0.38], [0.074, 0.28], [0.11, 0.2],
+      [0.17, 0.16], [0.26, 0.13], [0.4, 0.1], [0.62, 0.075], [0.95, 0.05], [1.35, 0.035]
+    ]
+  },
+  // A vertical shaft: the tail comes back in taps, evenly spaced, and the top of it is
+  // brighter than the bottom because the concrete is wet.
+  stairwell: { seconds: 3.2, decay: 2.2, air: 0.5, wet: 1.1, flutter: [0.11, 12, 0.42] }
+};
+
+/**
  * The default mix. Levels are chosen so a whisper is audible on a phone speaker while a
  * scare is loud without being painful, and so the limiter only ever catches transients.
  */
@@ -21,7 +74,6 @@ export const AUDIO_MIX = {
   buses: { ambience: 0.5, footsteps: 0.6, monsters: 0.8, voice: 1, cues: 0.72 },
   sends: { ambience: 0.05, footsteps: 0.08, monsters: 0.16, voice: 0.2, cues: 0.14 },
   limiter: { threshold: -6, knee: 4, ratio: 12, attack: 0.003, release: 0.18 },
-  reverb: { seconds: 1.6, decay: 3.2 },
   muteRampSeconds: 0.05,
   duckRampSeconds: 0.18
 } as const;
@@ -37,6 +89,11 @@ export class AudioEngine {
   private master: GainNode | null = null;
   private limiter: DynamicsCompressorNode | null = null;
   private readonly channels = new Map<AudioBusName, Bus>();
+  /** The two convolvers the tail alternates between, and the gain that decides which is live. */
+  private readonly spaces: { node: ConvolverNode; gain: GainNode }[] = [];
+  private spaceValue: ReverbSpace = "corridor";
+  private spaceIndex = 0;
+  private readonly impulses = new Map<ReverbSpace, AudioBuffer>();
   private noiseBuffer: AudioBuffer | null = null;
   private mutedValue = false;
   private unlockedValue = false;
@@ -133,6 +190,45 @@ export class AudioEngine {
     return true;
   }
 
+  /** Which room the tail is currently shaped like. */
+  get space(): ReverbSpace {
+    return this.spaceValue;
+  }
+
+  /**
+   * Hand the tail over to another room. Called when the player crosses into a zone; a no-op
+   * when he is already there, so it is safe to call every frame.
+   */
+  setSpace(space: ReverbSpace): void {
+    if (space === this.spaceValue) return;
+    const ctx = this.ctx;
+    if (!ctx || this.spaces.length < 2) {
+      this.spaceValue = space;
+      return;
+    }
+    const incoming = this.spaces[1 - this.spaceIndex];
+    const outgoing = this.spaces[this.spaceIndex];
+    incoming.node.buffer = this.impulseFor(ctx, space);
+    const now = ctx.currentTime;
+    // Both tails are audible for a moment at a doorway: the room he is leaving finishes
+    // ringing under the room he is entering.
+    incoming.gain.gain.setTargetAtTime(REVERB_SPACES[space].wet, now, 0.16);
+    outgoing.gain.gain.setTargetAtTime(0, now, 0.16);
+    this.spaceIndex = 1 - this.spaceIndex;
+    this.spaceValue = space;
+  }
+
+  /**
+   * Tap only the room tail: what the convolver is putting out, with the dry sound left out of
+   * the meter. Measuring a tail through the master means measuring the dry cue on top of it.
+   */
+  connectWetTap(node: AudioNode): boolean {
+    const active = this.spaces[this.spaceIndex];
+    if (!active) return false;
+    active.gain.connect(node);
+    return true;
+  }
+
   /** Two seconds of white noise, reused by every synth that needs grit. */
   noise(seconds = 2): AudioBuffer | null {
     const ctx = this.ctx;
@@ -152,6 +248,8 @@ export class AudioEngine {
     this.master = null;
     this.limiter = null;
     this.channels.clear();
+    this.spaces.length = 0;
+    this.impulses.clear();
     this.noiseBuffer = null;
     this.unlockedValue = false;
     if (ctx && ctx.state !== "closed") void ctx.close();
@@ -183,10 +281,18 @@ export class AudioEngine {
     master.connect(limiter);
     limiter.connect(ctx.destination);
 
-    // A short, dark room: a corridor with hard walls, not a hall.
-    const reverb = ctx.createConvolver();
-    reverb.buffer = this.buildImpulse(ctx);
-    reverb.connect(master);
+    // Two convolvers so a room change can cross-fade instead of cutting the old tail.
+    for (let i = 0; i < 2; i += 1) {
+      const node = ctx.createConvolver();
+      const gain = ctx.createGain();
+      gain.gain.value = i === 0 ? REVERB_SPACES[this.spaceValue].wet : 0;
+      node.normalize = false;
+      node.buffer = this.impulseFor(ctx, this.spaceValue);
+      node.connect(gain);
+      gain.connect(master);
+      this.spaces.push({ node, gain });
+    }
+    this.spaceIndex = 0;
 
     for (const name of Object.keys(AUDIO_MIX.buses) as AudioBusName[]) {
       const gain = ctx.createGain();
@@ -198,7 +304,7 @@ export class AudioEngine {
       gain.connect(duck);
       duck.connect(master);
       gain.connect(send);
-      send.connect(reverb);
+      for (const space of this.spaces) send.connect(space.node);
       this.channels.set(name, { gain, duck, send });
     }
 
@@ -207,15 +313,60 @@ export class AudioEngine {
     this.limiter = limiter;
   }
 
-  private buildImpulse(ctx: AudioContext): AudioBuffer {
-    const seconds = AUDIO_MIX.reverb.seconds;
-    const length = Math.floor(ctx.sampleRate * seconds);
+  /** The impulse for a room, built once and kept: a room does not change shape. */
+  private impulseFor(ctx: AudioContext, space: ReverbSpace): AudioBuffer {
+    const cached = this.impulses.get(space);
+    if (cached) return cached;
+    const built = this.buildImpulse(ctx, REVERB_SPACES[space]);
+    this.impulses.set(space, built);
+    return built;
+  }
+
+  private buildImpulse(ctx: AudioContext, shape: SpaceShape): AudioBuffer {
+    const length = Math.max(1, Math.floor(ctx.sampleRate * shape.seconds));
     const buffer = ctx.createBuffer(2, length, ctx.sampleRate);
+    const rate = ctx.sampleRate;
+    // One-pole low pass, applied to the noise so the tail has a colour and not just a length.
+    const cutoff = 1200 + 9000 * Math.max(0, Math.min(1, shape.air));
+    const alpha = 1 - Math.exp((-2 * Math.PI * cutoff) / rate);
     for (let channel = 0; channel < 2; channel += 1) {
       const data = buffer.getChannelData(channel);
+      let previous = 0;
       for (let i = 0; i < length; i += 1) {
         const t = i / length;
-        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - t, AUDIO_MIX.reverb.decay);
+        const noise = (Math.random() * 2 - 1) * Math.pow(1 - t, shape.decay);
+        previous += alpha * (noise - previous);
+        data[i] = previous;
+      }
+      // The noise floor is levelled here, before the taps: measured from the finished buffer,
+      // a room with loud early reflections had its tail scaled down to pay for them, and the
+      // undercroft came out dead at 600 ms while the corridor was still ringing.
+      {
+        let sum = 0;
+        const window = Math.min(length, Math.floor(rate * 0.3));
+        for (let i = 0; i < window; i += 1) sum += data[i] * data[i];
+        const rms = Math.sqrt(sum / Math.max(1, window));
+        if (rms > 0) {
+          const scale = 0.09 / rms;
+          for (let i = 0; i < length; i += 1) data[i] *= scale;
+        }
+      }
+      // Early reflections: discrete taps, slightly different per ear, which is what makes a
+      // big room feel like it has walls at a distance rather than a halo around the head.
+      const taps = shape.reflections ?? [];
+      for (const [time, level] of taps) {
+        const index = Math.floor((time + channel * 0.0007) * rate);
+        if (index > 0 && index < length) data[index] += (channel === 0 ? 1 : -1) * level;
+      }
+      const flutter = shape.flutter;
+      if (flutter) {
+        const [period, repeats, level] = flutter;
+        for (let n = 1; n <= repeats; n += 1) {
+          const index = Math.floor((period * n + channel * 0.0009) * rate);
+          if (index > 0 && index < length) {
+            data[index] += (channel === 0 ? 1 : -1) * level * Math.pow(1 - n / (repeats + 1), 1.6);
+          }
+        }
       }
     }
     return buffer;

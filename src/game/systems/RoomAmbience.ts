@@ -1,4 +1,4 @@
-import { AudioEngine } from "./AudioEngine";
+import { AudioEngine, type ReverbSpace } from "./AudioEngine";
 
 /**
  * Per-room room tone.
@@ -37,6 +37,23 @@ const ZONES: AmbienceZone[] = [
   { bed: "vestibule", label: "exit vestibule", minX: -2.6, maxX: 2.6, minZ: -54.6, maxZ: -48.8 }
 ];
 
+/**
+ * Which tail each room gets. A room's bed already decides what it sounds like standing still;
+ * the same bed decides what it does to everything else. A new room is one line here plus its
+ * zone, so the garage and the stairwell need nothing else when their geometry lands.
+ */
+const BED_SPACE: Record<AmbienceBed, ReverbSpace> = {
+  ward: "corridor",
+  corridor: "corridor",
+  service: "corridor",
+  vestibule: "corridor",
+  laundry: "corridor",
+  records: "corridor",
+  control: "corridor",
+  undercroft: "undercroft",
+  generator: "concrete"
+};
+
 /** How far outside a zone its bed is still audible, in metres. */
 const BLEED = 2.6;
 
@@ -68,6 +85,11 @@ export class RoomAmbience {
 
   get zone(): AmbienceBed | null {
     return this.currentBed;
+  }
+
+  /** The room tail for where he is standing. Outside every zone he gets the corridor. */
+  get space(): ReverbSpace {
+    return this.currentBed ? BED_SPACE[this.currentBed] : "corridor";
   }
 
   /** The substation coming back changes the generator room from sputtering to running. */

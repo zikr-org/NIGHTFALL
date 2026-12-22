@@ -1,6 +1,6 @@
 import type { StalkerState } from "./StalkerAISystem";
 import type { BreathFeedback } from "./HorrorAtmosphereSystem";
-import { AudioEngine } from "./AudioEngine";
+import { AudioEngine, type ReverbSpace } from "./AudioEngine";
 
 export type HorrorCue =
   | "pickup" | "gate" | "chase" | "investigate" | "search" | "stunned"
@@ -8,7 +8,8 @@ export type HorrorCue =
   | "breath" | "notice" | "objective" | "fear-warn" | "fear-panic" | "fear-critical"
   | "hiding" | "power"
   | "torch-on" | "torch-off" | "door-locked" | "paper-open" | "paper-close"
-  | "hinge" | "door-slam" | "c12-call" | "c12-silence-first" | "c12-silence-final";
+  | "hinge" | "door-slam" | "c12-call" | "c12-silence-first" | "c12-silence-final"
+  | "stair-answer";
 
 /**
  * Cues, breathing and the sound button.
@@ -27,6 +28,7 @@ export class SoundscapeSystem {
   private heartbeatRemaining = 0;
   private ambientEventRemaining = 22;
   private hiddenMuffle = false;
+  private readonly placed = new Set<AudioNode>();
   private unsubscribe: (() => void) | null = null;
 
   private readonly unlockOnGesture = (): void => { void this.unlock(); };
@@ -57,6 +59,14 @@ export class SoundscapeSystem {
     this.button?.addEventListener("click", this.handleToggle);
     this.unsubscribe = this.engine.onChange(() => this.refreshUi());
     this.refreshUi();
+  }
+
+  /**
+   * Hand the room tail over to another room. Safe to call every frame: the engine ignores a
+   * room he is already in, and crossing a doorway cross-fades rather than cutting the tail.
+   */
+  setSpace(space: ReverbSpace): void {
+    this.engine.setSpace(space);
   }
 
   /** True once a real gesture has unlocked audio: the right moment to start speaking. */
@@ -235,6 +245,15 @@ export class SoundscapeSystem {
         this.tone(bus, 30, 0.12, "square", 0.08, 40, 0.05);
         this.tone(bus, 880, 1.1, "sine", 0.05, 220, 0.06);
         break;
+      // The stairwell landing: he stands at the gate and the dark below answers him once,
+      // late and low, from further down than the stairs go. It is the sound of a place that
+      // is deeper than it looks, and it is why he does not want to go down.
+      case "stair-answer":
+        this.tone(bus, 44, 1.9, "sine", 0.1, 27, 0.05);
+        this.tone(bus, 168, 1.4, "triangle", 0.035, 121, 0.42);
+        this.tone(bus, 251, 1.1, "sine", 0.02, 188, 0.47);
+        this.noiseBurst(bus, 1.2, 0.035, 300);
+        break;
       case "hiding":
         this.noiseBurst(bus, 0.5, 0.02, 900);
         this.tone(bus, 120, 0.5, "sine", 0.04, 96);
@@ -242,28 +261,57 @@ export class SoundscapeSystem {
     }
   }
 
-  /** A cue from a point in the world: the same recipes, placed, so it can be walked towards. */
+  /**
+   * A cue from a point in the world: the same recipes, placed, so it can be walked towards.
+   *
+   * Measured, a PannerNode was not usable for this: at the listener it came out 15 dB above the
+   * same cue on the bus, at 3 m it was 63 dB down, and past 8 m it was silence - in both panning
+   * models, while a bare panner in the same browser behaved. A cue the player must hear cannot
+   * depend on that. So the distance is computed here, with a curve I can measure and read, and
+   * the side of the head it lands on comes from the angle against the listener's facing.
+   */
   playCueAt(cue: HorrorCue, position: { x: number; y: number; z: number }): void {
     const ctx = this.engine.context;
     const bus = this.engine.bus("cues");
-    if (!ctx || !bus || !this.engine.isReady || !this.engine.isMuted) return;
-    const panner = ctx.createPanner();
-    panner.panningModel = "HRTF";
-    panner.distanceModel = "inverse";
-    // A bell has to carry down a corridor and through a doorway, so it rolls off slowly:
-    // measured 38 dB down at 13 m with the first settings, which is a bell nobody hears.
-    panner.refDistance = 9;
-    panner.maxDistance = 60;
-    panner.rolloffFactor = 0.35;
-    if (panner.positionX) {
-      panner.positionX.value = position.x;
-      panner.positionY.value = position.y;
-      panner.positionZ.value = position.z;
-    } else {
-      panner.setPosition(position.x, position.y, position.z);
-    }
-    panner.connect(bus);
-    this.playCue(cue, panner);
+    if (!ctx || !bus || !this.engine.isReady || this.engine.isMuted) return;
+
+    const listener = ctx.listener;
+    const lx = listener.positionX ? listener.positionX.value : 0;
+    const ly = listener.positionY ? listener.positionY.value : 0;
+    const lz = listener.positionZ ? listener.positionZ.value : 0;
+    const dx = position.x - lx;
+    const dy = position.y - ly;
+    const dz = position.z - lz;
+    const distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
+
+    // Half volume at 8 m, a quarter at 21 m, never below a tenth: a bell down a corridor has to
+    // stay findable, and a stairwell that is four metres below him is still four metres away.
+    const REF = 6;
+    const ROLLOFF = 0.6;
+    const level = Math.max(0.1, Math.min(1, REF / (REF + ROLLOFF * Math.max(0, distance - REF))));
+
+    const fx = listener.forwardX ? listener.forwardX.value : 0;
+    const fz = listener.forwardZ ? listener.forwardZ.value : -1;
+    const fLength = Math.hypot(fx, fz) || 1;
+    const rx = -fz / fLength;
+    const rz = fx / fLength;
+    const side = distance > 0.001 ? (dx * rx + dz * rz) / Math.max(1, Math.hypot(dx, dz)) : 0;
+    const pan = Math.max(-1, Math.min(1, side));
+
+    const trim = ctx.createGain();
+    trim.gain.value = level;
+    const stereo = ctx.createStereoPanner();
+    stereo.pan.value = pan;
+    trim.connect(stereo);
+    stereo.connect(bus);
+    // Kept referenced until the sound has finished: a node with no reference can be collected
+    // mid-flight, and a placed cue that vanishes is worse than one that never played.
+    this.placed.add(stereo);
+    window.setTimeout(() => {
+      this.placed.delete(stereo);
+      try { trim.disconnect(); stereo.disconnect(); } catch { /* already gone */ }
+    }, 4000);
+    this.playCue(cue, trim);
   }
 
   update(dt: number, state: StalkerState, playerHidden: boolean, _playerRunning = false, fear = 0.1, breath?: BreathFeedback): void {

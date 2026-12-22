@@ -685,6 +685,9 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     }
     previousFear = dhikr.fearLevel;
     ambience.update(dt, player.getPosition());
+    // The room he is standing in shapes everything else he hears. One call per frame is fine:
+    // the engine ignores a room that has not changed and cross-fades the doorway.
+    soundscape.setSpace(ambience.space);
     performance.update(dt);
     render.update(dt, performance.fps);
     atmosphere.update(dt, stalkerState, playerHidden, dhikr.fearLevel, breath);
@@ -844,6 +847,11 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
          * ward so it can be walked towards, silence() has two voices because the second
          * silence is the one that stays off and the player has to hear the difference.
          */
+        stair: {
+          // The landing above the stairs down. Placed below the gate, so it arrives from
+          // where he would have to go.
+          listen: (position = { x: 0, y: -2.4, z: -21 }) => soundscape.playCueAt("stair-answer", position)
+        },
         c12: {
           ring: () => soundscape.playCueAt("c12-call", { x: 4.2, y: 1.5, z: 0 }),
           silence: (first: boolean) => soundscape.playCue(first ? "c12-silence-first" : "c12-silence-final")
