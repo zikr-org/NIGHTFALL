@@ -109,3 +109,47 @@ the code. It is:
 Those four are the difference between "a good-looking browser game" and "cinematic". The first
 three are engine features we could add (SSR, GI probe, cascaded shadows) at a real frame cost;
 the fourth is a texture download.
+
+
+## What the corridor practicals cost, and how we found out
+
+A lighting change on 22 Dec put a practical every 6 m down the main corridor instead of one every
+9 m, to kill the black stripes between the ceiling pools. It looked better and nobody counted what
+it cost. Three days of screenshots later, the shot harness could not capture a frame at that head
+at all: four attempts at 640x300 with the tier confirmed, every one dying inside captureScreenshot
+while the game itself returned its flags in a second.
+
+The cause was not the harness. The corridor had gone from three point lights to eight - the level's
+own three at z = -9, 0, 9 were never removed, and five new practicals stood between them - and
+lightHospital only retunes entities named CeilingLight_/WardLight_/Undercroft_Light_/
+Generator_Room_Light, so the new ones kept a 9 m range.
+
+Counting the lights that cover a fragment at eye height, every metre down the corridor:
+
+| corridor lighting | lights | mean lights per fragment | against the original |
+|---|---|---|---|
+| three level lights, 6.5 m range (before) | 3 | 1.28 | 1.00 |
+| three level + five practicals, 9 m (the change) | 8 | 3.79 | 2.97 |
+| five practicals only, 6 m apart, 9 m range | 5 | 2.52 | 1.97 |
+| **five practicals only, 6 m apart, 6 m range (the plan)** | **5** | **1.69** | **1.32** |
+| three practicals, 9 m apart, 12 m range | 3 | 1.97 | 1.54 |
+| three practicals, 9 m apart, 9 m range | 3 | 1.55 | 1.22 |
+
+Two lessons, and they are the same lesson twice. **The three level ceiling lights are duplicates of
+the practicals standing in the same places** - removing them costs nothing visually and takes a third
+off the cost. And **the range fills the stripes more cheaply than the spacing does**: 6 m apart at
+6 m range is cheaper than 9 m apart at 12 m range, so if the pools look right, tighten the range
+rather than adding lights.
+
+**None of this says the phone is slow.** A CPU rasteriser shades every pixel on the CPU, so 3x the
+per-pixel lighting is the difference between a frame and a timeout there and very little on a GPU.
+The measurement that decides it is a frame time on the device at a fixed pose with the practicals on
+and off - twenty minutes' work - not a screenshot from the harness.
+
+Every pickup also carries its own point light (0.45 intensity, 2.6 m range) and there are thirty of
+them. Cheap individually, worth deleting wherever the prop is already lit by the room.
+
+The general rule this cost us twice in one night: **a visual change that adds lights, draw calls or
+props has to be counted in what the renderer does per pixel and per frame, not in how it looks.**
+The other instance was the prop budget skipping ten props without anyone noticing the rooms had gone
+empty.
