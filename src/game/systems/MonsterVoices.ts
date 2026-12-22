@@ -4,6 +4,22 @@ import { AudioEngine } from "./AudioEngine";
 
 export type VoiceCue = "step" | "notice" | "hunt" | "scare" | "calm";
 
+/**
+ * How long the nurse's silence has to last before it reads as "she has stopped to look" rather
+ * than as the sound dropping out.
+ *
+ * Measured against what she is doing: her two heel clicks are 0.22 s apart and ring for about
+ * 0.1 s, so a walking pair occupies roughly 0.32 s of a 1.6 s step - which leaves 1.28 s of
+ * silence, and that is where this number comes from. It is also the length of the held beat
+ * authored into her shuffle clip (1.27 s), which is the same number arrived at from the other
+ * direction. Below about 1.0 s the gap reads as a missed beat rather than a decision; above
+ * about 3 s the player stops listening and the tension leaks out of it.
+ *
+ * At hunting speed there is no room for it and there should not be: her cadence is 0.5 s, so
+ * the pause is not a tempo she keeps but the thing she does when she stops.
+ */
+export const NURSE_PAUSE_SECONDS = 1.27;
+
 export interface VoiceState {
   id: MonsterId;
   position: pc.Vec3;
