@@ -224,7 +224,7 @@
       ]
     },
     {
-      "text": "احفظ — صالة الأمن",
+      "text": "احفظ — بوابة الأمن",
       "where": [
         "src/game/scenes/GrayboxLevel.ts"
       ]
@@ -1243,6 +1243,13 @@
       ]
     },
     {
+      "text": "بوابة الأمن",
+      "where": [
+        "src/game/architecture/HospitalArchitecture.ts",
+        "src/game/systems/CheckpointSystem.ts"
+      ]
+    },
+    {
       "text": "بوابة الأمن مفتوحة",
       "where": [
         "src/game/systems/SecurityPuzzleSystem.ts"
@@ -1639,12 +1646,6 @@
       "text": "شفت ده؟ … ده مش عيان. العيان مش بيمشي كده.",
       "where": [
         "src/game/systems/CompanionVoice.ts"
-      ]
-    },
-    {
-      "text": "صالة الأمن",
-      "where": [
-        "src/game/systems/CheckpointSystem.ts"
       ]
     },
     {

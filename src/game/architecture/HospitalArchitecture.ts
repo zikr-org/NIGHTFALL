@@ -1621,7 +1621,12 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
     to: UNDERCROFT.to,
     inward: 1,
     height: CORRIDOR.wallHeight,
-    doors: [{ center: UNDERCROFT.laundry, width: CORRIDOR.doorWidth }],
+    doors: [
+      { center: UNDERCROFT.laundry, width: CORRIDOR.doorWidth },
+      // The garage shutter. 3 m of wall is all there is between the laundry and the corridor mouth,
+      // so the opening is the whole of it.
+      { center: -24.9, width: 3.0 }
+    ],
     open: [0],
     rail: true,
     labels: { 0: ["الغسيل"] }
@@ -1658,7 +1663,17 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
   service.sign(["الغسيل", "الأرشيف"], new pc.Vec3(-UNDERCROFT.halfWidth + 0.02, 2.35, UNDERCROFT.to - 1.6), 90, { w: 0.9, h: 0.34 }, { arrow: "right" });
   // Two doorways had a glow bar and no word on it. They get the same plate the wards get.
   service.sign(["غرفة التحكم"], new pc.Vec3(4.92, 2.62, CONTROL.doorZ), -90, { w: 0.62, h: 0.31 });
-  kit.sign(["المخزن التحتي"], new pc.Vec3(-1.7, 2.62, -48.55), 0, { w: 0.62, h: 0.31 });
+  // The lower store door moved to the vestibule's west wall, so the plate moved with it. A plate
+  // left over a wall is worse than no plate: it names a door that is not there.
+  kit.sign(["المخزن التحتي"], new pc.Vec3(-2.46, 2.62, -50.8), 90, { w: 0.62, h: 0.31 });
+  kit.sign(["مخزن البياض"], new pc.Vec3(-0.9, 2.66, -29.33), 0, { w: 0.7, h: 0.35 });
+  // The gate the night-shift log calls the service door. It has a plate now, and the checkpoint
+  // label says the same words: one place, one name.
+  // Above the gate and clear of the puzzle panel to its left. The panel is where the player's hands
+  // go, so it keeps the hand height; the sign is wayfinding and wayfinding goes above the thing it
+  // names. It is larger than a room plate because it is read from eight to ten metres down the
+  // corridor, not at arm's length.
+  kit.sign(["بوابة الأمن"], new pc.Vec3(-1.32, 2.6, -14.94), 0, { w: 0.95, h: 0.34 });
 
   // A doorway is a hole unless something is faintly visible through it. These are not lights - a
   // wash on the far wall of each ward, so the opening reads as a room with depth rather than the
@@ -1732,7 +1747,10 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
     { model: "CLN001_front-loading-washing-machine", position: [-10.35, 0, -28.3], yaw: 90, role: "enamel", maxTriangles: 12000 },
     { model: "CLN002_clothes-dryer", position: [-10.35, 0, -29.35], yaw: 90, role: "enamel", maxTriangles: 12000 },
     { model: "CLN001_front-loading-washing-machine", position: [-10.35, 0, -30.4], yaw: 90, role: "enamel", maxTriangles: 12000 },
-    { model: "CLN001_front-loading-washing-machine", position: [-10.35, 0, -31.45], yaw: 90, role: "enamel", maxTriangles: 12000 },
+    // One machine stands away from the wall, a stride inside the door. From the threshold the room
+    // read as empty with every machine against the far west wall; a washer at arm's length is what
+    // tells a player what this room is in one frame.
+    { model: "CLN001_front-loading-washing-machine", position: [-3.35, 0, -30.35], yaw: 180, role: "enamel", maxTriangles: 12000 },
     { model: "CLN002_clothes-dryer", position: [-10.35, 0, -32.5], yaw: 90, role: "enamel", maxTriangles: 12000 },
     { model: "CLN004_laundry-basket", position: [-4.6, 0, -27.6], yaw: 34, role: "plastic", maxTriangles: 12000 },
     { model: "CLN004_laundry-basket", position: [-5.4, 0, -27.9], yaw: -12, role: "plastic", maxTriangles: 12000 },

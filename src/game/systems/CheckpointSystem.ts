@@ -129,7 +129,11 @@ export class CheckpointSystem {
   private formatCheckpoint(id: string): string {
     const labels: Record<string, string> = {
       "checkpoint-start": "عنبر التمريض",
-      "checkpoint-security": "صالة الأمن",
+      // Do not "single-source" this from strings-ar.json: scripts/check-strings.mjs requires
+      // every Arabic literal in src to have a register entry, so this stays a literal here.
+      // Reading it from the register would need the check taught to skip register-only
+      // strings, which is a hole in the guard, not a refactor.
+      "checkpoint-security": "بوابة الأمن",
       "checkpoint-service": "ممر الخدمة",
       "checkpoint-undercroft": "غرفة المولّد"
     };

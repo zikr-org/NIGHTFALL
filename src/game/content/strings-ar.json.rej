@@ -1,0 +1,27 @@
+diff a/src/game/content/strings-ar.json b/src/game/content/strings-ar.json	(rejected hunks)
+@@ -921,6 +921,12 @@
+         "src/game/Game.ts"
+       ]
+     },
++    {
++      "text": "المخزن التحتي",
++      "where": [
++        "src/game/architecture/HospitalArchitecture.ts"
++      ]
++    },
+     {
+       "text": "المخزن التحتي جنب الباب. فيه راجل ورا باب مقفول. مش هخرج وأنا سايبه.",
+       "where": [
+@@ -1752,6 +1759,12 @@
+         "src/game/systems/CheckpointSystem.ts"
+       ]
+     },
++    {
++      "text": "غرفة التحكم",
++      "where": [
++        "src/game/architecture/HospitalArchitecture.ts"
++      ]
++    },
+     {
+       "text": "غرفة المولّد",
+       "where": [

@@ -1,0 +1,187 @@
+diff a/src/game/scenes/GrayboxLevel.ts b/src/game/scenes/GrayboxLevel.ts	(rejected hunks)
+@@ -64,9 +64,9 @@ export const CORRIDOR = {
+  * Coordinates are the room footprints in level space; the doorway centres sit on the
+  * walls the rooms share with the corridors that lead to them.
+  */
+-const LAUNDRY = { doorZ: -30, minX: -11.1, maxX: -2.1, minZ: -33.4, maxZ: -26.6 };
+-const RECORDS = { doorZ: -35, minX: 2.1, maxX: 10.1, minZ: -37.5, maxZ: -31.8, isolationX: 6.6, isolationDoorZ: -34.6 };
+-const CONTROL = { doorZ: -46, minX: 5.1, maxX: 13.1, minZ: -48.8, maxZ: -41.5 };
++export const LAUNDRY = { doorZ: -30, minX: -11.1, maxX: -2.1, minZ: -33.4, maxZ: -26.6 };
++export const RECORDS = { doorZ: -35, minX: 2.1, maxX: 10.1, minZ: -37.5, maxZ: -31.8, isolationX: 6.6, isolationDoorZ: -34.6 };
++export const CONTROL = { doorZ: -46, minX: 5.1, maxX: 13.1, minZ: -48.8, maxZ: -41.5 };
+ const LAUNDRY_DOOR_Z = LAUNDRY.doorZ;
+ const RECORDS_DOOR_Z = RECORDS.doorZ;
+ const CONTROL_DOOR_Z = CONTROL.doorZ;
+@@ -293,7 +293,6 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
+   const frame = material(new pc.Color(0.28, 0.31, 0.33), 0.6);
+   const linen = material(new pc.Color(0.52, 0.52, 0.48));
+   const desk = material(new pc.Color(0.21, 0.25, 0.26), 0.72);
+-  const sign = glow(new pc.Color(0.18, 0.62, 0.42));
+   // A hide spot is a place to stand, so it is a worn patch of floor where the body goes, not a
+   // glowing cube beside the furniture. Warm grey, no emissive, dim warm light.
+   const hidePatch = material(new pc.Color(0.19, 0.17, 0.15));
+@@ -440,10 +439,94 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
+   addBox(app, "Laundry_Drain", new pc.Vec3(-6.6, 0.02, -31.7), new pc.Vec3(0.5, 0.02, 0.5), darkGlass);
+   addCeilingLight(app, "Laundry_Light_One", -7.6, -28.4, ceilingPanel);
+   addCeilingLight(app, "Laundry_Light_Two", -5.2, -31.8, ceilingPanel);
+-  addBox(app, "Sign_Laundry", new pc.Vec3(-1.87, 2.62, LAUNDRY.doorZ), new pc.Vec3(0.06, 0.22, 0.8), sign);
+   // The security log says a camera was moved from the service door to a stairwell. This gate is that
+   // service door; it has never been signed as one, so the clue pointed at nothing.
+-  addBox(app, "Sign_ServiceDoor", new pc.Vec3(0, 2.78, backWallZ + WALL_THICKNESS / 2 + 0.03), new pc.Vec3(1.3, 0.24, 0.05), sign);
++  // The doorway plates (laundry, records, control, lower store) are hung by the architecture
++  // pass, which owns the sign texture; the glow bars that stood here never carried a word.
++  // The service gate plate is hung by the architecture pass, with the other doorway plates.
++
++
++  // ---------------------------------------------------------------------------------
++  // The garage. West of the undercroft corridor, north of the laundry, behind a roller
++  // shutter that is the only way in and the only way out.
++  //
++  // The room is built around one mistake: the crank is on the corridor side, so he stands in the
++  // open with his back to the room to open the loudest door in the building, and the breaker is
++  // 12 m away on the opposite wall in plain sight. Crossing to it is a decision, and the way back
++  // is the same shutter. Nothing in here is a corridor: 12 by 9 m clear, 3.6 m to the soffit,
++  // exposed concrete, so the middle is a room the fighter can stand up in.
++  // ---------------------------------------------------------------------------------
++  const garageFloor = material(new pc.Color(0.3, 0.3, 0.29), 0.95);
++  const garageWall = material(new pc.Color(0.34, 0.34, 0.32), 0.92);
++  const garageSteel = material(new pc.Color(0.3, 0.31, 0.32), 0.5);
++  const slabMat = material(new pc.Color(0.4, 0.4, 0.38), 0.95);
++  const carBody = material(new pc.Color(0.16, 0.18, 0.2), 0.45);
++  const GARAGE = { minX: -14.1, maxX: -2.1, minZ: -27.0, maxZ: -18.0, height: 3.6, shutterZ: -24.9 };
++  const garageW = GARAGE.maxX - GARAGE.minX;
++  const garageD = GARAGE.maxZ - GARAGE.minZ;
++  addBox(
++    app,
++    "Garage_Floor",
++    new pc.Vec3((GARAGE.minX + GARAGE.maxX) / 2, -0.15, (GARAGE.minZ + GARAGE.maxZ) / 2),
++    new pc.Vec3(garageW, 0.3, garageD),
++    garageFloor,
++    colliders
++  );
++  addWallAlongX(app, "Garage_WallSouth", GARAGE.minZ, GARAGE.minX, GARAGE.maxX, garageWall, colliders);
++  addWallAlongZ(app, "Garage_WallWest", GARAGE.minX, GARAGE.minZ, GARAGE.maxZ, [], garageWall, colliders);
++  addWallAlongX(app, "Garage_WallNorth", GARAGE.maxZ, GARAGE.minX, GARAGE.maxX, garageWall, colliders);
++  // The east side is the undercroft corridor's own wall as far as it runs, and a plain wall north
++  // of that. The shutter opening is cut in the corridor wall by the architecture pass.
++  addWallAlongZ(app, "Garage_WallEast", GARAGE.maxX, GARAGE.maxZ, -23.2, [], garageWall, colliders);
++  addBox(
++    app,
++    "Garage_Soffit",
++    new pc.Vec3((GARAGE.minX + GARAGE.maxX) / 2, GARAGE.height + 0.15, (GARAGE.minZ + GARAGE.maxZ) / 2),
++    new pc.Vec3(garageW, 0.3, garageD),
++    slabMat
++  );
++
++  // The shutter, seen from inside: the drum it rolls onto, the two guides, and the sill. It stands
++  // open when the player arrives, which is why he can walk in at all.
++  addBox(app, "Garage_ShutterDrum", new pc.Vec3(GARAGE.maxX - 0.14, 2.9, GARAGE.shutterZ), new pc.Vec3(0.28, 0.42, 3.1), garageSteel);
++  addBox(app, "Garage_ShutterGuideNorth", new pc.Vec3(GARAGE.maxX - 0.14, 1.3, GARAGE.shutterZ + 1.55), new pc.Vec3(0.12, 2.6, 0.1), garageSteel);
++  addBox(app, "Garage_ShutterGuideSouth", new pc.Vec3(GARAGE.maxX - 0.14, 1.3, GARAGE.shutterZ - 1.55), new pc.Vec3(0.12, 2.6, 0.1), garageSteel);
++
++  // The breaker: on the far wall, at chest height, in plain sight from the shutter.
++  addBox(app, "Garage_BreakerCabinet", new pc.Vec3(GARAGE.minX + 0.14, 1.35, -22.5), new pc.Vec3(0.28, 0.95, 0.65), garageSteel);
++  addBox(app, "Garage_BreakerHandle", new pc.Vec3(GARAGE.minX + 0.31, 1.35, -22.5), new pc.Vec3(0.06, 0.34, 0.08), trim);
++
++  // Two columns, so the room has something to be behind.
++  for (const [index, x] of [-6.0, -10.0].entries()) {
++    addBox(app, `Garage_Column_${index}`, new pc.Vec3(x, GARAGE.height / 2, -21.0), new pc.Vec3(0.6, GARAGE.height, 0.6), garageWall, colliders);
++  }
++
++  // A car, parked, driver's door open: the cover that traps him rather than saving him.
++  addBox(app, "Garage_Car_Body", new pc.Vec3(-8.5, 0.58, -24.8), new pc.Vec3(4.2, 0.86, 1.8), carBody, colliders);
++  addBox(app, "Garage_Car_Cabin", new pc.Vec3(-8.7, 1.28, -24.8), new pc.Vec3(2.1, 0.6, 1.66), carBody);
++  addBox(app, "Garage_Car_DoorOpen", new pc.Vec3(-9.9, 0.95, -23.85), new pc.Vec3(1.0, 0.9, 0.08), carBody, undefined, new pc.Vec3(0, 62, 0));
++  for (const [index, [wx, wz]] of [[-10.0, -23.95], [-7.0, -23.95], [-10.0, -25.65], [-7.0, -25.65]].entries()) {
++    addBox(app, `Garage_Car_Wheel_${index}`, new pc.Vec3(wx, 0.33, wz), new pc.Vec3(0.66, 0.66, 0.24), trim);
++  }
++
++  // The ramp up to the street, and the slab that fell across it. The slab reads as fallen, not as a
++  // step: it is tipped, it has rubble at its foot, and the sky beyond it is visible and unreachable.
++  addBox(app, "Garage_Ramp", new pc.Vec3(-7.0, 0.85, -19.6), new pc.Vec3(4.0, 0.3, 5.2), garageFloor, colliders, new pc.Vec3(11, 0, 0));
++  addBox(app, "Garage_CollapsedSlab", new pc.Vec3(-7.0, 2.35, -18.55), new pc.Vec3(4.2, 0.34, 3.2), slabMat, colliders, new pc.Vec3(-26, 4, 0));
++  addBox(app, "Garage_Rubble_One", new pc.Vec3(-8.4, 1.72, -19.1), new pc.Vec3(0.9, 0.5, 0.7), slabMat, undefined, new pc.Vec3(24, 30, 12));
++  addBox(app, "Garage_Rubble_Two", new pc.Vec3(-5.6, 1.6, -19.3), new pc.Vec3(1.2, 0.42, 0.8), slabMat, undefined, new pc.Vec3(-14, -20, 8));
++  // The sky past the slab, and the wall it is set in, so the gap reads as a way out that is not one.
++  addBox(app, "Garage_SkyGap", new pc.Vec3(-7.0, 3.15, -18.05), new pc.Vec3(3.4, 0.9, 0.06), glow(new pc.Color(0.42, 0.5, 0.62)));
++  // Nothing gets past the slab, whatever the player tries.
++  addWallAlongX(app, "Garage_RampBlock", -18.4, -9.2, -4.8, garageWall, colliders);
++
++  // One practical, over the ramp end, so the sky is not the only thing lighting the north half.
++  addCeilingLight(app, "Garage_Light", -8.0, -22.0, ceilingPanel);
++  // The crank. It is on the corridor side of the wall, not the garage side: he turns it standing in
++  // the corridor with his back to the room he is about to walk into, which is the whole mistake.
++  addBox(app, "Garage_CrankHousing", new pc.Vec3(-1.94, 1.25, -26.15), new pc.Vec3(0.16, 0.3, 0.3), garageSteel);
++  addBox(app, "Garage_CrankWheel", new pc.Vec3(-1.8, 1.25, -26.15), new pc.Vec3(0.06, 0.44, 0.44), trim);
++  addBox(app, "Garage_CrankChain", new pc.Vec3(-1.78, 0.9, -26.15), new pc.Vec3(0.04, 0.72, 0.06), trim);
+ 
+   // ---------------------------------------------------------------------------------
+   // Chapter 05 — Records and isolation. East of the undercroft corridor: the archive that
+@@ -496,7 +579,6 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
+   // them. A room with no windows and no reason to be lit is the one room where the dark is the point.
+   addCeilingLight(app, "Records_Light_One", 4.2, -33.2, ceilingPanel, 0.08);
+   addCeilingLight(app, "Records_Light_Two", 8.4, -36.2, ceilingPanel, 0.08);
+-  addBox(app, "Sign_Records", new pc.Vec3(1.87, 2.62, RECORDS.doorZ), new pc.Vec3(0.06, 0.22, 0.8), sign);
+ 
+   // ---------------------------------------------------------------------------------
+   // Chapter 06 — Control sublevel. Off the generator room: the board that shows who moved
+@@ -536,7 +618,6 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
+   addBox(app, "Control_WarningStripe", new pc.Vec3(9.1, 0.025, -42.4), new pc.Vec3(7.4, 0.025, 0.1), glow(new pc.Color(0.82, 0.48, 0.12)));
+   addCeilingLight(app, "Control_Light_One", 8.0, -43.4, ceilingPanel);
+   addCeilingLight(app, "Control_Light_Two", 10.4, -46.8, ceilingPanel);
+-  addBox(app, "Sign_Control", new pc.Vec3(4.92, 2.62, CONTROL.doorZ), new pc.Vec3(0.06, 0.22, 0.8), sign);
+ 
+   // ---------------------------------------------------------------------------------
+   // Chapter 07 — Emergency exit. A short, lit vestibule past the generator room: the switch
+@@ -945,12 +1026,48 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
+   const lowerStoreDoor = addBox(
+     app,
+     "LowerStore_Door_Leaf",
+-    new pc.Vec3(-1.7, 1.2, -48.62),
+-    new pc.Vec3(1.15, 2.35, 0.12),
++    new pc.Vec3(-2.52, 1.2, -50.8),
++    new pc.Vec3(0.12, 2.35, 1.15),
+     material(new pc.Color(0.17, 0.19, 0.2), 0.45),
+     colliders
+   );
+-  addBox(app, "LowerStore_Sign", new pc.Vec3(-1.7, 2.62, -48.55), new pc.Vec3(0.62, 0.18, 0.05), glow(new pc.Color(0.5, 0.42, 0.22)));
++  // The lower store is a room, not a door hung on a solid wall. It sits west of the exit
++  // vestibule: five metres by four, entered from the vestibule through the opening cut in the
++  // vestibule's west wall. Built here rather than in the architecture kit because a room the
++  // player can walk through needs colliders on every wall, and the level owns those.
++  const STORE = { minX: -7.6, maxX: -2.6, minZ: -52.8, maxZ: -48.8 };
++  const storeWidth = STORE.maxX - STORE.minX;
++  const storeDepth = STORE.maxZ - STORE.minZ;
++  const storeMidX = (STORE.minX + STORE.maxX) / 2;
++  const storeMidZ = (STORE.minZ + STORE.maxZ) / 2;
++  addBox(app, "LowerStore_Floor", new pc.Vec3(storeMidX, -0.15, storeMidZ), new pc.Vec3(storeWidth, 0.3, storeDepth), concrete);
++  addBox(app, "LowerStore_Ceiling", new pc.Vec3(storeMidX, WALL_HEIGHT + 0.1, storeMidZ), new pc.Vec3(storeWidth, 0.2, storeDepth), concrete);
++  addWallAlongZ(app, "LowerStore_WallWest", STORE.minX, STORE.minZ, STORE.maxZ, [], wall, colliders);
++  addWallAlongX(app, "LowerStore_WallSouth", STORE.minZ, STORE.minX, STORE.maxX, wall, colliders);
++  addWallAlongX(app, "LowerStore_WallNorth", STORE.maxZ, STORE.minX, STORE.maxX, wall, colliders);
++  // The door head: the opening is cut in the vestibule wall, so something has to span it.
++  addBox(app, "LowerStore_DoorHead", new pc.Vec3(-2.6, WALL_HEIGHT - 0.25, -50.8), new pc.Vec3(0.3, 0.5, 1.15), trim, colliders);
++
++  // The store's beds. The room is where the building put the beds it no longer needed, so most
++  // are stripped to the mattress and two are stacked on their sides. One is made up properly in
++  // the far corner from the door, and that is the only one anybody prepared.
++  const storeLinen = material(new pc.Color(0.44, 0.44, 0.42));
++  const storeSheet = material(new pc.Color(0.66, 0.66, 0.61));
++  for (const [bedX, bedZ] of [[-7.0, -49.95], [-5.7, -49.95], [-4.4, -49.95]] as const) {
++    addBed(app, `LowerStore_Bed_${bedX}`, bedX, bedZ, frame, storeLinen, colliders);
++  }
++  // Two on their sides against the west wall, north of the man's corner.
++  addBox(app, "LowerStore_BedStack_A", new pc.Vec3(-7.28, 0.5, -49.6), new pc.Vec3(0.32, 1.0, 2.0), storeLinen, colliders);
++  addBox(app, "LowerStore_BedStack_B", new pc.Vec3(-7.28, 1.5, -49.6), new pc.Vec3(0.32, 1.0, 2.0), storeLinen, colliders);
++  // The one made-up bed: far corner from the door, sheet and pillow, nothing else in the room is
++  // dressed like it.
++  addBed(app, "LowerStore_Bed_MadeUp", -6.8, -52.3, frame, storeSheet, colliders);
++  addBox(app, "LowerStore_Bed_MadeUp_Pillow", new pc.Vec3(-7.28, 0.68, -52.3), new pc.Vec3(0.44, 0.16, 0.7), storeSheet);
++  addBox(app, "LowerStore_Bed_MadeUp_Blanket", new pc.Vec3(-6.45, 0.66, -52.3), new pc.Vec3(0.9, 0.1, 1.85), material(new pc.Color(0.36, 0.33, 0.28)));
++  // The chair pulled up beside it, and the bucket that says somebody has been here for days.
++  addBox(app, "LowerStore_Chair_Seat", new pc.Vec3(-5.45, 0.45, -52.3), new pc.Vec3(0.45, 0.06, 0.45), trim, colliders);
++  addBox(app, "LowerStore_Chair_Back", new pc.Vec3(-5.25, 0.78, -52.3), new pc.Vec3(0.06, 0.6, 0.45), trim);
++  addBox(app, "LowerStore_Bucket", new pc.Vec3(-7.0, 0.18, -50.9), new pc.Vec3(0.32, 0.36, 0.32), trim, colliders);
+   const lowerStoreLight = new pc.Entity("LowerStore_DoorLight");
+   lowerStoreLight.addComponent("light", {
+     type: "point",
