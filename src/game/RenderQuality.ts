@@ -365,14 +365,48 @@ export class CinematicRender {
       `bloom on, scale ${settings.renderScale}, ${settings.shadowCasters} shadow caster(s) at ${this.shadowResolution}px`);
   }
 
-  /** The lights that are allowed to cast a shadow, whichever tier is active. */
+  /**
+   * The lights that are allowed to cast a shadow, whichever tier is active.
+   *
+   * This is a rule, not a snapshot. It used to run once in the constructor against a fixed list of
+   * names, which meant two things could go wrong silently: a light created after the constructor -
+   * anything the game adds at runtime - was never in it, and a practical that was in the scene but
+   * not in the list was never in it either. Neither failure announces itself: the light simply
+   * casts nothing, and a scene with one shadow too few looks like a scene with a soft light.
+   *
+   * A light qualifies if it is a point light and either it is one of the named practicals or it has
+   * asked for shadows itself. That way the list is derived from the scene every time it is built,
+   * and refreshCasters() rebuilds it as the scene changes.
+   */
   private collectCasters(): void {
+    this.casterLights.length = 0;
     this.app.root.forEach((node) => {
       const entity = node as pc.Entity & { light?: pc.LightComponent };
       const light = entity.light;
-      if (!light || light.type !== "point" || !SHADOW_CASTERS.includes(entity.name)) return;
+      if (!light) return;
+      // Spots as well as points: the player's torch is a spot, and a torch that cannot cast a
+      // shadow is a torch whose light passes through walls.
+      if (light.type !== "point" && light.type !== "spot") return;
+      if (!SHADOW_CASTERS.includes(entity.name) && !light.castShadows) return;
       this.casterLights.push({ entity, light });
     });
+  }
+
+  /**
+   * Rebuilds the caster list as the scene changes, and re-runs the budget if the set moved.
+   *
+   * Called on a slow tick rather than once, so a light added at any point in the game's life is
+   * picked up. Comparing the signature rather than the length catches a light being swapped for
+   * another in the same frame.
+   */
+  private refreshCasters(): void {
+    const before = this.casterLights.map((entry) => entry.entity.name).join("|");
+    this.collectCasters();
+    const after = this.casterLights.map((entry) => entry.entity.name).join("|");
+    if (before !== after) {
+      console.info(`[render] shadow casters changed: ${before || "none"} -> ${after || "none"}`);
+      this.selectCasters(true);
+    }
   }
 
   private applyShadows(atlasResolution: number, casters: number): void {
@@ -462,6 +496,7 @@ export class CinematicRender {
   update(dt: number, fps: number): void {
     // Per-frame work first: the fps guard below only lets the tier logic run twice a second.
     this.frameIndex = (this.frameIndex + 1) % 600;
+    if (this.frameIndex % 120 === 0) this.refreshCasters();
     this.placeCharacterFill();
     this.paceShadows();
 
