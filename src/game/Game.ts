@@ -852,6 +852,13 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
           // where he would have to go.
           listen: (position = { x: 0, y: -2.4, z: -21 }) => soundscape.playCueAt("stair-answer", position)
         },
+        c12Room: {
+          // C-12 from the inside, for when the builders land the door. The room has no bed:
+          // these are the only things in it, and they attach to the zone with one line.
+          pipe: () => soundscape.playCueAt("room-pipe", { x: 5.2, y: 2.4, z: -2.4 }),
+          tile: () => soundscape.playCueAt("room-tile", { x: 3.4, y: 2.9, z: -3.1 }),
+          space: "tile" as const
+        },
         c12: {
           ring: () => soundscape.playCueAt("c12-call", { x: 4.2, y: 1.5, z: 0 }),
           silence: (first: boolean) => soundscape.playCue(first ? "c12-silence-first" : "c12-silence-final")
