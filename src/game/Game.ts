@@ -199,7 +199,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       const keyState = progress.hasUtilityKey ? "مفتاح الخدمة: لقيته" : "مفتاح الخدمة: —";
       const fuseState = progress.hasGeneratorFuse ? "فيوز المحطة: لقيته" : "فيوز المحطة: —";
       inventorySummary.textContent = "معاك: " + lightState + "  ·  " + keyState +
-        "  ·  " + fuseState + "  ·  BATTERIES: " + progress.batteriesCollected + "  ·  FLASH BURSTS: " + (defense?.charges ?? 0);
+        "  ·  " + fuseState + "  ·  بطاريات: " + progress.batteriesCollected + "  ·  ومضات: " + (defense?.charges ?? 0);
     }
     if (puzzleHint) {
       puzzleHint.hidden = !progress.hasUtilityKey || Boolean(securityPuzzle?.powerRestored);
@@ -292,13 +292,13 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
           level.lowerStoreDoor.enabled = false;
           level.lowerStoreDoor.setPosition(0, -40, 0);
           showStoryNote(
-            "LOWER STORE // BED 1",
-            "The door gives.\n\nYassin is on the floor by the last bed. Awake. Too light to stand on his own.\n\nLilian does not say anything for a while. Then she says his name, and then she asks him whether he can walk.\n\nThree of you leave this room, or none of you do."
+            "المخزن التحتي // سرير ١",
+            "الباب استجاب.\n\nياسين على الأرض جنب آخر سرير. صاحي، بس خفيف قوي ومش قادر يقف لوحده.\n\nليليان ما قالتش حاجة شوية. بعدين قالت اسمه، وبعدين سألته يقدر يمشي ولا لأ.\n\nتلاتة مننا يطلعوا من الأوضة دي، ولا حد يطلع."
           );
         } else {
           showStoryNote(
-            "LOWER STORE // DOOR",
-            "You say a name you have only read on a page.\n\nSomething on the other side stops moving. Then a voice answers, thin and out of use.\n\nYou do not open the door."
+            "المخزن التحتي // الباب",
+            "قولت اسم قريته على ورق بس.\n\nحاجة على الناحية التانية بطلت تتحرك. بعد شوية رد صوت، رفيع، ومن زمان ما اتكلمش.\n\nالباب ما فتحتوش."
           );
         }
       } else if (target.id === "records-ledger") {
@@ -306,13 +306,13 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
         if (companion.isPresent) {
           companionVoice.say("file");
           showStoryNote(
-            "ADMISSION LEDGER // WARD C",
-            "YASSIN H. — 20 — admitted 12/11, ward C, bed 4.\nTransferred 14/11 to the lower store. Authorised: S. Fahmy.\nNo discharge recorded. No death certificate.\n\nLilian reads the shorthand out loud, twice. The second time is flatter than the first."
+            "دفتر الدخول // عنبر C",
+            "ياسين ح. — ٢٠ — اتسجل ١١/١٢، عنبر C، سرير ٤.\nاتنقل ١٤/١٢ للمخزن التحتي. باسم: س. فهمي.\nمفيش خروج مسجل. ومفيش شهادة وفاة.\n\nليليان قريت الشيفرة بصوت عالي مرتين. المرة التانية كانت أهدى من الأولى."
           );
         } else {
           showStoryNote(
-            "ADMISSION LEDGER // WARD C",
-            "YASSIN H. — 20 — admitted 12/11 … transferred 14/11 …\nThe destination and the signature are in a shorthand you cannot read. You keep the page anyway."
+            "دفتر الدخول // عنبر C",
+            "ياسين ح. — ٢٠ — اتسجل ١١/١٢ … اتنقل ١٤/١٢ …\nالمكان والتوقيع مكتوبين بشيفرة مش بعرف أقراها. أخدت الورقة معايا."
           );
         }
       } else if (target.id === "generator-console") {
@@ -336,7 +336,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
             const warning = document.querySelector<HTMLElement>("#threat-warning");
             if (warning) {
               warning.hidden = false;
-              warning.textContent = "SHE WILL NOT LEAVE WITHOUT HIM — THE LOWER STORE";
+              warning.textContent = "مش هتمشي من غيره — المخزن التحتي";
             }
           } else if (companion.isPresent && companion.distanceToPlayer() < 10) {
             openExitChoice();
@@ -408,6 +408,18 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       case "maintenance-audio":
         showStoryNote("تسجيل صيانة // المولّد", "تفريغ تسجيل من موبايل، مش من دفتر الصيانة. الراجل بيقول إن المولّد بيفصل مع صوت معين، مش مع أي حمل. جرّب يشغّل حاجة بتصفّر جنبه، والمولّد فصل في نفس اللحظة. بيقول إنه سجّل الصوت ده تاني قبل ما يمشي.");
         break;
+      case "sluice-note":
+        showStoryNote("ملاحظة عامل الغسيل // الغسيل", "الحاجة بتنزل من الشوت لوحدها بالليل. محدش فوق يبعت حاجة، وأنا سادد الشوت بقفل من جوه.\n\nالصبح لقيت القفل مفتوح، والبلاعة اللي في نص الأرض مليانة مية ووحل، وأثر بيتسحب من تحت الشوت لحد البلاعة.\n\nمش أثر جزمة. أوسع من كده، وأقرب للأرض.");
+        break;
+      case "shift-roster":
+        showStoryNote("جدول الوردية // محطة التمريض", "وردية ليل ١١/١٢: س. فهمي، ن. عبد الله، م. رشدي.\nوردية ١٢/١٢: نفس التلاتة، ونفس التوقيع.\n١٣/١٢: الورقة اتعدلت بالقلم، والاسم الرابع مكتوب في خانة اللي بيغطي بدل حد.\n\nبعد الإخلاء بيومين، عربة الأدوية في محطة التمريض كانت مرتبة، والأدراج مفتوحة، والكميات مظبوطة زي ما الوردية بتسيبها.");
+        break;
+      case "observation-chart":
+        showStoryNote("ورقة مراقبة // عنبر C، سرير ٢", "سرير ٢ بيعتذر كل مرة ينده على الوردية. النهاردة اعتذر تلات مرات على النداء اللي هو مش عامله.\n\nطلب الباب يفضل مفتوح شوية، وقال إنه بيسمع حد بيعدّي في الممر وبيرجع، ومش عايز يقفل عليه.\n\nالساعة ٠٢:٤٠، السرير فاضي، والشرشفة مطوية، والباب مفتوح زي ما هو طلبه.");
+        break;
+      case "reception-log":
+        showStoryNote("سجل مكالمات الاستقبال // محطة التمريض", "الخط الداخلي ٧ رن الساعة ٠٣:٠٥. الرقم ده في الممر، جنب العنابر، ومفيش عليه تليفون من سنة.\n\nرفعت السماعة، سمعت نفس. مفيش كلام، ومفيش صوت خلفية. النفس كان منتظم ومش متعب، وقريب من السماعة قوي، زي حد واقف جنبي مش في آخر الممر.\n\nبعدها بشوية، لمبة الممر اللي عند الرقم ده اشتغلت لوحدها، ووقفت لما اتكلمت.");
+        break;
       default:
         break;
     }
@@ -438,8 +450,8 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     companion.setPlayerControlled(asCompanion);
     if (statusLine) {
       statusLine.textContent = asCompanion
-        ? "PLAYING AS LILIAN — SHE HAS NO LIGHT AND CANNOT RUN · TAB TO RETURN"
-        : "PLAYING AS LAYL";
+        ? "بتمشي بليليان — مش معاها كشاف ومش بتعرف تجري · TAB للرجوع"
+        : "بتمشي بليل";
     }
     refreshSwitchButton();
   };
@@ -452,8 +464,8 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     holdingBreath = down && controllingCompanion;
     if (statusLine && controllingCompanion) {
       statusLine.textContent = holdingBreath
-        ? "HOLDING HER BREATH — SOUND CANNOT FIND HER · RELEASE B TO BREATHE"
-        : "PLAYING AS LILIAN — SHE HAS NO LIGHT AND CANNOT RUN · TAB TO RETURN";
+        ? "ماسكة نفسها — الصوت مش بيوصلها · سيب B عشان تتنفس"
+        : "بتمشي بليليان — مش معاها كشاف ومش بتعرف تجري · TAB للرجوع";
     }
   };
   const handleBreathDown = breathKey(true);

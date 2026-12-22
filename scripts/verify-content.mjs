@@ -92,8 +92,29 @@ const documents = {
   "transfer-manifest": "سجل نقل",
   "isolation-card": "بطاقة عزل",
   "security-revision": "سجل أمن",
-  "maintenance-audio": "تسجيل صيانة"
+  "maintenance-audio": "تسجيل صيانة",
+  // The four that give the Crawler, the Nurse, the Patient and the Presence a reason to be
+  // where they are. Bible sections 2.9 and 11; none of them may gate anything.
+  "sluice-note": "ملاحظة عامل الغسيل",
+  "shift-roster": "جدول الوردية",
+  "observation-chart": "ورقة مراقبة",
+  "reception-log": "سجل مكالمات الاستقبال"
 };
+// A room cannot lose its document: each of these is placed in the room its creature haunts,
+// so the paper and the thing are in the same space when the player meets it.
+for (const [entity, where] of Object.entries({
+  Story_SluiceNote: "الغسيل",
+  Story_ShiftRoster: "الأرشيف",
+  Story_ObservationChart: "عنبر C",
+  Story_ReceptionLog: "محطة التمريض"
+})) {
+  assert.ok(level.includes(`"${entity}"`), `Missing creature-foreshadow document in ${where}: ${entity}`);
+}
+// Foreshadowing must never gate: these four ids may not appear in the objective list or in a
+// survival condition. They are reads, and a run that skips all four still finishes.
+for (const id of ["sluice-note", "shift-roster", "observation-chart", "reception-log"]) {
+  assert.ok(!objectives.includes(id), `A foreshadow document became an objective: ${id}`);
+}
 for (const [id, title] of Object.entries(documents)) {
   assert.ok(game.includes(`case "${id}"`), `Story document has no handler: ${id}`);
   assert.ok(game.includes(title), `Story document opens without its authored Arabic title: ${id}`);

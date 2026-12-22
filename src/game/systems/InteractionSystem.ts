@@ -33,7 +33,11 @@ export type PickupId =
   | "transfer-manifest"
   | "isolation-card"
   | "security-revision"
-  | "maintenance-audio";
+  | "maintenance-audio"
+  | "sluice-note"
+  | "shift-roster"
+  | "observation-chart"
+  | "reception-log";
 
 export type InteractionKind = "pickup" | "interactive";
 export interface PickupTarget {

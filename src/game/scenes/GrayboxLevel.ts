@@ -826,6 +826,34 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
       new pc.Vec3(3.25, 2.12, -42.2), new pc.Vec3(0.22, 0.035, 0.28),
       material(new pc.Color(0.66, 0.64, 0.52)), new pc.Color(0.72, 0.58, 0.28),
       "اقرا تفريغ تسجيل الصيانة", 1.0
+    ),
+    // The four documents that give the Crawler, the Nurse, the Patient and the Presence a
+    // reason to be where they are, per STORY-BIBLE sections 2.9 and 11. Each one sits in the
+    // room its creature haunts, and none of them opens a door, changes an objective or is
+    // required to survive: a player who never picks one up loses a paragraph, nothing else.
+    addPickup(
+      app, "Story_SluiceNote", "sluice-note",
+      new pc.Vec3(-5.0, 1.18, -32.6), new pc.Vec3(0.24, 0.035, 0.3),
+      material(new pc.Color(0.7, 0.66, 0.5)), new pc.Color(0.72, 0.58, 0.28),
+      "اقرا ملاحظة عامل الغسيل", 1.0
+    ),
+    addPickup(
+      app, "Story_ShiftRoster", "shift-roster",
+      new pc.Vec3(2.9, 1.35, -32.1), new pc.Vec3(0.24, 0.035, 0.3),
+      material(new pc.Color(0.7, 0.66, 0.5)), new pc.Color(0.72, 0.58, 0.28),
+      "اقرا جدول الوردية", 1.0
+    ),
+    addPickup(
+      app, "Story_ObservationChart", "observation-chart",
+      new pc.Vec3(-6.9, 0.48, -8.6), new pc.Vec3(0.24, 0.035, 0.3),
+      material(new pc.Color(0.7, 0.66, 0.5)), new pc.Color(0.72, 0.58, 0.28),
+      "اقرا ورقة المراقبة", 1.0
+    ),
+    addPickup(
+      app, "Story_ReceptionLog", "reception-log",
+      new pc.Vec3(3.6, 2.24, 2.9), new pc.Vec3(0.24, 0.035, 0.3),
+      material(new pc.Color(0.7, 0.66, 0.5)), new pc.Color(0.72, 0.58, 0.28),
+      "اقرا سجل المكالمات", 1.0
     )
   );
 

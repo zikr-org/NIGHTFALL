@@ -14,7 +14,19 @@ const REGISTER = join(ROOT, "src/game/content/strings-ar.json");
 const SOURCES = ["index.html", "src"];
 const ARABIC = /[\u0600-\u06FF]/;
 // Player-facing chrome that must never be Latin-only: HUD, drawer, menus, dialogs.
-const CHROME_FILES = [/^index\.html$/, /^src\/game\/systems\/(HudSystem|MenuSystem|CompanionSystem|ObjectiveSystem|InteractionSystem|DefenseSystem|FlashlightSystem|InventorySystem|CheckpointSystem|DhikrSystem|PerformanceMonitorSystem)\.ts$/, /^src\/main\.ts$/];
+const CHROME_FILES = [/^index\.html$/, /^src\/game\/systems\/(HudSystem|MenuSystem|CompanionSystem|ObjectiveSystem|InteractionSystem|DefenseSystem|FlashlightSystem|InventorySystem|CheckpointSystem|DhikrSystem|PerformanceMonitorSystem)\.ts$/, /^src\/main\.ts$/, /^src\/game\/Game\.ts$/];
+
+/**
+ * Latin that is allowed to reach a player, and why.
+ *
+ * Everything here is a physical keycap on the control hint or a word the player types on a
+ * keyboard, and none of it can be translated without lying about what to press. The list is
+ * deliberately tiny: a guard whose allow-list grows to cover prose stops failing, which is the
+ * exact hole that let the lower-store climax ship in English.
+ */
+const LATIN_ALLOWED = new Set([
+  "WASD", "SHIFT", "TAB", "ESC", "E", "F", "R", "I", "M", "Q", "SOUND"
+]);
 
 function walk(path, out = []) {
   if (!existsSync(path)) return out;
@@ -122,6 +134,38 @@ function latinLeaks(root) {
       if (!/^[A-Za-z][A-Za-z0-9 ,.'!?:;·()+-]*$/.test(value)) continue;
       leaks.push(`${rel}: prose "${value}"`);
     }
+  }
+  // Prose in the files that write to the screen. The earlier rule only looked at
+  // `textContent = "..."` on a single line, so a four-paragraph panel passed in as an argument
+  // to a helper - which is how every story document is written - was never read at all. That is
+  // how the lower-store climax shipped in English with this check green.
+  for (const file of walk(join(root, "src"))) {
+    const rel = relative(root, file).split("\\").join("/");
+    if (!CHROME_FILES.some((re) => re.test(rel))) continue;
+    const lines = readFileSync(file, "utf8").split("\n");
+    lines.forEach((line, index) => {
+      // Diagnostics are for the console, not the player.
+      if (/console\.(log|warn|error|info|debug)/.test(line) || /new Error\(/.test(line)) return;
+      // Two documented exemptions, both narrow: the credits are Latin by design (a licence
+      // line has to name the work and its author exactly), and `rel=` is an attribute token.
+      if (/credit\./.test(line) || /\.rel\s*=/.test(line)) return;
+      if (/^\s*(\/\/|\*)/.test(line)) return;
+      for (const match of line.matchAll(/"((?:\\.|[^"\\]){4,})"/g)) {
+        const value = match[1].trim();
+        if (ARABIC.test(value)) continue;
+        if (value.includes("${")) continue;
+        if (LATIN_ALLOWED.has(value)) continue;
+        // Prose is two or more Latin words. Identifiers, CSS tokens, event names and asset
+        // paths are single tokens and never match.
+        const words = value.match(/[A-Za-z]{2,}/g) ?? [];
+        if (words.length < 2) continue;
+        if (/^[\w./-]+$/.test(value)) continue;
+        // DOM selectors and media queries are code, not prose: every one of them starts with a
+        // selector sigil or a paren and is handed to querySelector / matchMedia.
+        if (/^[#.(]/.test(value) || /^[a-z-]+\s*:/.test(value)) continue;
+        leaks.push(`${rel}:${index + 1}: prose "${value}"`);
+      }
+    });
   }
   const html = readFileSync(join(root, "index.html"), "utf8");
   for (const match of html.matchAll(/>([^<>{}]{4,})</g)) {

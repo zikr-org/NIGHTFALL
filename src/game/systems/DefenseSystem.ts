@@ -65,7 +65,7 @@ export class DefenseSystem {
     if (this.button) {
       this.button.disabled = this.chargesRemaining <= 0 || this.cooldownRemaining > 0;
       this.button.textContent = this.chargesRemaining > 0 ? "وميض (" + this.chargesRemaining + ")" : "الوميض";
-      this.button.setAttribute("aria-label", "Use defensive flash burst");
+      this.button.setAttribute("aria-label", "استخدم وميض الدفاع");
     }
   }
 }
