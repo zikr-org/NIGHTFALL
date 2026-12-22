@@ -278,3 +278,35 @@ control. The housing occluded nothing, which is what led to the allow-list. It d
 even now, so the fitting is a point light at 0.55 with the housing around it for looks: the floor
 under it lifts 61.6 to 103.0, the beds by about 7, and the wall above the dado by 49. With the caster
 list fixed the housing can be probed again, and 0.55 is not a final number.
+
+## Shadow bias, and the thin things that may be casting nothing
+
+`RenderQuality.selectCasters` configures every casting light with `shadowBias = 0.05`,
+`normalOffsetBias = 0.03` and `shadowDistance = 13`. That is a five centimetre depth bias plus a
+three centimetre normal offset. It exists to keep acne off large flat walls, and it is far bigger
+than anything thin in this building: a housing cheek, a doorframe, a handrail, a chair leg, a bed
+frame. **Anything thinner than that may be casting no shadow at all.**
+
+Whether it actually is is unproven. The first test that would settle it is the ward downlight's
+housing, on the branch that has the housing: set `shadowBias 0.01` and `normalOffsetBias 0.005` on
+that one light and re-measure the wall above the dado against the zeroed control. If it comes off
+80 and heads for 26, this is the answer and it is not a ward problem.
+
+What has been measured, in the corridor with the torch as the only light, 390x844, both biases on
+every casting light:
+
+| region | 0.05 / 0.03 | 0.01 / 0.005 |
+|---|---|---|
+| lit floor patch, local std | 48.26 | 48.27 |
+| left wall | mean 15.1, std 19.06 | mean 15.0, std 18.88 |
+| right wall | mean 13.3, std 14.08 | mean 11.6, std 11.18 |
+| floor near / mid | 10.6 / 96.2 | 10.6 / 96.4 |
+| ceiling | mean 9.0, std 15.94 | mean 9.0, std 16.49 |
+
+2,286 pixels of 329,160 (0.7%) change by more than 30, and roughly twice as many get darker as get
+brighter - which is what restoring a missing shadow looks like - with no acne appearing anywhere
+measured. A signal, not a proof. Nothing was changed in the tree; the default is untouched.
+
+If it does hold, the shape of the fix is per-light, not global: 0.05 is doing a job on the
+corridor's big flat surfaces where the practical is 3.3 m up, and the lights that need the smaller
+value are the ones with thin geometry near them - the ward downlight and the player's torch.
