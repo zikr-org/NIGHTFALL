@@ -788,6 +788,9 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
         playerHidden: hiding?.isHidden ?? false,
         playerMoving: controller.isMoving
       });
+      // The stalker is its own MonsterModelSystem, not one of the director's six, so it needs its own
+      // look target: HEAD_TRACK["stalker"] is read by this system and nothing else sets it.
+      stalkerModel.setLookTarget(player.getPosition());
       stalkerModel.setMotion(STALKER.id, STALKER_MOTION[stalkerAI.currentState]);
       // The Stalker is not one of the director's roaming cast, so its voice is handed in
       // here: the same six-family engine, keyed to its own state and stride.
@@ -895,6 +898,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
         pc, app, player, camera, followCamera, controller, touch, flashlight, health, hiding, defense, interactions,
         securityPuzzle, stalkerAI, checkpoints, inventory, objectives, chapters, soundscape, atmosphere, accessibility, performance, render,
         companion, companionVoice, companionRig: level.companionRig, linenDoor: level.linenDoor, openLinenDoor,
+        stalkerRoot: level.stalker,
         characterRigs, playerRig: level.playerRig, stalkerModel, dhikr, hud, monsters,
         audio, footsteps, ambience, voice,
         /**
