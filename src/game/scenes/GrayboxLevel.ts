@@ -756,8 +756,14 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   for (const center of WARD_CENTERS) {
     addBed(app, `Bed_LeftBack_${center}`, -outerWallX + 0.9, center - 2.6, frame, linen, colliders, false);
     addBed(app, `Bed_LeftFront_${center}`, -outerWallX + 0.9, center + 2.6, frame, linen, colliders, false);
-    addBed(app, `Bed_RightBack_${center}`, outerWallX - 0.9, center - 2.6, frame, linen, colliders, false);
-    addBed(app, `Bed_RightFront_${center}`, outerWallX - 0.9, center + 2.6, frame, linen, colliders, false);
+    // C-12 is the right-hand ward at centre -10 and it is deliberately empty: the architecture
+    // kit leaves its beds out and draws the worn rectangle where they stood. The boxes here are
+    // hidden but their COLLIDERS are not, so without this the player walks into a bed that is not
+    // in the room - the one thing an empty room must not do.
+    if (center !== -10) {
+      addBed(app, `Bed_RightBack_${center}`, outerWallX - 0.9, center - 2.6, frame, linen, colliders, false);
+      addBed(app, `Bed_RightFront_${center}`, outerWallX - 0.9, center + 2.6, frame, linen, colliders, false);
+    }
   }
 
   // Nurses' station in the right middle ward.
