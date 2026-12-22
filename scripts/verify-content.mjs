@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { needsNoCredit, readNotUsed, registerProblems } from "./licence-register.mjs";
 
@@ -111,8 +111,17 @@ assert.equal(manifest.lang, "ar", "The installed app must declare its language."
 assert.equal(manifest.dir, "rtl", "The installed app must declare its direction.");
 assert.ok(html.includes('rel="apple-touch-icon"'), "iOS home-screen install needs an apple-touch-icon.");
 assert.ok(serviceWorker.includes('CACHE_NAME = CACHE_PREFIX + "v6"'), "Offline cache version was not advanced.");
-// A model that changes bytes without changing URL must not be pinned by the cache.
-assert.ok(serviceWorker.includes('url.pathname.startsWith("/models/")'), "Model requests are not exempt from cache-first.");
+// Anything served out of public/ keeps its filename across releases, so a replaced file would sit
+// pinned in the cache behind a stable URL unless the worker fetches it from the network first. The
+// list is derived from public/ rather than written out here, so a new asset directory cannot be
+// added without being covered.
+const publicAssetDirs = readdirSync("public", { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => `/${entry.name}/`);
+assert.ok(publicAssetDirs.length > 0, "No asset directories found under public/.");
+for (const prefix of publicAssetDirs) {
+  assert.ok(serviceWorker.includes(`"${prefix}"`), `public${prefix} is not served network-first, so a file replaced under the same name would stay pinned in the cache.`);
+}
 assert.ok(serviceWorker.includes("async function precacheAppShell") && serviceWorker.includes("html.matchAll"), "Built JS/CSS entrypoints must be pre-cached during install.");
 assert.ok(serviceWorker.includes("skipWaiting") && serviceWorker.includes("clients.claim"), "Service worker lifecycle is incomplete.");
 

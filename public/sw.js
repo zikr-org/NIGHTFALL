@@ -1,5 +1,16 @@
 const CACHE_PREFIX = "nightfall-shell-";
 const CACHE_NAME = CACHE_PREFIX + "v6";
+
+/**
+ * Assets that keep their filename across releases. Their bytes can change without their URL
+ * changing, so they are served network-first: cache-first would pin whichever copy a player
+ * happened to load first. Models proved it - the survivor body changed bytes under the same name
+ * when the clothing pass landed, and a correct build went on rendering a naked player out of the
+ * cache. Textures, audio and icons are replaced the same way, so they belong here too. Anything
+ * added under public/ belongs here; hashed build output under /assets/ does not, because its name
+ * changes with its bytes and cache-first is right for it.
+ */
+const NETWORK_FIRST_PREFIXES = ["/models/", "/textures/", "/audio/", "/icons/", "/fonts/"];
 const APP_SHELL = [
   "/",
   "/index.html",
@@ -81,12 +92,9 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Models are the one thing here that is replaced under a stable name. The character
-  // body at /models/nf_survivor_quaternius.glb changed bytes without changing URL when
-  // the clothing pass landed, and cache-first pinned the first copy anyone had loaded,
-  // so a correct build went on serving a naked body. Network first, cache only as the
-  // offline fallback.
-  if (url.pathname.startsWith("/models/")) {
+  // Files that keep their filename across releases go to the network first, with the cached
+  // copy kept only as the offline fallback. The list is NETWORK_FIRST_PREFIXES at the top.
+  if (NETWORK_FIRST_PREFIXES.some((prefix) => url.pathname.startsWith(prefix))) {
     event.respondWith(
       fetch(request)
         .then((response) => {
