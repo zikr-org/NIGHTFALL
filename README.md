@@ -22,6 +22,7 @@ npm run typecheck
 npm run build
 npm run verify:content
 ```
+`verify:content` reads `dist/`, so it fails on a clean checkout until `npm run build` has run once. Run the three in that order and it is green; run the last one on its own after a fresh clone and it will complain about missing build output.
 
 ## Controls
 - WASD: move
