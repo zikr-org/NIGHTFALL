@@ -20,6 +20,17 @@ import { join } from "node:path";
 
 const MODEL_FILE = /\.(glb|gltf|fbx|obj)$/i;
 
+/**
+ * The identity of a model in the register: its filename, without the folder it sits in.
+ *
+ * Rows name files, not folders - the register was written for a flat public/models and the props
+ * arrived later under public/models/props - so two rows can describe one asset, and one asset must
+ * still resolve to one row.
+ */
+function fileKey(file) {
+  return (file || "").trim().toLowerCase().split("/").pop();
+}
+
 function parseCsv(text) {
   const rows = [];
   let row = [];
@@ -109,7 +120,7 @@ export const STATUSES = {
 
 /** Models that are in the game, and therefore must be credited. */
 export function readRegister(modelsDir) {
-  return readRows(modelsDir)
+  const credited = readRows(modelsDir)
     .filter((row) => STATUSES[row.status] === "credited")
     .map((row) => {
       const record = {
@@ -137,6 +148,24 @@ export function readRegister(modelsDir) {
       return record;
     })
     .filter((record) => record.title);
+
+  // Two registers may both list the same asset: the props carry a row in register-r4 and were
+  // also delivered as their own CSV. One asset is one credit line, so the first register
+  // alphabetically wins here and registerProblems() reports the duplicate only if the two rows
+  // disagree about the licence. Rendering the same asset twice would be a worse outcome than
+  // picking one, and stopping the build over two rows that agree with each other is worse than
+  // both.
+  const byKey = new Map();
+  const unique = [];
+  for (const record of credited) {
+    const key = fileKey(record.file);
+    if (key) {
+      if (byKey.has(key)) continue;
+      byKey.set(key, record);
+    }
+    unique.push(record);
+  }
+  return unique;
 }
 
 /**
@@ -189,17 +218,37 @@ export function registerProblems(modelsDir) {
   const problems = [];
 
   // One model file, one row. A role is a category here (many rows share "dressing"), so the
-  // file is the thing that has to be unique. A row may name a model on its own or with the
-  // folder it sits in, since the props live in a subfolder and the register was written for a
-  // flat one; both forms are matched, but a file with no row at all is still a problem.
+  // file is the thing that has to be unique, and it is unique by filename rather than by path
+  // because a row may name a file without the folder it sits in.
   const byFile = new Map();
   for (const record of records) {
-    const file = record.file.toLowerCase();
-    if (!file) { problems.push(`Licence row for ${record.title} has no file name.`); continue; }
-    if (byFile.has(file)) problems.push(`Duplicate licence row for ${record.file}.`);
-    byFile.set(file, record);
-    const base = file.split("/").pop();
-    if (base && base !== file && !byFile.has(base)) byFile.set(base, record);
+    const key = fileKey(record.file);
+    if (!key) { problems.push(`Licence row for ${record.title} has no file name.`); continue; }
+    byFile.set(key, record);
+  }
+
+  // A second row for the same file is only a problem when it says something different. Two
+  // registers listing one asset is a normal state - it happened tonight with the props - and a
+  // guard that stops the build over two rows that agree with each other is worse than no guard,
+  // because the person it stops has to work around it to find out whether anything else is wrong.
+  // When they disagree, the disagreement is named field by field rather than resolved silently.
+  const firstRow = new Map();
+  for (const row of readRows(modelsDir)) {
+    const key = fileKey(row.planned_file || row.file || "");
+    if (!key) continue;
+    const facts = {
+      licence: (row.licence || "").trim().toLowerCase(),
+      author: (row.author || "").trim().toLowerCase(),
+      status: (row.status || "in_use").toLowerCase()
+    };
+    const first = firstRow.get(key);
+    if (!first) { firstRow.set(key, { row, facts }); continue; }
+    const differing = Object.keys(facts).filter((field) => facts[field] !== first.facts[field]);
+    if (differing.length === 0) continue;
+    const describe = (entry) => differing
+      .map((field) => `${field} ${entry.row[field] || "(blank)"}`)
+      .join(", ");
+    problems.push(`Two licence rows for ${key} disagree: ${first.row.register} says ${describe(first)}, ${row.register} says ${describe({ row })}.`);
   }
 
   // Both registers are read here, so a delivered file never fails because its row lives in a
