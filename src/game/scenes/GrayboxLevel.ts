@@ -500,10 +500,13 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   }
 
   // A car, parked, driver's door open: the cover that traps him rather than saving him.
-  addBox(app, "Garage_Car_Body", new pc.Vec3(-8.5, 0.58, -24.8), new pc.Vec3(4.2, 0.86, 1.8), carBody, colliders);
-  addBox(app, "Garage_Car_Cabin", new pc.Vec3(-8.7, 1.28, -24.8), new pc.Vec3(2.1, 0.6, 1.66), carBody);
-  addBox(app, "Garage_Car_DoorOpen", new pc.Vec3(-9.9, 0.95, -23.85), new pc.Vec3(1.0, 0.9, 0.08), carBody, undefined, new pc.Vec3(0, 62, 0));
-  for (const [index, [wx, wz]] of [[-10.0, -23.95], [-7.0, -23.95], [-10.0, -25.65], [-7.0, -25.65]].entries()) {
+  // The body sits ON the wheels rather than around them. Before this it was a box whose underside
+  // was 0.15 m off the floor with the wheels flush inside its own width, so from any camera the
+  // car was a dark slab: the wheels were in the scene and completely buried.
+  addBox(app, "Garage_Car_Body", new pc.Vec3(-8.5, 0.74, -24.8), new pc.Vec3(4.2, 0.78, 1.72), carBody, colliders);
+  addBox(app, "Garage_Car_Cabin", new pc.Vec3(-8.7, 1.42, -24.8), new pc.Vec3(2.1, 0.6, 1.58), carBody);
+  addBox(app, "Garage_Car_DoorOpen", new pc.Vec3(-9.9, 1.05, -23.85), new pc.Vec3(1.0, 0.9, 0.08), carBody, undefined, new pc.Vec3(0, 62, 0));
+  for (const [index, [wx, wz]] of [[-10.0, -23.85], [-7.0, -23.85], [-10.0, -25.75], [-7.0, -25.75]].entries()) {
     addBox(app, `Garage_Car_Wheel_${index}`, new pc.Vec3(wx, 0.33, wz), new pc.Vec3(0.66, 0.66, 0.24), trim);
   }
 
@@ -1102,6 +1105,43 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   addBox(app, "LowerStore_Chair_BackRail", new pc.Vec3(-5.66, 0.9, -52.3), new pc.Vec3(0.04, 0.86, 0.44), chairWood);
   addBox(app, "LowerStore_Chair_BackSlat", new pc.Vec3(-5.66, 0.72, -52.3), new pc.Vec3(0.035, 0.3, 0.36), chairWood);
   addBox(app, "LowerStore_Bucket", new pc.Vec3(-7.0, 0.18, -50.9), new pc.Vec3(0.32, 0.36, 0.32), trim, colliders);
+  // The stairwell landing, off the service passage at z -35.8: eight risers up to a landing
+  // 1.4 m above the corridor floor, a fire door at the top chained from the far side, and a dead
+  // camera on a bracket at the turn aimed down the flight. The player can climb it and nothing
+  // happens; what it is for is the sightline from the corridor floor, where the sealed door and
+  // the camera are both visible before he climbs.
+  const STAIR = { wallX: -2.1, z: -35.8, risers: 8, rise: 0.175, tread: 0.28, width: 1.2 };
+  for (let step = 0; step < STAIR.risers; step += 1) {
+    const top = STAIR.rise * (step + 1);
+    addBox(
+      app,
+      `Stairwell_Step_${step}`,
+      new pc.Vec3(STAIR.wallX - STAIR.tread * (step + 0.5), top / 2, STAIR.z),
+      new pc.Vec3(STAIR.tread, top, STAIR.width),
+      concrete,
+      colliders
+    );
+  }
+  const landX = STAIR.wallX - STAIR.tread * STAIR.risers - 1.0;
+  const landY = STAIR.rise * STAIR.risers;
+  addBox(app, "Stairwell_Landing_Floor", new pc.Vec3(landX, landY - 0.15, STAIR.z), new pc.Vec3(2.0, 0.3, 2.4), concrete, colliders);
+  addBox(app, "Stairwell_Wall_West", new pc.Vec3(landX - 1.1, landY + 1.3, STAIR.z), new pc.Vec3(0.2, 2.6, 2.4), wall, colliders);
+  addBox(app, "Stairwell_Wall_North", new pc.Vec3(landX, landY + 1.3, STAIR.z + 1.3), new pc.Vec3(2.4, 2.6, 0.2), wall, colliders);
+  addBox(app, "Stairwell_Wall_South", new pc.Vec3(landX, landY + 1.3, STAIR.z - 1.3), new pc.Vec3(2.4, 2.6, 0.2), wall, colliders);
+  addBox(app, "Stairwell_Ceiling", new pc.Vec3(landX, landY + 2.7, STAIR.z), new pc.Vec3(2.6, 0.2, 2.6), concrete);
+  // The fire door at the top, and the chain that answers why nobody came down.
+  addBox(app, "Stairwell_FireDoor", new pc.Vec3(landX - 1.0, landY + 1.05, STAIR.z), new pc.Vec3(0.12, 2.1, 1.0), frame);
+  addBox(app, "Stairwell_PushBar", new pc.Vec3(landX - 0.92, landY + 1.05, STAIR.z), new pc.Vec3(0.07, 0.08, 0.86), trim);
+  addBox(app, "Stairwell_Chain", new pc.Vec3(landX - 0.92, landY + 1.5, STAIR.z), new pc.Vec3(0.05, 0.05, 1.05), trim);
+  addBox(app, "Stairwell_Padlock", new pc.Vec3(landX - 0.9, landY + 1.42, STAIR.z + 0.22), new pc.Vec3(0.09, 0.13, 0.09), trim);
+  // The dead camera on its bracket at the turn: no LED, lens facing down the flight at the landing.
+  addBox(app, "Stairwell_CameraBracket", new pc.Vec3(landX + 0.35, landY + 2.35, STAIR.z + 0.95), new pc.Vec3(0.08, 0.08, 0.3), trim);
+  addBox(app, "Stairwell_Camera", new pc.Vec3(landX + 0.35, landY + 2.2, STAIR.z + 0.72), new pc.Vec3(0.18, 0.15, 0.34), frame);
+  addBox(app, "Stairwell_CameraLens", new pc.Vec3(landX + 0.35, landY + 2.2, STAIR.z + 0.54), new pc.Vec3(0.1, 0.1, 0.06), darkGlass);
+  // A handrail down the flight and a hose reel on the landing wall, so it is not an empty box.
+  addBox(app, "Stairwell_Handrail", new pc.Vec3(STAIR.wallX - 1.1, 1.05, STAIR.z - 0.55), new pc.Vec3(2.3, 0.06, 0.06), trim);
+  addBox(app, "Stairwell_HoseReel", new pc.Vec3(landX + 0.6, landY + 0.85, STAIR.z - 1.15), new pc.Vec3(0.4, 0.55, 0.28), trim, colliders);
+
   const lowerStoreLight = new pc.Entity("LowerStore_DoorLight");
   lowerStoreLight.addComponent("light", {
     type: "point",

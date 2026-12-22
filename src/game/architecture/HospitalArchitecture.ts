@@ -1659,7 +1659,10 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
       { center: UNDERCROFT.laundry, width: CORRIDOR.doorWidth },
       // The garage shutter. 3 m of wall is all there is between the laundry and the corridor mouth,
       // so the opening is the whole of it.
-      { center: -24.9, width: 3.0 }
+      { center: -24.9, width: 3.0 },
+      // The stairwell landing: an opening with no leaf, so the flight is visible from the
+      // corridor floor and the player can see the sealed fire door above without climbing.
+      { center: -35.8, width: 1.2 }
     ],
     open: [0],
     rail: true,
