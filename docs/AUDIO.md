@@ -193,3 +193,16 @@ chase, `stalker-1` or `stalker-2` at random when it starts investigating or sear
 player changed rooms during the test, so most of the drop was the previous room's bed ending rather
 than the duck itself. The duck exists and is wired to the same bus and limiter - half the room tone
 at contact - but the number needs re-measuring with the voice bus silenced before anyone quotes it.
+
+## How audio changes arrive
+
+Patches carry `src/` only. Every probe, meter and one-off script lives in the worktree where it
+was written and does not travel with the game code.
+
+The reason is not tidiness. A probe that travels with a patch is how a diff ends up modifying a
+file that was never created in the branch it is applied to, which rejects the patch and costs
+whoever integrates it time to diagnose a fault that was never about the audio at all. Two of the
+three rejected audio patches in one night were exactly that.
+
+If a measurement needs to be repeatable, the number and how it was taken belong in this file, in
+prose, next to the thing they describe - not as a script in `scripts/`.
