@@ -142,7 +142,14 @@ export class MonsterVoices {
         this.stopDrone(channel);
         continue;
       }
-      if (state.id === "presence") this.ensureDrone(channel, state.motion === "hunt" ? 0.07 : 0.045);
+      if (state.id === "presence") {
+        this.ensureDrone(channel, state.motion === "hunt" ? 0.07 : 0.045);
+        // Heard only while it is moving, and it only moves while he is not looking at it.
+        if (channel.drone) {
+          const target = state.motion === "idle" ? 0 : (state.motion === "hunt" ? 0.07 : 0.045);
+          channel.drone.gain.gain.setTargetAtTime(target, now, 0.35);
+        }
+      }
       // Makeup for distance, so a creature across the corridor is still a creature.
       const level = VOICE_LEVEL[state.id] ?? VOICE_LEVEL.zombie;
       const makeup = Math.min(60, level * (1 + Math.max(0, state.distance - 5) * 0.12));
@@ -153,7 +160,11 @@ export class MonsterVoices {
         this.step(state, channel);
         channel.steps += 1;
         const jitter = reducedMotion() ? 0 : (Math.random() - 0.5) * interval * 0.18;
-        channel.nextStep = now + interval + jitter;
+        // The Presence has no gait to keep. Its gaps are drawn from a wide, uneven range so that
+        // nothing about it can be counted, hummed or predicted from the last one.
+        channel.nextStep = state.id === "presence"
+          ? now + 1.6 + Math.random() * 4.4
+          : now + interval + jitter;
       }
       if (now >= channel.nextBreath) {
         this.breath(state, channel);
@@ -229,6 +240,11 @@ export class MonsterVoices {
         break;
       }
       case "presence":
+        // It is only audible in the gap after the player looks away: its trait is that it moves
+        // only while nobody is looking, so if it is standing still it makes no sound at all. A
+        // loop here would give it away while he is watching it, which is the one thing the
+        // mechanic cannot survive.
+        if (state.motion === "idle") break;
         // No impact and no footfall: it never touches the floor, so it cannot have a step. What
         // it does have is cloth, because it is a body moving through a room, and cloth drags.
         // The band matters more than the level: 700-1600 Hz is what a head can shadow, so the
@@ -277,6 +293,9 @@ export class MonsterVoices {
         this.tone(out, 210, 0.18, "square", 0.012, 160);
         break;
       case "presence":
+        // Standing still is the same as being watched, and being watched is silence. No breath
+        // may fire while it holds still or the mechanic is dead.
+        if (state.motion === "idle") break;
         // A breath, and air around it, rather than another held tone: a body this close is
         // heard as breathing before it is heard as anything else.
         this.noise(out, 0.045, "bandpass", 480, 0.9, 1.1, 0.05);
@@ -690,16 +709,8 @@ export class MonsterVoices {
     air.connect(airFilter);
     airFilter.connect(airGain);
     airGain.connect(gain);
-    if (!reducedMotion()) {
-      const swell = context.createOscillator();
-      const swellDepth = context.createGain();
-      swell.frequency.value = 0.07 + Math.random() * 0.04;
-      swellDepth.gain.value = volume * 0.28;
-      swell.connect(swellDepth);
-      swellDepth.connect(airGain.gain);
-      swell.start();
-      oscillators.push(swell);
-    }
+    // No swell LFO: a periodic breath is a loop, and a loop tells the player where it is while
+    // he is looking at it. The air moves because the body moves, not on a timer.
     air.start();
     oscillators.push(air as unknown as OscillatorNode);
     const sub = context.createOscillator();

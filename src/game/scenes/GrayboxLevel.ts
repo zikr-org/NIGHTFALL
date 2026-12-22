@@ -64,9 +64,9 @@ export const CORRIDOR = {
  * Coordinates are the room footprints in level space; the doorway centres sit on the
  * walls the rooms share with the corridors that lead to them.
  */
-const LAUNDRY = { doorZ: -30, minX: -11.1, maxX: -2.1, minZ: -33.4, maxZ: -26.6 };
-const RECORDS = { doorZ: -35, minX: 2.1, maxX: 10.1, minZ: -37.5, maxZ: -31.8, isolationX: 6.6, isolationDoorZ: -34.6 };
-const CONTROL = { doorZ: -46, minX: 5.1, maxX: 13.1, minZ: -48.8, maxZ: -41.5 };
+export const LAUNDRY = { doorZ: -30, minX: -11.1, maxX: -2.1, minZ: -33.4, maxZ: -26.6 };
+export const RECORDS = { doorZ: -35, minX: 2.1, maxX: 10.1, minZ: -37.5, maxZ: -31.8, isolationX: 6.6, isolationDoorZ: -34.6 };
+export const CONTROL = { doorZ: -46, minX: 5.1, maxX: 13.1, minZ: -48.8, maxZ: -41.5 };
 const LAUNDRY_DOOR_Z = LAUNDRY.doorZ;
 const RECORDS_DOOR_Z = RECORDS.doorZ;
 const CONTROL_DOOR_Z = CONTROL.doorZ;
@@ -440,9 +440,10 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   addBox(app, "Laundry_Drain", new pc.Vec3(-6.6, 0.02, -31.7), new pc.Vec3(0.5, 0.02, 0.5), darkGlass);
   addCeilingLight(app, "Laundry_Light_One", -7.6, -28.4, ceilingPanel);
   addCeilingLight(app, "Laundry_Light_Two", -5.2, -31.8, ceilingPanel);
-  addBox(app, "Sign_Laundry", new pc.Vec3(-1.87, 2.62, LAUNDRY.doorZ), new pc.Vec3(0.06, 0.22, 0.8), sign);
   // The security log says a camera was moved from the service door to a stairwell. This gate is that
   // service door; it has never been signed as one, so the clue pointed at nothing.
+  // The doorway plates (laundry, records, control, lower store) are hung by the architecture
+  // pass, which owns the sign texture; the glow bars that stood here never carried a word.
   addBox(app, "Sign_ServiceDoor", new pc.Vec3(0, 2.78, backWallZ + WALL_THICKNESS / 2 + 0.03), new pc.Vec3(1.3, 0.24, 0.05), sign);
 
   // ---------------------------------------------------------------------------------
@@ -496,7 +497,6 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   // them. A room with no windows and no reason to be lit is the one room where the dark is the point.
   addCeilingLight(app, "Records_Light_One", 4.2, -33.2, ceilingPanel, 0.08);
   addCeilingLight(app, "Records_Light_Two", 8.4, -36.2, ceilingPanel, 0.08);
-  addBox(app, "Sign_Records", new pc.Vec3(1.87, 2.62, RECORDS.doorZ), new pc.Vec3(0.06, 0.22, 0.8), sign);
 
   // ---------------------------------------------------------------------------------
   // Chapter 06 — Control sublevel. Off the generator room: the board that shows who moved
@@ -536,7 +536,6 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   addBox(app, "Control_WarningStripe", new pc.Vec3(9.1, 0.025, -42.4), new pc.Vec3(7.4, 0.025, 0.1), glow(new pc.Color(0.82, 0.48, 0.12)));
   addCeilingLight(app, "Control_Light_One", 8.0, -43.4, ceilingPanel);
   addCeilingLight(app, "Control_Light_Two", 10.4, -46.8, ceilingPanel);
-  addBox(app, "Sign_Control", new pc.Vec3(4.92, 2.62, CONTROL.doorZ), new pc.Vec3(0.06, 0.22, 0.8), sign);
 
   // ---------------------------------------------------------------------------------
   // Chapter 07 — Emergency exit. A short, lit vestibule past the generator room: the switch
@@ -950,7 +949,6 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
     material(new pc.Color(0.17, 0.19, 0.2), 0.45),
     colliders
   );
-  addBox(app, "LowerStore_Sign", new pc.Vec3(-1.7, 2.62, -48.55), new pc.Vec3(0.62, 0.18, 0.05), glow(new pc.Color(0.5, 0.42, 0.22)));
   const lowerStoreLight = new pc.Entity("LowerStore_DoorLight");
   lowerStoreLight.addComponent("light", {
     type: "point",

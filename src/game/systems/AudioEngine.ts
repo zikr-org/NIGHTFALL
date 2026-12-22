@@ -58,7 +58,11 @@ export const REVERB_SPACES: Record<ReverbSpace, SpaceShape> = {
     reflections: [
       [0.018, 0.62], [0.031, 0.5], [0.052, 0.38], [0.074, 0.28], [0.11, 0.2],
       [0.17, 0.16], [0.26, 0.13], [0.4, 0.1], [0.62, 0.075], [0.95, 0.05], [1.35, 0.035]
-    ]
+    ],
+    // A 12 by 9 m box with nothing in it has two pairs of parallel hard walls 9 and 12 m apart,
+    // and that is a flutter: the same slap coming back every 26 ms while it dies away. Furnished
+    // rooms do not do this, which is why it belongs to the empty garage and not to the ward.
+    flutter: [0.026, 4, 0.14]
   },
   // A vertical shaft: the tail comes back in taps, evenly spaced, and the top of it is
   // brighter than the bottom because the concrete is wet.

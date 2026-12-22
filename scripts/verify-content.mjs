@@ -96,8 +96,13 @@ for (const room of ["Laundry_Floor", "Records_Floor", "Control_Floor"]) {
 for (const wall of ["Laundry_WallWest", "Records_WallEast", "Control_WallEast"]) {
   assert.ok(level.includes(`"${wall}"`), `Chapter room is not enclosed: ${wall}`);
 }
-for (const doorway of ["Sign_Laundry", "Sign_Records", "Sign_Control"]) {
-  assert.ok(level.includes(`"${doorway}"`), `Chapter room has no lit doorway sign: ${doorway}`);
+// Each chapter room needs a sign that names it. The signs used to be glow bars with an entity name
+// like "Sign_Laundry"; they are plates now, named after the words on them, so the check follows the
+// room to its label rather than to an identifier that no longer exists.
+const architectureSource = read("src/game/architecture/HospitalArchitecture.ts");
+for (const [doorway, label] of [["Sign_Laundry", "الغسيل"], ["Sign_Records", "الأرشيف"], ["Sign_Control", "غرفة التحكم"]]) {
+  assert.ok(level.includes(`"${doorway}"`) || architectureSource.includes(`"${label}"`),
+    `Chapter room has no doorway sign: ${doorway} / ${label}`);
 }
 
 // Chapter 07: the exit has to be a route, not a switch on a blank wall.

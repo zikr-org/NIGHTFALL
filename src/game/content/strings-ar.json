@@ -922,6 +922,12 @@
       ]
     },
     {
+      "text": "المخزن التحتي",
+      "where": [
+        "src/game/architecture/HospitalArchitecture.ts"
+      ]
+    },
+    {
       "text": "المخزن التحتي جنب الباب. فيه راجل ورا باب مقفول. مش هخرج وأنا سايبه.",
       "where": [
         "src/game/Game.ts"
@@ -1750,6 +1756,12 @@
       "text": "عنبر التمريض",
       "where": [
         "src/game/systems/CheckpointSystem.ts"
+      ]
+    },
+    {
+      "text": "غرفة التحكم",
+      "where": [
+        "src/game/architecture/HospitalArchitecture.ts"
       ]
     },
     {

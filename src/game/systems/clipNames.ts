@@ -47,8 +47,22 @@ export interface ClipResolution {
  * punctuation or case, then a synonym, then a name that merely contains one. Nothing is
  * picked when nothing fits, because a silent wrong pick is worse than a visible gap.
  */
-export function resolveClipName(available: readonly string[], wanted: string): ClipResolution {
+export function resolveClipName(available: readonly string[], wanted: string, prefer?: string): ClipResolution {
   if (!available.length) return { clip: null, via: "none" };
+
+  // Per-creature clips are arriving alongside the four originals, so a finished creature carries
+  // eight: Attack, Drag, Idle, Shamble plus its own four. Both "Shamble" and "Warden_Stride_Loop"
+  // mean "move", and picking whichever comes first in the file is how a creature ends up holding a
+  // pose that looks exactly like broken AI. A clip carrying the creature's own name always wins.
+  const own = prefer ? available.filter((clip) => normalize(clip).includes(normalize(prefer))) : [];
+  if (own.length) {
+    const resolved = resolveOne(own, wanted);
+    if (resolved.clip) return resolved;
+  }
+  return resolveOne(available, wanted);
+}
+
+function resolveOne(available: readonly string[], wanted: string): ClipResolution {
 
   const target = normalize(wanted);
 

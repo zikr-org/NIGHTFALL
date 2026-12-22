@@ -154,7 +154,7 @@ export class MonsterModelSystem {
       // with foreign clip names is the most common silent failure, and it used to fall
       // through to "first clip" with no evidence anywhere.
       const mapping = (["idle", "move", "hunt", "scare"] as const).map((motion) => {
-        const resolved = resolveClipName(names, this.wantedClip(definition, motion));
+        const resolved = resolveClipName(names, this.wantedClip(definition, motion), definition.id);
         if (!resolved.clip) {
           console.warn(`[monsters] ${definition.id}: no "${motion}" clip in ${names.join(", ") || "an unanimated model"}; it will hold its pose for that state`);
         }
@@ -428,8 +428,8 @@ export class MonsterModelSystem {
     // Resolve by meaning, so a swapped-in model keeps its behaviour without renaming
     // its clips to ours. An unmatched state falls back to idle rather than to whichever
     // clip happens to be first.
-    const clipName = resolveClipName(entry.clips, this.wantedClip(definition, motion)).clip
-      ?? resolveClipName(entry.clips, this.wantedClip(definition, "idle")).clip;
+    const clipName = resolveClipName(entry.clips, this.wantedClip(definition, motion), definition.id).clip
+      ?? resolveClipName(entry.clips, this.wantedClip(definition, "idle"), definition.id).clip;
     if (!clipName) return;
     // Reduced Motion calms the animation instead of removing it: the creature still
     // moves, it just stops being busy about it.
