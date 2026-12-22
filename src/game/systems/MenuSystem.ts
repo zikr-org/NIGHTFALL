@@ -3,11 +3,14 @@ import creditsModule from "virtual:credits";
 /**
  * Pause menu and the model credits panel.
  *
- * Every third-party model is CC BY 4.0, so crediting the author is a licence condition, not
- * a courtesy. The list is generated from public/models/licences/*.csv at build time
- * (vite.config.ts) and grouped by source; each row is the credit line in the exact form the
- * register writes it. A model the project rejected is listed with its reason, so the panel
- * can answer "why is this not in the game" without the model being in the build.
+ * Every asset that ships is credited here, because the register records who made it and under what
+ * licence. Most of the build is CC0, which asks for nothing, and the six creature models are the
+ * project's own work; a licence that does require attribution would be a condition of shipping it,
+ * not a courtesy, which is why the panel is generated from the register rather than typed by hand.
+ * The list comes from public/models/licences/*.csv at build time (vite.config.ts) and is grouped by
+ * source; each row is the credit line in the exact form the register writes it. A model the project
+ * rejected is listed with its reason, so the panel can answer "why is this not in the game" without
+ * the model being in the build.
  */
 const { credits, notUsed } = creditsModule;
 
