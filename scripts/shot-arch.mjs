@@ -37,9 +37,13 @@ const browser = await puppeteer.launch({
 });
 
 const page = await browser.newPage();
-page.on("pageerror", (e) => log(`PAGEERROR ${e.message}`));
+page.on("pageerror", (e) => {
+  log(`PAGEERROR ${e.message}`);
+  console.error(`PAGEERROR ${e.message}`);
+});
 page.on("console", (m) => {
-  if (true) log(`C_${m.type().toUpperCase()} ${m.text()}`);
+  log(`C_${m.type().toUpperCase()} ${m.text()}`);
+  if (m.type() === "error") console.error(`CONSOLE_ERROR ${m.text()}`);
 });
 const SIZE = process.argv[5] ?? "768x432";
 const [vw, vh] = SIZE.split("x").map(Number);
@@ -74,13 +78,20 @@ if (!ready) {
 const FREE = process.argv[4] ?? "";
 if (FREE) {
   const [x, y, z, yaw, pitch] = FREE.split(",").map(Number);
-  const result = await page.evaluate(({ x, y, z, yaw, pitch }) => {
-    const nf = window.__nightfall;
-    nf.followCamera.update = () => {};
-    nf.camera.setPosition(x, y, z);
-    nf.camera.setEulerAngles(pitch, yaw, 0);
-    return `${x},${y},${z} @ ${yaw},${pitch}`;
-  }, { x, y, z, yaw, pitch });
+  let result;
+  try {
+    result = await page.evaluate(({ x, y, z, yaw, pitch }) => {
+      const nf = window.__nightfall;
+      nf.followCamera.update = () => {};
+      nf.camera.setPosition(x, y, z);
+      nf.camera.setEulerAngles(pitch, yaw, 0);
+      return `${x},${y},${z} @ ${yaw},${pitch}`;
+    }, { x, y, z, yaw, pitch });
+  } catch (error) {
+    console.error(`FREECAM_ERROR ${error && error.message}`);
+    await browser.close();
+    process.exit(4);
+  }
   log(`freecam ${result}`);
 }
 
@@ -94,6 +105,14 @@ if (SETUP) {
     }
   }, SETUP);
   log(`setup ${result}`);
+  // A setup snippet that threw used to leave a log line in a file nobody reads and then take a
+  // screenshot of whatever pose the game happened to be in, which is how two measurements tonight
+  // came back empty with no error attached. No screenshot, a message on stderr, and a non-zero exit.
+  if (String(result).startsWith("SETUP_ERROR")) {
+    console.error(String(result));
+    await browser.close();
+    process.exit(3);
+  }
 }
 
 await page.evaluate(() => {

@@ -18,7 +18,14 @@ let n = 0; const pending = new Map();
 ws.addEventListener("message", (e) => { const m = JSON.parse(e.data); if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); } });
 await new Promise((r) => ws.addEventListener("open", r));
 const send = (method, params = {}) => new Promise((res) => { const id = ++n; pending.set(id, res); ws.send(JSON.stringify({ id, method, params })); });
-const ev = async (expression) => (await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true })).result?.result?.value;
+const ev = async (expression) => {
+  const reply = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
+  // A snippet that throws comes back as exceptionDetails rather than as a rejection, so a probe that
+  // does not check it reports empty numbers instead of the failure. Fail loudly instead.
+  const details = reply.result?.exceptionDetails;
+  if (details) throw new Error(`evaluate failed: ${details.exception?.description ?? details.text ?? "unknown error"}`);
+  return reply.result?.result?.value;
+};
 await send("Runtime.enable"); await send("Page.enable");
 for (let i = 0; i < 100; i += 1) { if (await ev("Boolean(window.__nightfall && window.__nightfall.companion)").catch(() => false)) break; await sleep(500); }
 await ev("window.__nightfall.player.setPosition(0, 0.9, -35.5)");
