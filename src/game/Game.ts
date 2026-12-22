@@ -146,7 +146,9 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   const cameraColliders = level.colliders.concat(level.cameraBlockers);
   const followCamera = new ThirdPersonCamera(app, camera, player, cameraColliders, touch);
   const controller = new PlayerController(app, player, () => followCamera.getYaw(), level.colliders, touch);
-  const flashlight = new FlashlightSystem(app, camera);
+  const flashlight = new FlashlightSystem(app, camera, (on) => {
+    soundscape.playCue(on ? "torch-on" : "torch-off");
+  });
   const health = new PlayerHealthSystem();
   const dhikr = new DhikrSystem({
     // His lines are the generated performances, played untouched. The id is the file.
@@ -188,11 +190,16 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   const storyTitle = document.querySelector<HTMLElement>("#story-note-title");
   const storyBody = document.querySelector<HTMLElement>("#story-note-body");
   const closeStoryButton = document.querySelector<HTMLButtonElement>("#story-note-close");
-  const closeStory = (): void => { if (storyPanel) storyPanel.hidden = true; };
+  const closeStory = (): void => {
+    if (storyPanel) storyPanel.hidden = true;
+    soundscape.playCue("paper-close");
+  };
   const showStoryNote = (title: string, body: string): void => {
     if (storyTitle) storyTitle.textContent = title;
     if (storyBody) storyBody.textContent = body;
     if (storyPanel) storyPanel.hidden = false;
+    // Reading is a thing he does with his hands, so it gets a sound on the way in.
+    soundscape.playCue("paper-open");
   };
   closeStoryButton?.addEventListener("click", closeStory);
 
@@ -426,6 +433,9 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
           }
         }
       } else {
+        // A door that will not open has to sound like a door that will not open, not like a
+        // dead input: the handle moves, then the weight of it lands.
+        if (target.id === "security-door" && !progress.hasUtilityKey) soundscape.playCue("door-locked");
         securityPuzzle?.interact(target.id, progress.hasUtilityKey);
       }
       refreshProgressHud();
@@ -829,6 +839,15 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
         companion, companionVoice, companionRig: level.companionRig, linenDoor: level.linenDoor, openLinenDoor,
         characterRigs, playerRig: level.playerRig, stalkerModel, dhikr, hud, monsters,
         audio, footsteps, ambience, voice,
+        /**
+         * The C-12 call bell, for the panel at the nurses' station: ring() places it in the
+         * ward so it can be walked towards, silence() has two voices because the second
+         * silence is the one that stays off and the player has to hear the difference.
+         */
+        c12: {
+          ring: () => soundscape.playCueAt("c12-call", { x: 4.2, y: 1.5, z: 0 }),
+          silence: (first: boolean) => soundscape.playCue(first ? "c12-silence-first" : "c12-silence-final")
+        },
         colliders: level.colliders, pickups: level.pickups, progress,
         /** Dev-only: advance the simulation without waiting on the software renderer. */
         step: (dt = 1 / 60, steps = 1) => { for (let i = 0; i < steps; i += 1) updateGame(dt); }      }

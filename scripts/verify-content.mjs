@@ -499,6 +499,19 @@ for (const line of headLines) {
 
 console.log("NIGHTFALL content verification passed.");
 
+// The torch has two ways in - the F key and the HUD button - and they have to be one path. They
+// were two: the key called cycle() directly while the button went through the handler that also
+// plays the click, so the key was silent by construction and nothing in the build noticed. This
+// asserts the paths cannot diverge again; it does not assert that the sound plays, which is a
+// thing to hear rather than to grep.
+const flashlightSource = read("src/game/systems/FlashlightSystem.ts");
+assert.ok(/addEventListener\("click", this\.handleCycle\)/.test(flashlightSource),
+  "The HUD torch button must go through handleCycle.");
+assert.ok(/wasPressed\(pc\.KEY_F\)[\s\S]{0,80}this\.handleCycle\(\)/.test(flashlightSource),
+  "The F key must call the same handler the HUD button does.");
+assert.ok(!/wasPressed\(pc\.KEY_F\)[\s\S]{0,80}this\.cycle\(\)/.test(flashlightSource),
+  "The F key must not call cycle() directly: that bypasses the handler and the click is silent.");
+
 // Every Arabic string the interface can render must be in the approved register
 // (src/game/content/strings-ar.json). This is what stops a typo, a half-translated line or an
 // English label reaching a player without anyone having looked at it.

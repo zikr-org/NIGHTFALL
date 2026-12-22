@@ -118,9 +118,11 @@ export class FlashlightSystem {
   private readonly handleCycle = (): void => {
     this.cycle();
     this.refreshHud();
+    // The switch is the player's most-used input and his only tool: it has to be audible.
+    this.onCycle?.(this.isOn);
   };
 
-  constructor(app: pc.Application, camera: pc.Entity) {
+  constructor(app: pc.Application, camera: pc.Entity, private readonly onCycle?: (on: boolean) => void) {
     this.keyboard = app.keyboard ?? undefined;
 
     const preset = this.preset;
@@ -253,8 +255,9 @@ export class FlashlightSystem {
   }
 
   update(dt: number): void {
+    // The key has to go through the same handler as the button, or one of them is silent.
     if (this.keyboard?.wasPressed(pc.KEY_F)) {
-      this.cycle();
+      this.handleCycle();
     }
 
     if (this.active) {
@@ -262,6 +265,8 @@ export class FlashlightSystem {
       if (this.charge === 0) {
         this.active = false;
         this.beam.enabled = false;
+        // It dies in his hand, and it has to say so.
+        this.onCycle?.(false);
       }
     }
 

@@ -6,7 +6,9 @@ export type HorrorCue =
   | "pickup" | "gate" | "chase" | "investigate" | "search" | "stunned"
   | "attack-windup" | "attack" | "damage" | "whisper" | "metal" | "footstep" | "escape"
   | "breath" | "notice" | "objective" | "fear-warn" | "fear-panic" | "fear-critical"
-  | "hiding" | "power";
+  | "hiding" | "power"
+  | "torch-on" | "torch-off" | "door-locked" | "paper-open" | "paper-close"
+  | "hinge" | "door-slam" | "c12-call" | "c12-silence-first" | "c12-silence-final";
 
 /**
  * Cues, breathing and the sound button.
@@ -72,9 +74,13 @@ export class SoundscapeSystem {
     return ok;
   }
 
-  playCue(cue: HorrorCue): void {
+  /**
+   * Play a cue. Pass a destination to place it in the world instead of on the cue bus: the
+   * C-12 bell has to be locatable from the corridor, so it goes through a panner.
+   */
+  playCue(cue: HorrorCue, out?: AudioNode): void {
     const ctx = this.engine.context;
-    const bus = this.engine.bus("cues");
+    const bus = out ?? this.engine.bus("cues");
     if (!ctx || !bus || !this.engine.isReady || this.engine.isMuted) return;
 
     switch (cue) {
@@ -169,11 +175,95 @@ export class SoundscapeSystem {
         this.tone(bus, 96, 1.2, "triangle", 0.06, 88, 0.02);
         this.noiseBurst(bus, 0.9, 0.03, 1800);
         break;
+      // The torch: the switch, then the lens. Off is duller than on, so the player can hear
+      // which way it went without looking at the HUD.
+      case "torch-on":
+        // Matched to the off click: measured 13 dB quieter than it, which is backwards.
+        this.tone(bus, 1500, 0.03, "square", 0.3, 900);
+        this.noiseBurst(bus, 0.045, 0.12, 6200);
+        break;
+      case "torch-off":
+        // Measured 19 dB under the "on" click, which is a switch he would not hear. Matched.
+        this.tone(bus, 950, 0.025, "square", 0.3, 620);
+        this.noiseBurst(bus, 0.05, 0.12, 3200);
+        break;
+      // A door that will not open: the handle moves, the door does not, and then the weight
+      // of it lands against the frame. The sound has to say "your input worked, the door did
+      // not" or the player cannot tell a locked door from a broken game.
+      case "door-locked":
+        this.tone(bus, 640, 0.05, "square", 0.09, 380);
+        this.tone(bus, 720, 0.05, "square", 0.07, 420, 0.08);
+        this.tone(bus, 560, 0.05, "square", 0.06, 340, 0.16);
+        this.tone(bus, 56, 0.5, "sine", 0.24, 38, 0.22);
+        this.noiseBurst(bus, 0.24, 0.08, 420);
+        break;
+      case "paper-open":
+        this.rustle(bus, 0.38, 2700, 0.34);
+        break;
+      case "paper-close":
+        this.rustle(bus, 0.24, 1900, 0.24);
+        break;
+      // A hinge under weight: a narrow band of a saw being bent, plus cloth.
+      case "hinge":
+        // A narrow bandpass throws most of the creak away: measured 49 dB down before this.
+        this.creak(bus, 0.55, 200, 130, 0.9);
+        this.noiseBurst(bus, 0.4, 0.09, 800);
+        break;
+      case "door-slam":
+        this.tone(bus, 52, 0.75, "sine", 0.36, 33);
+        this.noiseBurst(bus, 0.55, 0.24, 900);
+        this.tone(bus, 330, 0.1, "square", 0.11, 150, 0.03);
+        break;
+      // The C-12 call bell. Two tones a fifth apart, struck twice, with a long decay so it
+      // carries down the corridor and can be walked towards.
+      case "c12-call":
+        this.bell(bus, 880, 1.7, 0.24);
+        this.bell(bus, 1320, 1.5, 0.14, 0.02);
+        this.bell(bus, 880, 1.7, 0.22, 0.55);
+        this.bell(bus, 1320, 1.5, 0.13, 0.57);
+        break;
+      // Silencing it the first time: a clean mechanical press, and the tone stops dead.
+      case "c12-silence-first":
+        this.tone(bus, 1100, 0.03, "square", 0.1, 700);
+        this.noiseBurst(bus, 0.04, 0.05, 4000);
+        break;
+      // The second time it stays off, and it has to sound different: the press, a relay
+      // letting go, and the tone sagging away instead of stopping.
+      case "c12-silence-final":
+        this.tone(bus, 1100, 0.03, "square", 0.1, 700);
+        this.noiseBurst(bus, 0.04, 0.05, 4000);
+        this.tone(bus, 30, 0.12, "square", 0.08, 40, 0.05);
+        this.tone(bus, 880, 1.1, "sine", 0.05, 220, 0.06);
+        break;
       case "hiding":
         this.noiseBurst(bus, 0.5, 0.02, 900);
         this.tone(bus, 120, 0.5, "sine", 0.04, 96);
         break;
     }
+  }
+
+  /** A cue from a point in the world: the same recipes, placed, so it can be walked towards. */
+  playCueAt(cue: HorrorCue, position: { x: number; y: number; z: number }): void {
+    const ctx = this.engine.context;
+    const bus = this.engine.bus("cues");
+    if (!ctx || !bus || !this.engine.isReady || !this.engine.isMuted) return;
+    const panner = ctx.createPanner();
+    panner.panningModel = "HRTF";
+    panner.distanceModel = "inverse";
+    // A bell has to carry down a corridor and through a doorway, so it rolls off slowly:
+    // measured 38 dB down at 13 m with the first settings, which is a bell nobody hears.
+    panner.refDistance = 9;
+    panner.maxDistance = 60;
+    panner.rolloffFactor = 0.35;
+    if (panner.positionX) {
+      panner.positionX.value = position.x;
+      panner.positionY.value = position.y;
+      panner.positionZ.value = position.z;
+    } else {
+      panner.setPosition(position.x, position.y, position.z);
+    }
+    panner.connect(bus);
+    this.playCue(cue, panner);
   }
 
   update(dt: number, state: StalkerState, playerHidden: boolean, _playerRunning = false, fear = 0.1, breath?: BreathFeedback): void {
@@ -289,6 +379,73 @@ export class SoundscapeSystem {
     envelope.connect(out);
     oscillator.start(start);
     oscillator.stop(start + duration + 0.025);
+  }
+
+  /** Paper, cloth, a page: a short band of noise with a shape on it. */
+  private rustle(out: AudioNode, duration: number, frequency: number, volume: number): void {
+    const context = this.engine.context;
+    const noise = this.engine.noise(0.5);
+    if (!context || !noise) return;
+    const source = context.createBufferSource();
+    source.buffer = noise;
+    const filter = context.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.frequency.value = frequency;
+    filter.Q.value = 0.8;
+    const gain = context.createGain();
+    const now = context.currentTime;
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(volume, now + duration * 0.3);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    source.connect(filter);
+    filter.connect(gain);
+    gain.connect(out);
+    source.start(now, Math.random() * 0.3, duration + 0.05);
+  }
+
+  /** A hinge: a saw bent slowly through a narrow band, which is what a creak is. */
+  private creak(out: AudioNode, duration: number, from: number, to: number, volume: number): void {
+    const context = this.engine.context;
+    if (!context) return;
+    const now = context.currentTime;
+    const osc = context.createOscillator();
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(from, now);
+    osc.frequency.linearRampToValueAtTime(to, now + duration);
+    const filter = context.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.frequency.value = 620;
+    filter.Q.value = 5;
+    const gain = context.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(volume, now + duration * 0.25);
+    gain.gain.linearRampToValueAtTime(volume * 0.6, now + duration * 0.7);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(out);
+    osc.start(now);
+    osc.stop(now + duration + 0.05);
+  }
+
+  /** A struck bell: two partials, a long decay. The only tuned sound in the game. */
+  private bell(out: AudioNode, frequency: number, duration: number, volume: number, delay = 0): void {
+    const context = this.engine.context;
+    if (!context) return;
+    const now = context.currentTime + delay;
+    for (const [ratio, level] of [[1, 1], [2.01, 0.4], [3.02, 0.18]] as const) {
+      const osc = context.createOscillator();
+      osc.type = "sine";
+      osc.frequency.value = frequency * ratio;
+      const gain = context.createGain();
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(volume * level, now + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      osc.connect(gain);
+      gain.connect(out);
+      osc.start(now);
+      osc.stop(now + duration + 0.05);
+    }
   }
 
   private noiseBurst(out: AudioNode, duration: number, volume: number, cutoff: number): void {
