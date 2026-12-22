@@ -1,5 +1,5 @@
 import * as pc from "playcanvas";
-import { panelEmissiveFor } from "./systems/RoomLighting";
+import { panelEmissiveFor, roomForName } from "./systems/RoomLighting";
 import type { GrayboxScene } from "./scenes/GrayboxLevel";
 import { hospitalSurfaces } from "./architecture/HospitalArchitecture";
 
@@ -897,17 +897,28 @@ function dressFloor(app: pc.Application, level: GrayboxScene, surface: Surface):
 }
 
   // The ceiling panels are the light source the eye reads first; push them into bloom range.
+  // One material per room, not one for the building. Every panel in the level shares the same
+  // ceilingPanel material instance, so setting emissiveIntensity per node on that shared material
+  // means the last panel in the loop wins for all of them - which is exactly what happened the first
+  // time this was wired to the lighting table: seventeen panels, all reading 0.04, the corridor
+  // included.
+  const panelMaterials = new Map<string, pc.StandardMaterial>();
   for (const node of app.root.find(function (entity: pc.GraphNode) { return /_panel$/.test(entity.name); })) {
     const render = (node as pc.Entity).render;
-    const material = render?.meshInstances?.[0]?.material;
-    if (material instanceof pc.StandardMaterial) {
-      material.emissive = new pc.Color(0.86, 0.92, 1);
-      // Whether a panel glows is the room's business, not the material's: every panel in the
-      // building used to be set to 1.7 here regardless of its room, which is why every room glowed
-      // faintly from above and the torch stopped being the thing you carry.
-      material.emissiveIntensity = panelEmissiveFor(node.name);
-      material.update();
+    const instance = render?.meshInstances?.[0];
+    const material = instance?.material;
+    if (!(material instanceof pc.StandardMaterial)) continue;
+    const room = roomForName(node.name);
+    let own = panelMaterials.get(room);
+    if (!own) {
+      own = material.clone();
+      own.emissive = new pc.Color(0.86, 0.92, 1);
+      // Whether a panel glows is the room's business, not the material's.
+      own.emissiveIntensity = panelEmissiveFor(node.name);
+      own.update();
+      panelMaterials.set(room, own);
     }
+    if (instance) instance.material = own;
   }
 
 }
