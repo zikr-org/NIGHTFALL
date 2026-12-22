@@ -28,6 +28,7 @@ export interface GrayboxScene {
   linenDoorCollider: BoxCollider;
   linenShelf: pc.Entity;
   lowerStoreDoor: pc.Entity;
+  lowerStoreDoorCollider: BoxCollider;
   linenShelfCollider: BoxCollider;
   switches: Record<PowerSwitchId, pc.Entity>;
   /** Shared surface materials, upgraded to textured PBR after the textures load. */
@@ -1041,6 +1042,7 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
     material(new pc.Color(0.34, 0.35, 0.31), 0.28, "doorLeaf"),
     colliders
   );
+  const lowerStoreDoorCollider = colliders[colliders.length - 1];
   // A steel reveal round the opening. This is the part that makes the door findable: a narrow
   // face standing proud of the wall catches light at a grazing angle and reads as an edge, which
   // a flat leaf in a flat wall cannot do no matter what value it is painted.
@@ -1272,7 +1274,7 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
 
   return {
     player, camera, colliders, cameraBlockers, pickups, securityDoor, securityDoorCollider, stalker, playerRig, playerBody, horrorLight, switches,
-    companion, companionRig, linenDoor, linenDoorLeaf, linenDoorCollider, linenShelf, linenShelfCollider, lowerStoreDoor,
+    companion, companionRig, linenDoor, linenDoorLeaf, linenDoorCollider, linenShelf, linenShelfCollider, lowerStoreDoor, lowerStoreDoorCollider,
     materials: { wall, floor: corridorFloor, concrete, trim }
   };
 }

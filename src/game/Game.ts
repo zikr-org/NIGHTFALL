@@ -317,6 +317,12 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
           companionVoice.say("yassin");
           level.lowerStoreDoor.enabled = false;
           level.lowerStoreDoor.setPosition(0, -40, 0);
+          // The collider is a plain {min, max} record in a static array: disabling the entity and
+          // moving it does not move the box the player is stopped by. Same treatment the linen
+          // door gets - park the bounds far outside the level rather than leaving an invisible
+          // door in the opening of the room the player has just been let into.
+          level.lowerStoreDoorCollider.min.set(0, -100, 0);
+          level.lowerStoreDoorCollider.max.set(0, -99, 0);
           showStoryNote(
             "المخزن التحتي // سرير ١",
             "الباب استجاب.\n\nياسين على الأرض جنب آخر سرير. صاحي، بس خفيف قوي ومش قادر يقف لوحده.\n\nليليان ما قالتش حاجة شوية. بعدين قالت اسمه، وبعدين سألته يقدر يمشي ولا لأ.\n\nتلاتة مننا يطلعوا من الأوضة دي، ولا حد يطلع."
