@@ -183,10 +183,18 @@ function addBed(
   z: number,
   frame: pc.StandardMaterial,
   linen: pc.StandardMaterial,
-  colliders: BoxCollider[]
+  colliders: BoxCollider[],
+  showBoxes = true
 ): void {
-  addBox(app, `${name}_frame`, new pc.Vec3(x, 0.25, z), new pc.Vec3(1, 0.5, 2.1), frame, colliders);
-  addBox(app, `${name}_linen`, new pc.Vec3(x, 0.57, z), new pc.Vec3(0.94, 0.14, 1.95), linen);
+  const frameBox = addBox(app, `${name}_frame`, new pc.Vec3(x, 0.25, z), new pc.Vec3(1, 0.5, 2.1), frame, colliders);
+  const linenBox = addBox(app, `${name}_linen`, new pc.Vec3(x, 0.57, z), new pc.Vec3(0.94, 0.14, 1.95), linen);
+  // In the wards the kit builds the bed itself - castors, rails, mattress, pillow, head and foot
+  // boards - so these two boxes are only here to collide. They are hidden, not removed: a plinth
+  // standing inside a real bed is worse than no plinth at all.
+  if (!showBoxes) {
+    frameBox.enabled = false;
+    linenBox.enabled = false;
+  }
 }
 
 function addCeilingLight(
@@ -481,7 +489,7 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   addBox(app, "Records_Desk", new pc.Vec3(5.9, 0.42, -36.5), new pc.Vec3(1.6, 0.84, 1.0), desk, colliders);
   addBox(app, "Records_Chair", new pc.Vec3(6.2, 0.45, -36.4), new pc.Vec3(0.56, 0.9, 0.56), frame, colliders);
   // Inside the bay: one made bed, one bedside table, and the leaf of the door swung back.
-  addBed(app, "Records_Isolation_Bed", 8.4, -36.4, frame, linen, colliders);
+  addBed(app, "Records_Isolation_Bed", 8.4, -36.4, frame, linen, colliders, false);
   addBox(app, "Records_BedsideTable", new pc.Vec3(7.4, 0.3, -36.8), new pc.Vec3(0.7, 0.6, 0.5), desk, colliders);
   addBox(app, "Records_Isolation_DoorLeaf", new pc.Vec3(7.5, 1.2, -33.7), new pc.Vec3(1.15, 2.4, 0.08), darkGlass);
   addCeilingLight(app, "Records_Light_One", 4.2, -33.2, ceilingPanel);
@@ -644,10 +652,10 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
 
   // Wards: two beds against the outer wall of each one.
   for (const center of WARD_CENTERS) {
-    addBed(app, `Bed_LeftBack_${center}`, -outerWallX + 0.9, center - 2.6, frame, linen, colliders);
-    addBed(app, `Bed_LeftFront_${center}`, -outerWallX + 0.9, center + 2.6, frame, linen, colliders);
-    addBed(app, `Bed_RightBack_${center}`, outerWallX - 0.9, center - 2.6, frame, linen, colliders);
-    addBed(app, `Bed_RightFront_${center}`, outerWallX - 0.9, center + 2.6, frame, linen, colliders);
+    addBed(app, `Bed_LeftBack_${center}`, -outerWallX + 0.9, center - 2.6, frame, linen, colliders, false);
+    addBed(app, `Bed_LeftFront_${center}`, -outerWallX + 0.9, center + 2.6, frame, linen, colliders, false);
+    addBed(app, `Bed_RightBack_${center}`, outerWallX - 0.9, center - 2.6, frame, linen, colliders, false);
+    addBed(app, `Bed_RightFront_${center}`, outerWallX - 0.9, center + 2.6, frame, linen, colliders, false);
   }
 
   // Nurses' station in the right middle ward.

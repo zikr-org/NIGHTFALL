@@ -365,3 +365,42 @@ measured. A signal, not a proof. Nothing was changed in the tree; the default is
 If it does hold, the shape of the fix is per-light, not global: 0.05 is doing a job on the
 corridor's big flat surfaces where the practical is 3.3 m up, and the lights that need the smaller
 value are the ones with thin geometry near them - the ward downlight and the player's torch.
+
+## What the environment is, and what it is not: the greybox inventory
+
+Written after the ward furnishing pass, because the frames flatter the work and this list does
+not. It is the honest answer to "how finished is this building", and it belongs beside the fault
+list because the two are the same kind of statement: what is real, and what only looks real.
+
+What is built and reads as itself: the corridor shell, its ceiling field, fittings and services;
+six ward cells with ceilings, one fixture each, two beds, side rails, a bedside cabinet, a chair,
+a drip stand with a bag, a gas panel and call button at each bed head, a chart board on each foot
+rail, a notice board, a clock and a sanitiser bracket on the divider wall, and a bay curtain rail
+with one bunched curtain; one patient in one bed, under a sheet, with a head on the pillow, oxygen
+tubing from the gas panel and a lead from the monitor; the records room shelving, boxes, desk and
+chair; the isolation room bed and gas panel; the linen store stacks and cart. All of it is baked
+kit geometry, merged per material, and none of it adds a light.
+
+What is greybox, item by item:
+
+- The patient is five boxes. No arms, no hands, no face, no feet, no shape under the blanket
+  beyond a torso ridge and a foot lump. It reads as a person at four metres and as boxes at one.
+- The curtains are flat boxes bunched at one end of a rail. There is no cloth in the building.
+- No locker doors, handles, drawers or hinges on any cabinet. Every cabinet is a box with a top.
+- No clinical waste bin with a lid, no sluice, no linen trolley in the wards, no wheelchair, no
+  examination lamp, no overbed reading light, no oxygen mask, no ECG leads beyond the one lead.
+- The isolation room has a bed, a gas panel, a chair and a bin, and nothing else.
+- The linen store uses the shelf unit the level already had; it has no shelving of its own.
+- The beds are geometry, not furniture: no adjustable mechanism, no brake pedals, no IV pole
+  clamp, no mattress seam, no pillow crease.
+- Every wall, floor and ceiling surface is a flat normal map. That is the materials agent's work
+  and it is the reason these rooms still read as painted boxes no matter how much is in them.
+
+Two observations recorded, not fixed:
+
+- The right-hand ward door leaf swings open into the room and blocks about a third of the view
+  from the corner camera. A player will walk past that. Whether it should open the other way, or
+  be held open against the wall, is a decision for whoever owns the level, not for the kit.
+- The first furnishing pass hung the call panels 0.13 m inside the outer wall's plaster because
+  the wall is centred on `wardOuterX` and the panels were placed at `wardOuterX - 0.02`. Anything
+  else hung on that wall must come off the face at `wardOuterX - wallThickness / 2`.

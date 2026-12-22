@@ -1014,6 +1014,29 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
   const wardInnerX = half + CORRIDOR.wallThickness / 2;
   const wardOuterX = wardInnerX + CORRIDOR.wardDepth + CORRIDOR.wallThickness / 2;
   const wardHalf = 5 - CORRIDOR.wallThickness / 2;
+  const cabinetMat = surfaceMaterial(new pc.Color(0.42, 0.44, 0.42), 0.35);
+  const cabinetTopMat = surfaceMaterial(new pc.Color(0.6, 0.61, 0.58), 0.2);
+  const chairMat = surfaceMaterial(new pc.Color(0.2, 0.26, 0.3), 0.45);
+  const steelMat = surfaceMaterial(new pc.Color(0.5, 0.52, 0.55), 0.55, 0.4);
+  const curtainMat = surfaceMaterial(new pc.Color(0.46, 0.5, 0.52), 0.06);
+  const binMat = surfaceMaterial(new pc.Color(0.16, 0.17, 0.17), 0.3);
+  const panelMat = surfaceMaterial(new pc.Color(0.55, 0.56, 0.54), 0.25);
+  // Linen, paper and cork are three more draw calls in this kit, and nothing else: they are the
+  // only three surfaces in the room that are not already painted. Linen is deliberately matte and
+  // a shade warmer than the walls, so a mattress does not read as another painted box.
+  const linenMat = surfaceMaterial(new pc.Color(0.78, 0.78, 0.73), 0.04);
+  const paperMat = surfaceMaterial(new pc.Color(0.88, 0.88, 0.85), 0.06);
+  const corkMat = surfaceMaterial(new pc.Color(0.33, 0.26, 0.2), 0.08);
+  // A patient is the one thing in the room that is not building material. Two more surfaces:
+  // skin, and a monitor face. The face is emissive material, not a light - it costs a draw call
+  // and no light slot, which is the whole rule for this pass.
+  // Not 0.62: at torchlight a pale skin value on a small box reads as a white blob, and a white
+  // blob on a pillow reads as a mannequin. Darker, and the hair covers the crown and the back.
+  const skinMat = surfaceMaterial(new pc.Color(0.42, 0.32, 0.28), 0.1);
+  const screenMat = surfaceMaterial(new pc.Color(0.06, 0.16, 0.13), 0.5);
+  screenMat.emissive = new pc.Color(0.1, 0.34, 0.26);
+  screenMat.update();
+
   const housingMat = new pc.StandardMaterial();
   housingMat.diffuse = new pc.Color(0.07, 0.075, 0.08);
   housingMat.gloss = 0.35;
@@ -1028,6 +1051,72 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
     // The right-hand cell at z 10 has no door: sealed, so it gets a ceiling and no fixture.
     { side: 1, centre: 10, lit: false }
   ];
+  /**
+   * A bed, built from kit pieces: castors, four posts, side and end rails, a deck, a mattress, a
+   * sheet turned over the foot half, a pillow, head and foot boards, a chart board on the foot rail
+   * and an overbed table. `hz` is which end of the bed the head is at.
+   *
+   * The level's greybox bed is two boxes - a plinth and a slab - and a plinth is the one thing a
+   * hospital bed is not. This replaces the geometry; the level keeps its collider.
+   */
+  const bedAt = (bx: number, bz: number, hz: 1 | -1, occupied = false): void => {
+    const head = bz + hz * 1.06;
+    const foot = bz - hz * 1.06;
+    // Castors, four posts, side and end rails, then the deck the mattress sits on.
+    for (const [cx, cz] of [[-0.4, -0.95], [-0.4, 0.95], [0.4, -0.95], [0.4, 0.95]] as [number, number][]) {
+      kit.piece("Ward_Bed_Castor", new pc.Vec3(0.09, 0.1, 0.09), new pc.Vec3(bx + cx, 0.05, bz + cz), binMat);
+      kit.piece("Ward_Bed_Post", new pc.Vec3(0.06, 0.34, 0.06), new pc.Vec3(bx + cx, 0.27, bz + cz), steelMat);
+    }
+    for (const sx of [-0.45, 0.45]) {
+      kit.piece("Ward_Bed_SideRail", new pc.Vec3(0.05, 0.13, 2.06), new pc.Vec3(bx + sx, 0.44, bz), steelMat);
+    }
+    for (const sz of [-1.02, 1.02]) {
+      kit.piece("Ward_Bed_EndRail", new pc.Vec3(0.85, 0.13, 0.05), new pc.Vec3(bx, 0.44, bz + sz), steelMat);
+    }
+    kit.piece("Ward_Bed_Deck", new pc.Vec3(0.86, 0.06, 1.98), new pc.Vec3(bx, 0.52, bz), cabinetMat);
+    kit.piece("Ward_Bed_Mattress", new pc.Vec3(0.86, 0.19, 1.96), new pc.Vec3(bx, 0.645, bz), linenMat);
+    // The sheet hangs 3 cm past the mattress on each side, which is what makes a mattress a bed.
+    kit.piece("Ward_Bed_Sheet", new pc.Vec3(0.9, 0.03, 1.2), new pc.Vec3(bx, 0.745, bz - hz * 0.36), paperMat);
+    // A pillow from three shallow slabs: the kit only turns a box about y, and one box reads as a
+    // brick. Three, each narrower and set back, give it a crown and a rolled edge at this distance.
+    kit.piece("Ward_Bed_Pillow", new pc.Vec3(0.54, 0.08, 0.3), new pc.Vec3(bx, 0.78, head - hz * 0.26), linenMat);
+    kit.piece("Ward_Bed_Pillow", new pc.Vec3(0.5, 0.07, 0.27), new pc.Vec3(bx, 0.845, head - hz * 0.25), linenMat);
+    kit.piece("Ward_Bed_Pillow", new pc.Vec3(0.4, 0.05, 0.2), new pc.Vec3(bx, 0.9, head - hz * 0.24), paperMat);
+    kit.piece("Ward_Bed_Headboard", new pc.Vec3(0.95, 0.62, 0.06), new pc.Vec3(bx, 0.78, head), cabinetTopMat);
+    kit.piece("Ward_Bed_Footboard", new pc.Vec3(0.95, 0.44, 0.06), new pc.Vec3(bx, 0.65, foot), cabinetTopMat);
+    // The chart board on the foot rail, where a nurse reads it standing at the foot of the bed.
+    kit.piece("Ward_Chart_Board", new pc.Vec3(0.34, 0.42, 0.03), new pc.Vec3(bx, 1.0, foot - hz * 0.06), paperMat);
+    kit.piece("Ward_Chart_Clip", new pc.Vec3(0.12, 0.05, 0.05), new pc.Vec3(bx, 1.18, foot - hz * 0.06), steelMat);
+
+    // Side rails at the head half of the bed, both sides: the thing that stops a patient rolling
+    // out, and the shape that makes a bed read as a bed from across a dark room.
+    for (const sx of [-0.47, 0.47]) {
+      kit.piece("Ward_Bed_RailTop", new pc.Vec3(0.04, 0.04, 1.0), new pc.Vec3(bx + sx, 0.95, bz + hz * 0.42), steelMat);
+      kit.piece("Ward_Bed_RailMid", new pc.Vec3(0.03, 0.03, 1.0), new pc.Vec3(bx + sx, 0.82, bz + hz * 0.42), steelMat);
+      for (const rz of [-0.48, 0.48]) {
+        kit.piece("Ward_Bed_RailPost", new pc.Vec3(0.04, 0.26, 0.04), new pc.Vec3(bx + sx, 0.82, bz + hz * 0.42 + rz), steelMat);
+      }
+    }
+
+    // A patient in one bed, on this project terms: geometry only. A body under the sheet, a foot
+    // lump, and a head on the pillow. Five boxes, and worth more than every prop in the room,
+    // because it makes the room occupied and the thing in the corridor matter.
+    if (occupied) {
+      kit.piece("Patient_Sheet", new pc.Vec3(0.66, 0.12, 1.4), new pc.Vec3(bx, 0.79, bz - hz * 0.2), paperMat);
+      kit.piece("Patient_Torso", new pc.Vec3(0.52, 0.16, 0.52), new pc.Vec3(bx, 0.87, bz + hz * 0.18), paperMat);
+      kit.piece("Patient_Legs", new pc.Vec3(0.44, 0.1, 0.42), new pc.Vec3(bx, 0.84, bz - hz * 0.62), paperMat);
+      kit.piece("Patient_Head", new pc.Vec3(0.2, 0.22, 0.24), new pc.Vec3(bx, 0.87, head - hz * 0.24), skinMat);
+      // Hair over the crown and down the back of the head, so the silhouette is a head and not a box.
+      kit.piece("Patient_Hair", new pc.Vec3(0.21, 0.08, 0.25), new pc.Vec3(bx, 0.98, head - hz * 0.26), binMat);
+      kit.piece("Patient_Hair", new pc.Vec3(0.21, 0.14, 0.07), new pc.Vec3(bx, 0.9, head - hz * 0.37), binMat);
+    }
+
+    // The overbed table, at the foot of the bed: the object that says someone lies here.
+    kit.piece("Ward_Overbed_Base", new pc.Vec3(0.38, 0.04, 0.38), new pc.Vec3(bx, 0.02, foot - hz * 0.55), steelMat);
+    kit.piece("Ward_Overbed_Column", new pc.Vec3(0.05, 0.9, 0.05), new pc.Vec3(bx, 0.47, foot - hz * 0.55), steelMat);
+    kit.piece("Ward_Overbed_Top", new pc.Vec3(0.72, 0.04, 0.46), new pc.Vec3(bx, 0.94, foot - hz * 0.55), cabinetTopMat);
+  };
+
   for (const cell of wardCells) {
     const wardRect = {
       minX: cell.side === -1 ? -wardOuterX : wardInnerX,
@@ -1088,6 +1177,173 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
     });
     lamp.setLocalPosition(lampX, lampY, cell.centre);
     app.root.addChild(lamp);
+
+    // Furniture, because a ward with a ceiling and nothing in it is the most obviously fake room in
+    // the building: there were beds and a patient is meant to be lying in one. All of this is
+    // geometry the existing lighting reads - no new lights, since the light count is the frame cost
+    // and a prop is not. Every piece is a kit piece, so it merges into the same batches as the walls.
+    const bedZ = [-2.6, 2.6];
+    // The outer wall is centred on wardOuterX and 0.3 thick, so its inner face is at wardOuterX - 0.15.
+    // Anything hung on it goes in front of that face, not at wardOuterX: the first pass put the call
+    // panels 0.02 from the wall's centre line, which is 0.13 inside the plaster, and they were never
+    // visible in any frame. `wallOut(depth)` is a point `depth` metres in front of that face.
+    const faceOuter = cell.side * (wardOuterX - CORRIDOR.wallThickness / 2);
+    const wallOut = (depth: number): number => faceOuter - cell.side * depth;
+    const bedX = cell.side * (wardOuterX - 0.9);
+    // The dividers only exist at z = +-5, so each ward has one divider and one end wall: hang the
+    // wall furniture on whichever of the two is the divider.
+    const dividerFaceZ = cell.centre > 0 ? cell.centre - wardHalf : cell.centre + wardHalf;
+
+    // Bedside cabinet between the two beds, against the outer wall.
+    kit.piece("Ward_Cabinet", new pc.Vec3(0.44, 0.72, 0.52), new pc.Vec3(wallOut(0.24), 0.36, cell.centre), cabinetMat);
+    kit.piece("Ward_Cabinet_Top", new pc.Vec3(0.5, 0.04, 0.58), new pc.Vec3(wallOut(0.24), 0.74, cell.centre), cabinetTopMat);
+    // A jug and a beaker on it, because a cabinet with a bare top reads as a box.
+    kit.piece("Ward_Cabinet_Jug", new pc.Vec3(0.12, 0.18, 0.12), new pc.Vec3(wallOut(0.24), 0.85, cell.centre - 0.12), paperMat);
+    kit.piece("Ward_Cabinet_Beaker", new pc.Vec3(0.07, 0.1, 0.07), new pc.Vec3(wallOut(0.24), 0.81, cell.centre + 0.1), paperMat);
+
+    for (const dz of bedZ) {
+      const z = cell.centre + dz;
+      // The head of the bed faces the outer end of the ward and the foot the middle, so the two beds
+      // read as a pair rather than as two blocks lying the same way.
+      const hz: 1 | -1 = dz > 0 ? 1 : -1;
+      const head = z + hz * 1.06;
+
+      // One bed in the middle ward has somebody in it.
+      const occupied = cell.centre === 0 && cell.side === -1 && dz > 0;
+      bedAt(bedX, z, hz, occupied);
+
+      // A chair at the inner side of each bed.
+      const chairX = bedX - cell.side * 1.15;
+      kit.piece("Ward_Chair_Seat", new pc.Vec3(0.44, 0.05, 0.44), new pc.Vec3(chairX, 0.45, z + hz * 0.9), chairMat);
+      kit.piece("Ward_Chair_Back", new pc.Vec3(0.05, 0.5, 0.44), new pc.Vec3(chairX - cell.side * 0.21, 0.72, z + hz * 0.9), chairMat);
+      for (const [lx, lz] of [[-0.17, -0.17], [-0.17, 0.17], [0.17, -0.17], [0.17, 0.17]] as [number, number][]) {
+        kit.piece("Ward_Chair_Leg", new pc.Vec3(0.04, 0.45, 0.04), new pc.Vec3(chairX + lx, 0.225, z + hz * 0.9 + lz), steelMat);
+      }
+
+      // The drip stand at the head of the bed, with a bag on the hook.
+      const dripX = bedX + cell.side * 0.62;
+      const dripZ = head + hz * 0.3;
+      kit.piece("Ward_Drip_Base", new pc.Vec3(0.34, 0.03, 0.34), new pc.Vec3(dripX, 0.02, dripZ), steelMat);
+      kit.piece("Ward_Drip_Pole", new pc.Vec3(0.035, 1.85, 0.035), new pc.Vec3(dripX, 0.95, dripZ), steelMat);
+      kit.piece("Ward_Drip_Hook", new pc.Vec3(0.03, 0.03, 0.26), new pc.Vec3(dripX, 1.86, dripZ - hz * 0.11), steelMat);
+      // The bag is a bag: 14 cm across, hanging from the hook, with a line running down to the bed.
+      kit.piece("Ward_Drip_Bag", new pc.Vec3(0.14, 0.3, 0.06), new pc.Vec3(dripX, 1.66, dripZ - hz * 0.16), paperMat);
+      kit.piece("Ward_Drip_Line", new pc.Vec3(0.012, 0.9, 0.012), new pc.Vec3(dripX, 1.1, dripZ - hz * 0.16), paperMat);
+
+      // A monitor on its own stand at the head of the bed. Its face is emissive material, not a
+      // light: one draw call, no light slot.
+      const monX = bedX - cell.side * 0.15;
+      const monZ = head + hz * 0.5;
+      kit.piece("Ward_Monitor_Base", new pc.Vec3(0.3, 0.03, 0.3), new pc.Vec3(monX, 0.02, monZ), steelMat);
+      kit.piece("Ward_Monitor_Pole", new pc.Vec3(0.05, 1.3, 0.05), new pc.Vec3(monX, 0.65, monZ), steelMat);
+      kit.piece("Ward_Monitor_Case", new pc.Vec3(0.34, 0.26, 0.1), new pc.Vec3(monX, 1.4, monZ), cabinetMat);
+      kit.piece("Ward_Monitor_Screen", new pc.Vec3(0.29, 0.2, 0.02), new pc.Vec3(monX - cell.side * 0.06, 1.4, monZ), screenMat);
+
+      // Tubes, on the one bed that has a patient in it. A bed with tubes in it reads as a patient;
+      // a bed with a body on it reads as a prop. Axis-aligned boxes, no new material.
+      if (occupied) {
+        const chestZ = head - hz * 0.9;
+        // Oxygen: down from the gas panel, along the wall, out over the bed, down to the chest.
+        kit.piece("Ward_Oxygen_Tube", new pc.Vec3(0.02, 0.26, 0.02), new pc.Vec3(wallOut(0.14), 1.27, head - hz * 0.12), paperMat);
+        kit.piece("Ward_Oxygen_Tube", new pc.Vec3(0.02, 0.02, 0.4), new pc.Vec3(wallOut(0.14), 1.14, head - hz * 0.32), paperMat);
+        kit.piece("Ward_Oxygen_Tube", new pc.Vec3(Math.abs(bedX - wallOut(0.14)), 0.02, 0.02), new pc.Vec3((bedX + wallOut(0.14)) / 2, 1.14, chestZ), paperMat);
+        kit.piece("Ward_Oxygen_Tube", new pc.Vec3(0.02, 0.24, 0.02), new pc.Vec3(bedX, 1.02, chestZ), paperMat);
+        // The monitor lead: from the case down to the chest.
+        kit.piece("Ward_Monitor_Lead", new pc.Vec3(0.015, 0.32, 0.015), new pc.Vec3(monX, 1.22, monZ), binMat);
+        kit.piece("Ward_Monitor_Lead", new pc.Vec3(0.015, 0.015, Math.abs(monZ - chestZ)), new pc.Vec3(monX, 1.06, (monZ + chestZ) / 2), binMat);
+        kit.piece("Ward_Monitor_Lead", new pc.Vec3(Math.abs(bedX - monX), 0.015, 0.015), new pc.Vec3((bedX + monX) / 2, 1.06, chestZ), binMat);
+        kit.piece("Ward_Monitor_Lead", new pc.Vec3(0.015, 0.2, 0.015), new pc.Vec3(bedX, 0.96, chestZ), binMat);
+      }
+
+      // EYE LEVEL, which is what a room is actually read by from the doorway. The gas panel is the
+      // piece that turns a bare band of wall above a bed into a hospital wall.
+      kit.piece("Ward_Gas_Panel", new pc.Vec3(0.1, 0.44, 0.86), new pc.Vec3(wallOut(0.06), 1.48, head - hz * 0.12), panelMat);
+      kit.piece("Ward_Gas_Panel_Trim", new pc.Vec3(0.12, 0.05, 0.9), new pc.Vec3(wallOut(0.07), 1.72, head - hz * 0.12), cabinetTopMat);
+      for (const oz of [-0.26, 0.26]) {
+        kit.piece("Ward_Gas_Outlet", new pc.Vec3(0.08, 0.12, 0.07), new pc.Vec3(wallOut(0.14), 1.4, head - hz * 0.12 + oz), steelMat);
+      }
+      // The call button, at the head of the bed where a patient's hand is.
+      kit.piece("Ward_Call_Panel", new pc.Vec3(0.05, 0.2, 0.13), new pc.Vec3(wallOut(0.03), 1.32, z + hz * 0.62), panelMat);
+    }
+
+    // The bay divider: a rail off the outer wall between the two beds, with a curtain on it. The
+    // first pass ran the rail down the length of the room at eye level and it read, from the
+    // doorway, as a pale band smeared across the far wall - it was the biggest thing in the frame
+    // and it was the curtain. A divider belongs between the beds, edge-on to the door.
+    kit.piece("Ward_Curtain_Rail", new pc.Vec3(3.2, 0.06, 0.06), new pc.Vec3(wallOut(1.9), 2.12, cell.centre), steelMat);
+    // Bunched at each end of the rail, not drawn across it. Two reasons, and the second is the one
+    // that matters: a drawn curtain is a 1.7 m flat sheet at eye level and in a 390-wide frame it is
+    // the whole picture - it hid the beds from every camera that could see them. Pulled back, the
+    // bay still reads as a bay and the room reads through it.
+    // One bunch, at the wall end of the rail. A second bunch out at 3.3 m read as a partition wall
+    // standing in the middle of the room, which is worse than no curtain: a dark slab at eye level
+    // in exactly the sightline a player walks in on.
+    kit.piece("Ward_Curtain", new pc.Vec3(0.42, 1.66, 0.05), new pc.Vec3(wallOut(0.55), 1.28, cell.centre), curtainMat);
+
+    // The divider wall: a notice board with paper on it, a clock above it, and a sanitiser bracket by
+    // the door. Small flat pieces, and they are what a bare grey band needs.
+    const boardX = cell.side * 4.4;
+    kit.piece("Ward_Notice_Board", new pc.Vec3(0.9, 0.62, 0.03), new pc.Vec3(boardX, 1.55, dividerFaceZ - 0.015), corkMat);
+    for (const [px, py] of [[-0.28, 0.12], [0.02, 0.16], [0.28, 0.1], [-0.1, -0.14], [0.22, -0.16]] as [number, number][]) {
+      kit.piece("Ward_Notice_Sheet", new pc.Vec3(0.17, 0.23, 0.008), new pc.Vec3(boardX + px, 1.55 + py, dividerFaceZ - 0.032), paperMat);
+    }
+    kit.piece("Ward_Clock_Case", new pc.Vec3(0.3, 0.3, 0.05), new pc.Vec3(boardX + 1.25, 2.3, dividerFaceZ - 0.025), binMat);
+    kit.piece("Ward_Clock_Face", new pc.Vec3(0.24, 0.24, 0.02), new pc.Vec3(boardX + 1.25, 2.3, dividerFaceZ - 0.05), paperMat);
+    kit.piece("Ward_Clock_Hand", new pc.Vec3(0.02, 0.1, 0.01), new pc.Vec3(boardX + 1.25, 2.34, dividerFaceZ - 0.06), binMat);
+    kit.piece("Ward_Clock_Hand", new pc.Vec3(0.07, 0.015, 0.01), new pc.Vec3(boardX + 1.27, 2.3, dividerFaceZ - 0.06), binMat);
+    const sanX = cell.side * 2.55;
+    kit.piece("Ward_Sanitiser_Bracket", new pc.Vec3(0.14, 0.06, 0.08), new pc.Vec3(sanX, 1.16, dividerFaceZ - 0.05), steelMat);
+    kit.piece("Ward_Sanitiser_Bottle", new pc.Vec3(0.09, 0.18, 0.09), new pc.Vec3(sanX, 1.27, dividerFaceZ - 0.08), paperMat);
+    // A bin by the door.
+    kit.piece("Ward_Bin", new pc.Vec3(0.3, 0.46, 0.3), new pc.Vec3(cell.side * (wardInnerX + 0.55), 0.23, cell.centre + 3.7), binMat);
+  }
+
+  // The records room off the undercroft, which chapter five walks through: shelving down the far
+  // wall, a desk with a chair, and boxes on the shelves. Same rule as the wards - geometry only, and
+  // the room's own practical does the lighting.
+  for (let i = 0; i < 5; i += 1) {
+    const shelfZ = -36.6 + i * 1.05;
+    kit.piece("Records_Shelf", new pc.Vec3(0.42, 1.86, 0.95), new pc.Vec3(9.72, 0.93, shelfZ), cabinetMat);
+    kit.piece("Records_Shelf_Top", new pc.Vec3(0.46, 0.05, 1.0), new pc.Vec3(9.72, 1.88, shelfZ), cabinetTopMat);
+    for (let k = 0; k < 3; k += 1) {
+      kit.piece("Records_Box", new pc.Vec3(0.36, 0.26, 0.6), new pc.Vec3(9.66, 0.42 + k * 0.52, shelfZ), binMat);
+    }
+  }
+  kit.piece("Records_Desk", new pc.Vec3(1.5, 0.06, 0.75), new pc.Vec3(4.4, 0.74, -33.2), cabinetTopMat);
+  for (const [dx, dz] of [[-0.65, -0.3], [-0.65, 0.3], [0.65, -0.3], [0.65, 0.3]] as [number, number][]) {
+    kit.piece("Records_Desk_Leg", new pc.Vec3(0.06, 0.72, 0.06), new pc.Vec3(4.4 + dx, 0.36, -33.2 + dz), steelMat);
+  }
+  kit.piece("Records_Chair_Seat", new pc.Vec3(0.44, 0.05, 0.44), new pc.Vec3(4.4, 0.45, -34.1), chairMat);
+  kit.piece("Records_Chair_Back", new pc.Vec3(0.44, 0.5, 0.05), new pc.Vec3(4.4, 0.72, -34.3), chairMat);
+  for (const [dx, dz] of [[-0.17, -0.17], [-0.17, 0.17], [0.17, -0.17], [0.17, 0.17]] as [number, number][]) {
+    kit.piece("Records_Chair_Leg", new pc.Vec3(0.04, 0.45, 0.04), new pc.Vec3(4.4 + dx, 0.225, -34.1 + dz), steelMat);
+  }
+
+  // The isolation room inside records: its own bed, a gas panel on the wall behind the head of it,
+  // a chair and a bin. Small, because it is a room a player passes through rather than works in.
+  bedAt(8.4, -36.4, -1);
+  kit.piece("Isolation_Gas_Panel", new pc.Vec3(0.86, 0.44, 0.1), new pc.Vec3(8.4, 1.48, -37.44), panelMat);
+  for (const ox of [-0.26, 0.26]) {
+    kit.piece("Isolation_Gas_Outlet", new pc.Vec3(0.07, 0.12, 0.08), new pc.Vec3(8.4 + ox, 1.4, -37.37), steelMat);
+  }
+  kit.piece("Isolation_Chair_Seat", new pc.Vec3(0.44, 0.05, 0.44), new pc.Vec3(7.1, 0.45, -36.0), chairMat);
+  kit.piece("Isolation_Chair_Back", new pc.Vec3(0.44, 0.5, 0.05), new pc.Vec3(7.1, 0.72, -36.22), chairMat);
+  for (const [dx, dz] of [[-0.17, -0.17], [-0.17, 0.17], [0.17, -0.17], [0.17, 0.17]] as [number, number][]) {
+    kit.piece("Isolation_Chair_Leg", new pc.Vec3(0.04, 0.45, 0.04), new pc.Vec3(7.1 + dx, 0.225, -36.0 + dz), steelMat);
+  }
+  kit.piece("Isolation_Bin", new pc.Vec3(0.3, 0.46, 0.3), new pc.Vec3(9.85, 0.23, -35.0), binMat);
+
+  // The linen store off the undercroft: folded stacks on the shelf unit the level already has, and
+  // a linen cart. A store with empty shelves is a cupboard, not a store.
+  for (let tier = 0; tier < 3; tier += 1) {
+    for (const stackZ of [-31.6, -31.0, -30.4]) {
+      kit.piece("Linen_Stack", new pc.Vec3(0.36, 0.3, 0.44), new pc.Vec3(-1.85, 0.62 + tier * 0.52, stackZ), linenMat);
+    }
+  }
+  kit.piece("Linen_Cart_Shelf", new pc.Vec3(0.9, 0.05, 0.6), new pc.Vec3(-0.85, 0.82, -30.6), steelMat);
+  kit.piece("Linen_Cart_Load", new pc.Vec3(0.8, 0.34, 0.5), new pc.Vec3(-0.85, 1.02, -30.6), linenMat);
+  for (const [dx, dz] of [[-0.4, -0.25], [-0.4, 0.25], [0.4, -0.25], [0.4, 0.25]] as [number, number][]) {
+    kit.piece("Linen_Cart_Leg", new pc.Vec3(0.04, 0.8, 0.04), new pc.Vec3(-0.85 + dx, 0.4, -30.6 + dz), steelMat);
   }
 
   // The undercroft: the spine a player actually walks, and the first space after the corridor to be
