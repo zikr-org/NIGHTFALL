@@ -53,3 +53,39 @@ is a photograph of a camera still arriving, and two harnesses shooting the "same
 legitimately disagree by 10 cm.
 
 Step at least 120 frames, or wait until the camera-to-pivot distance is stable, before shooting.
+
+## Four instruments that lied tonight
+
+Each of these cost time and none of them was a fault in the game. They are written down because
+each one will cost someone else a night if it is not.
+
+### app.stats.drawCalls
+
+It read 924, 298, 896, 1501 and 822 on near-identical scenes, and on the same pose it read 822 where
+a `frameend` count read 366. It is a frame-counter that depends on when it is read and what ran
+before it, not a measurement of the frame in front of you.
+
+Use a `frameend` listener instead: arm `app.once("frameend", ...)` after the scene has settled, read
+the stored value on the following frame. That is the number materials and I both trust, and it is
+the only one either of us should quote.
+
+### The model-load window
+
+A component count taken at 30 s in a build that finishes loading at 47 s reports zero, and zero is
+indistinguishable from a broken asset pipeline. One night was nearly spent rewriting nine model
+files because of it. Wait for the rig's own console line - it names the model and its clips - or poll
+until the count stops changing, and report a ceiling as a failure rather than as a zero.
+
+### A harness cap near the load time
+
+The scene now takes roughly 70 s to load with the cladding and the lighting. A harness capped at 70 s
+kills the browser mid-shutter and reports `Target closed`, which reads exactly like a renderer crash
+and is not one. If a harness has a timeout anywhere near the load time, raise it before believing a
+crash.
+
+### Hiding an entity in a merged module proves nothing
+
+Static batching merges meshes into shared geometry, so disabling an entity's render component does
+not remove its triangles from the batch. Any test of the form "hide it and see whether it is still
+there" is worthless in a batched scene: it passes whether the thing was hidden or not. Count what is
+in the scene and read the material, the way the panel check had to.
