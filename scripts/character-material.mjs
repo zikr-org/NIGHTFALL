@@ -36,8 +36,8 @@ const PALETTE = {
   Hair: { byMaterial: { Hair3: ["#241a14", 0.72, 0] } },
   Eyebrows: { byMaterial: { Brows_Leashes: ["#1e1611", 0.8, 0] } },
   Eyeleash: { byMaterial: { Brows_Leashes: ["#1e1611", 0.8, 0] } },
-  Eye: { byMaterial: { "Body_Arkit:Eye": ["#a8a29a", 0.18, 0] } },
-  Mouth1: { byMaterial: { Mouth: ["#4a2320", 0.5, 0] } },
+  Eye: { byMaterial: { "Body_Arkit:Eye": ["#141210", 0.16, 0] } },
+  Mouth1: { byMaterial: { Mouth: ["#6a3a32", 0.55, 0] } },
   Body3: {
     byMaterial: {
       Head: ["#a9765a", 0.56, 0],
