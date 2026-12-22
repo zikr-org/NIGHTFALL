@@ -280,7 +280,11 @@ export class CinematicRender {
         // Left as it was: measured at the wedge pose, widening this and dropping it below the
         // ceiling moved the ceiling band by 2.3 of 255 and nothing else, so the haze was never
         // this light. It stays narrow and near the ceiling until something needs it changed.
-        intensity: 1.6,
+        // 1.6 lit the ceiling hard enough that the ward read as a lit room with a torch in it:
+        // measured torch-off at the ward doorway, the bounce spots carried 27 of 128 mean luma
+        // (ambient carried 1). The torch has to be the brightest thing in the room, so the fake
+        // bounce comes down to a suggestion of a floor.
+        intensity: 0.55,
         range: 5.2,
         innerConeAngle: 70,
         outerConeAngle: 100,

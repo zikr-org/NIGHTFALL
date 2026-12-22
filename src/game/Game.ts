@@ -67,7 +67,10 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   });
   app.setCanvasFillMode(pc.FILLMODE_FILL_WINDOW);
   app.setCanvasResolution(pc.RESOLUTION_AUTO);
-  app.scene.ambientLight = new pc.Color(0.18, 0.2, 0.24);
+  // Ambient is owned by RenderQuality (its AMBIENT constant, applied in gradeScene). Setting it
+  // here as well meant two values in two files for one thing, and whichever ran last won: this one
+  // is applied at app construction, then overwritten a moment later, so it was never the value in
+  // use. Removed rather than kept in sync, because a second copy of a lighting value is a trap.
   app.scene.fog.type = pc.FOG_LINEAR;
   app.scene.fog.color = new pc.Color(0.018, 0.025, 0.035);
   app.scene.fog.start = GAME_CONFIG.fogStart;
