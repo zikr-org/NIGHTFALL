@@ -81,19 +81,7 @@ const FREE = process.argv[4] ?? "";
 if (FREE) {
   const [x, y, z, yaw, pitch] = FREE.split(",").map(Number);
   const result = await page.evaluate(({ x, y, z, yaw, pitch }) => {
-    // Story cards, chapter titles and hints are absolutely positioned overlays; a frame for
-  // judgement has to be the render alone, and a half-faded card in the middle of the image is
-  // indistinguishable from a blown highlight when the numbers are read off it.
-  const canvas = document.querySelector("canvas");
-  for (const el of document.querySelectorAll("body *")) {
-    if (el === canvas || el.contains(canvas)) continue;
-    const style = getComputedStyle(el);
-    const z = Number(style.zIndex) || 0;
-    if (style.position === "fixed" || (style.position === "absolute" && z > 0)) {
-      el.style.setProperty("display", "none", "important");
-    }
-  }
-  const nf = window.__nightfall;
+    const nf = window.__nightfall;
     nf.followCamera.update = () => {};
     nf.camera.setPosition(x, y, z);
     nf.camera.setEulerAngles(pitch, yaw, 0);
@@ -119,6 +107,19 @@ await page.evaluate(() => {
     const el = document.getElementById(id);
     if (el) el.style.setProperty("display", "none", "important");
   }
+  // The chapter card is interface, not scene, and the chapter system re-shows it after the level
+  // starts, so a one-shot hide leaves it in the frame - a half-faded card in the middle of the
+  // image is indistinguishable from a blown highlight when pixels are read off it. Keep it hidden
+  // until the shutter.
+  const killCards = () => {
+    for (const el of document.querySelectorAll("#chapter-card, #story-overlay, #voice-line")) {
+      el.style.setProperty("display", "none", "important");
+      el.style.setProperty("visibility", "hidden", "important");
+      if ("hidden" in el) el.hidden = true;
+    }
+  };
+  killCards();
+  setInterval(killCards, 100);
   const nf = window.__nightfall;
   if (nf.playerRig && nf.playerRig.root) nf.playerRig.root.enabled = false;
   if (nf.companionRig && nf.companionRig.root) nf.companionRig.root.enabled = false;

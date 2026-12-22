@@ -11,7 +11,7 @@ function fixtureMaterial(): pc.StandardMaterial {
   const mat = new pc.StandardMaterial();
   mat.diffuse = new pc.Color(0.02, 0.02, 0.02);
   mat.emissive = new pc.Color(1, 0.97, 0.9);
-  mat.emissiveIntensity = 1.5;
+  mat.emissiveIntensity = 0.9;
   mat.update();
   return mat;
 }

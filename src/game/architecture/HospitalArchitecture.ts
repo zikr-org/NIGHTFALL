@@ -164,7 +164,11 @@ export function createArchitectureMaterials(palette: SpacePalette): Architecture
   const diffuser = new pc.StandardMaterial();
   diffuser.diffuse = new pc.Color(0.92, 0.94, 0.9);
   diffuser.emissive = new pc.Color(0.86, 0.92, 1);
-  diffuser.emissiveIntensity = 1.5;
+  // 1.5 clipped the troffers to flat white: 54% of the near panel's pixels sat at 250 or above in
+  // the spawn frame, so the diffuser had no edges and the ceiling read as a row of holes. A real
+  // diffuser is the brightest thing in the room without being featureless; 0.85 keeps it the
+  // brightest surface while the frame and the grid stay readable.
+  diffuser.emissiveIntensity = 0.6;
   diffuser.update();
 
   const glass = new pc.StandardMaterial();

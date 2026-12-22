@@ -94,3 +94,34 @@ which reports the rest pose and calls it done.
 `public/models`: the skinned top and the rest-pose top have to agree within 3 cm or the build
 fails. The check is cheap, it caught a deliberately broken skeleton on the first run, and nothing
 else in the build would have caught the 549-metre character at all.
+
+
+## The instrument faults, all six
+
+Six times in one night a measurement was wrong in the same way: it verified a proxy rather than the
+thing itself. They are worth keeping together, because the individual accounts read like accidents
+and the list reads like a pattern.
+
+1. **A runtime toggle that never recompiles a material.** PlayCanvas binds the reflection source at
+   shader-compile time, so switching the environment map at runtime changed nothing and three
+   identical pairs were reported as "no effect". The valid A/B forces `material.update()`.
+2. **A stale service worker.** A capture through a port that had served before was answered by the
+   previous bundle, so a real change read as a no-op - pixel for pixel.
+3. **A guard reading `skins[0]`.** Ten of eleven skins were broken and the assertion looked at the
+   first, so the stripper's self-check passed while the model was wrong.
+4. **A shot measuring through a story card.** The harness hid a fixed list of overlay ids and the
+   story card was not on it, so a half-faded card in the middle of the frame was read as a blown
+   highlight and a lighting fix was aimed at it.
+5. **A shot measuring through a chapter card.** Hiding overlays by position misses it: the chapter
+   card is a static child of a positioned wrapper and the chapter system re-shows it a couple of
+   seconds after the level starts, so a one-shot hide leaves it in the frame. Two frames in one
+   night measured interface as a lighting fault. It is now hidden by id until the shutter.
+6. **A shot taken before the level finished building.** One frame in five came back as a bare
+   greybox - no terrazzo, no kit, two floating panels - because the shutter fired while the
+   architecture kit was still being constructed. The answer to "why does this frame look like a
+   different game" was "wait for the kit", not "chase the lighting".
+
+The rule: a number or a frame is evidence only when you can say what it measured. Before acting on
+an implausible reading, ask what else could produce it - a stale cache, an unbound shader, the first
+element of a collection, a card over the lens, a scene that had not finished loading. Five of these
+six were caught by somebody disbelieving the reading rather than by any check we have.
