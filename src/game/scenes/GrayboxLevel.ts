@@ -282,6 +282,13 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   const linen = material(new pc.Color(0.52, 0.52, 0.48));
   const desk = material(new pc.Color(0.21, 0.25, 0.26), 0.72);
   const sign = glow(new pc.Color(0.18, 0.62, 0.42));
+  // A hide spot is a place to stand, so it is a worn patch of floor where the body goes, not a
+  // glowing cube beside the furniture. Warm grey, no emissive, dim warm light.
+  const hidePatch = material(new pc.Color(0.19, 0.17, 0.15));
+  hidePatch.gloss = 0.14;
+  hidePatch.useMetalness = true;
+  hidePatch.metalness = 0;
+  hidePatch.update();
   const ceilingPanel = glow(new pc.Color(0.72, 0.8, 0.9));
 
   const corridorWallX = CORRIDOR_HALF_WIDTH + WALL_THICKNESS / 2;
@@ -686,8 +693,10 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
       addCeilingLight(app, "WardLight_Right", 5.5, 0, ceilingPanel);
       continue;
     }
-    addBox(app, `WardPanel_Left_${center}`, new pc.Vec3(-5.5, WALL_HEIGHT - 0.05, center), new pc.Vec3(1.2, 0.05, 0.3), ceilingPanel);
-    addBox(app, `WardPanel_Right_${center}`, new pc.Vec3(5.5, WALL_HEIGHT - 0.05, center), new pc.Vec3(1.2, 0.05, 0.3), ceilingPanel);
+    // No ward fixture until the ward has a ceiling to hang it from: these two boxes floated at
+    // ceiling height in an open room and read from the corridor spawn as dark quads hanging in the
+    // air - holes in the wall at the top of the opening frame.
+    void center;
   }
 
   const pickups: PickupTarget[] = [
@@ -921,10 +930,10 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
       app,
       "HideSpot_Wardrobe",
       "hide-wardrobe",
-      new pc.Vec3(-6.42, 0.9, -0.45),
-      new pc.Vec3(0.18, 0.18, 0.18),
-      glow(new pc.Color(0.16, 0.58, 0.62)),
-      new pc.Color(0.12, 0.65, 0.72),
+      new pc.Vec3(-5.9, 0.012, -0.45),
+      new pc.Vec3(0.7, 0.012, 0.7),
+      hidePatch,
+      new pc.Color(0.3, 0.26, 0.2),
       "استخبى في الدولاب",
       0.62,
       "interactive"
@@ -933,10 +942,10 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
       app,
       "HideSpot_UnderBed",
       "hide-under-bed",
-      new pc.Vec3(-7.02, 0.28, 7.4),
-      new pc.Vec3(0.18, 0.12, 0.18),
-      glow(new pc.Color(0.16, 0.58, 0.62)),
-      new pc.Color(0.12, 0.65, 0.72),
+      new pc.Vec3(-6.45, 0.012, 7.4),
+      new pc.Vec3(0.7, 0.012, 0.7),
+      hidePatch,
+      new pc.Color(0.3, 0.26, 0.2),
       "استخبى تحت السرير",
       0.62,
       "interactive"

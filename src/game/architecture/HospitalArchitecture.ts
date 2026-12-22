@@ -958,8 +958,27 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
   const rect = { minX: -half, maxX: half, minZ: -end, maxZ: end };
   kit.ceiling(rect, ceilingY);
   kit.services(rect, ceilingY);
+  // Fittings every 3 m, but the practicals used to be the level's three, one every 9 m. A point
+  // light 0.5 m under a ceiling falls off as 1/d squared, so at 4.5 m it delivers about a twentieth
+  // of what it delivers at 1 m: the ceiling came out lit in three pools with black stripes between
+  // them. A practical every second fitting - 6 m apart with a 9 m range - overlaps the pools
+  // without touching intensity, which would only blow the panels harder.
+  let practicals = 0;
   for (let z = end - 3; z > -end + 1; z -= 3) {
     kit.luminaire(new pc.Vec3(0, ceilingY - 0.01, z));
+    if (practicals % 2 === 0) {
+      const lamp = new pc.Entity(`Corridor_Practical_${z}`);
+      lamp.addComponent("light", {
+        type: "point",
+        color: new pc.Color(0.78, 0.86, 1),
+        intensity: 0.75,
+        range: 9,
+        castShadows: false
+      });
+      lamp.setLocalPosition(0, ceilingY - 0.45, z);
+      app.root.addChild(lamp);
+    }
+    practicals += 1;
   }
 
   // The undercroft: the spine a player actually walks, and the first space after the corridor to be
@@ -1038,6 +1057,18 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
   kit.piece("Floor_Corridor_Terrazzo", new pc.Vec3(half * 2, 0.02, end * 2), new pc.Vec3(0, 0.005, 0), mats.vinyl);
 
   // The pickups stop being glowing boxes: a torch looks like a torch.
+  // A hide spot is a worn patch of the floor, not an object lying on it. The patch is a piece of
+  // the floor material with a darker tint, and the kit's box UVs are in metres, so the terrazzo
+  // carries through it: same chips, same grout, one value darker. No edge, no separate prop.
+  const wornFloor = mats.vinyl.clone();
+  wornFloor.diffuse = new pc.Color(0.24, 0.23, 0.215);
+  wornFloor.update();
+  for (const pickup of level.pickups) {
+    if (!String(pickup.id).startsWith("hide-") || !pickup.entity) continue;
+    const at = pickup.entity.getPosition();
+    kit.piece(`Hide_Patch_${pickup.id}`, new pc.Vec3(0.62, 0.004, 0.62), new pc.Vec3(at.x, 0.017, at.z), wornFloor);
+  }
+
   dressPickups(level.pickups, mats);
   dressFurniture(app, mats);
   dressWasteBags(app, mats);
@@ -1047,14 +1078,14 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
   // hospital corridor actually has; anything we have no model for stays out of the scene rather
   // than sitting there as a coloured cube.
   const corridorProps: PropSpec[] = [
-    { model: "FIX019_red-fire-extinguisher", position: [-1.86, 0.35, 4.2], yaw: 90, role: "paint", maxTriangles: 3000 },
-    { model: "FIX019_red-fire-extinguisher", position: [1.86, 0.35, -7.6], yaw: -90, role: "paint", maxTriangles: 3000 },
+    { model: "FIX019_red-fire-extinguisher", position: [-1.86, 0.35, 4.2], yaw: 90, role: "paint", maxTriangles: 12000 },
+    { model: "FIX019_red-fire-extinguisher", position: [1.86, 0.35, -7.6], yaw: -90, role: "paint", maxTriangles: 12000 },
     { model: "FIX027_evacuation-route-notice", position: [-1.86, 1.55, 2.6], yaw: 90, role: "enamel", maxTriangles: 200 },
-    { model: "ADM008_round-wall-clock", position: [1.86, 2.15, 3.2], yaw: -90, role: "enamel", maxTriangles: 3000 },
-    { model: "ENT010_parent-noticeboard", position: [1.86, 1.45, -2.4], yaw: -90, role: "wood", maxTriangles: 3000 },
-    { model: "CLN011_pedal-rubbish-bin", position: [-1.6, 0, 8.6], yaw: 20, role: "plastic", maxTriangles: 3000 },
-    { model: "CLN011_pedal-rubbish-bin", position: [1.62, 0, -12.4], yaw: -35, role: "plastic", maxTriangles: 3000 },
-    { model: "MAT014_curtain-rail-segment", position: [-1.75, 2.62, 0], yaw: 0, role: "steel", maxTriangles: 3000 },
+    { model: "ADM008_round-wall-clock", position: [1.86, 2.15, 3.2], yaw: -90, role: "enamel", maxTriangles: 12000 },
+    { model: "ENT010_parent-noticeboard", position: [1.86, 1.45, -2.4], yaw: -90, role: "wood", maxTriangles: 12000 },
+    { model: "CLN011_pedal-rubbish-bin", position: [-1.6, 0, 8.6], yaw: 20, role: "plastic", maxTriangles: 12000 },
+    { model: "CLN011_pedal-rubbish-bin", position: [1.62, 0, -12.4], yaw: -35, role: "plastic", maxTriangles: 12000 },
+    { model: "MAT014_curtain-rail-segment", position: [-1.75, 2.62, 0], yaw: 0, role: "steel", maxTriangles: 12000 },
     { model: "cardboardBoxClosed", position: [-1.45, 0, 6.2], yaw: 12, role: "wood", maxTriangles: 600 },
     { model: "cardboardBoxClosed", position: [-1.15, 0, 6.7], yaw: -22, role: "wood", maxTriangles: 600 }
   ];
@@ -1071,20 +1102,20 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
   // was actually in it - a washer, a dryer, a drying rack, a cleaning cupboard, shelving, a mop and
   // a bucket. Baked into the service palette's materials like everything else.
   const laundryProps: PropSpec[] = [
-    { model: "CLN001_front-loading-washing-machine", position: [-10.35, 0, -28.3], yaw: 90, role: "enamel", maxTriangles: 3000 },
-    { model: "CLN002_clothes-dryer", position: [-10.35, 0, -29.35], yaw: 90, role: "enamel", maxTriangles: 3000 },
-    { model: "CLN003_folding-drying-rack", position: [-8.9, 0, -32.2], yaw: 12, role: "steel", maxTriangles: 3000 },
-    { model: "CLN004_laundry-basket", position: [-7.4, 0, -27.4], yaw: -18, role: "plastic", maxTriangles: 3000 },
-    { model: "CLN010_lockable-cleaning-cupboard", position: [-2.75, 0, -26.95], yaw: 0, role: "paint", maxTriangles: 3000 },
-    { model: "CLN006_cleaning-bucket", position: [-3.4, 0, -32.6], yaw: 24, role: "plastic", maxTriangles: 3000 },
-    { model: "CLN005_flat-floor-mop", position: [-3.9, 0, -32.3], yaw: 68, role: "wood", maxTriangles: 3000 },
-    { model: "CLN011_pedal-rubbish-bin", position: [-2.6, 0, -33.0], yaw: -12, role: "plastic", maxTriangles: 3000 },
-    { model: "FUR007_deep-toy-bin", position: [-10.4, 0, -31.4], yaw: 90, role: "plastic", maxTriangles: 3000 },
+    { model: "CLN001_front-loading-washing-machine", position: [-10.35, 0, -28.3], yaw: 90, role: "enamel", maxTriangles: 12000 },
+    { model: "CLN002_clothes-dryer", position: [-10.35, 0, -29.35], yaw: 90, role: "enamel", maxTriangles: 12000 },
+    { model: "CLN003_folding-drying-rack", position: [-8.9, 0, -32.2], yaw: 12, role: "steel", maxTriangles: 12000 },
+    { model: "CLN004_laundry-basket", position: [-7.4, 0, -27.4], yaw: -18, role: "plastic", maxTriangles: 12000 },
+    { model: "CLN010_lockable-cleaning-cupboard", position: [-2.75, 0, -26.95], yaw: 0, role: "paint", maxTriangles: 12000 },
+    { model: "CLN006_cleaning-bucket", position: [-3.4, 0, -32.6], yaw: 24, role: "plastic", maxTriangles: 12000 },
+    { model: "CLN005_flat-floor-mop", position: [-3.9, 0, -32.3], yaw: 68, role: "wood", maxTriangles: 12000 },
+    { model: "CLN011_pedal-rubbish-bin", position: [-2.6, 0, -33.0], yaw: -12, role: "plastic", maxTriangles: 12000 },
+    { model: "FUR007_deep-toy-bin", position: [-10.4, 0, -31.4], yaw: 90, role: "plastic", maxTriangles: 12000 },
     { model: "cardboardBoxClosed", position: [-9.9, 0, -26.95], yaw: 34, role: "wood", maxTriangles: 600 },
     // The undercroft corridor itself: what is left against the walls of a service passage.
-    { model: "CLN012_recycling-collection-bin", position: [-1.78, 0, -25.4], yaw: 8, role: "plastic", maxTriangles: 3000 },
+    { model: "CLN012_recycling-collection-bin", position: [-1.78, 0, -25.4], yaw: 8, role: "plastic", maxTriangles: 12000 },
     { model: "cardboardBoxClosed", position: [1.75, 0, -33.6], yaw: -24, role: "wood", maxTriangles: 600 },
-    { model: "ADM001_compact-staff-desk", position: [1.6, 0, -24.4], yaw: -90, role: "wood", maxTriangles: 3000 },
+    { model: "ADM001_compact-staff-desk", position: [1.6, 0, -24.4], yaw: -90, role: "wood", maxTriangles: 12000 },
   ];
 
   void Promise.all([bakeProps(app, kit, corridorProps), bakeProps(app, service, laundryProps)]).then(() => {
@@ -1106,7 +1137,11 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
       applySurface(mats.dado, dado, 2.0, { gloss: 0.34, metalness: 0.02, tint: new pc.Color(0.88, 0.88, 0.85) });
       applySurface(mats.ceilingTile, ceiling, 2.4, { gloss: 0.1, metalness: 0.0, tint: new pc.Color(0.74, 0.74, 0.71) });
       applySurface(mats.floorService, wall, 2.4, { gloss: 0.3, metalness: 0.02, tint: new pc.Color(0.42, 0.43, 0.4) });
-      applySurface(mats.vinyl, floorSurface, 2.0, { gloss: 0.5, metalness: 0.02, tint: new pc.Color(0.76, 0.78, 0.75) });
+      // The terrazzo map measures mean sRGB 209/204/198 - linear albedo about 0.65 before any tint,
+      // which is a floor that behaves like a light source next to 0.1 walls. Real polished terrazzo
+      // is 0.4-0.5, and a hospital floor walked on for twenty years less than that. The map stays;
+      // the tint brings the product down to a plausible 0.45 and the gloss off the blown pool.
+      applySurface(mats.vinyl, floorSurface, 2.0, { gloss: 0.34, metalness: 0.02, tint: new pc.Color(0.42, 0.43, 0.41) });
       // The leaf, frame and skirting reuse those sets with their own paint, so nothing reads plastic.
       applySurface(mats.doorLeaf, wall, 1.2, { gloss: 0.24, metalness: 0.0, tint: new pc.Color(0.46, 0.51, 0.47) });
       applySurface(mats.skirting, dado, 0.8, { gloss: 0.3, metalness: 0.02, tint: new pc.Color(0.24, 0.25, 0.23) });

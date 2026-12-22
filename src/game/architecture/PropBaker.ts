@@ -36,6 +36,8 @@ export interface BakeResult {
   placed: number;
   triangles: number;
   failed: Array<{ model: string; reason: string }>;
+  /** Props over their ceiling. Reported, not skipped: a baked prop costs no draw call. */
+  heavy: Array<{ model: string; triangles: number; budget: number }>;
 }
 
 /** What the baker needs from the kit: somewhere to put the geometry. */
@@ -96,7 +98,7 @@ function readMesh(mesh: pc.Mesh): { positions: Float32Array; normals: Float32Arr
  * before the meshes are finalised.
  */
 export async function bakeProps(app: pc.Application, target: BakeTarget, specs: PropSpec[]): Promise<BakeResult> {
-  const result: BakeResult = { placed: 0, triangles: 0, failed: [] };
+  const result: BakeResult = { placed: 0, triangles: 0, failed: [], heavy: [] };
 
   for (const spec of specs) {
     const file = spec.model.endsWith(".glb") ? spec.model : `${spec.model}.glb`;
@@ -121,10 +123,12 @@ export async function bakeProps(app: pc.Application, target: BakeTarget, specs: 
     for (const component of entity.findComponents("render") as pc.RenderComponent[]) {
       for (const instance of component.meshInstances) triangles += (instance.mesh?.indexBuffer?.[0]?.numIndices ?? 0) / 3;
     }
+    // The ceiling protects draw calls and materials, and a baked prop costs neither: it is merged
+    // into the shell, one draw call, no new material. Skipping to stay under a triangle count
+    // bought nothing and cost the laundry its washing machine, dryer and cupboard. Anything over
+    // its ceiling is now named and baked anyway; an empty room is the worse outcome.
     if (spec.maxTriangles && triangles > spec.maxTriangles) {
-      entity.destroy();
-      result.failed.push({ model: file, reason: `${Math.round(triangles)} triangles over the ${spec.maxTriangles} budget` });
-      continue;
+      result.heavy.push({ model: file, triangles: Math.round(triangles), budget: spec.maxTriangles });
     }
 
     let baked = 0;
@@ -148,6 +152,9 @@ export async function bakeProps(app: pc.Application, target: BakeTarget, specs: 
     result.triangles += Math.round(triangles);
   }
 
+  for (const heavy of result.heavy) {
+    console.warn(`[props] ${heavy.model}: ${heavy.triangles} triangles over the ${heavy.budget} budget, baked anyway`);
+  }
   if (result.failed.length) {
     for (const failure of result.failed) console.warn(`[props] ${failure.model}: ${failure.reason}`);
   }
