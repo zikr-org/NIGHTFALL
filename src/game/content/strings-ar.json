@@ -2,12 +2,6 @@
   "note": "Approved player-facing Arabic. Change this file deliberately, in the same commit as the string.",
   "strings": [
     {
-      "text": "(صرخة مقطوعة)",
-      "where": [
-        "src/game/systems/CompanionVoice.ts"
-      ]
-    },
-    {
       "text": "03:14 — نداء الغرفة C-12 اشتغل لوحده. الغرفة فاضية من ساعة ما نقلوا سريرها لتحت. فصلت النداء من اللوحة، لكنه رجع بعد دقايق. مع النداء التالت، المولد وقف تاني.\\n\\nملاحظة بخط اليد: محدش يفتح باب الخدمة قبل ما الأمن يرجع.",
       "where": [
         "src/game/Game.ts"

@@ -78,7 +78,6 @@ const LINES: Record<CompanionLineId, CompanionLine> = {
   }
 };
 
-import { DEBUG_READOUTS } from "../debug";
 
 const VOICE_TAG = "صوت مُولَّد";
 
@@ -95,7 +94,6 @@ const CLIPPED: ReadonlySet<CompanionLineId> = new Set([
 export class CompanionVoice {
   private readonly lineElement = document.querySelector<HTMLElement>("#companion-line");
   private readonly textElement = document.querySelector<HTMLElement>("#companion-line-text");
-  private readonly glossElement = document.querySelector<HTMLElement>("#companion-line-gloss");
   private readonly tagElement = document.querySelector<HTMLElement>("#companion-line-tag");
   private hideTimer = 0;
 
@@ -124,10 +122,9 @@ export class CompanionVoice {
   /** The one wordless sound she makes. It is never processed, pitched or filtered. */
   scream(): void {
     if (this.textElement) this.textElement.textContent = "— صرخة —";
-    if (this.glossElement) {
-      this.glossElement.textContent = DEBUG_READOUTS ? "(صرخة مقطوعة)" : "";
-      this.glossElement.hidden = !DEBUG_READOUTS;
-    }
+    // Nothing goes under her line. The gloss that used to sit here was her English translation,
+    // shown in dev and harness builds - and a harness APK is a build that reaches a phone, so
+    // English reached a frame that was about to ship. A line with Arabic shows Arabic.
     if (this.lineElement) this.lineElement.hidden = false;
     this.hideTimer = 3;
   }
@@ -140,12 +137,6 @@ export class CompanionVoice {
 
   private show(line: CompanionLine): void {
     if (this.textElement) this.textElement.textContent = line.arabic;
-    // The gloss is her line in English, kept as a translation aid for the person writing
-    // her. A player reading Egyptian Arabic does not need it.
-    if (this.glossElement) {
-      this.glossElement.textContent = DEBUG_READOUTS ? line.english : "";
-      this.glossElement.hidden = !DEBUG_READOUTS || !line.english;
-    }
     if (this.lineElement) this.lineElement.hidden = false;
     // Rough read time: Arabic at about 11 characters a second, with a floor of 3 s.
     this.hideTimer = Math.max(3, line.arabic.length / 11);
