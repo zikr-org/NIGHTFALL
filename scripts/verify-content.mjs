@@ -270,8 +270,22 @@ for (const record of licenceRecords.filter((row) => !needsNoCredit(row.licence))
     `Built bundle is missing the credit line for ${record.file}: ${record.line}`
   );
 }
-for (const dropped of readNotUsed("public/models")) {
-  assert.ok(bundleText.includes(dropped.reason), `Built bundle is missing the reason ${dropped.model} was dropped.`);
+const dropped = readNotUsed("public/models");
+// A reason that is missing from the bundle has two possible causes, and they need different fixes:
+// the panel stopped rendering dropped rows, or the bundle predates the register. Count how many of
+// the reasons are in the bundle at all - none means the payload is not there, which is a stale
+// dist rather than a rendering regression, and saying so saves a whole build cycle.
+const reasonsPresent = dropped.filter((row) => bundleText.includes(row.reason)).length;
+for (const row of dropped) {
+  assert.ok(
+    bundleText.includes(row.reason),
+    reasonsPresent === 0
+      ? `The built bundle carries none of the ${dropped.length} dropped-model reasons, so it was built `
+        + `before this register. Rebuild (vite build) and verify again - this is a stale dist, not a `
+        + `missing reason. First one checked: ${row.model}.`
+      : `Built bundle is missing the reason ${row.model} was dropped, while ${reasonsPresent} of `
+        + `${dropped.length} others are present - so the panel is dropping this row, not the bundle.`
+  );
 }
 
 // A skinned mesh is placed by its joints, not by its node transform. Anything that reports

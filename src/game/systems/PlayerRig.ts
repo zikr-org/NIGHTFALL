@@ -139,7 +139,12 @@ export function createPlayerBody(
         // registered both pass for a working build: a greybox survivor in a screenshot looks
         // exactly like a build. So this is loud, and it is recorded where a packaged build can
         // be asked about it instead of being judged by eye.
-        const reason = error instanceof Error ? error.message : String(error ?? "no resource");
+        // PlayCanvas declares this callback's error as a string or null, so an instanceof on it
+        // does not typecheck - and the branch that reports the failure must compile, because it is
+        // the only thing that tells a greybox survivor apart from a working build. Read a message
+        // off an Error if one arrives, otherwise use the string, otherwise say there was no
+        // resource at all.
+        const reason = (error as { message?: string } | null)?.message ?? (error ? String(error) : "no resource");
         console.error(`[player] ${modelUrl} failed to load, keeping the procedural body: ${reason}`);
         (window as unknown as { __nfPlayerModel?: unknown }).__nfPlayerModel = {
           url: modelUrl, loaded: false, reason
