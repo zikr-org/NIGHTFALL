@@ -350,9 +350,9 @@ export async function applyHospitalLook(app: pc.Application, level: GrayboxScene
     bumpiness: 0.2,
     // Same value as the kit's own dado: the ward band and the corridor band have to read as one
     // material, and this is the surface the torch is pointed at.
-    glossBase: 0.02,
+    glossBase: 0.0,
     metalness: 0.02,
-    tint: new pc.Color(0.68, 0.68, 0.65)
+    tint: new pc.Color(0.62, 0.62, 0.59)
   } : null;
 
   const { wall, floor, concrete, trim } = level.materials;

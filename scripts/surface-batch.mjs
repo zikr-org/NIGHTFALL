@@ -55,7 +55,7 @@ for (let i = 0; i < 150; i += 1) {
   await sleep(1000);
 }
 log(`architecture done=${architectureDone} handle=${handle}`);
-await sleep(6000);
+await sleep(3000);
 
 // Hide everything that is interface rather than scene, once and then on a timer.
 await page.evaluate(() => {
@@ -168,7 +168,7 @@ for (const shot of SPEC.shots) {
     if (setup) { try { probe = String(new Function("nf", setup)(nf)); } catch (e) { probe = `SETUP_ERROR ${e.message}`; } }
     return { torch: nf.flashlight.isOn, at: `${x},${y},${z}`, probe };
   }, { freecam: shot.freecam, torch: Boolean(shot.torch), setup: shot.setup ?? "" });
-  await sleep(2000);
+  await sleep(1500);
   const file = `${OUT}/${SPEC.prefix}-${shot.name}.png`;
   await page.screenshot({ path: file });
   log(`shot ${file} torch=${state.torch} at=${state.at} probe=${state.probe}`);

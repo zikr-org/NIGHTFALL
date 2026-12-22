@@ -1239,21 +1239,6 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
       kit.piece("Ward_Monitor_Case", new pc.Vec3(0.34, 0.26, 0.1), new pc.Vec3(monX, 1.4, monZ), cabinetMat);
       kit.piece("Ward_Monitor_Screen", new pc.Vec3(0.29, 0.2, 0.02), new pc.Vec3(monX - cell.side * 0.06, 1.4, monZ), screenMat);
 
-      // Tubes, on the one bed that has a patient in it. A bed with tubes in it reads as a patient;
-      // a bed with a body on it reads as a prop. Axis-aligned boxes, no new material.
-      if (occupied) {
-        const chestZ = head - hz * 0.9;
-        // Oxygen: down from the gas panel, along the wall, out over the bed, down to the chest.
-        kit.piece("Ward_Oxygen_Tube", new pc.Vec3(0.02, 0.26, 0.02), new pc.Vec3(wallOut(0.14), 1.27, head - hz * 0.12), paperMat);
-        kit.piece("Ward_Oxygen_Tube", new pc.Vec3(0.02, 0.02, 0.4), new pc.Vec3(wallOut(0.14), 1.14, head - hz * 0.32), paperMat);
-        kit.piece("Ward_Oxygen_Tube", new pc.Vec3(Math.abs(bedX - wallOut(0.14)), 0.02, 0.02), new pc.Vec3((bedX + wallOut(0.14)) / 2, 1.14, chestZ), paperMat);
-        kit.piece("Ward_Oxygen_Tube", new pc.Vec3(0.02, 0.24, 0.02), new pc.Vec3(bedX, 1.02, chestZ), paperMat);
-        // The monitor lead: from the case down to the chest.
-        kit.piece("Ward_Monitor_Lead", new pc.Vec3(0.015, 0.32, 0.015), new pc.Vec3(monX, 1.22, monZ), binMat);
-        kit.piece("Ward_Monitor_Lead", new pc.Vec3(0.015, 0.015, Math.abs(monZ - chestZ)), new pc.Vec3(monX, 1.06, (monZ + chestZ) / 2), binMat);
-        kit.piece("Ward_Monitor_Lead", new pc.Vec3(Math.abs(bedX - monX), 0.015, 0.015), new pc.Vec3((bedX + monX) / 2, 1.06, chestZ), binMat);
-        kit.piece("Ward_Monitor_Lead", new pc.Vec3(0.015, 0.2, 0.015), new pc.Vec3(bedX, 0.96, chestZ), binMat);
-      }
 
       // EYE LEVEL, which is what a room is actually read by from the doorway. The gas panel is the
       // piece that turns a bare band of wall above a bed into a hospital wall.
@@ -1502,7 +1487,7 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
       // band at or above 240, which reads as a white bar rather than as tile. Dropping the
       // specular and taking the albedo down leaves the tiles readable under the beam without
       // dimming the torch, which is the light the whole game is played by.
-      applySurface(mats.dado, dado, 2.0, { gloss: 0.02, metalness: 0.02, tint: new pc.Color(0.68, 0.68, 0.65) });
+      applySurface(mats.dado, dado, 2.0, { gloss: 0.0, metalness: 0.02, tint: new pc.Color(0.62, 0.62, 0.59) });
       applySurface(mats.ceilingTile, ceiling, 2.4, { gloss: 0.1, metalness: 0.0, tint: new pc.Color(0.74, 0.74, 0.71) });
       applySurface(mats.floorService, wall, 2.4, { gloss: 0.3, metalness: 0.02, tint: new pc.Color(0.42, 0.43, 0.4) });
       // The terrazzo map measures mean sRGB 209/204/198 - linear albedo about 0.65 before any tint,
