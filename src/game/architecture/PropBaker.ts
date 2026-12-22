@@ -55,14 +55,25 @@ const ROOT = "/models/props";
  * model's own material names are read and mapped to the room's palette, and the prop's declared
  * role is only the fallback for parts we cannot name.
  */
+const unmatchedParts = new Set<string>();
+
 export function roleForPart(materialName: string, fallback: PropRole): PropRole {
   const name = (materialName || "").toLowerCase();
   if (/glass|screen|mirror|window|visor/.test(name)) return "glass";
   if (/metal|steel|chrome|silver|alumin|iron|brass/.test(name)) return "steel";
+  if (/graphite|perforat|mesh|grille|grill/.test(name)) return "plastic";
   if (/black|dark|rubber|plastic|grey|gray|charcoal/.test(name)) return "plastic";
   if (/wood|mdf|board|card|paper/.test(name)) return "wood";
   if (/fabric|cloth|textile|leather|cushion|linen/.test(name)) return "fabric";
   if (/white|paint|enamel|ceramic|porcelain/.test(name)) return "enamel";
+  // The fallback used to be silent, which is how a graphite bezel and a perforated drum were baked
+  // as enamel on every prop that had them: the part is not wrong enough to look wrong on a dark
+  // prop, and nothing ever said a word. One warning per distinct part name, so a bake names the
+  // gap instead of hiding it behind the prop's declared role.
+  if (name && !unmatchedParts.has(name)) {
+    unmatchedParts.add(name);
+    console.warn(`[props] no role rule for part "${name}", falling back to ${fallback}`);
+  }
   return fallback;
 }
 
