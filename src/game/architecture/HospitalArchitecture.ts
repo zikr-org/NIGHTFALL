@@ -1063,6 +1063,28 @@ function applySurface(material: pc.StandardMaterial, surface: LoadedSurface, met
  * Installation.
  * ------------------------------------------------------------------------------------------- */
 
+/**
+ * What the shell actually put in the scene, in one line the console keeps.
+ *
+ * A packaged build strips the harness handle, so every number anyone has taken tonight came from a
+ * harness. Console lines survive into production, so these two counts can be read where the player
+ * is - and a build that reports a shell of zero meshes is a build that says so out loud instead of
+ * looking fine from the outside.
+ */
+function reportShell(app: pc.Application, phase: string): void {
+  let arch = 0;
+  let meshes = 0;
+  const walk = (node: pc.GraphNode): void => {
+    if (/^Arch_/.test(node.name)) arch++;
+    const render = (node as pc.Entity).render;
+    if (render) meshes += render.meshInstances.length;
+    for (const child of node.getChildren()) walk(child);
+  };
+  walk(app.root);
+  const at = typeof performance !== "undefined" ? Math.round(performance.now()) : -1;
+  console.info(`[shell] ${phase}: ${arch} arch meshes, ${meshes} mesh instances, at ${at} ms`);
+}
+
 export interface ArchitectureHandle {
   /** How many modules the kit placed, for the report and for the PR. */
   readonly modules: number;
@@ -1777,6 +1799,7 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
   // nothing about them depends on a prop. The props bake behind this and are merged in afterwards.
   kit.finalize();
   service.finalize();
+  reportShell(app, "install");
 
   void Promise.all([bakeProps(app, kit, corridorProps), bakeProps(app, service, laundryProps)]).then(() => {
     kit.finalize();
@@ -1786,6 +1809,7 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
     // The scene says when it is finished, so anything that counts it does not have to guess a
     // second. A census on a fixed wait landed inside the bake and reported six meshes missing
     // that had not arrived yet; the same six-mesh shape as a false alarm earlier, from a clock.
+    reportShell(app, "props");
     (app as unknown as { __shellReady?: boolean }).__shellReady = true;
   });
 
