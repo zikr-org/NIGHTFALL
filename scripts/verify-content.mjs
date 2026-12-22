@@ -173,6 +173,18 @@ assert.ok(game.includes("companion.markDead(true)"), "A restored death must be f
 assert.ok(companionSystem.includes("if (this.state !== \"trapped\") return;\n    this.met = true;"),
   "rescue() must refuse to revive a companion who is already dead.");
 assert.ok(html.includes('id="victory-body"'), "The victory panel needs a body that the alone ending can rewrite.");
+
+// The list and the pointer have to agree. A set conditional step is the next thing to do even
+// though it is appended last, or the counter says eight while the active line points at a step he
+// finished twenty minutes ago.
+assert.ok(objectives.includes("conditionalPending"), "The active line must prefer a set conditional step over the first incomplete one.");
+// The never-met line is a transition on the insist, not a death warning: a sound he cannot place,
+// then the panel that explains it. It must never be reachable from onDeath.
+assert.ok(game.includes("if (!companion.hasMet)") && game.includes("صوت باب بيتقفل ورايا"),
+  "The never-met insist must say its line before the panel.");
+const onDeathBlock = game.slice(game.indexOf("onDeath: () =>"), game.indexOf("onDeath: () =>") + 900);
+assert.ok(!onDeathBlock.includes("صوت باب بيتقفل"),
+  "The never-met line belongs on the insist, not on the death warning.");
 assert.ok(checkpoint.includes("data.hasGeneratorFuse === undefined"), "Existing version-1 saves must remain valid.");
 assert.equal(manifest.display, "standalone", "PWA display mode must remain standalone.");
 assert.ok(manifest.icons?.some((icon) => icon.src === "/nightfall-icon.svg"), "PWA icon is missing.");

@@ -57,7 +57,11 @@ export class ObjectiveSystem {
     const steps = STEPS.filter((step) => !step.conditional || (step.conditional === "yassin" && state.yassinRequired));
     const completed = steps.map((step) => flags[step.id] ?? false);
     const done = completed.filter(Boolean).length;
-    const next = steps.find((_, index) => !completed[index]);
+    // A set conditional step is the next thing to do, even though it is appended at the end of the
+    // list. The list and the pointer have to agree: a counter that says eight while the active line
+    // still points at a step he finished twenty minutes ago is worse than no counter at all.
+    const conditionalPending = steps.find((step, index) => Boolean(step.conditional) && !completed[index]);
+    const next = conditionalPending ?? steps.find((_, index) => !completed[index]);
 
     if (this.activeElement) {
       this.activeElement.textContent = next ? next.title.toUpperCase() : "خرجت من المستشفى";

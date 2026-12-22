@@ -404,3 +404,15 @@ Two observations recorded, not fixed:
 - The first furnishing pass hung the call panels 0.13 m inside the outer wall's plaster because
   the wall is centred on `wardOuterX` and the panels were placed at `wardOuterX - 0.02`. Anything
   else hung on that wall must come off the face at `wardOuterX - wallThickness / 2`.
+
+## Two doors, and only one of them is the linen store
+
+Walking the ending in a harness cost twenty minutes to this, so it is written down. `lower-store-door`
+is Yassin's door: opening it requires `companion.isPresent` already, because he is behind it and she is
+the one who knows he is there. The linen store is `openLinenDoor`, which is what calls
+`companion.rescue()` and sets `hasMet`. A harness that teleports to `lower-store-door` and presses
+interact therefore gets nothing - no prompt change, no rescue - and it reads as a broken interaction
+rather than as the wrong door. Open the linen store first, then walk to the exit.
+
+The other thing this walk taught: a teleport that lands inside a pickup's own origin clears the
+interaction prompt. Stand a step in front of it, not on it.

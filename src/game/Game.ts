@@ -123,11 +123,13 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       // does. His line is a fact about the building - a door closing behind him while his hands are
       // full of the exit - and it pairs with the never-found body that says the door shut on what
       // was inside.
-      if (warning) {
+      // Only a player who met her is told he lost her. A player who never opened the store gets
+      // his line at the insist instead, as a transition before the panel - a sound he cannot place,
+      // then the fact that explains it - because a death warning would arrive after the panel had
+      // already told him, and he has nobody to have lost.
+      if (warning && companion.hasMet) {
         warning.hidden = false;
-        warning.textContent = companion.hasMet
-          ? "ليليان ضاعت — انت لوحدك هنا"
-          : "صوت باب بيتقفل ورايا. مش اللي في إيدي.";
+        warning.textContent = "ليليان ضاعت — انت لوحدك هنا";
       }
     }
   });
@@ -362,10 +364,23 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
             const insisted = yassinRequired && Date.now() - exitWarningAt >= EXIT_INSIST_MS;
             if (insisted) {
               companion.leave();
-              applyEnding(true, companion.hasMet);
-              escaped = true;
-              soundscape.playCue("escape");
-              refreshProgressHud();
+              if (!companion.hasMet) {
+                // A player who never opened the store is not told he lost someone. He gets a sound
+                // he cannot place, and then the panel gives him the fact that explains it - in that
+                // order, which is the only order the pair works in.
+                say("صوت باب بيتقفل ورايا. مش اللي في إيدي.");
+                window.setTimeout(() => {
+                  applyEnding(true, companion.hasMet);
+                  escaped = true;
+                  soundscape.playCue("escape");
+                  refreshProgressHud();
+                }, 1200);
+              } else {
+                applyEnding(true, companion.hasMet);
+                escaped = true;
+                soundscape.playCue("escape");
+                refreshProgressHud();
+              }
             } else {
               // Names the place, says a man is behind a door in it, and puts it on the list, so
               // the information cannot be missed even if the ledger was never read.
