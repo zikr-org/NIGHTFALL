@@ -36,8 +36,17 @@ export function lightHospital(app: pc.Application): LightingPass {
     // Tighten each practical into a pool: the corridor should be bright under a fixture
     // and genuinely dark between them, not evenly washed.
     const practical = (entity as pc.Entity & { light: pc.LightComponent }).light;
+    // 1.5 over a 6.5 m range is what blew the wardrobe corner white: a point light 2.6 m above a
+    // floor at 0.42 albedo saturates it, and sRGB makes the last stop huge, so the floor read as
+    // paper instead of terrazzo. Measured on a plan view of the ward against the same frame with
+    // this light at zero, the light's own contribution was +150 of 255 on the floor beside the
+    // wardrobe and +0 at 3 m out, so the fix is the intensity, not the range - the range only
+    // trims a tail that is already dark. 0.75 still left the surface under the fixture at 246 of
+    // 255; 0.6 is the value that was measured to put it back under the clip and let the material
+    // read. A practical 2.6 m over white linen has very little headroom, which is why the number is
+    // low rather than the fixture being moved.
     practical.range = 6.5;
-    practical.intensity = 1.5;
+    practical.intensity = 0.6;
 
     // Visible fixture plate just under the ceiling.
     const fixture = new pc.Entity("Light_Fixture");

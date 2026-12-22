@@ -154,6 +154,11 @@ export function dressPickups(pickups: PickupTarget[], mats: ArchitectureMaterial
     // otherwise skip it with its box still standing.
     if (entity && id.startsWith("hide-")) {
       if (entity.render) entity.removeComponent("render");
+      // Its point light goes too. A hide spot used to sit at chest height with a 2.6 m range, so
+      // its lamp was harmless; moved down to the floor to become a patch, the same light became a
+      // bulb lying on the ground, and a floor at 0.45 albedo half a metre under a 0.45-intensity
+      // point light blows to white. That was the white corner, not the fill.
+      if (entity.light) entity.removeComponent("light");
       continue;
     }
     if (!build || !entity || entity.name.startsWith("Prop_")) continue;
