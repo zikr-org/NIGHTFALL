@@ -12,6 +12,22 @@ export const GAME_CONFIG = {
    * which is what used to leave the camera sitting inside doorway walls.
    */
   cameraBodyClearance: 0.12,
+  /**
+   * The shortest boom that still frames a whole person.
+   *
+   * A boom that shortens to keep out of a wall will happily end up a metre from the player's back
+   * and above his head, and from there a 1.76 m body reads as a squat figure with no legs - which is
+   * exactly what the ward frames showed. So the camera is allowed to work for its distance before
+   * it accepts a shorter one: below this length it searches the room, and only takes a shorter boom
+   * when the room genuinely has nothing better.
+   */
+  cameraMinBoom: 2.4,
+  /** Vertical squash tried when the boom is short: the camera comes down to eye level instead of pressing in above him. */
+  cameraFlattenSteps: [1, 0.6, 0.3] as number[],
+  /** Sideways swings, in radians, tried when the boom is short, so a small room's length can be used. */
+  cameraRoomYawSteps: [0, 0.45, -0.45, 0.9, -0.9] as number[],
+  /** How fast the camera commits to a different angle or height when the room forces one. */
+  cameraRoomSearchRate: 6,
   cameraSensitivity: 0.0022,
   /** Orbit angles follow input at this rate; high enough to feel direct, low enough to de-jitter touch drag. */
   cameraLookRate: 30,

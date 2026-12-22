@@ -32,6 +32,12 @@ export class ThirdPersonCamera {
   private readonly clearProbe = new pc.Vec3();
   /** 1 = full boom, less when a wall sits between the camera and the player. */
   private boomScale = 1;
+  /** How far the camera has committed to a flatter boom, 0..1 of the configured step. */
+  private roomFlatten = 1;
+  /** How far the camera has swung sideways to find the room's length, radians. */
+  private roomYaw = 0;
+  private readonly searchOffset = new pc.Vec3();
+  private readonly searchDirection = new pc.Vec3();
   private fov = GAME_CONFIG.cameraFov;
   private initialised = false;
   private rigFade = 1;
@@ -120,37 +126,66 @@ export class ThirdPersonCamera {
       Math.cos(this.yaw) * horizontal
     );
 
-    const length = this.offset.length();
+    let length = this.offset.length();
     if (length < 1e-4) return;
     this.direction.copy(this.offset).mulScalar(1 / length);
 
-    let allowed = length;
-    const hit = raycastBoxes(this.lookAt, this.direction, length + GAME_CONFIG.cameraCollisionPadding, this.colliders);
-    if (hit !== null) allowed = Math.min(allowed, hit - GAME_CONFIG.cameraCollisionPadding);
+    let allowed = this.clearanceAlong(this.direction, length);
 
-    // Sample above and below the boom as well as along it. A single ray goes straight through
-    // a doorway and leaves the camera in the next room looking through the opening, which is
-    // what made the exit vestibule read as two thirds flat wall.
-    const fanHeight = GAME_CONFIG.cameraOcclusionFanHeight;
-    for (const sign of [-1, 1]) {
-      this.fanTarget
-        .copy(this.lookAt)
-        .add(this.direction.clone().mulScalar(length));
-      this.fanTarget.y += sign * fanHeight;
-      this.fanDirection.sub2(this.fanTarget, this.lookAt);
-      const fanLength = this.fanDirection.length();
-      if (fanLength < 1e-4) continue;
-      this.fanDirection.mulScalar(1 / fanLength);
-      const fanHit = raycastBoxes(this.lookAt, this.fanDirection, fanLength + GAME_CONFIG.cameraCollisionPadding, this.colliders);
-      if (fanHit === null) continue;
-      // Project the fan hit back onto the boom axis, so the two tests stay in one unit.
-      const alongBoom = (fanHit - GAME_CONFIG.cameraCollisionPadding) * (length / fanLength);
-      allowed = Math.min(allowed, alongBoom);
+    // A boom that is only shortening to keep out of a wall is a boom that is about to press into the
+    // player's back from above, which is the worst angle a human body can be seen from: legs
+    // foreshortened, shoulders widened, a 1.76 m man reading as a squat figure. Before accepting a
+    // short boom, look for a direction the room can actually give: come down towards eye level, and
+    // swing left or right. A ward is short behind him and long across, and the camera should use the
+    // long way round rather than sit at the minimum.
+    if (allowed < GAME_CONFIG.cameraMinBoom) {
+      let bestAllowed = allowed;
+      let bestFlatten = 1;
+      let bestYaw = 0;
+      const distance = GAME_CONFIG.cameraDistance + sprintAmount * GAME_CONFIG.cameraSprintDistance;
+      const horizontal = Math.cos(this.pitch) * distance;
+      const baseY = GAME_CONFIG.cameraHeight - GAME_CONFIG.cameraPivotHeight + Math.sin(this.pitch) * distance;
+      for (const flatten of GAME_CONFIG.cameraFlattenSteps) {
+        for (const yawStep of GAME_CONFIG.cameraRoomYawSteps) {
+          if (flatten === 1 && yawStep === 0) continue;
+          this.searchOffset.set(
+            Math.sin(this.yaw + yawStep) * horizontal,
+            baseY * flatten,
+            Math.cos(this.yaw + yawStep) * horizontal
+          );
+          const candidateLength = this.searchOffset.length();
+          if (candidateLength < 1e-4) continue;
+          this.searchDirection.copy(this.searchOffset).mulScalar(1 / candidateLength);
+          const candidateAllowed = this.clearanceAlong(this.searchDirection, candidateLength);
+          // Strictly better, or better by enough to be worth the move: a 5 cm gain is not worth
+          // swinging the camera across the room for.
+          if (candidateAllowed > bestAllowed + 0.05) {
+            bestAllowed = candidateAllowed;
+            bestFlatten = flatten;
+            bestYaw = yawStep;
+          }
+          if (bestAllowed >= GAME_CONFIG.cameraMinBoom) break;
+        }
+        if (bestAllowed >= GAME_CONFIG.cameraMinBoom) break;
+      }
+      // Commit to the room's answer over a few frames rather than snapping the view sideways.
+      const blend = 1 - Math.exp(-GAME_CONFIG.cameraRoomSearchRate * dt);
+      this.roomFlatten += (bestFlatten - this.roomFlatten) * blend;
+      this.roomYaw += (bestYaw - this.roomYaw) * blend;
+      this.searchOffset.set(
+        Math.sin(this.yaw + this.roomYaw) * horizontal,
+        baseY * this.roomFlatten,
+        Math.cos(this.yaw + this.roomYaw) * horizontal
+      );
+      length = this.searchOffset.length();
+      if (length < 1e-4) return;
+      this.direction.copy(this.searchOffset).mulScalar(1 / length);
+      allowed = this.clearanceAlong(this.direction, length);
+    } else {
+      const relax = 1 - Math.exp(-GAME_CONFIG.cameraRoomSearchRate * dt);
+      this.roomFlatten += (1 - this.roomFlatten) * relax;
+      this.roomYaw += (0 - this.roomYaw) * relax;
     }
-    // Shorten the boom until the camera itself is clear of every wall, down to the player's own
-    // head if that is all the room there is. A fixed minimum distance here is what let the camera
-    // sit inside a doorway wall: the geometry said 0.05 m and the floor said 0.35 m.
-    allowed = Math.max(0, this.clearBoomDistance(this.direction, allowed));
     const targetScale = allowed / length;
 
     // Ease the collapse instead of cutting to it, so a doorway reads as the camera ducking rather
@@ -227,6 +262,34 @@ export class ThirdPersonCamera {
     this.camera.lookAt(this.lookPoint);
 
     this.updateFov(dt, sprintAmount);
+  }
+
+  /**
+   * How far the camera can sit along one direction before a wall stops it.
+   *
+   * One ray along the boom, one above and one below it - a single ray goes straight through a
+   * doorway and leaves the camera in the next room looking through the opening - then a bisection
+   * down to the last clear point, so the endpoint is never inside geometry.
+   */
+  private clearanceAlong(direction: pc.Vec3, length: number): number {
+    let allowed = length;
+    const hit = raycastBoxes(this.lookAt, direction, length + GAME_CONFIG.cameraCollisionPadding, this.colliders);
+    if (hit !== null) allowed = Math.min(allowed, hit - GAME_CONFIG.cameraCollisionPadding);
+
+    const fanHeight = GAME_CONFIG.cameraOcclusionFanHeight;
+    for (const sign of [-1, 1]) {
+      this.fanTarget.copy(this.lookAt).add(direction.clone().mulScalar(length));
+      this.fanTarget.y += sign * fanHeight;
+      this.fanDirection.sub2(this.fanTarget, this.lookAt);
+      const fanLength = this.fanDirection.length();
+      if (fanLength < 1e-4) continue;
+      this.fanDirection.mulScalar(1 / fanLength);
+      const fanHit = raycastBoxes(this.lookAt, this.fanDirection, fanLength + GAME_CONFIG.cameraCollisionPadding, this.colliders);
+      if (fanHit === null) continue;
+      const alongBoom = (fanHit - GAME_CONFIG.cameraCollisionPadding) * (length / fanLength);
+      allowed = Math.min(allowed, alongBoom);
+    }
+    return Math.max(0, this.clearBoomDistance(direction, allowed));
   }
 
   /**
