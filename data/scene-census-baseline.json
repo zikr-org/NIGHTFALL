@@ -1,6 +1,6 @@
 {
-  "entities": 1457,
-  "meshes": 880,
+  "entities": 1465,
+  "meshes": 888,
   "materials": {
     "(unnamed)": 72,
     "Backpack_gen": 1,
@@ -49,10 +49,11 @@
     "corkMat": 1,
     "curtainMat": 1,
     "dado": 57,
-    "darkGlass": 4,
+    "darkGlass": 6,
     "diffuser": 2,
     "doorFrame": 23,
     "doorLeaf": 3,
+    "ductMetal": 3,
     "eye_iris": 1,
     "fabric": 1,
     "fittingShell": 2,
@@ -68,7 +69,7 @@
     "phong1": 1,
     "phong2": 1,
     "phong3": 1,
-    "pipe": 34,
+    "pipe": 35,
     "propEnamel": 5,
     "propFabric": 4,
     "propPlastic": 2,
@@ -84,9 +85,9 @@
     "steelMat": 1,
     "surface": 96,
     "vinyl": 2,
-    "wallPaint": 78,
+    "wallPaint": 80,
     "wardHousing": 20,
     "wood": 12
   },
-  "names": 85
+  "names": 86
 }

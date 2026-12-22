@@ -458,7 +458,10 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   const garageWall = material(new pc.Color(0.34, 0.34, 0.32), 0.92, "wallPaint");
   const garageSteel = material(new pc.Color(0.3, 0.31, 0.32), 0.5, "steel");
   const slabMat = material(new pc.Color(0.4, 0.4, 0.38), 0.95, "concrete");
-  const carBody = material(new pc.Color(0.16, 0.18, 0.2), 0.45, "carBody");
+  // Pale, not near-black. A dark car in a dark garage lit by a torch has nothing to contrast
+  // against and reads as a shape; a pale body catches the torch along its shoulder line and the
+  // windows read as dark against it. Same lesson as the C-12 plate, from the other direction.
+  const carBody = material(new pc.Color(0.52, 0.53, 0.5), 0.3, "carBody");
   const GARAGE = { minX: -14.1, maxX: -2.1, minZ: -27.0, maxZ: -18.0, height: 3.6, shutterZ: -24.9 };
   const garageW = GARAGE.maxX - GARAGE.minX;
   const garageD = GARAGE.maxZ - GARAGE.minZ;
@@ -506,6 +509,10 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   addBox(app, "Garage_Car_Body", new pc.Vec3(-8.5, 0.74, -24.8), new pc.Vec3(4.2, 0.78, 1.72), carBody, colliders);
   addBox(app, "Garage_Car_Cabin", new pc.Vec3(-8.7, 1.42, -24.8), new pc.Vec3(2.1, 0.6, 1.58), carBody);
   addBox(app, "Garage_Car_DoorOpen", new pc.Vec3(-9.9, 1.05, -23.85), new pc.Vec3(1.0, 0.9, 0.08), carBody, undefined, new pc.Vec3(0, 62, 0));
+  // Glass: dark against the pale body, on both sides of the cabin.
+  for (const [index, wz] of [-23.96, -25.64].entries()) {
+    addBox(app, `Garage_Car_Glass_${index}`, new pc.Vec3(-8.7, 1.46, wz), new pc.Vec3(1.86, 0.4, 0.03), darkGlass);
+  }
   for (const [index, [wx, wz]] of [[-10.0, -23.85], [-7.0, -23.85], [-10.0, -25.75], [-7.0, -25.75]].entries()) {
     addBox(app, `Garage_Car_Wheel_${index}`, new pc.Vec3(wx, 0.33, wz), new pc.Vec3(0.66, 0.66, 0.24), trim);
   }
@@ -1142,6 +1149,16 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   addBox(app, "Stairwell_Handrail", new pc.Vec3(STAIR.wallX - 1.1, 1.05, STAIR.z - 0.55), new pc.Vec3(2.3, 0.06, 0.06), trim);
   addBox(app, "Stairwell_HoseReel", new pc.Vec3(landX + 0.6, landY + 0.85, STAIR.z - 1.15), new pc.Vec3(0.4, 0.55, 0.28), trim, colliders);
 
+  // The laundry duct, through the wall the player has to walk around. There is no upper floor in
+  // this building, so a chute was never possible; a 0.6 m square crawl at 1.2 m through the
+  // 0.3 m wall between the laundry and the service passage is the same beat and costs a hole.
+  const ductMat = material(new pc.Color(0.22, 0.23, 0.22), 0.7, "ductMetal");
+  addBox(app, "LaundryDuct_Sill", new pc.Vec3(-2.1, 0.6, -28.6), new pc.Vec3(0.34, 1.2, 0.6), wall, colliders);
+  addBox(app, "LaundryDuct_Head", new pc.Vec3(-2.1, 2.55, -28.6), new pc.Vec3(0.34, 1.5, 0.6), wall, colliders);
+  addBox(app, "LaundryDuct_Lining_N", new pc.Vec3(-2.1, 1.5, -28.88), new pc.Vec3(0.34, 0.6, 0.04), ductMat);
+  addBox(app, "LaundryDuct_Lining_S", new pc.Vec3(-2.1, 1.5, -28.32), new pc.Vec3(0.34, 0.6, 0.04), ductMat);
+  addBox(app, "LaundryDuct_Hopper", new pc.Vec3(-1.78, 1.05, -28.6), new pc.Vec3(0.3, 0.4, 0.72), ductMat, colliders);
+  addBox(app, "LaundryDuct_Flap", new pc.Vec3(-2.32, 1.52, -28.6), new pc.Vec3(0.04, 0.62, 0.62), trim);
   const lowerStoreLight = new pc.Entity("LowerStore_DoorLight");
   lowerStoreLight.addComponent("light", {
     type: "point",
