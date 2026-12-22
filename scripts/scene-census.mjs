@@ -15,7 +15,7 @@
  */
 import puppeteer from "puppeteer-core";
 import { createServer } from "node:http";
-import { readFile, writeFile, mkdir } from "node:fs/promises";
+import { readFile, writeFile, mkdir, readdir } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
 
@@ -33,6 +33,27 @@ if (!existsSync(path.join(dir, "index.html"))) {
   console.error(`[census] FAIL ${dir} has no index.html. Build it before counting it.`);
   process.exit(2);
 }
+
+// The engine identity, asserted rather than reported. PlayCanvas ships a debug build whose internal
+// asserts are stripped from the production one; a harness resolving the debug entry renders a
+// different engine from the one the player gets, and every number it produces looks fine. One
+// debug-only string is enough to tell them apart.
+const assetDir = path.join(dir, "assets");
+const jsAssets = (await readdir(assetDir).catch(() => [])).filter((f) => f.endsWith(".js"));
+if (!jsAssets.length) {
+  console.error(`[census] FAIL no JavaScript assets under ${assetDir}. Nothing to count and no engine to identify.`);
+  process.exit(2);
+}
+let debugEngine = false;
+for (const file of jsAssets) {
+  const text = await readFile(path.join(assetDir, file), "utf8");
+  if (text.includes("does not match already set streams")) debugEngine = true;
+}
+if (debugEngine) {
+  console.error("[census] FAIL the bundle under test carries PlayCanvas's DEBUG engine - its asserts are not in the shipped engine, so anything measured here is measured on a different engine from the player's.");
+  process.exit(6);
+}
+console.log(`[census] engine: production playcanvas (${jsAssets.length} js asset(s), no debug-only assert present)`);
 
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".wasm": "application/wasm", ".png": "image/png", ".glb": "model/gltf-binary", ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".wav": "audio/wav" };
 const server = createServer(async (req, res) => {
