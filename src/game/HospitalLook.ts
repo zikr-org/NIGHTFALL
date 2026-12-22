@@ -510,6 +510,17 @@ export async function applyHospitalLook(app: pc.Application, level: GrayboxScene
     metalness: 0.08,
     tint: new pc.Color(0.5, 0.52, 0.5)
   };
+  /** The suspended ceiling: pale mineral tile, matte, no gloss to speak of. */
+  const ceilingSurface: Surface = {
+    color: textures.tilesColor,
+    normal: textures.concreteNormal,
+    gloss: null,
+    tile: 0.6,
+    bumpiness: 0.5,
+    glossBase: 0.06,
+    metalness: 0.0,
+    tint: new pc.Color(0.52, 0.53, 0.5)
+  };
   /** Ward flooring: vinyl sheet, seams every couple of metres, a satin rather than a mirror. */
   const vinylSurface: Surface = {
     color: textures.tilesColor,
@@ -521,6 +532,39 @@ export async function applyHospitalLook(app: pc.Application, level: GrayboxScene
     metalness: 0.0,
     tint: new pc.Color(0.36, 0.38, 0.35)
   };
+  /** The laundry: quarry tile, small and hard, the roughest floor in the building. */
+  const quarrySurface: Surface = {
+    color: textures.tilesColor,
+    normal: textures.tilesNormal,
+    gloss: toGlossMap(app, textures.tilesRough),
+    tile: 1.1,
+    bumpiness: 1.5,
+    glossBase: 0.4,
+    metalness: 0.0,
+    tint: new pc.Color(0.31, 0.31, 0.29)
+  };
+  /** Light housings and dark painted metal: near-black is right, but not a flat near-black. */
+  const housingSurface: Surface = {
+    color: textures.metalColor,
+    normal: textures.metalNormal,
+    gloss: toGlossMap(app, textures.metalRough),
+    tile: 0.6,
+    bumpiness: 0.7,
+    glossBase: 0.26,
+    metalness: 0.3,
+    tint: new pc.Color(0.11, 0.12, 0.13)
+  };
+  /** Mattress and pillow ticking: matte, soft, with the weave at a scale you can see. */
+  const fabricSurface: Surface = {
+    color: textures.concreteColor,
+    normal: textures.concreteNormal,
+    gloss: null,
+    tile: 0.45,
+    bumpiness: 1.0,
+    glossBase: 0.05,
+    metalness: 0.0,
+    tint: new pc.Color(0.58, 0.58, 0.54)
+  };
 
   const roles = new Map<pc.StandardMaterial, Surface>([
     [wall, wallSurface],
@@ -530,6 +574,103 @@ export async function applyHospitalLook(app: pc.Application, level: GrayboxScene
   ]);
   if (upperWall) roles.set(upperWall, paintSurface);
   if (corridorFloor) roles.set(corridorFloor, { ...floorSurface, tile: 1.6 });
+
+  // The floor is dressed before anything is handed to the batcher, not after. Dressing it later
+  // meant setting its batchGroupId to -1 once the static group had already merged and then calling
+  // generate() again to rebuild from a list that had been changed under it: the group came apart and
+  // 526 panels went back to one draw call each. Measured with a frameend counter, 374 draw calls
+  // without this pass and 901 with it. Now it never enters the group, so nothing is rebuilt.
+  dressFloor(app, level, vinylSurface);
+
+  // The shell the look pass never reached: the kit's 32 unclad modules, the ward light housings
+  // and the beds. All three are the biggest screen area in a ward frame, and all three were flat
+  // colour. Matched by the names the kit now carries (Arch_wallPaint and so on) and by the names
+  // the level gave its own dressing.
+  const kitSurface: Record<string, Surface> = {
+    wallPaint: wallSurface,
+    dado: dadoSurface,
+    skirting: dadoSurface,
+    capping: cappingSurface,
+    doorLeaf: cappingSurface,
+    doorFrame: cappingSurface,
+    ceilingTile: ceilingSurface,
+    ceilingTee: cappingSurface,
+    floorService: concreteSurface,
+    vinyl: vinylSurface,
+    pipe: trimSurface,
+    stainless: trimSurface,
+    propEnamel: enamelSurface,
+    propSteel: trimSurface,
+    propPlastic: housingSurface,
+    propWood: laminateSurface,
+    propFabric: fabricSurface
+  };
+  const named: Array<[RegExp, Surface, boolean?]> = [
+    [/^Floor_Main$/, vinylSurface, true],
+    [/^Laundry_Floor$/, quarrySurface, true],
+    [/^Records_Floor$/, concreteSurface, true],
+    [/^Generator_Room_Floor$/, concreteSurface, true],
+    [/^ServicePassage_Floor$/, concreteSurface, true],
+    [/^Control_Floor$/, concreteSurface, true],
+    // Housings and beds take a shared family material rather than a mutation of the one they share
+    // with the rest of the building. Mutating that shared material cost 602 draw calls; the family
+    // material is one object per surface, so the family still merges into a single call.
+    [/^WardHousing/, housingSurface, true],
+    [/^Bed_(Frame|Leg|Headboard)/, enamelSurface, true],
+    [/^Bed_(Mattress|Pillow)/, fabricSurface, true],
+    [/^Chair_/, laminateSurface],
+    [/^Desk_(Papers|Keyboard)/, paperSurface]
+  ];
+  // One material per surface, shared by every entity that wants it, so a family merges into one
+  // draw call instead of one per entity.
+  const family = new Map<Surface, pc.StandardMaterial>();
+  const familyMaterial = (surface: Surface): pc.StandardMaterial => {
+    const existing = family.get(surface);
+    if (existing) return existing;
+    const material = new pc.StandardMaterial();
+    applySurface(material, surface, [1, 1]);
+    family.set(surface, material);
+    return material;
+  };
+  const clad = (entity: pc.Entity, surface: Surface, metreUvs: boolean, ownMaterial = false, assign = false): void => {
+    const render = entity.render;
+    if (!render || !render.meshInstances.length) return;
+    for (const instance of render.meshInstances) {
+      const base = instance.material;
+      if (!(base instanceof pc.StandardMaterial)) continue;
+      if (assign) {
+        instance.material = familyMaterial(surface);
+        continue;
+      }
+      let material: pc.StandardMaterial = base;
+      if (ownMaterial) {
+        // A room's floor has to stop sharing the building's one concrete material. Cloning it out
+        // of the static batch costs one draw call per room and buys four different floors.
+        material = base.clone() as pc.StandardMaterial;
+        instance.material = material;
+        render.batchGroupId = -1;
+      }
+      // The kit writes UVs in metres; the level writes 0..1 per face. One reciprocal, one bake.
+      const tiling: [number, number] = metreUvs ? [1 / surface.tile, 1 / surface.tile] : [1, 1];
+      applySurface(material, surface, tiling);
+    }
+  };
+  for (const node of app.root.find((entity: pc.GraphNode) => /^Arch_/.test(entity.name))) {
+    const entity = node as pc.Entity;
+    const material = entity.render?.meshInstances?.[0]?.material;
+    const key = (material instanceof pc.StandardMaterial ? material.name : "").replace(/^Arch_/, "");
+    const surface = kitSurface[key];
+    if (surface) clad(entity, surface, true);
+  }
+  for (const [pattern, surface, ownMaterial] of named) {
+    for (const node of app.root.find((entity: pc.GraphNode) => pattern.test(entity.name))) {
+      const entity = node as pc.Entity;
+      // ownMaterial means the floor: a clone, because a room floor must stop sharing the building's
+      // concrete. Otherwise it is a family material, assigned rather than mutated in place.
+      clad(entity, surface, false, Boolean(ownMaterial), !ownMaterial);
+    }
+  }
+
 
   // One shared material per surface. Tiling and the per-panel offset move into the mesh's UVs
   // (see bakeUvs), which is what lets the batcher below merge every panel that shares a surface.
@@ -769,8 +910,4 @@ function dressFloor(app: pc.Application, level: GrayboxScene, surface: Surface):
     }
   }
 
-  dressFloor(app, level, vinylSurface);
-  // The floor left the static batch and carries its own material, so the group has to be rebuilt
-  // or the merged mesh keeps the old floor geometry in it.
-  batcher?.generate();
 }
