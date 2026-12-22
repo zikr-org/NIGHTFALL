@@ -191,3 +191,38 @@ a raised budget or the LOD variants (decimated to ~9.5k tris each, 512 px textur
 
 Height is normalised to the creature definition, so the macro `height` value only shapes
 proportions; the final measurement is authoritative.
+
+## 12. Addendum after the creature set (measured, not guessed)
+
+- **The Icosphere bug.** MPFB leaves a helper mesh called `Icosphere` spanning -1..1 m in the
+  scene. It does not render (it sits at the origin behind the body) but it exports into the GLB,
+  so every character file carried a two-metre sphere at the feet. Delete any mesh whose name
+  contains `sphere` before export, and check node names in the verification pass.
+- **Thinning keyframes does not shrink a glTF.** The exporter bakes every frame at the scene fps,
+  so removing keys from the F-curves leaves the file byte-identical. To cut animation size, set
+  `scene.render.fps` to 15 and multiply every keyframe time (and handle) by `15/old_fps`. That
+  took the six-creature set from 4.84 MB to 4.15 MB with no visible change at gameplay distance.
+- **Targets live at** `data/targets/<group>/<name>.target.gz` (1,260 of them: arms, asym, cheek,
+  chin, ears, eyebrows, eyes, expression, feet, forehead, hands, head, hip, legs, macrodetails,
+  mouth, neck, nose, pelvis, stomach, torso). Read the index before naming a target: invented
+  spellings silently fail. Useful ones for a gaunt, wrong face:
+  `l-cheek-inner-decr`, `r-cheek-inner-decr`, `l-cheek-bones-incr`, `r-cheek-bones-incr`,
+  `chin-jaw-drop-decr`, `chin-prognathism-decr`, `eyebrows-angle-down`, `forehead-temple-decr`,
+  `mouth-angles-down`, `mouth-trans-out`, `mouth-scale-horiz-incr`, `mouth-lowerlip-ext-down`.
+- **Asymmetry is what stops a face reading as a person.** `asym-mouth-1-l` and `asym-jaw-1-l`
+  applied on the LEFT ONLY (no right-hand counterpart) turn a sad face into a wrong one. Symmetric
+  expression targets produce a feeling; a feeling is still a person.
+- **Eyes: none.** The base mesh has sockets and no eyeballs. With the target stack the sockets read
+  as dark holes at gameplay distance and up close, which is cheaper and creepier than sunken eyes.
+- **Texture horror pass.** Skin: desaturate toward grey-green, multiply down, two noise octaves
+  (block 9 and block 2) for bruising and fine mottling that survives a head close-up. Cloth:
+  desaturate, darken hard, then blend stains toward dark red (0.17, 0.013, 0.010) - blending, not
+  adding, because adding red to a bright shirt gives pink. Skip `_normal` maps entirely.
+- **What this pipeline cannot do yet:** a hospital gown. A lofted tube around the torso reads as a
+  barrel; measuring the body by height-slices picks up the arms and flares like a lampshade. It
+  needs a shell from the torso cross-section (arm vertices excluded by vertex group), armholes,
+  and shoulder weights on the clavicles.
+- **All-fours pose: unsolved.** IK (chain 2 on forearms and legs, pole targets, sockets read off
+  the posed skeleton) and direct bone-aiming both failed to plant the hands and feet. A quadruped
+  armature, or a proper constraint setup with pole targets placed from the posed skeleton rather
+  than guessed, is the remaining route.
