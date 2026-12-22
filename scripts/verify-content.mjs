@@ -274,6 +274,32 @@ for (const dropped of readNotUsed("public/models")) {
   assert.ok(bundleText.includes(dropped.reason), `Built bundle is missing the reason ${dropped.model} was dropped.`);
 }
 
+// A skinned mesh is placed by its joints, not by its node transform. Anything that reports
+// bounds without skinning therefore reports the rest pose and looks right - which is how a model
+// quantised for compression came to skin to 549 metres while every number in hand said 1.996 and
+// agreed with the build that worked. Size, triangle count and joint count cannot tell the
+// difference; the two sets of bounds can. This is the check that catches it, and it is cheap.
+const modelFiles = readdirSync("public/models").filter((name) => name.endsWith(".glb")).sort();
+assert.ok(modelFiles.length > 0, "No models found under public/models to check.");
+let skinnedModels = 0;
+for (const name of modelFiles) {
+  const bounds = spawnSync(process.execPath, ["scripts/skin-bounds.mjs", `public/models/${name}`], { encoding: "utf8" });
+  assert.strictEqual(bounds.status, 0, `skin-bounds.mjs failed on ${name}: ${bounds.stderr}`);
+  const parsed = bounds.stdout.match(/skins (\d+) .* top (-?[\d.]+)  restTop (-?[\d.]+)/);
+  assert.ok(parsed, `skin-bounds.mjs printed no comparison for ${name}: ${bounds.stdout}`);
+  if (Number(parsed[1]) === 0) continue;
+  skinnedModels += 1;
+  const skinnedTop = Number(parsed[2]);
+  const restTop = Number(parsed[3]);
+  assert.ok(Number.isFinite(skinnedTop) && Number.isFinite(restTop), `${name} has no measurable bounds.`);
+  assert.ok(
+    Math.abs(skinnedTop - restTop) <= 0.03,
+    `${name} skins to ${skinnedTop.toFixed(3)} m but is authored at ${restTop.toFixed(3)} m. `
+    + "A skinned mesh is placed by its joints, so this is the height the player will see, not the one the file reports."
+  );
+}
+assert.ok(skinnedModels > 0, "No skinned model was checked, so the bounds guard proved nothing.");
+
 console.log("NIGHTFALL content verification passed.");
 
 // Every Arabic string the interface can render must be in the approved register

@@ -11,7 +11,8 @@
  */
 
 import { NodeIO } from "@gltf-transform/core";
-import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
+import { ALL_EXTENSIONS, EXTMeshoptCompression } from "@gltf-transform/extensions";
+import { MeshoptEncoder, MeshoptDecoder } from "meshoptimizer";
 import {
   buildRig, inferMap, meshBounds, readTracks, sampleTrack,
   mul, compose, rotationOf, inverseRigid, quatFromMat, qNormalize, qSlerp, m4
@@ -33,7 +34,11 @@ async function main() {
   if (!file) throw new Error("--file is required");
   const only = arg("--clip");
 
-  const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
+  // The shipped model is meshopt compressed, so reading it back needs the decoder or this
+  // tool refuses the exact file it exists to check.
+  const io = new NodeIO()
+    .registerExtensions([...ALL_EXTENSIONS, EXTMeshoptCompression])
+    .registerDependencies({ "meshopt.encoder": MeshoptEncoder, "meshopt.decoder": MeshoptDecoder });
   const doc = await io.read(file);
   const root = doc.getRoot();
   const rig = buildRig(doc, root);

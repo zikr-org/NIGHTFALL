@@ -298,6 +298,8 @@ function buildRig(doc, root) {
   };
 }
 
+const COMPONENT_MAX = { 5120: 127, 5121: 255, 5122: 32767, 5123: 65535, 5125: 4294967295, 5126: 1 };
+
 function meshBounds(root) {
   const min = [Infinity, Infinity, Infinity];
   const max = [-Infinity, -Infinity, -Infinity];
@@ -309,8 +311,12 @@ function meshBounds(root) {
         const acc = prim.getAttribute("POSITION");
         if (!acc) continue;
         const array = acc.getArray();
+        // A quantised model stores positions as normalised integers; reading the raw
+        // array gives numbers in the thousands and a height that is nonsense.
+        const normalised = acc.getNormalized();
+        const scale = normalised ? 1 / COMPONENT_MAX[acc.getComponentType()] : 1;
         for (let i = 0; i < array.length; i += 3) {
-          const vx = array[i], vy = array[i + 1], vz = array[i + 2];
+          const vx = array[i] * scale, vy = array[i + 1] * scale, vz = array[i + 2] * scale;
           const wx = matrix[0] * vx + matrix[4] * vy + matrix[8] * vz + matrix[12];
           const wy = matrix[1] * vx + matrix[5] * vy + matrix[9] * vz + matrix[13];
           const wz = matrix[2] * vx + matrix[6] * vy + matrix[10] * vz + matrix[14];

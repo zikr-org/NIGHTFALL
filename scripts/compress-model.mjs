@@ -7,6 +7,11 @@
  * stored at full precision. meshopt quantises them and re-encodes the buffers, typically to
  * a fifth of the size, and the result is what the runtime decodes at load.
  *
+ * The attributes are left exactly as authored. gltf-transform's meshopt() transform also
+ * quantises them, which is smaller and wrong for a skinned mesh: the vertices are divided
+ * by 32767 and the inverse bind matrices are not, so the character skins to 549 m. Buffer
+ * compression alone is lossless and still halves the file.
+ *
  * This does not decide whether the game can decode it - that has to be tested in a real
  * build with the decoder registered, because a model the runtime cannot decode is a model
  * that does not load at all.
@@ -38,7 +43,14 @@ async function main() {
   const doc = await io.read(file);
 
   await MeshoptEncoder.ready;
-  await doc.transform(meshopt({ encoder: MeshoptEncoder, level }));
+  // Not the meshopt() transform. That one quantises POSITION, and a quantised position on
+  // a skinned mesh is broken: the vertices are divided by 32767 while the inverse bind
+  // matrices are not, so the character skins to a height of 549 m instead of 1.88. Buffer
+  // compression alone leaves every attribute as authored and still halves the file.
+  void meshopt;
+  doc.createExtension(EXTMeshoptCompression)
+    .setRequired(true)
+    .setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.FILTER });
 
   await io.write(out, doc);
 

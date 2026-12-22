@@ -198,14 +198,22 @@ async function main() {
     await io.write(out, doc);
     const check = await io.read(out);
     const checkRoot = check.getRoot();
-    const checkSkin = checkRoot.listSkins()[0];
+    // Every skin, not the first one. A converted FBX carries one skin per mesh, and the
+    // bug this check exists to catch was exactly that ten of eleven were still broken
+    // while skin zero looked perfect.
+    const checkSkins = checkRoot.listSkins();
+    const checkJoints = new Set(checkSkins.flatMap((s) => s.listJoints()));
     result.verified = {
       bytes: fs.statSync(out).size,
-      joints: checkSkin?.listJoints().length ?? 0,
+      skins: checkSkins.length,
+      jointsPerSkin: checkSkins.map((s) => s.listJoints().length),
+      joints: checkSkins[0]?.listJoints().length ?? 0,
       animations: checkRoot.listAnimations().length,
       channels: checkRoot.listAnimations().reduce((sum, a) => sum + a.listChannels().length, 0),
+      everySkinHasOneBindMatrixPerJoint: checkSkins.every((s) => (s.getInverseBindMatrices()?.getCount() ?? 0) === s.listJoints().length),
+      everySkinHasTheSameJoints: checkSkins.every((s) => s.listJoints().length === checkSkins[0]?.listJoints().length),
       everyChannelTargetsAJoint: checkRoot.listAnimations().every((a) => a.listChannels()
-        .every((c) => (checkSkin ? checkSkin.listJoints().includes(c.getTargetNode()) : true))),
+        .every((c) => checkJoints.has(c.getTargetNode()))),
       everyVertexHasWeight: checkRoot.listMeshes().every((m) => m.listPrimitives().every((p) => {
         const w = p.getAttribute("WEIGHTS_0")?.getArray();
         if (!w) return true;
