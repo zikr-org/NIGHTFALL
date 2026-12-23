@@ -563,6 +563,12 @@ assert.ok((game.match(/monsters\.wake\("zombie"\)/g) ?? []).length === 1,
 assert.ok(/id: "zombie"[\s\S]{0,4000}?awakenRadius: 0/.test(rosterSource), "The fighter can still be woken by distance.");
 // The warden follows the light: the torch sets the lure, and his trait is the one that reads it.
 assert.ok(game.includes("monsters.setLure(player.getPosition())"), "The torch does not set a lure.");
+// The warden walks his room, and the room is what starts the round: no trigger, no wake, just a man
+// already doing his job when the player crosses the threshold.
+assert.ok(game.includes("startWardenRound") && game.includes("inControlRoom(player.getPosition())"),
+  "The warden's round does not start when the player enters the control sublevel.");
+assert.ok(game.includes("WARDEN_CIRCUIT") && game.includes('monsters.route("warden"'),
+  "The warden has no circuit to walk.");
 assert.ok((game.match(/monsters\.setLure\(/g) ?? []).length === 1,
   "The lure is set from more than one place.");
 assert.ok(read("src/game/systems/MonsterDirector.ts").includes("setLure(") && read("src/game/systems/MonsterDirector.ts").includes('case "lure"'),

@@ -1,6 +1,6 @@
 import * as pc from "playcanvas";
 import { GAME_CONFIG } from "./config";
-import { createGrayboxLevel } from "./scenes/GrayboxLevel";
+import { CONTROL, createGrayboxLevel } from "./scenes/GrayboxLevel";
 import { FlashlightSystem } from "./systems/FlashlightSystem";
 import { HidingSystem } from "./systems/HidingSystem";
 import { InteractionSystem } from "./systems/InteractionSystem";
@@ -466,6 +466,35 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
    * Either way the patient is audible from the moment he is up - his own drag and moan are the
    * warning, and nothing here can kill him without one.
    */
+  /**
+   * The warden's room, and the round he walks in it.
+   *
+   * The document gives him the breaker: "he has to pull the lever with the Warden in the room,
+   * which means going dark, which means finding the panel by memory while something heavy walks a
+   * circle around him." So he is not a body parked at a spawn and woken by a trigger - he is
+   * walking when the player arrives, and he keeps walking the room for as long as the player is in
+   * it. His trait is the light: a lit torch anywhere in the sublevel pulls him off the round and
+   * straight at it, which is what makes going dark the only way to work the breaker.
+   *
+   * The circuit is the room as built, inside the control sublevel's own bounds (x 5.1..13.1,
+   * z -48.8..-41.5): north of the desk, down the east side clear of the CCTV bank, along the south
+   * wall clear of the switchgear, and back up the west side.
+   */
+  const WARDEN_CIRCUIT = [
+    { x: 6.4, z: -42.4 },
+    { x: 12.2, z: -42.4 },
+    { x: 12.2, z: -46.2 },
+    { x: 6.4, z: -46.2 }
+  ];
+  let wardenRoundStarted = false;
+  const inControlRoom = (position: pc.Vec3): boolean =>
+    position.x >= CONTROL.minX && position.x <= CONTROL.maxX &&
+    position.z >= CONTROL.minZ && position.z <= CONTROL.maxZ;
+  const startWardenRound = (): void => {
+    if (wardenRoundStarted) return;
+    wardenRoundStarted = true;
+    monsters.route("warden", WARDEN_CIRCUIT, { loop: true });
+  };
   const patientInView = (): boolean => {
     const patient = monsters.entityFor("patient");
     if (!patient) return false;
@@ -1141,6 +1170,9 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     // walks to it; put out, it leaves him walking to where it was, so going dark only helps if he
     // also moves. This is the trade the control room is built around.
     if (flashlight.isOn) monsters.setLure(player.getPosition());
+    // He is walking his room before the player is in it, and the moment the player crosses the
+    // threshold the round is his: no trigger, no wake, just a man already doing his job.
+    if (inControlRoom(player.getPosition())) startWardenRound();
     if (patientRiseIn > 0) {
       patientRiseIn -= dt;
       if (patientRiseIn <= 0) risePatient();
