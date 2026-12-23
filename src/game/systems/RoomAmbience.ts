@@ -236,6 +236,27 @@ export class RoomAmbience {
       lfo.start();
     };
 
+    // Air: the one layer every room has, and the one that exists for a measured reason.
+    // Every bed is built from low drones, water and hum - 40 to 520 Hz. On a phone speaker,
+    // which rolls off below about 500 Hz, that is almost silence: modelled on the user's
+    // handset the room floor fell 23 dB below the full-range floor and the building went
+    // quiet between creatures. This band sits at 2.4 kHz where a handset still has output.
+    // It is quiet on a full-range chain by design and carries the room on a phone.
+    const air = noise();
+    if (air) {
+      const band = ctx.createBiquadFilter();
+      band.type = "bandpass";
+      band.frequency.value = 2200;
+      band.Q.value = 0.5;
+      const gain = ctx.createGain();
+      gain.gain.value = 0.2;
+      air.connect(band);
+      band.connect(gain);
+      gain.connect(out);
+      // Slowly, so it reads as air handling and not as tape hiss.
+      slow(gain.gain, 0.07, 0.06);
+    }
+
     switch (bed.kind) {
       case "corridor": {
         const hum = ctx.createGain();
