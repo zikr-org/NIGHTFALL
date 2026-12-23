@@ -54,6 +54,32 @@ const BED_SPACE: Record<AmbienceBed, ReverbSpace> = {
   generator: "concrete"
 };
 
+/**
+ * The air in each room.
+ *
+ * Every bed is built from 40-520 Hz drones, water and hum, and a phone speaker rolls off below
+ * about 500 Hz: modelled on the user's handset, the room floor fell 23 dB and the building went
+ * quiet between creatures. That is what "no sound" sounds like. So each room also gets air, in
+ * the band a handset can actually reproduce.
+ *
+ * It is per room because a building where every room has the same air is one room repeated.
+ * The two bands sit a few semitones apart and drift at different rates, so the layer reads as
+ * air moving rather than as a fixed hiss - a fixed band running for twenty minutes tires the ear
+ * in a way no short measurement shows, and there is no way to measure that from here.
+ */
+const ROOM_AIR: Record<AmbienceBed, { bands: [number, number]; level: number; drift: [number, number]; q: number }> = {
+  //            low band / high band        level   drift rates      band width
+  corridor:  { bands: [1850, 2400], level: 0.20, drift: [0.07, 0.11], q: 0.5 },
+  ward:      { bands: [1500, 2050], level: 0.13, drift: [0.04, 0.07], q: 0.6 },
+  service:   { bands: [1150, 1750], level: 0.17, drift: [0.09, 0.13], q: 0.7 },
+  undercroft:{ bands: [ 850, 1350], level: 0.15, drift: [0.05, 0.09], q: 0.8 },
+  laundry:   { bands: [2500, 3300], level: 0.24, drift: [0.12, 0.17], q: 0.5 },
+  records:   { bands: [1400, 1950], level: 0.10, drift: [0.03, 0.06], q: 0.6 },
+  control:   { bands: [2100, 2750], level: 0.19, drift: [0.10, 0.14], q: 0.5 },
+  generator: { bands: [ 780, 1250], level: 0.28, drift: [0.16, 0.23], q: 0.7 },
+  vestibule: { bands: [ 650, 1050], level: 0.22, drift: [0.08, 0.13], q: 0.9 }
+};
+
 /** How far outside a zone its bed is still audible, in metres. */
 const BLEED = 2.6;
 
@@ -236,25 +262,22 @@ export class RoomAmbience {
       lfo.start();
     };
 
-    // Air: the one layer every room has, and the one that exists for a measured reason.
-    // Every bed is built from low drones, water and hum - 40 to 520 Hz. On a phone speaker,
-    // which rolls off below about 500 Hz, that is almost silence: modelled on the user's
-    // handset the room floor fell 23 dB below the full-range floor and the building went
-    // quiet between creatures. This band sits at 2.4 kHz where a handset still has output.
-    // It is quiet on a full-range chain by design and carries the room on a phone.
-    const air = noise();
-    if (air) {
+    // Air, per room. See ROOM_AIR: the band a phone speaker can reproduce, two of them a few
+    // semitones apart, drifting at different rates.
+    const air = ROOM_AIR[bed.kind];
+    for (let i = 0; i < 2; i += 1) {
+      const source = noise();
+      if (!source) continue;
       const band = ctx.createBiquadFilter();
       band.type = "bandpass";
-      band.frequency.value = 2200;
-      band.Q.value = 0.5;
+      band.frequency.value = air.bands[i];
+      band.Q.value = air.q;
       const gain = ctx.createGain();
-      gain.gain.value = 0.2;
-      air.connect(band);
+      gain.gain.value = air.level * (i === 0 ? 1 : 0.72);
+      source.connect(band);
       band.connect(gain);
       gain.connect(out);
-      // Slowly, so it reads as air handling and not as tape hiss.
-      slow(gain.gain, 0.07, 0.06);
+      slow(gain.gain, air.drift[i], air.level * (i === 0 ? 0.3 : 0.22));
     }
 
     switch (bed.kind) {

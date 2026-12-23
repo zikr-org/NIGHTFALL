@@ -194,6 +194,55 @@ player changed rooms during the test, so most of the drop was the previous room'
 than the duck itself. The duck exists and is wired to the same bus and limiter - half the room tone
 at contact - but the number needs re-measuring with the voice bus silenced before anyone quotes it.
 
+## 12. The fairness rule, measured
+
+The rule: the player must never be killed by something he could not hear coming, and the sound
+that warns him must be the sound of the creature being there rather than the sound of it arriving.
+
+The test, per creature: the tell must clear the room floor by 6 dB at a distance that buys at
+least eight seconds at that creature's own hunting speed, sit between 12 and 18 dB over the floor
+at 4 m so that close is present and not deafening, and fall under 6 dB by 40 m so that distance
+still means something. Eight seconds is two seconds of reaction plus six of margin; the earlier
+"can he turn and move in 2 s" test was the wrong question, because it measures the wrong thing.
+
+Measured peak over the room floor, dB. Full-range chain, floor -25.3 dBFS:
+
+| creature |  4 m |  8 m | 16 m | 24 m | 32 m | 40 m | 6 dB crossing |
+|----------|------|------|------|------|------|------|---------------|
+| stalker  | 12.1 | 13.2 |  9.8 |  7.5 |  5.0 |  3.5 | ~32 m, 9.0 s  |
+| crawler  | 14.4 | 11.1 |  9.3 |  6.3 |  4.7 |  4.8 | ~31 m, 10.0 s |
+| presence | 16.1 | 15.1 |  8.3 |  6.2 |  2.0 |  0.0 | ~26 m, 13.7 s |
+| nurse    | 13.6 | 12.2 |  7.8 |  4.8 |  2.6 |  3.0 | ~26 m, 10.0 s |
+| patient  | 12.5 | 15.6 |  8.9 |  5.8 |  1.3 | -0.6 | ~24 m, 10.9 s |
+| warden   | 15.2 | 12.7 |  9.9 |  7.2 |  3.7 |  2.0 | ~26 m, 8.7 s  |
+
+Tolerance: plus or minus 2 dB. The windows are single footfalls, and a single footfall is one
+sample of an uneven gait - the stalker drags on every second step and the patient's shuffle is
+deliberately uneven - which is why a cell can read 1 dB higher at 8 m than at 4 m. The cells are
+not exact and should not be read as exact.
+
+On a phone speaker (high-pass 450 Hz, low shelf -9 dB at 200 Hz, +2.5 dB at 2.5 kHz) the same six
+pass all three rules with a floor of -35.0 dBFS. The phone chain runs hotter relative to its floor
+because the room loses more of itself to a handset than the creatures do; the meaningful phone
+tests are audibility and the crossing distance, not the 12-18 dB band.
+
+Two things this measurement caught that no amount of listening would have:
+
+- The distance makeup, `level * (1 + max(0, d - 5) * 0.12)`, grew without limit and multiplied
+  by 4.2 at 32 m, which cancelled the panner's falloff exactly. Every creature was audible from
+  every distance and none of them could be placed. It is deleted; how far a creature carries is
+  now the panner's `rolloffFactor`, one number per creature, set from its own budget.
+- The crawler's tell was seven 20 ms clicks through a bandpass at Q 10. A tenth-of-an-octave
+  filter on a 20 ms click keeps almost none of the energy: measured, the crawler sat 7.6 dB BELOW
+  the room floor four metres away - a tell that was not playing. Q 2.5 and 45 ms keeps the same
+  nails and the same rhythm.
+
+The beds are 40-520 Hz, so on a handset the room floor fell 23 dB and the building went silent
+between creatures. Each room now carries an air layer in the band a handset can reproduce, two
+bands a few semitones apart drifting at different rates, per room. Corridor 1850/2400 Hz, ward
+1500/2050, service 1150/1750, undercroft 850/1350, laundry 2500/3300, records 1400/1950, control
+2100/2750, generator 780/1250, vestibule 650/1050.
+
 ## How audio changes arrive
 
 Patches carry `src/` only. Every probe, meter and one-off script lives in the worktree where it

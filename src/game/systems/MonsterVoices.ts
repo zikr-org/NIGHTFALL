@@ -56,8 +56,8 @@ interface VoiceChannel {
  */
 const AMP: Record<string, number> = {
   stalker: 2.6,
-  crawler: 14.8,
-  presence: 1.88,
+  crawler: 7.8,
+  presence: 2.2,
   nurse: 6.24,
   patient: 4.65,
   warden: 1.73,
@@ -85,7 +85,7 @@ const AMP: Record<string, number> = {
 const CARRY: Record<string, number> = {
   stalker: 0.38,
   crawler: 0.45,
-  presence: 0.91,
+  presence: 0.8,
   nurse: 0.57,
   patient: 0.7,
   warden: 0.48,
@@ -412,7 +412,7 @@ export class MonsterVoices {
         // and gone by 16 m, the only creature that failed on the chain the user plays on.
         // It is not a different sound: same two tones, same 2.5 Hz beat, same rise.
         this.tone(out, 1240, 2.4, "sine", 0.05, 2480);
-        this.tone(out, 1242.5, 2.4, "sine", 0.038, 2484);
+        this.tone(out, 1244.1, 2.4, "sine", 0.038, 2488.2);
         break;
       case "nurse":
         this.tone(out, 330, 0.7, "triangle", 0.06, 246);
