@@ -208,6 +208,7 @@ export class MonsterDirector {
     this.elapsed += dt;
     const playerPosition = this.player.getPosition();
     this.playerVelocity.copy(playerPosition).sub(this.lastPlayerPosition).mulScalar(1 / Math.max(dt, 1e-4));
+    this.playerSpeed = Math.hypot(this.playerVelocity.x, this.playerVelocity.z);
     this.lastPlayerPosition.copy(playerPosition);
     const voices: VoiceState[] = [];
 
@@ -288,6 +289,11 @@ export class MonsterDirector {
               this.enter(entry, "retreat");
               break;
             }
+          }
+          // A floor reader loses him the moment he stands still, whatever it was doing.
+          if (definition.senses === "floor" && this.playerSpeed <= MonsterDirector.FOOTFALL_SPEED) {
+            this.enter(entry, "retreat");
+            break;
           }
           if (distance <= definition.behavior.scareRadius && canSee) {
             this.enter(entry, "scare");
@@ -384,10 +390,19 @@ export class MonsterDirector {
    * own notice radius, so it can only ever make an existing notice happen sooner, never wider.
    */
   private static readonly NEARBY_NOTICE = 4.0;
+  /** Metres per second of the player's own movement below which a floor reader hears nothing. */
+  private static readonly FOOTFALL_SPEED = 0.35;
+  /** The player's speed across the floor this frame, from the director's own position delta. */
+  private playerSpeed = 0;
 
   /** Does this creature notice the player right now, by sight inside its cone, or by being near? */
   private noticed(entry: MonsterRuntime, playerPosition: pc.Vec3, distance: number, canSee: boolean): boolean {
     const behavior = entry.definition.behavior;
+    // A floor reader hears footsteps and nothing else: no cone, no line of sight, and a player who
+    // stops moving disappears from it. This is the crawler, and it is the only defence against it.
+    if (entry.definition.senses === "floor") {
+      return distance <= behavior.noticeRadius && this.playerSpeed > MonsterDirector.FOOTFALL_SPEED;
+    }
     if (distance <= MonsterDirector.NEARBY_NOTICE) return true;
     if (distance > behavior.noticeRadius) return false;
     if (!canSee) return behavior.noticeCone >= 180; // ears only

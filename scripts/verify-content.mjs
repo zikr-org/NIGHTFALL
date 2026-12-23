@@ -579,6 +579,11 @@ assert.ok(/id: "warden"[\s\S]{0,2000}?trait: "lure"/.test(rosterSource), "The wa
 // to one box, the garage fills with an invisible slab again.
 assert.ok(level.includes("const rampLowZ") && level.includes("segments = 4"),
   "The garage ramp has a single axis-aligned collider again.");
+// The crawler reads the floor, not the room: walking is loud, standing still is silent. If that
+// ever collapses back into a normal cone test, the only defence against it is gone.
+assert.ok(/id: "crawler"[\s\S]{0,2000}?senses: "floor"/.test(rosterSource), "The crawler no longer reads the floor.");
+assert.ok(read("src/game/systems/MonsterDirector.ts").includes("FOOTFALL_SPEED"),
+  "Nothing in the director knows how loud a footstep is.");
 const directorSource = read("src/game/systems/MonsterDirector.ts");
 assert.ok(directorSource.includes("route(id: MonsterId") && directorSource.includes("walkRoute("),
   "The director has no way to send a creature on a written round.");

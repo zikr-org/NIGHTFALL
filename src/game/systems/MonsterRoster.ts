@@ -125,6 +125,15 @@ export interface MonsterDefinition {
   gait: MonsterGait;
   /** How it closes on the player. The stalker's approach belongs to StalkerAISystem. */
   trait: MonsterTrait;
+  /**
+   * The sense a creature uses instead of eyes, when it has one.
+   *
+   * "floor" is the crawler's: it hears through the surface it lies on, so walking is loud and
+   * standing still is silent, and it does not look up. A floor reader has no cone and no line of
+   * sight - a wall does not stop a footfall - and it loses a player who stops moving, which is the
+   * only defence against it and the whole reason the laundry floor is wet.
+   */
+  senses?: "floor";
   behavior: MonsterBehavior;
   /** Threat line shown when the creature commits. */
   threatLine: string;
@@ -203,6 +212,9 @@ export const MONSTERS: MonsterDefinition[] = [
       turnRate: 3.4, acceleration: 9.0, bodyRoll: 14, bodyPitch: 24, bob: 0.01, bobRate: 2.6, sway: 0.06
     },
     trait: "skitter",
+    // It reads the floor rather than the room: walking is loud, standing still is silent, and it
+    // cannot see up. The laundry is the room it owns because the floor there is the loudest.
+    senses: "floor",
     behavior: { awakenRadius: 16, noticeRadius: 9, noticeCone: 180, huntRadius: 6.5, scareRadius: 1.3, resetRadius: 8 },
     threatLine: "في حاجة واطية جاية في الممر",
     scareLine: "زحف على رجلك."
