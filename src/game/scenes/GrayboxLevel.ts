@@ -1122,7 +1122,9 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
       app, "Story_ReceptionLog", "reception-log",
       new pc.Vec3(3.6, 2.24, 2.9), new pc.Vec3(0.24, 0.035, 0.3),
       material(new pc.Color(0.7, 0.66, 0.5)), new pc.Color(0.72, 0.58, 0.28),
-      "اقرا سجل المكالمات", 1.0
+      // Pinned at the station at 2.24 m, which is where a call log hangs, and read on sight for
+      // the same reason as the board: you look at what is on the wall.
+      "اقرا سجل المكالمات", 1.0, "pickup", "box", true
     )
   );
 
