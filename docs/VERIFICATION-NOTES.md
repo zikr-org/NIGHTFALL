@@ -21,6 +21,53 @@ things before the reading becomes a finding. Every rule below is a special case 
 Written after a night of faults that all had the same shape: a check that reported on something
 adjacent to the thing it claimed to check.
 
+## A mesh AABB is in node-local space
+
+`meshInstance.aabb` is not in world space. Projecting its corners straight through the camera puts the
+box wherever the node's transform would have taken it, which for a creature whose rig sits at an origin
+is a few pixels wide and nowhere near the body.
+
+**The tell:** a projected body box four pixels wide for something standing three metres away.
+
+Fix: transform every corner through `mi.node.getWorldTransform()` before `worldToScreen`, and take the
+union over every mesh instance under the entity.
+
+## An unset AABB projects to hundreds of thousands of pixels
+
+A mesh instance that has never had its bounds computed carries an empty or unset AABB, and its corners
+project to coordinates in the hundreds of thousands. The union of one of those with a real box is a box
+that covers the world.
+
+**The tell:** a box whose coordinates are six digits, or a box that starts above the frame and never ends.
+
+Fix: skip any instance whose extents are not finite and sane before the union, and reject the row rather
+than clamping it - a clamped box is a measurement of nothing.
+
+## A creature that is asleep is not drawn
+
+Measured on the presence: placed at a known point, its world position read back unchanged one frame
+later, and the frame with the creature enabled byte-identical to the frame with it hidden. Its state was
+`asleep`. The model is not rendered until the director wakes it, which is correct behaviour and means a
+creature outside the player's awaken radius measures as invisible no matter where the camera is.
+
+**The tell:** two frames identical to the byte, and a state column that says `asleep`.
+
+Consequence for any sight or readability measurement: place the PLAYER, not just the camera, and carry
+the creature's state into the row. A row that cannot be woken is a row about the wake path, not about
+sight. The patient and the zombie have `awakenRadius: 0` and only appear through a scripted `wake` call.
+
+## The harness does not boot above 480x270 in this box
+
+Measured repeatedly: 1920x1080 and 1280x720 load the page and never reach the `[architecture]` line
+(175 s and 110 s of waiting, no shots), while 480x270 boots in 36 s every time. Deleting stale
+`/tmp/puppeteer_dev_chrome_profile-*` directories is what fixed an earlier total boot failure, so a
+profile left behind by a killed run can also stop every page from booting.
+
+That last one is the general rule under all of them, and it is not only about resolution. A measurement
+taken at a resolution, in a state, or from a position the game never actually uses answers a different
+question from the one that was asked, and it answers it confidently. The number is real; the question
+is not.
+
 ## Before believing a difference, prove the two cases differ in the variable you changed
 
 Every instrument fault in this project has had the same shape: two frames that were supposed to differ
