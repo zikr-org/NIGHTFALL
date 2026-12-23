@@ -1,18 +1,28 @@
 /**
- * Walk the route and say which beats fire.
+ * Walk the route and say, beat by beat, what the player would have got.
  *
- *   node scripts/route-audit.mjs dir:/built-dir
+ *   node scripts/route-audit.mjs dir:/built-dir [passes]
  *
- * Not a frame and not a probe of one system: it drives the game's own interaction path for every
- * pickup in the level - move the player into range, then set the same flag the interact key sets -
- * and reads back what the player would see: the objective line, the step list, the inventory count
- * and the C-12 call. A beat that does not fire is named with its id and its prompt.
+ * Drives the game's own interaction path for every pickup in the level: move the player into
+ * range, aim the camera at it (the target is found from the camera's forward vector, so range
+ * alone finds nothing), raise the same flag the interact key raises, and call the interaction
+ * system's own update() before a frame can move the camera back.
+ *
+ * Each beat is judged on what the player gets, not on a flag: the objective line, the step list,
+ * the story note's title and body, the undercroft status line, the inventory text, the circuit
+ * and gate state, and the escape. A beat that changes none of those is reported as a miss, and a
+ * beat that changes one says which one.
+ *
+ * Several passes are run because the route has an order: the switches power the gate, the fuse
+ * and the generator power the exit, and the exit will not open on the first pass. The audit says
+ * how many passes it took to reach the exit rather than pretending one walk is the game.
  */
 import puppeteer from "puppeteer-core";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 const dir = process.argv[2].slice(4);
+const passes = Number(process.argv[3] || 3);
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".wasm": "application/wasm", ".png": "image/png", ".glb": "model/gltf-binary", ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".wav": "audio/wav", ".webp": "image/webp" };
 const server = createServer(async (req, res) => {
   const rel = decodeURIComponent(req.url.split("?")[0]);
@@ -24,7 +34,7 @@ await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const browser = await puppeteer.launch({ executablePath: "/usr/bin/google-chrome", headless: true,
   args: ["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage", "--enable-unsafe-swiftshader", "--use-gl=angle", "--use-angle=swiftshader", "--mute-audio"] });
 const page = await browser.newPage();
-// Small viewport: the rasteriser is the clock in this rig, and this audit reads state, not pixels.
+// The rasteriser is this rig's clock, not the game's, so the audit reads state at a small size.
 await page.setViewport({ width: 64, height: 96, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
@@ -34,63 +44,100 @@ for (let i = 0; i < 60; i++) {
   if (ok) break;
   await new Promise((r) => setTimeout(r, 1000));
 }
-const read = () => page.evaluate(() => {
+
+const snapshot = () => page.evaluate(() => {
   const nf = window.__nightfall;
   const text = (sel) => document.querySelector(sel)?.textContent?.trim() ?? "";
-  const inv = nf.inventory;
-  const items = inv?.items ? Object.keys(inv.items) : (Array.isArray(inv?.list) ? inv.list.map((i) => i.id ?? i) : []);
+  nf.inventory?.refresh?.();
   return {
     objective: text("#objective"),
     steps: text("#objective-progress"),
-    count: text("#objective-count"),
-    prompt: text("#interaction-prompt"),
-    inventory: items.length ? items.join(",") : "",
-    escaped: Boolean(nf.objectives?.isComplete)
+    note: `${text("#story-note-title")}|${text("#story-note-body")}`.slice(0, 90),
+    undercroft: text("#undercroft-status"),
+    inventory: text("#inventory-items").replace(/\s+/g, " ").slice(0, 70),
+    power: Boolean(nf.securityPuzzle?.powerRestored),
+    gate: Boolean(nf.securityPuzzle?.doorOpen),
+    escaped: Boolean(nf.objectives?.isComplete),
+    c12: typeof nf.c12?.isRinging === "function" ? nf.c12.isRinging() : null
   };
 });
-const before = await read();
+
 const pickups = await page.evaluate(() => {
   const list = window.__nightfall?.interactions?.pickups ?? [];
   return list.map((p) => ({
-    id: p.id, prompt: p.prompt, radius: p.radius,
+    id: p.id, prompt: p.prompt,
     pos: p.entity ? [p.entity.getPosition().x, p.entity.getPosition().y, p.entity.getPosition().z] : null
   }));
 });
-console.log(`[route] ${pickups.length} pickup(s) in the level`);
-console.log(`[route] at spawn: objective "${before.objective}" | inventory "${before.inventory || "(empty)"}"`);
-const results = [];
-for (const p of pickups) {
-  if (!p.pos) { results.push({ ...p, fired: "no entity" }); continue; }
-  const stateBefore = await read();
-  // Drive the game's own path, but in one step: the target is found from the camera's forward
-  // vector, so putting the player in range is not enough - the camera has to be looking at it, and
-  // the follow camera overwrites the camera every frame. So position the player, aim the camera at
-  // the pickup, raise the same flag the interact key raises, and call the system's own update()
-  // synchronously before any frame can move the camera again.
-  await page.evaluate((pos) => {
-    const nf = window.__nightfall;
-    nf.player.setPosition(pos[0], pos[1], pos[2]);
-    const target = new nf.pc.Vec3(pos[0], pos[1], pos[2]);
-    const eye = new nf.pc.Vec3(pos[0], pos[1] + 1.6, pos[2] + 1.2);
-    nf.camera.setPosition(eye);
-    nf.camera.lookAt(target);
-    nf.interactions.pendingInteraction = true;
-    nf.interactions.update();
-  }, p.pos).catch((error) => errors.push(`drive ${p.id}: ${error.message}`));
-  await new Promise((r) => setTimeout(r, 250));
-  const stateAfter = await read();
-  const changed = stateAfter.objective !== stateBefore.objective || stateAfter.steps !== stateBefore.steps
-    || stateAfter.inventory !== stateBefore.inventory || stateAfter.escaped !== stateBefore.escaped;
-  results.push({ id: p.id, prompt: p.prompt, fired: changed ? "yes" : "NO", objective: stateAfter.objective, inventory: stateAfter.inventory });
+console.log(`[route] ${pickups.length} pickup(s), ${passes} pass(es)`);
+const start = await snapshot();
+console.log(`[route] at spawn: objective "${start.objective}" | power ${start.power} | gate ${start.gate}`);
+
+const verdicts = new Map();
+let reachedExit = 0;
+for (let pass = 1; pass <= passes; pass++) {
+  for (const p of pickups) {
+    if (!p.pos) continue;
+    const before = await snapshot();
+    // Approach from eight bearings at two heights and take the first that the game accepts. A
+    // single fixed camera offset is not a player: the target is rejected when anything solid sits
+    // between the camera and it, so one offset reports a beat as dead when the pickup is simply
+    // approached through a wall or a ceiling from that one angle.
+    const drove = await page.evaluate((pos, wanted) => {
+      const nf = window.__nightfall;
+      const target = new nf.pc.Vec3(pos[0], pos[1], pos[2]);
+      nf.player.setPosition(pos[0], pos[1], pos[2]);
+      for (const lift of [1.6, 0.9]) {
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * Math.PI * 2;
+          nf.camera.setPosition(pos[0] + Math.cos(a) * 1.2, pos[1] + lift, pos[2] + Math.sin(a) * 1.2);
+          nf.camera.lookAt(target);
+          // Aim only. update() with no interact pending selects the nearest target the camera
+          // accepts, which is not necessarily the one being driven; the beat is only pressed when
+          // the selection is this beat, so one pickup can never be credited to another.
+          nf.interactions.currentPickup = null;
+          nf.interactions.pendingInteraction = false;
+          nf.interactions.update();
+          if (nf.interactions.currentPickup?.id !== nf.interactions.pickups.find((t) => t.id === wanted)?.id) continue;
+          nf.interactions.pendingInteraction = true;
+          nf.interactions.update();
+          return `bearing ${i} lift ${lift}`;
+        }
+      }
+      return null;
+    }, p.pos, p.id).catch((error) => { errors.push(`drive ${p.id}: ${error.message}`); return null; });
+    await new Promise((r) => setTimeout(r, 220));
+    const after = await snapshot();
+    const changed = Object.keys(after).filter((k) => after[k] !== before[k] && k !== "steps");
+    const stepsChanged = after.steps !== before.steps;
+    const key = p.id;
+    const record = verdicts.get(key) ?? { id: p.id, prompt: p.prompt, firedIn: [], observables: new Set() };
+    if (changed.length || stepsChanged) {
+      record.firedIn.push(pass);
+      for (const k of changed) record.observables.add(k);
+      if (stepsChanged) record.observables.add("steps");
+    }
+    verdicts.set(key, record);
+    if (after.escaped) reachedExit = pass;
+  }
+  const state = await snapshot();
+  console.log(`[route] after pass ${pass}: objective "${state.objective}" | power ${state.power} | gate ${state.gate} | escaped ${state.escaped}`);
+  if (state.escaped) { reachedExit = pass; break; }
 }
-for (const r of results) {
-  console.log(`  ${r.fired === "yes" ? "fired" : "MISS "} ${r.id.padEnd(22)} "${r.prompt ?? ""}"${r.objective ? ` -> objective "${r.objective}"` : ""}`);
+
+const rows = [...verdicts.values()];
+const fired = rows.filter((r) => r.firedIn.length);
+const missed = rows.filter((r) => !r.firedIn.length);
+for (const r of fired) {
+  console.log(`  fired ${r.id.padEnd(22)} pass ${r.firedIn.join(",")} -> ${[...r.observables].join(", ")}`);
 }
-const after = await read();
-console.log(`\n[route] final: objective "${after.objective}" | escaped ${after.escaped}`);
-console.log(`[route] steps:\n${after.steps.split("\n").map((l) => `    ${l}`).join("\n")}`);
-const misses = results.filter((r) => r.fired !== "yes");
-console.log(`[route] ${results.length - misses.length}/${results.length} fired, ${misses.length} did not`);
+for (const r of missed) {
+  console.log(`  MISS  ${r.id.padEnd(22)} "${r.prompt ?? ""}" changed nothing the player can see`);
+}
+const end = await snapshot();
+console.log(`\n[route] ${fired.length}/${rows.length} fired, ${missed.length} changed nothing`);
+console.log(`[route] exit: escaped ${end.escaped}${reachedExit ? ` on pass ${reachedExit}` : " - never reached"}`);
+console.log(`[route] final objective "${end.objective}" | undercroft "${end.undercroft}"`);
 if (errors.length) console.log(`[route] page errors: ${errors.slice(0, 3).join(" | ")}`);
 await browser.close(); server.close();
-if (misses.length) process.exit(1);
+process.exit(missed.length || !end.escaped ? 1 : 0);
