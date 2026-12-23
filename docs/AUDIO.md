@@ -221,6 +221,14 @@ sample of an uneven gait - the stalker drags on every second step and the patien
 deliberately uneven - which is why a cell can read 1 dB higher at 8 m than at 4 m. The cells are
 not exact and should not be read as exact.
 
+Distinctness is not a centroid rule on its own. Two voices are distinct if they differ by 15% on
+spectral centroid OR by a factor of three or more on attack time. The rule was first written as
+centroid and dominant partial only, and that is too weak: the stalker and the seventh creature
+measured 16% apart on centroid with fundamentals 4% apart, which reads as a near miss on paper,
+while their attacks are 0.08 s and 0.33 s - a snap against a swell. A 0.08 s snap and a 0.33 s
+swell are further apart to a listener than 16% of centroid, so the envelope counts, and a report
+that rounds a 16% measurement into a pass teaches everyone downstream to stop trusting the number.
+
 On a phone speaker (high-pass 450 Hz, low shelf -9 dB at 200 Hz, +2.5 dB at 2.5 kHz) the same six
 pass all three rules with a floor of -35.0 dBFS. The phone chain runs hotter relative to its floor
 because the room loses more of itself to a handset than the creatures do; the meaningful phone
@@ -242,6 +250,28 @@ between creatures. Each room now carries an air layer in the band a handset can 
 bands a few semitones apart drifting at different rates, per room. Corridor 1850/2400 Hz, ward
 1500/2050, service 1150/1750, undercroft 850/1350, laundry 2500/3300, records 1400/1950, control
 2100/2750, generator 780/1250, vestibule 650/1050.
+
+## 13. Before reporting a defect, prove the state
+
+Assert the state you measured in; do not assume it. A negative result is the most dangerous
+measurement in the building, because it agrees with the hypothesis that nothing is wrong.
+
+Three separate faults in one day were the instrument rather than the game, and all three were the
+same shape: a number taken in a state nobody checked. A footfall window whose clock never advanced,
+so it measured silence and the table was the notice cue alone. A teleport that put the player in
+the wrong room, so a room's level was another room's. A master-tap reading taken while a scripted
+beat was walking the player, which attributed 7.3 dB of the idle floor to footsteps.
+
+That last one is worth keeping as the worked example, because it is still in an older mute table
+and will be re-opened by whoever reads it next. Measured directly on the bus, with the player at
+rest and the state asserted - speed 0.00, isMoving false - the footsteps bus is at -120 dBFS
+(digital silence) and so is the voice bus. FootstepSystem has one producer and gates on
+speed < 0.12. So the idle floor at rest is honest: a standing player contributes nothing to it, and
+the 7.3 dB was a scripted walk.
+
+The rule for anything measured in the live game: log the state beside the number. Distance, speed,
+motion state, which room, which bus, whether a script is running. A number without its state has
+cost more windows than any bug in the audio.
 
 ## How audio changes arrive
 
