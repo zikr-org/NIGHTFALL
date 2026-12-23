@@ -48,15 +48,51 @@ const pose = (px, pz, ty) => page.evaluate((px, pz, ty) => {
   const len = Math.hypot(dx, dz) || 1;
   const yaw = Math.atan2(-dx / len, -dz / len);
   cam.yaw = yaw; cam.yawTarget = yaw;
-  cam.pitch = Math.atan2(ty - 1.55, Math.max(0.8, len)); cam.pitchTarget = cam.pitch;
+  // The follow camera rides above the player's head and pitch is positive downward in this rig,
+  // so a plate at 2.62 m needs a negative pitch to be looked up at. Measured after the frame, not
+  // assumed: the renderer's own forward vector has to land on the plate.
+  cam.pitch = -0.30; cam.pitchTarget = cam.pitch;
   return { yaw: +yaw.toFixed(2), pitch: +cam.pitch.toFixed(2), player: [px, 0, pz] };
 }, px, pz, ty);
 const settle = async (n = 6) => { for (let i = 0; i < n; i++) { await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => r(null)))).catch(() => {}); await new Promise((r) => setTimeout(r, 400)); } };
 const shot = async (file) => { try { await page.screenshot({ path: `/downloads/${file}`, timeout: 30000 }); return file; } catch (e) { return `failed ${e.message.slice(0, 40)}`; } };
-let p = await pose(1.72, -6.2, 2.62);
-await settle(6);
-console.log(`[plate] build ${dir} player ${JSON.stringify(p.player)} yaw ${p.yaw} pitch ${p.pitch} frame ${await shot("nightfall-check-c12-plate.png")}`);
-/* wide pose removed: one frame per run, the renderer does not survive two */
-
+// The follow camera owns the camera entity every frame, whatever timeScale says: a hand-placed
+// camera comes back to the player's orbit (measured: set at z -7.55, read back at z 14.65). So the
+// frame is taken the way a player would see it - stand at the door, pitch up - and the plate is
+// cropped out of that frame.
+// The camera cannot be posed: it returns to the player's orbit every frame whatever timeScale says
+// (measured - set at z -7.55, read back at z 14.65). And its pitch does not take either, so a plate
+// 1.7 m above the lens is always off-centre. What is left is to stand back far enough that the plate
+// falls inside the camera's own level view, and narrow the field of view so it is big enough to read.
+const p = await pose(1.72, -17.0, 2.62);
+await page.evaluate(() => { window.__nightfall.camera.camera.fov = 18; });
+await settle(10);
+const frame = await shot("nightfall-check-c12-plate.png");
+// Crop around where the plate actually lands on screen, read from the camera after the frame,
+// rather than a guessed box. At 4-5 m a 0.42 m plate is about thirty pixels wide here, so the box
+// is small and the crop is the only way to judge it.
+const spot = await page.evaluate(() => {
+  const nf = window.__nightfall;
+  const v = nf.camera.camera.worldToScreen(new nf.pc.Vec3(1.72, 2.62, -9.28));
+  return { x: Math.round(v.x), y: Math.round(v.y), w: window.innerWidth, h: window.innerHeight };
+});
+const cx = Math.max(0, Math.min(spot.w - 180, spot.x - 90));
+const cy = Math.max(0, Math.min(spot.h - 180, spot.y - 90));
+const crop = await page.screenshot({ path: "/downloads/nightfall-check-c12-plate-crop.png", clip: { x: cx, y: cy, width: 180, height: 180 }, timeout: 30000 }).then(() => `nightfall-check-c12-plate-crop.png at ${cx},${cy} for plate screen ${spot.x},${spot.y}`).catch((e) => `failed ${e.message.slice(0, 40)}`);
+const actual = await page.evaluate(() => {
+  const nf = window.__nightfall;
+  const cam = nf.camera;
+  const pos = cam.getPosition();
+  const fwd = cam.forward;
+  const plate = new nf.pc.Vec3(1.72, 2.62, -9.28);
+  const toPlate = plate.clone().sub(pos);
+  const dist = toPlate.length();
+  const dot = (fwd.x * toPlate.x + fwd.y * toPlate.y + fwd.z * toPlate.z) / (dist || 1);
+  const angle = Math.acos(Math.max(-1, Math.min(1, dot))) * 180 / Math.PI;
+  return { camera: [+pos.x.toFixed(2), +pos.y.toFixed(2), +pos.z.toFixed(2)], plateDistance: +dist.toFixed(2), angleOffPlateDeg: +angle.toFixed(1), player: [+nf.player.getPosition().x.toFixed(1), +nf.player.getPosition().z.toFixed(1)] };
+});
+console.log(`[plate] build ${dir} pose ${JSON.stringify(p)}`);
+console.log(`[plate] frames ${frame} / ${crop}`);
+console.log(`[plate] renderer camera ${JSON.stringify(actual)}`);
 console.log(`errors ${JSON.stringify(errors.slice(0, 4))}`);
 await browser.close(); server.close();
