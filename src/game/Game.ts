@@ -32,6 +32,7 @@ import { CharacterRigSystem } from "./systems/CharacterRigSystem";
 import { CompanionSystem, type CompanionOrder } from "./systems/CompanionSystem";
 import { CompanionVoice } from "./systems/CompanionVoice";
 import { applyHospitalLook, loadHospitalTextures } from "./HospitalLook";
+import { nameMaterials } from "./systems/MaterialNaming";
 import { dressHospital } from "./HospitalDressing";
 import { installHospitalArchitecture } from "./architecture/HospitalArchitecture";
 import { lightHospital } from "./HospitalLighting";
@@ -1279,6 +1280,20 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
 
   void loadHospitalTextures(app).then((textures) => {
     if (textures) applyHospitalLook(app, level, textures);
+    // Names only, after the look pass has dressed everything: a material that cannot be named cannot
+    // be measured, and 235 of them could not be named at e4f6e73.
+    // Twice, not once: the level's own dressing and the creature rigs create materials after this
+    // point, and the first pass left four of them unnamed - the floor and three creatures' eyes.
+    // Names only, and idempotent, so running it again costs nothing and catches the late ones.
+    nameMaterials(app);
+    let namingPasses = 0;
+    const nameLater = (): void => {
+      if (namingPasses >= 3) return;
+      namingPasses += 1;
+      nameMaterials(app);
+      requestAnimationFrame(nameLater);
+    };
+    requestAnimationFrame(nameLater);
   });
 
   app.start();
