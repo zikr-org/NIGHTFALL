@@ -37,11 +37,31 @@ const server = createServer(async (req, res) => {
 await new Promise((resolve) => server.listen(PORT, "127.0.0.1", resolve));
 let code = 0;
 try {
-  execFileSync(process.execPath, ["scripts/room-bg-check.mjs", "--port", String(PORT), "--dir", "/tmp/room-bg"], { stdio: "inherit" });
+  // The pose list comes from the check, so adding a seventh room is one edit there and none here.
+  const poses = execFileSync(process.execPath, ["scripts/room-bg-check.mjs", "--list"], { encoding: "utf8" })
+    .split("\n").map((line) => line.trim()).filter(Boolean);
+  if (poses.length === 0) throw new Error("room-bg-check --list printed no poses");
+  // One pose per process, ORed: under SwiftShader this game will not boot twice in one browser, so
+  // six poses in one process is not available and never was.
+  let reported = 0;
+  for (const pose of poses) {
+    try {
+      execFileSync(process.execPath, ["scripts/room-bg-check.mjs", "--pose", pose, "--port", String(PORT), "--dir", "/tmp/room-bg"], { stdio: "inherit" });
+      reported += 1;
+    } catch (error) {
+      reported += 1;
+      code = typeof error.status === "number" && error.status !== 0 ? error.status : 1;
+    }
+  }
+  if (reported < poses.length) {
+    console.error(`[harness] only ${reported} of ${poses.length} room poses reported`);
+    code = 1;
+  }
 } catch (error) {
-  code = typeof error.status === "number" ? error.status : 1;
-  console.error(`[harness] room background check failed with exit ${code}`);
+  code = 1;
+  console.error(`[harness] room background check failed: ${error && error.message}`);
 } finally {
   server.close();
 }
+if (code !== 0) console.error(`[harness] room background check failed with exit ${code}`);
 process.exit(code);
