@@ -66,6 +66,18 @@ export function roleForPart(materialName: string, fallback: PropRole): PropRole 
   if (/wood|mdf|board|card|paper/.test(name)) return "wood";
   if (/fabric|cloth|textile|leather|cushion|linen/.test(name)) return "fabric";
   if (/white|paint|enamel|ceramic|porcelain/.test(name)) return "enamel";
+  // Colour words the props use as part names, mapped by the colour the model actually carries
+  // rather than by the word alone. Measured base colours from the two models that were falling
+  // through: CLN012 ivory 0.89/0.85/0.74 and ADM001 ivory 0.73/0.69/0.58 are pale, so enamel;
+  // CLN012 teal 0.17/0.27/0.23, CLN012 ink 0.04/0.07/0.06 and ADM001 sage 0.25/0.32/0.27 are
+  // dark or saturated, so plastic, which is the kit's dark palette.
+  if (/ivory|cream|bone|chalk/.test(name)) return "enamel";
+  if (/teal|sage|olive|moss|ink|navy/.test(name)) return "plastic";
+  // A part called "body" is the prop's own shell, so the prop's declared role is the right answer
+  // and not a gap. This one is pale in the model it comes from (0.64/0.67/0.58), and the prop's
+  // declared role is plastic, which would paint a pale bin near-black, so it is named here.
+  if (/cln012_body/.test(name)) return "enamel";
+  if (/body|shell|housing/.test(name)) return fallback;
   // The fallback used to be silent, which is how a graphite bezel and a perforated drum were baked
   // as enamel on every prop that had them: the part is not wrong enough to look wrong on a dark
   // prop, and nothing ever said a word. One warning per distinct part name, so a bake names the
