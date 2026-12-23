@@ -524,7 +524,14 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
       app,
       `ServicePassage_Nosing_${step}`,
       new pc.Vec3(0, top + 0.005, FLIGHT.top - FLIGHT.tread * (step + 1) + 0.02),
-      new pc.Vec3(FLIGHT.width - 0.1, 0.012, 0.05),
+      // A NOSING HAS TO BE SEEN FROM THE TOP, and a 1.2 cm vertical lip cannot be: from the head of
+      // the flight a player sees tread tops and nothing else, so the lip is edge-on and the treads
+      // read as one slope. Measured with a head fitting added (0.55 and 3.0): mean 22.0 -> 25.5 ->
+      // 41.6, and the riser-to-tread oscillation down the middle of the frame did not move at all,
+      // 19.0 -> 18.5 -> 18.6. Light brightens the slope; it does not create the steps. A strip ON
+      // the tread, 10 cm deep and 2 cm proud, is the surface a player at the top can actually see,
+      // and it is the same 0.62 material the lip already uses.
+      new pc.Vec3(FLIGHT.width - 0.1, 0.02, 0.12),
       flightNosing
     );
   }
