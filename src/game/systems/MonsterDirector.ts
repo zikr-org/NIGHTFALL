@@ -199,6 +199,13 @@ export class MonsterDirector {
           this.face(entry, playerPosition);
           if (distance > definition.behavior.scareRadius) this.approach(entry, playerPosition, dt);
           else entry.speed = 0;
+          // A room-bound creature gives up at its own threshold, whatever its trait says. This is
+          // the way out of the garage: walk back through the shutter and it stops at the line
+          // instead of following him through the building.
+          if (definition.territory && !this.insideTerritory(definition.territory, position, playerPosition)) {
+            this.enter(entry, "retreat");
+            break;
+          }
           // The relentless one does not give up and does not go home.
           if (definition.trait !== "relentless") {
             if (this.leashPosition(entry, position) > this.leash) {
@@ -364,6 +371,17 @@ export class MonsterDirector {
       default:
         return "idle";
     }
+  }
+
+  /** True while both the creature and the player are inside the room it belongs to. */
+  private insideTerritory(
+    territory: { minX: number; maxX: number; minZ: number; maxZ: number },
+    position: pc.Vec3,
+    playerPosition: pc.Vec3
+  ): boolean {
+    const within = (p: pc.Vec3): boolean =>
+      p.x >= territory.minX && p.x <= territory.maxX && p.z >= territory.minZ && p.z <= territory.maxZ;
+    return within(position) && within(playerPosition);
   }
 
   /**

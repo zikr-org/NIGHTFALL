@@ -96,6 +96,12 @@ export interface MonsterDefinition {
    * creature in a dropped room spawns at -3.2 and not at 0, or it stands in the air above its room.
    */
   spawn: { x: number; y?: number; z: number };
+  /**
+   * The room it belongs to. Outside this footprint it gives up and goes home, whatever its trait
+   * says. This is the escape from a room-bound creature: a player who leaves the room is not
+   * followed out of it, so even a thing that never stops hunting cannot corner him in a corridor.
+   */
+  territory?: { minX: number; maxX: number; minZ: number; maxZ: number };
   /** Facing at spawn, degrees around Y. */
   yaw: number;
   /**
@@ -324,9 +330,12 @@ export const MONSTERS: MonsterDefinition[] = [
     signature: "a wet cough that starts before the body does, then a bare heel on tile",
     movement: "it gets up in stages, and every stage is a decision it has to make again",
     modelUrl: "/models/zombie.glb",
-    // The corridor at z -36, which is open floor on the walked route rather than a room the
-    // player might not enter. The asset is 1.824 m as imported, so the eye sits just under it.
-    spawn: { x: -1.2, z: -36.0 },
+    // The garage, between the columns and the car. It used to stand in the undercroft corridor,
+    // which made it a second thing on the walked route with nothing to explain it. The room it
+    // belongs to is the one the incident report describes, the undercroft is one storey down so
+    // it spawns at -3.2, and the way out is the open shutter the player walked in through.
+    spawn: { x: -8.0, y: -3.2, z: -22.2 },
+    territory: { minX: -14.1, maxX: -2.1, minZ: -27.0, maxZ: -18.0 },
     yaw: 90,
     scale: 1,
     eyeHeight: 1.7,
