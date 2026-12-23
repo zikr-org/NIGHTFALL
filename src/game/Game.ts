@@ -200,6 +200,13 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       }
     }
   });
+  // Walk the ending from a normal boot. Lilian starts trapped, so isPresent is false and the
+  // lower-store door branch - the last thirty seconds of the game - cannot be reached from a
+  // test. Dev only, and off unless asked for: ?debug&ending.
+  if (DEBUG_READOUTS && new URLSearchParams(window.location.search).has("ending")) {
+    companion.rescue();
+    console.info("[debug] ending walk: companion forced present, the lower-store door branch can run");
+  }
   const monsters = new MonsterDirector(app, player, camera, level.colliders, audio, voice);
   // There is one stalker: the antagonist the AI drives, wearing the generated model. It is
   // not one of the director's roaming creatures, so it is mounted here rather than spawned.

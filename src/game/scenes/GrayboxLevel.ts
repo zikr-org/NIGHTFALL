@@ -1496,16 +1496,31 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   lowerStoreLamp.setLocalPosition(-6.95, UNDERCROFT_DROP + 1.62, -52.4);
   app.root.addChild(lowerStoreLamp);
   addBox(app, "LowerStore_Lamp_Body", new pc.Vec3(-6.95, 1.62, -52.4), new pc.Vec3(0.12, 0.16, 0.12), trim);
+  // A second lamp low at the head of the bed, throwing up onto him rather than down onto the
+  // floor. The room's own row governs the ceiling fitting; this one is a bedside lamp with its own
+  // value, because the whole point of it is that it is not the room's level - the store stays dark
+  // and he is a pale head and the shape of a man on a bed, which is the bar.
+  const BEDSIDE_LAMP = { intensity: 0.5, range: 3.2 };
+  const bedLamp = new pc.Entity("LowerStore_BedLamp");
+  bedLamp.addComponent("light", {
+    type: "point",
+    color: new pc.Color(1, 0.72, 0.45),
+    intensity: BEDSIDE_LAMP.intensity,
+    range: BEDSIDE_LAMP.range,
+    castShadows: false
+  });
+  bedLamp.setLocalPosition(-7.15, UNDERCROFT_DROP + 0.82, -51.6);
+  app.root.addChild(bedLamp);
 
   // The chair pulled up beside it, and the bucket that says somebody has been here for days.
   // The chair is the only object in the room that says somebody stayed with him, so it has to
   // read as a chair: four legs you can see daylight between, and a back standing above the seat.
-  addBox(app, "LowerStore_Chair_Seat", new pc.Vec3(-5.45, 0.44, -52.3), new pc.Vec3(0.44, 0.05, 0.44), chairWood, colliders);
+  addBox(app, "LowerStore_Chair_Seat", new pc.Vec3(-5.6, 0.44, -49.4), new pc.Vec3(0.44, 0.05, 0.44), chairWood, colliders);
   for (const [legX, legZ] of [[-0.18, -0.18], [-0.18, 0.18], [0.18, -0.18], [0.18, 0.18]] as const) {
-    addBox(app, `LowerStore_Chair_Leg_${legX}_${legZ}`, new pc.Vec3(-5.45 + legX, 0.21, -52.3 + legZ), new pc.Vec3(0.045, 0.42, 0.045), chairWood);
+    addBox(app, `LowerStore_Chair_Leg_${legX}_${legZ}`, new pc.Vec3(-5.6 + legX, 0.21, -49.4 + legZ), new pc.Vec3(0.045, 0.42, 0.045), chairWood);
   }
-  addBox(app, "LowerStore_Chair_BackRail", new pc.Vec3(-5.66, 0.9, -52.3), new pc.Vec3(0.04, 0.86, 0.44), chairWood);
-  addBox(app, "LowerStore_Chair_BackSlat", new pc.Vec3(-5.66, 0.72, -52.3), new pc.Vec3(0.035, 0.3, 0.36), chairWood);
+  addBox(app, "LowerStore_Chair_BackRail", new pc.Vec3(-5.81, 0.9, -49.4), new pc.Vec3(0.04, 0.86, 0.44), chairWood);
+  addBox(app, "LowerStore_Chair_BackSlat", new pc.Vec3(-5.81, 0.72, -49.4), new pc.Vec3(0.035, 0.3, 0.36), chairWood);
   addBox(app, "LowerStore_Bucket", new pc.Vec3(-7.0, 0.18, -50.9), new pc.Vec3(0.32, 0.36, 0.32), trim, colliders);
   // The stairwell landing, off the service passage at z -35.8: eight risers up to a landing
   // 1.4 m above the corridor floor, a fire door at the top chained from the far side, and a dead
