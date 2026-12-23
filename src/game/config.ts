@@ -1,5 +1,4 @@
 export const GAME_CONFIG = {
-  clearColor: [0.018, 0.025, 0.035] as [number, number, number],
   playerSpeed: 3.2,
   sprintMultiplier: 1.65,
   playerRadius: 0.4,

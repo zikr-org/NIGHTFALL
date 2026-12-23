@@ -1725,7 +1725,16 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
 
   const camera = new pc.Entity("ThirdPersonCamera");
   camera.addComponent("camera", {
-    clearColor: new pc.Color(0.018, 0.025, 0.035),
+    // Near-black, not black. The clear colour is what shows where a room has a hole in it, and at
+    // 0.018/0.025/0.035 it was the largest surface in the undercroft: that room has no ceiling, so
+    // half its frame was background reading about 46 of 255. Measured at 0,1.7,-24 with the beam on,
+    // clear colour to black took the frame 26.1 to 13.8 and the near-black share 40.4% to 69.1%, and
+    // the fog term beside it was worth 0.3 - the fog was never the floor, the background was.
+    // It stays just above zero rather than at zero so the fog still reads as haze against it instead
+    // of as the same nothing, and it is global because a camera has one clear colour: every space in
+    // this game is interior, so it only shows through a hole, and black is better than pale blue-grey
+    // in every one of them.
+    clearColor: new pc.Color(0.004, 0.005, 0.007),
     fov: 68,
     nearClip: 0.1,
     farClip: 100,
