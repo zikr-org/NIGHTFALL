@@ -507,6 +507,11 @@ assert.ok(director.includes("insideTerritory") && director.includes('this.enter(
 // The garage shutter is the wind's switch, and the wind is a trade rather than a buff: it masks
 // the player from the Stalker and the Stalker from the player, and it only does so while open.
 assert.ok(level.includes('"Garage_ShutterLeaf"') && level.includes('"garage-shutter"'), "The garage shutter is not interactive.");
+// An open shutter is rolled up, not gone. Hiding the leaf made it unselectable in play: nothing to
+// look at, so nothing to press, and the only door in the garage could not be closed.
+assert.ok(!/garageShutter\.enabled\s*=/.test(level), "The shutter leaf must never be disabled.");
+assert.ok(!/garageShutter\.enabled\s*=/.test(game), "The shutter leaf must never be disabled.");
+assert.ok(level.includes("garageShutterOpenY") && game.includes("garageShutterOpenY"), "The shutter must move between its drawn and rolled-up states.");
 assert.ok(game.includes("setShutter(") && game.includes("inWind("), "The shutter and the wind zone are not wired.");
 assert.ok(game.includes("* (inWind(player.getPosition()) ? 0.6 : 1)"), "The wind must mask the player's noise while the shutter is open.");
 

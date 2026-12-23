@@ -338,10 +338,25 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   const shutterTarget = level.pickups.find((entry) => entry.id === "garage-shutter");
   const setShutter = (closed: boolean): void => {
     shutterClosed = closed;
-    level.garageShutter.enabled = closed;
+    // Only the collider changes with the state, never the entity: an open shutter is rolled up into
+    // its drum, still there to be looked at. Disabling the leaf made the raycast miss it, so the
+    // shutter could not be selected at any distance and the wind never reached the garage.
+    const leaf = level.garageShutter.getPosition();
+    level.garageShutter.setPosition(
+      leaf.x,
+      closed ? level.garageShutterClosedY : level.garageShutterOpenY,
+      leaf.z
+    );
+    level.garageShutter.setLocalScale(
+      0.1,
+      closed ? level.garageShutterClosedHeight : level.garageShutterOpenHeight,
+      3.1
+    );
     if (closed) {
-      level.garageShutterCollider.min.set(-0.2, -3.5, -26.6);
-      level.garageShutterCollider.max.set(0.2, -0.9, -23.2);
+      // Derived from the leaf, not written down: the first box sat near x 0, which is the corridor,
+      // so the shutter shut and blocked nothing.
+      level.garageShutterCollider.min.set(leaf.x - 0.06, level.garageShutterClosedY - level.garageShutterClosedHeight / 2, leaf.z - 1.55);
+      level.garageShutterCollider.max.set(leaf.x + 0.06, level.garageShutterClosedY + level.garageShutterClosedHeight / 2, leaf.z + 1.55);
       soundscape.playCue("metal");
     } else {
       level.garageShutterCollider.min.set(0, -100, 0);

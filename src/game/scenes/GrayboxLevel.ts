@@ -31,6 +31,15 @@ export interface GrayboxScene {
   /** The garage shutter leaf and its collider: the only way in, and the wind's on/off switch. */
   garageShutter: pc.Entity;
   garageShutterCollider: BoxCollider;
+  /**
+   * The leaf's two states, as numbers rather than as hidden/shown. Drawn, it is the door, 2.6 m of
+   * panel in the opening. Rolled up, it is a bundle at the head of the opening, inside its drum.
+   * It is never disabled: a shutter he can walk through and cannot see is a door he cannot shut.
+   */
+  garageShutterClosedY: number;
+  garageShutterOpenY: number;
+  garageShutterClosedHeight: number;
+  garageShutterOpenHeight: number;
   /** The C-12 call panel at the nurses' station, and its face, which the call system lights. */
   c12Panel: pc.Entity;
   c12Face: pc.StandardMaterial;
@@ -600,12 +609,19 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   // The leaf itself. It stands open when the player arrives, so it is built up inside the drum and
   // switched on when he pulls it down. Closing it is the release latch and opening it is the
   // crank; both live in Game.ts because both are noise events, and noise is the Stalker's business.
+  // Closed it spans floor to head. Rolled up it is the bundle that sits in the drum: its centre
+  // stays inside the player's reach, so looking up at it still selects it. The old version built
+  // it up there and switched the whole entity off, which left nothing to see and nothing to aim
+  // at, and the shutter could not be closed by anyone who did not already know it was there.
+  const garageShutterClosedY = 1.3 + UNDERCROFT_DROP;
+  const garageShutterClosedHeight = 2.6;
+  const garageShutterOpenY = garageShutterClosedY + 1.6;
+  const garageShutterOpenHeight = 1.2;
   const garageShutter = addBox(
     app, "Garage_ShutterLeaf",
-    new pc.Vec3(GARAGE.maxX - 0.14, 1.3 + UNDERCROFT_DROP, GARAGE.shutterZ),
-    new pc.Vec3(0.1, 2.6, 3.1), garageSteel, colliders
+    new pc.Vec3(GARAGE.maxX - 0.14, garageShutterOpenY, GARAGE.shutterZ),
+    new pc.Vec3(0.1, garageShutterOpenHeight, 3.1), garageSteel, colliders
   );
-  garageShutter.enabled = false;
   const garageShutterCollider = colliders[colliders.length - 1];
   garageShutterCollider.min.set(0, -100, 0);
   garageShutterCollider.max.set(0, -99, 0);
@@ -1550,7 +1566,7 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
 
   return {
     player, camera, colliders, cameraBlockers, pickups, securityDoor, securityDoorCollider, stalker, playerRig, playerBody, horrorLight, switches,
-    companion, companionRig, linenDoor, linenDoorLeaf, linenDoorCollider, linenShelf, linenShelfCollider, lowerStoreDoor, c12Panel, c12Face, garageShutter, garageShutterCollider, lowerStoreDoorCollider,
+    companion, companionRig, linenDoor, linenDoorLeaf, linenDoorCollider, linenShelf, linenShelfCollider, lowerStoreDoor, c12Panel, c12Face, garageShutter, garageShutterCollider, garageShutterClosedY, garageShutterOpenY, garageShutterClosedHeight, garageShutterOpenHeight, lowerStoreDoorCollider,
     materials: { wall, floor: corridorFloor, concrete, trim }
   };
 }
