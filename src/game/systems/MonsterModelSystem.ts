@@ -5,6 +5,42 @@ import { HEAD_TRACK, trackHead } from "./HeadTracking";
 
 export type MonsterMotion = "idle" | "move" | "hunt" | "scare";
 
+/**
+ * Per-creature posture, written onto bones AFTER the animation has run.
+ *
+ * Six creatures share one 52-joint rig and one set of clips, so they differ in mesh and not in
+ * posture - measured on the stalker, the LeftHand bone sits within 1.4 cm of the same height in
+ * all four clips and the forearm is at 45 degrees in every one. At 3.46 m in a dark corridor a
+ * player reads posture before detail, so six bodies in one stance still read as one family.
+ *
+ * A clip edit would fix that and has bitten this project twice: a re-export is a new file to
+ * re-verify, and it changes every creature that shares the clip. This table is the other way.
+ * HeadTracking already writes a bone's local rotation every frame on top of the clip - that is
+ * what turns the presence's head to follow the player - so the mechanism is proven, and a table
+ * can be tuned in one frame while a clip has to be rebuilt.
+ *
+ * Degrees, local axes. Y is the twist axis on the spine chain on this rig and X/Z carry the
+ * clip's own bend, which is why the head tracker touches Y only.
+ */
+const POSE_OFFSETS: Record<string, { bone: string; euler: [number, number, number] }[]> = {
+  // The long arm, hanging instead of bent: it is the hand the player sees first.
+  stalker: [
+    { bone: "mixamorig:LeftArm", euler: [-26, 0, -16] },
+    { bone: "mixamorig:LeftForeArm", euler: [-12, 0, 0] }
+  ],
+  // The grip held out at rail height, away from the body: the arm that is holding something.
+  patient: [
+    { bone: "mixamorig:RightArm", euler: [-58, 0, -10] },
+    { bone: "mixamorig:RightForeArm", euler: [-14, 0, 0] }
+  ],
+  // The wind's resting twist. The live amount, driven by how often the player looks away, is a
+  // separate pass; this is the pose it starts from.
+  presence: [
+    { bone: "mixamorig:Spine1", euler: [0, 10, 0] },
+    { bone: "mixamorig:Spine2", euler: [0, 8, 0] }
+  ]
+};
+
 interface LoadedMonster {
   anim: pc.AnimComponent;
   clips: string[];
@@ -19,6 +55,8 @@ interface LoadedMonster {
   groundingCorrections: number;
   /** The model's local Y as the load-time grounding left it: the pose baseline. */
   groundBaseY: number;
+  /** Bones this creature's posture table offsets after the animation has run. */
+  pose: { bone: pc.Entity; euler: [number, number, number]; applied: [number, number, number] }[];
   /** Where this body is in its own stride, for the roll and pitch overlay. */
   gaitPhase: number;
 }
@@ -179,6 +217,14 @@ export class MonsterModelSystem {
         clips: names,
         model,
         head: (model.findByName("head") as pc.Entity | null) ?? undefined,
+        pose: (POSE_OFFSETS[definition.id] ?? []).flatMap((offset) => {
+          const bone = model.findByName(offset.bone) as pc.Entity | null;
+          if (!bone) {
+            console.warn(`[monsters] ${definition.id}: no bone "${offset.bone}" for its posture offset; that offset is skipped`);
+            return [];
+          }
+          return [{ bone, euler: offset.euler, applied: [0, 0, 0] as [number, number, number] }];
+        }),
         eyes,
         groundingElapsed: 0,
         groundingCorrections: 0,
@@ -528,6 +574,18 @@ export class MonsterModelSystem {
       if (track && entry.head && this.lookTarget) {
         entry.head.getWorldTransform().getTranslation(this.headScratch);
         trackHead(entry.head, entry.model.getEulerAngles().y, this.headScratch, this.lookTarget, track, elapsed);
+      }
+      // Posture, on top of the clip and after it. Each offset is stored as the amount currently
+      // applied and removed before the new one goes on, so a frame where the animation did not
+      // rewrite the bone cannot accumulate the offset twice.
+      for (const offset of entry.pose) {
+        const current = offset.bone.getLocalEulerAngles();
+        offset.bone.setLocalEulerAngles(
+          current.x - offset.applied[0] + offset.euler[0],
+          current.y - offset.applied[1] + offset.euler[1],
+          current.z - offset.applied[2] + offset.euler[2]
+        );
+        offset.applied = [offset.euler[0], offset.euler[1], offset.euler[2]];
       }
       entry.groundingElapsed += elapsed;
       if (entry.groundingElapsed < 0.18) continue;
