@@ -407,6 +407,12 @@ export class MonsterVoices {
       case "presence":
         this.tone(out, 196, 2.4, "sine", 0.075, 780);
         this.tone(out, 198.5, 2.4, "sine", 0.055, 784);
+        // The same gesture an octave and a half up. On a phone speaker the pair above is
+        // under the handset's range - measured, the Presence was 7.5 dB over the room at 4 m
+        // and gone by 16 m, the only creature that failed on the chain the user plays on.
+        // It is not a different sound: same two tones, same 2.5 Hz beat, same rise.
+        this.tone(out, 1240, 2.4, "sine", 0.05, 2480);
+        this.tone(out, 1242.5, 2.4, "sine", 0.038, 2484);
         break;
       case "nurse":
         this.tone(out, 330, 0.7, "triangle", 0.06, 246);
@@ -754,6 +760,19 @@ export class MonsterVoices {
     filter.type = "lowpass";
     filter.frequency.value = 380;
     const oscillators: OscillatorNode[] = [];
+    // A second beating pair an octave and a half up, so the drone exists on a phone speaker
+    // at all: 56 Hz through a 380 Hz lowpass is silence on a handset.
+    for (const [frequency, level] of [[1120, 0.16], [1127, 0.12]] as [number, number][]) {
+      const osc = context.createOscillator();
+      osc.type = "sine";
+      osc.frequency.value = frequency;
+      const band = context.createGain();
+      band.gain.value = level;
+      osc.connect(band);
+      band.connect(gain);
+      osc.start();
+      oscillators.push(osc);
+    }
     for (const detune of [0, 0.7, 1.9]) {
       const osc = context.createOscillator();
       osc.type = "sine";
