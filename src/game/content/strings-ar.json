@@ -1388,6 +1388,12 @@
       ]
     },
     {
+      "text": "حسّ بيك — بيقرّب",
+      "where": [
+        "src/game/systems/StalkerAISystem.ts"
+      ]
+    },
+    {
       "text": "حطّ إيده في الباب.",
       "where": [
         "src/game/systems/MonsterRoster.ts"

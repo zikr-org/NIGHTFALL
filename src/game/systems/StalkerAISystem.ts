@@ -16,6 +16,41 @@ export interface StalkerAwareness {
 }
 export type StalkerAudioEvent = "chase" | "investigate" | "search" | "stunned" | "attack-windup" | "attack";
 
+/** The body the collision resolver sees, in metres. The player's is 0.4; he is narrower. */
+const STALKER_RADIUS = 0.32;
+/** How fast he commits once he has the player. */
+const CHASE_SPEED = 3.7;
+/**
+ * The strike, and why these numbers.
+ *
+ * The chase used to walk to the player's last known position and the attack only fired inside
+ * 1.6 m, so the two never met: measured on a stationary player at 3 m his distance held at
+ * 3.0-3.2 m and the health bar never moved. He closes to inside his own reach now, and the
+ * numbers below are the strike itself.
+ *
+ * The user's rule is that nothing lethal arrives without a warning the player could have heard or
+ * seen, and that a player who is paying attention always has a way out. The warning is a state,
+ * not a courtesy: 0.65 s of wind-up with its own placed cue, re-checked for distance and line of
+ * sight at the moment of impact, so a door or a corner reached inside that window cancels the hit.
+ * What was too forgiving was not the warning but the kill: 18 of 100 on a 1.8 s cooldown is six
+ * contacts, about fourteen seconds of standing inside his reach, which reads as a monster that
+ * cannot finish. 25 on a 1.5 s cooldown is four contacts - the first is the mistake, and three
+ * more wind-ups are three more chances to break away. The cooldown stays above the player's own
+ * 1.15 s invulnerability window, so no wind-up is spent on a hit that cannot land.
+ */
+const ATTACK_REACH = 1.6;
+const ATTACK_WINDUP = 0.65;
+const ATTACK_DAMAGE = 25;
+const ATTACK_COOLDOWN = 1.5;
+/**
+ * Close enough that standing beside him is not safety.
+ *
+ * Sight alone gated the chase: three metres to his side, and the player was invisible to a body
+ * that could hear him breathe. This is the near sense that turns him, and it is deliberately
+ * short - it starts an investigation with his own notice cue, never a silent kill.
+ */
+const NEARBY_NOTICE = 4.5;
+
 /** Patrol, investigation, chase, search and short defensive-stun states for the first enemy. */
 export class StalkerAISystem {
   private state: StalkerState = "dormant";
@@ -36,6 +71,9 @@ export class StalkerAISystem {
   private stunnedRemaining = 0;
   private started = false;
   private animationTime = 0;
+  /** Which way round an obstruction the body slides, and for how much longer it keeps trying. */
+  private slideSide = 0;
+  private slideRemaining = 0;
 
   constructor(
     private readonly player: pc.Entity,
@@ -153,25 +191,37 @@ export class StalkerAISystem {
         this.setState("investigate");
         this.setThreat("الوحش سمعك — بيدوّر");
       }
+    } else if (!awareness.breathHeld && distance <= NEARBY_NOTICE) {
+      // Right beside him and he has not looked this way. A body that size does not need to see you
+      // at four metres; it feels the floor move. He turns and comes, and the turn has a cue of its
+      // own, so the first thing the player knows about it is never the hit.
+      this.lastKnown.copy(playerPosition);
+      this.lostSightRemaining = 0;
+      if (this.state !== "chase" && this.state !== "investigate") {
+        this.setState("investigate");
+        this.setThreat("حسّ بيك — بيقرّب");
+      }
     }
 
     if (this.state === "chase") {
       if (!canSee && !canHear) this.lostSightRemaining += dt;
-      this.moveToward(this.lastKnown, 3.7, dt);
+      // Close to inside his own reach. Walking to the last known position while the attack is
+      // gated at 1.6 m is how he parked outside it and could never hurt anyone.
+      this.moveToward(this.lastKnown, CHASE_SPEED, dt, ATTACK_REACH * 0.6);
       const attackDistance = this.stalker.getPosition().distance(this.player.getPosition());
       const hasAttackLineOfSight = this.hasLineOfSight();
-      if (attackDistance <= 1.6 && hasAttackLineOfSight) {
+      if (attackDistance <= ATTACK_REACH && hasAttackLineOfSight) {
         if (this.attackWindupRemaining > 0) {
           this.attackWindupRemaining = Math.max(0, this.attackWindupRemaining - dt);
           // Re-check visibility at impact; a player who reaches cover during wind-up must not be hit.
-          if (this.attackWindupRemaining <= 0 && attackDistance <= 1.85 && this.hasLineOfSight()) {
+          if (this.attackWindupRemaining <= 0 && attackDistance <= ATTACK_REACH + 0.25 && this.hasLineOfSight()) {
             this.onAudioEvent("attack");
-            this.onAttack(18);
-            this.attackCooldownRemaining = 1.8;
+            this.onAttack(ATTACK_DAMAGE);
+            this.attackCooldownRemaining = ATTACK_COOLDOWN;
             this.setThreat("الوحش ضرب — ابعد!");
           }
         } else if (this.attackCooldownRemaining <= 0) {
-          this.attackWindupRemaining = 0.55;
+          this.attackWindupRemaining = ATTACK_WINDUP;
           this.onAudioEvent("attack-windup");
           this.setThreat("الوحش بيرفع إيده — ابعد!");
         }
@@ -227,17 +277,66 @@ export class StalkerAISystem {
     }
   }
 
-  private moveToward(target: pc.Vec3, speed: number, dt: number): void {
+  private moveToward(target: pc.Vec3, speed: number, dt: number, stopDistance = 0.08): void {
     const position = this.stalker.getPosition().clone();
     const direction = target.clone().sub(position);
     direction.y = 0;
     const distance = direction.length();
-    if (distance < 0.08) return;
-    direction.normalize().mulScalar(Math.min(speed * dt, distance));
-    resolveMovement(position, direction, 0.32, position.y - 0.9, position.y + 0.9, this.colliders);
+    if (distance <= stopDistance) return;
+    const requested = Math.min(speed * dt, distance - stopDistance);
+    direction.normalize();
+
+    const feet = position.y - 0.9;
+    const head = position.y + 0.9;
+    const before = position.clone();
+    resolveMovement(position, direction.clone().mulScalar(requested), STALKER_RADIUS, feet, head, this.colliders);
+    let travelled = before.distance(position);
+
+    // A body pressed against geometry is not a body that has given up.
+    //
+    // resolveMovement tests the candidate position, not the step, so one wall face within the body
+    // radius can refuse every candidate that would keep the body where it is. This is NOT what
+    // stopped the stalker - that was his stop distance, and he is measured clear of all 181
+    // colliders - but it is the recorded failure mode of two of the director's creatures, and he
+    // walks the same resolver. When the step is eaten, spend the same distance sideways.
+    if (travelled < requested * 0.35 && this.slideRemaining <= 0) {
+      const side = this.pickSlideSide(position, direction, requested, feet, head);
+      if (side !== 0) {
+        this.slideSide = side;
+        this.slideRemaining = 0.3;
+      }
+    }
+    if (this.slideRemaining > 0 && travelled < requested * 0.35) {
+      this.slideRemaining = Math.max(0, this.slideRemaining - dt);
+      const slid = before.clone();
+      const sideways = new pc.Vec3(-direction.z, 0, direction.x).mulScalar(requested * this.slideSide);
+      resolveMovement(slid, sideways, STALKER_RADIUS, feet, head, this.colliders);
+      const slidDistance = slid.distance(before);
+      if (slidDistance > travelled) {
+        position.copy(slid);
+        travelled = slidDistance;
+      } else {
+        this.slideRemaining = 0;
+      }
+    }
+
     this.stalker.setPosition(position);
     this.stalker.lookAt(target.x, position.y, target.z);
     this.animateStride(dt, speed);
+  }
+
+  /** Which way round the obstruction has room: +1 right, -1 left, 0 when both faces are shut. */
+  private pickSlideSide(position: pc.Vec3, direction: pc.Vec3, requested: number, feet: number, head: number): number {
+    const probe = (sign: number): number => {
+      const start = position.clone();
+      const delta = new pc.Vec3(-direction.z, 0, direction.x).mulScalar(requested * sign);
+      resolveMovement(start, delta, STALKER_RADIUS, feet, head, this.colliders);
+      return start.distance(position);
+    };
+    const right = probe(1);
+    const left = probe(-1);
+    if (right < 1e-4 && left < 1e-4) return 0;
+    return right >= left ? 1 : -1;
   }
 
   /** Procedural body motion keeps the graybox enemy readable without an external rig. */

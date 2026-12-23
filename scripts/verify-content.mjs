@@ -254,8 +254,13 @@ assert.match(characterRig, /new pc\.Vec3\(x, 0\.115, -0\.292\)/, "Facial details
 assert.match(monsterModel, /eye\.enabled = motion === "hunt" \|\| motion === "scare"/, "The Stalker chase cue must remain, now that the antagonist renders the generated model through MonsterModelSystem.");
 assert.match(stalkerAi, /this\.stalker\.enabled = true/, "Reduced Motion must not hide an active Stalker.");
 assert.match(stalkerAi, /const hasAttackLineOfSight = this\.hasLineOfSight\(\)/, "Stalker attacks must require a clear line of sight.");
-assert.match(stalkerAi, /attackDistance <= 1\.6 && hasAttackLineOfSight/, "Stalker wind-up must not begin through cover.");
-assert.match(stalkerAi, /attackDistance <= 1\.85 && this\.hasLineOfSight\(\)/, "Stalker impact must re-check line of sight.");
+// The reach and the impact margin became named constants when the chase was fixed. The guard
+// checks the rule, not the literal: the wind-up still needs the player inside reach AND a clear
+// line of sight, the impact still re-checks sight, and the constant the reach is built from is
+// still 1.6 m - a change to that number is what this was protecting.
+assert.match(stalkerAi, /const ATTACK_REACH = 1\.6;/, "Stalker attack reach must stay 1.6 m unless someone decides otherwise deliberately.");
+assert.match(stalkerAi, /attackDistance <= ATTACK_REACH && hasAttackLineOfSight/, "Stalker wind-up must not begin through cover.");
+assert.match(stalkerAi, /attackDistance <= ATTACK_REACH \+ 0\.25 && this\.hasLineOfSight\(\)/, "Stalker impact must re-check line of sight.");
 assert.match(stalkerAi, /crouchedPosition\.y = 0\.45/);
 assert.match(stalkerAi, /recoveredPosition\.y = 0\.95/);
 const bootClearance = (rootY, rootScaleY, pivotY, angleDegrees) => {
