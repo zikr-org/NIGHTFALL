@@ -26,7 +26,8 @@ export type RoomId =
   | "control"
   | "generator"
   | "vestibule"
-  | "linen";
+  | "linen"
+  | "garage";
 
 export interface RoomLight {
   /** True when the room's own fittings are on: its panels glow and its fitting carries the room. */
@@ -62,6 +63,16 @@ export const ROOM_LIGHTS: Record<RoomId, RoomLight> = {
   generator: { lit: false, fittingIntensity: 0.18, panelEmissive: 0.05, fittingRange: 13 },
   vestibule: { lit: false, fittingIntensity: 0.2, panelEmissive: 0.06, fittingRange: 13 },
   linen: { lit: false, fittingIntensity: 0.14, panelEmissive: 0.03, fittingRange: 13 },
+  // The garage had no row at all, and `roomForName` falls through to the corridor for anything it does
+  // not recognise - so the room the player is chased through was being lit to the corridor's values,
+  // which after the corridor's own contrast cut are 0.24 over 8 m. Measured from inside at eye height
+  // with the torch on: 11.1 mean, median 8, 91.5% of the frame below 15. That is not a dark room, it
+  // is a room with the light off, and it breaks the rule that he is never killed by something he could
+  // not see coming.
+  // 0.45 over 11 m is the value that reads without becoming a lit room: same pose, mean 20.5, median
+  // 18, near-black 17.4% - against 16.1 / 13 / 63.3% at 0.35 and 26.4 / 22 / 6.2% with a second
+  // fitting added. One fitting, no new light, no new shadow caster, so this costs no draw calls.
+  garage: { lit: false, fittingIntensity: 0.45, panelEmissive: 0.05, fittingRange: 11 },
 };
 
 /**
@@ -82,6 +93,10 @@ export function roomForName(name: string): RoomId {
   if (key.includes("generator")) return "generator";
   if (key.includes("vestibule") || key.includes("exit")) return "vestibule";
   if (key.includes("linen") || key.includes("store")) return "linen";
+  if (key.includes("garage")) return "garage";
+  // Explicit rather than inherited: the service passage is a corridor, and saying so here is what
+  // lets scripts/room-table-check.mjs fail the build for the next room name nobody classified.
+  if (key.includes("service")) return "corridor";
   return "corridor";
 }
 

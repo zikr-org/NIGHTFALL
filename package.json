@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "verify:content": "node scripts/verify-content.mjs",
     "check:strings": "node scripts/check-strings.mjs",
+    "check:rooms": "node scripts/room-table-check.mjs",
     "build:mobile": "npm run build && cap sync android",
     "android:apk": "npm run build:mobile && cd android && ./gradlew assembleDebug",
     "android:bundle": "npm run build:mobile && cd android && ./gradlew bundleRelease",
