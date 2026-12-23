@@ -51,7 +51,7 @@ export const ROOM_LIGHTS: Record<RoomId, RoomLight> = {
   // Everything below here is torch-lit. The fitting is enough to find the bed, not to read it.
   ward: { lit: false, fittingIntensity: 0.12, panelEmissive: 0.04, fittingRange: 11 },
   undercroft: { lit: false, fittingIntensity: 0.16, panelEmissive: 0.04, fittingRange: 13 },
-  laundry: { lit: false, fittingIntensity: 0.16, panelEmissive: 0.04, fittingRange: 13 },
+  laundry: { lit: false, fittingIntensity: 0.14, panelEmissive: 0.04, fittingRange: 13 },
   // Below the ward on purpose: a room with no windows and no reason to be lit is the one room where
   // the dark is the point.
   // Records is still the darkest room in the building, but 0.08 was not dark, it was unreadable: a
@@ -59,7 +59,7 @@ export const ROOM_LIGHTS: Record<RoomId, RoomLight> = {
   // two of the eleven documents are in there. Enough to show the shape of the room, not enough to
   // light it, and the torch is still what reads the page.
   records: { lit: false, fittingIntensity: 0.4, panelEmissive: 0.12, fittingRange: 13 },
-  control: { lit: false, fittingIntensity: 0.18, panelEmissive: 0.05, fittingRange: 13 },
+  control: { lit: false, fittingIntensity: 0.30, panelEmissive: 0.05, fittingRange: 13 },
   generator: { lit: false, fittingIntensity: 0.18, panelEmissive: 0.05, fittingRange: 13 },
   vestibule: { lit: false, fittingIntensity: 0.2, panelEmissive: 0.06, fittingRange: 13 },
   linen: { lit: false, fittingIntensity: 0.14, panelEmissive: 0.03, fittingRange: 13 },
