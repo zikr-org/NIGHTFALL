@@ -77,6 +77,10 @@ export function roleForPart(materialName: string, fallback: PropRole): PropRole 
   // and not a gap. This one is pale in the model it comes from (0.64/0.67/0.58), and the prop's
   // declared role is plastic, which would paint a pale bin near-black, so it is named here.
   if (/cln012_body/.test(name)) return "enamel";
+  // Deliberate, not an oversight: a part called body, shell or housing is the prop's own main
+  // surface, so the prop's declared role is the correct answer for it and the warning below would
+  // be noise on every prop that names its main part that way. Anything with a colour, a material or
+  // a function in its name is still unmatched and still warns. Keep this line narrow.
   if (/body|shell|housing/.test(name)) return fallback;
   // The fallback used to be silent, which is how a graphite bezel and a perforated drum were baked
   // as enamel on every prop that had them: the part is not wrong enough to look wrong on a dark

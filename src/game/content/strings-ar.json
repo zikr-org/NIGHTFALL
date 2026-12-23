@@ -700,6 +700,12 @@
       ]
     },
     {
+      "text": "الصحة كاملة — مفيش حاجة تتصلح",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
       "text": "الصوت",
       "where": [
         "src/game/systems/SoundscapeSystem.ts"

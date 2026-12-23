@@ -559,9 +559,19 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       case "flare":
         defense?.addCharges(2);
         break;
-      case "medkit":
-        health.heal(40);
+      case "medkit": {
+        const restored = health.heal(40);
+        // A kit that does nothing and says nothing is how a player decides the game is broken.
+        // heal() returns what it actually restored, so a full-health press can say why.
+        if (restored === 0) {
+          const warning = document.querySelector<HTMLElement>("#threat-warning");
+          if (warning) {
+            warning.hidden = false;
+            warning.textContent = "الصحة كاملة — مفيش حاجة تتصلح";
+          }
+        }
         break;
+      }
       case "generator-fuse":
         progress.hasGeneratorFuse = true;
         dhikr.notify("found");

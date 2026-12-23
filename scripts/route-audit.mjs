@@ -193,7 +193,6 @@ for (const r of fired) {
 // A beat that changes nothing can be correct. These are stated in the output rather than left as
 // misses, because "no effect at full health" is a fact and a MISS is a suspicion.
 const NO_OP_REASON = {
-  medkit: "no effect at full health",
   "checkpoint-start": "save only - the observable is localStorage, not read here",
   "checkpoint-security": "save only - the observable is localStorage, not read here",
   "checkpoint-service": "save only - the observable is localStorage, not read here",
