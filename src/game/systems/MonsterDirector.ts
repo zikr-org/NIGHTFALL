@@ -42,6 +42,8 @@ export class MonsterDirector {
   readonly voices: MonsterVoices;
   private elapsed = 0;
   private readonly leash = 9;
+  /** How far off its spawn floor a creature can be before retreat stops making sense. */
+  private readonly storeyTolerance = 1;
   private readonly playerVelocity = new pc.Vec3();
   private readonly lastPlayerPosition = new pc.Vec3();
   /**
@@ -221,6 +223,17 @@ export class MonsterDirector {
           if (entry.timer <= 0) this.enter(entry, definition.trait === "relentless" ? "hunt" : "retreat");
           break;
         case "retreat": {
+          // Retreat is a floor-level behaviour: `advance` strips y out of the direction, so a
+          // creature can only ever walk across the floor it is standing on. If the player has taken
+          // it onto another storey - up the vestibule flight, say - it stays where it is instead of
+          // walking to the x/z above or below its home and pacing at the stair head. A creature that
+          // cannot follow you up a flight is less wrong than one that walks to the ceiling.
+          const homeY = definition.spawn.y ?? 0;
+          if (Math.abs(position.y - homeY) > this.storeyTolerance) {
+            entry.timer -= dt;
+            if (entry.timer <= 0) this.enter(entry, "present");
+            break;
+          }
           const home = new pc.Vec3(definition.spawn.x, position.y, definition.spawn.z);
           const homeDistance = position.distance(home);
           if (homeDistance > 0.4) {
@@ -353,9 +366,18 @@ export class MonsterDirector {
     }
   }
 
+  /**
+   * How far the creature has strayed from home, measured across the floor and not through it.
+   *
+   * The y term used to cancel by accident - home was built with the creature's own y - so the leash
+   * has always been horizontal. That is the right measure for a leash, and it is now stated: a
+   * creature one storey below its spawn is at home horizontally, and the storey itself is handled
+   * in the retreat state, which refuses to walk a creature to a floor it cannot reach.
+   */
   private leashPosition(entry: MonsterRuntime, position: pc.Vec3): number {
-    const home = new pc.Vec3(entry.definition.spawn.x, position.y, entry.definition.spawn.z);
-    return position.distance(home);
+    const dx = position.x - entry.definition.spawn.x;
+    const dz = position.z - entry.definition.spawn.z;
+    return Math.hypot(dx, dz);
   }
 
   private advance(entry: MonsterRuntime, target: pc.Vec3, speed: number, dt: number): void {
