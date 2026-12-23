@@ -66,7 +66,7 @@ export class MonsterModelSystem {
     const entities = new Map<string, pc.Entity>();
     for (const definition of this.definitions) {
       const root = new pc.Entity(`Monster_${definition.id}`);
-      root.setPosition(definition.spawn.x, 0, definition.spawn.z);
+      root.setPosition(definition.spawn.x, definition.spawn.y ?? 0, definition.spawn.z);
       root.setEulerAngles(0, definition.yaw, 0);
       this.app.root.addChild(root);
       this.fallbacks.set(definition.id, this.buildFallback(root, definition));

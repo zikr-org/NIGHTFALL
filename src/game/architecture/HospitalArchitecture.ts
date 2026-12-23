@@ -444,6 +444,8 @@ export interface WallSpec {
   /** Direction the room is on: +1 or -1 along the axis normal. */
   inward: 1 | -1;
   height: number;
+  /** Floor level this wall stands on. Zero everywhere the wards are; -3.2 in the undercroft. */
+  baseY?: number;
   doors: Doorway[];
   /** Doors that swing open into the room, by index into `doors`. */
   open?: number[];
@@ -754,6 +756,7 @@ class Kit {
   /** A door frame with its lining, architrave, leaf and hardware. */
   doorSet(spec: WallSpec, door: Doorway, open: boolean, label?: string[]): void {
     const { axis, at, inward } = spec;
+    const baseY = spec.baseY ?? 0;
     const doorHeight = CORRIDOR.doorHeight;
     const wallThickness = CORRIDOR.wallThickness;
     const half = door.width / 2;
@@ -777,7 +780,7 @@ class Kit {
       material: pc.StandardMaterial
     ): void => {
       const size = alongX ? new pc.Vec3(alongLength, height, thickness) : new pc.Vec3(thickness, height, alongLength);
-      const position = alongX ? new pc.Vec3(along, y, at + offset) : new pc.Vec3(at + offset, y, along);
+      const position = alongX ? new pc.Vec3(along, baseY + y, at + offset) : new pc.Vec3(at + offset, baseY + y, along);
       this.piece(name, size, position, material);
     };
 
@@ -802,7 +805,7 @@ class Kit {
     const leafWidth = door.width - 0.1;
     const leafThickness = 0.045;
     const hingeAlong = door.center - half + 0.03;
-    const hinge = alongX ? new pc.Vec3(hingeAlong, 0, face) : new pc.Vec3(face, 0, hingeAlong);
+    const hinge = alongX ? new pc.Vec3(hingeAlong, baseY, face) : new pc.Vec3(face, baseY, hingeAlong);
     // Propped open past square, the way a door stays open in a working hospital.
     const openAngle = (alongX ? -inward : inward) * (open ? 100 : 0);
 
@@ -832,8 +835,8 @@ class Kit {
       const plateOffset = inward * (wallThickness / 2 + 0.03);
       const alongSign = door.center + half + 0.34;
       const position = alongX
-        ? new pc.Vec3(alongSign, 1.62, at + plateOffset)
-        : new pc.Vec3(at + plateOffset, 1.62, alongSign);
+        ? new pc.Vec3(alongSign, baseY + 1.62, at + plateOffset)
+        : new pc.Vec3(at + plateOffset, baseY + 1.62, alongSign);
       this.sign(label, position, signYaw, { w: 0.46, h: 0.2 }, { invert: true });
     }
   }
@@ -841,6 +844,7 @@ class Kit {
   /** Wall cladding in layers, broken by its door openings. */
   wallRun(spec: WallSpec): void {
     const { axis, at, from, to, inward, height, doors } = spec;
+    const baseY = spec.baseY ?? 0;
     const alongX = axis === "x";
     const face = at + inward * (CORRIDOR.wallThickness / 2);
 
@@ -857,8 +861,8 @@ class Kit {
       const offset = inward * (thickness / 2);
       const size = alongX ? new pc.Vec3(length, top - bottom, thickness) : new pc.Vec3(thickness, top - bottom, length);
       const position = alongX
-        ? new pc.Vec3(centre, (bottom + top) / 2, face + offset)
-        : new pc.Vec3(face + offset, (bottom + top) / 2, centre);
+        ? new pc.Vec3(centre, baseY + (bottom + top) / 2, face + offset)
+        : new pc.Vec3(face + offset, baseY + (bottom + top) / 2, centre);
       this.piece(name, size, position, material);
     };
 
@@ -1459,6 +1463,10 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
     kit.piece("Ward_Cabinet_Jug", new pc.Vec3(0.12, 0.18, 0.12), new pc.Vec3(wallOut(0.24), 0.85, cell.centre - 0.12), paperMat);
     kit.piece("Ward_Cabinet_Beaker", new pc.Vec3(0.07, 0.1, 0.07), new pc.Vec3(wallOut(0.24), 0.81, cell.centre + 0.1), paperMat);
 
+    // C-12 is the right-hand ward at centre -10 and it is deliberately empty: the level skips its
+    // bed colliders and this skips the bed and the chair, so the room has the worn rectangle on the
+    // floor where they stood and nothing standing in it.
+    if (cell.centre === -10 && cell.side === 1) continue;
     for (const dz of bedZ) {
       const z = cell.centre + dz;
       // The head of the bed faces the outer end of the ward and the foot the middle, so the two beds
@@ -1641,11 +1649,15 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
   // built from the kit. Same modules, different parameters - that is the whole point of the kit.
   const service = new Kit(app, SERVICE_PALETTE, serviceMats, detail);
   const UNDERCROFT = { halfWidth: 2.1, from: -37.9, to: -23.2, laundry: -30, records: -35 };
+  // One storey down. The level owns this number too (UNDERCROFT_DROP in GrayboxLevel); the two
+  // must agree or the cladding and the colliders are 3.2 m apart, which is a wall you can see
+  // through and walk through.
+  const UNDERCROFT_DROP = -3.2;
   app.root.findByName("Undercroft_Corridor_Floor")?.destroy();
   service.piece(
     "Floor_Undercroft",
     new pc.Vec3(UNDERCROFT.halfWidth * 2, 0.02, UNDERCROFT.to - UNDERCROFT.from),
-    new pc.Vec3(0, 0.005, (UNDERCROFT.from + UNDERCROFT.to) / 2),
+    new pc.Vec3(0, UNDERCROFT_DROP + 0.005, (UNDERCROFT.from + UNDERCROFT.to) / 2),
     serviceMats.floorService
   );
   service.wallRun({
@@ -1655,6 +1667,7 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
     to: UNDERCROFT.to,
     inward: 1,
     height: CORRIDOR.wallHeight,
+    baseY: UNDERCROFT_DROP,
     doors: [
       { center: UNDERCROFT.laundry, width: CORRIDOR.doorWidth },
       // The garage shutter. 3 m of wall is all there is between the laundry and the corridor mouth,
@@ -1679,33 +1692,40 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
     to: UNDERCROFT.to,
     inward: -1,
     height: CORRIDOR.wallHeight,
+    baseY: UNDERCROFT_DROP,
     doors: [{ center: UNDERCROFT.records, width: CORRIDOR.doorWidth }],
     labels: { 0: ["الأرشيف"] }
   });
   // The threshold from the service passage, with the doorway the player comes through.
-  service.wallRun({
-    axis: "x",
-    at: UNDERCROFT.to,
-    from: -UNDERCROFT.halfWidth,
-    to: UNDERCROFT.halfWidth,
-    inward: -1,
-    height: CORRIDOR.wallHeight,
-    doors: [{ center: 0, width: 1.96 }]
-  });
+  // The mouth of the undercroft, open to the full height of the dropped room. Built as two side
+  // pieces rather than one run with a door in it: the kit's doorway is 2.0 m tall, and a 2.0 m
+  // opening at the bottom of a 3.2 m flight is a wall with a letterbox in it.
+  for (const [, a1, b1] of [["ServicePassage_End_West", -UNDERCROFT.halfWidth, -0.98], ["ServicePassage_End_East", 0.98, UNDERCROFT.halfWidth]] as [string, number, number][]) {
+    service.wallRun({
+      axis: "x",
+      at: UNDERCROFT.to,
+      from: a1,
+      to: b1,
+      inward: -1,
+      height: CORRIDOR.wallHeight,
+      baseY: UNDERCROFT_DROP,
+      doors: []
+    });
+  }
   const undercroftRect = { minX: -UNDERCROFT.halfWidth, maxX: UNDERCROFT.halfWidth, minZ: UNDERCROFT.from, maxZ: UNDERCROFT.to };
-  service.ceiling(undercroftRect, ceilingY);
-  service.services(undercroftRect, ceilingY);
+  service.ceiling(undercroftRect, ceilingY + UNDERCROFT_DROP);
+  service.services(undercroftRect, ceilingY + UNDERCROFT_DROP);
   for (let z = UNDERCROFT.to - 2.5; z > UNDERCROFT.from + 1; z -= 3.2) {
-    service.luminaire(new pc.Vec3(0, ceilingY - 0.01, z));
+    service.luminaire(new pc.Vec3(0, ceilingY + UNDERCROFT_DROP - 0.01, z));
   }
   // The words on this plate are the names of the two rooms it points at. It read "LAUNDRY RECORDS"
   // - the only English in the game, and a translation rather than a code, which is the one thing
   // the signage rule does not allow.
-  service.sign(["الغسيل", "الأرشيف"], new pc.Vec3(-UNDERCROFT.halfWidth + 0.02, 2.35, UNDERCROFT.to - 1.6), 90, { w: 0.9, h: 0.34 }, { arrow: "right" });
+  service.sign(["الغسيل", "الأرشيف"], new pc.Vec3(-UNDERCROFT.halfWidth + 0.02, UNDERCROFT_DROP + 2.35, UNDERCROFT.to - 1.6), 90, { w: 0.9, h: 0.34 }, { arrow: "right" });
   // Two doorways had a glow bar and no word on it. They get the same plate the wards get.
-  service.sign(["غرفة التحكم"], new pc.Vec3(4.92, 2.62, CONTROL.doorZ), -90, { w: 0.62, h: 0.31 });
+  service.sign(["غرفة التحكم"], new pc.Vec3(4.92, UNDERCROFT_DROP + 2.62, CONTROL.doorZ), -90, { w: 0.62, h: 0.31 });
   // The lower store door moved to the vestibule's west wall, so the plate moved with it.
-  kit.sign(["المخزن التحتي"], new pc.Vec3(-2.46, 2.62, -50.8), 90, { w: 0.62, h: 0.31 });
+  kit.sign(["المخزن التحتي"], new pc.Vec3(-2.46, UNDERCROFT_DROP + 2.62, -50.8), 90, { w: 0.62, h: 0.31 });
   kit.sign(["بوابة الأمن"], new pc.Vec3(-1.32, 2.6, -14.94), 0, { w: 0.95, h: 0.34 });
 
   // A doorway is a hole unless something is faintly visible through it. These are not lights - a

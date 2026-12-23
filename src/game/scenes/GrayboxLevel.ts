@@ -40,6 +40,19 @@ export interface GrayboxScene {
 
 const WALL_THICKNESS = 0.3;
 const WALL_HEIGHT = 3.4;
+/**
+ * The undercroft is one storey below the wards. Every y in a dropped room is offset by this, and
+ * the offset is threaded through the wall, ceiling and light helpers rather than subtracted at the
+ * end: a room whose walls still start at y 0 has a floor 3.2 m below its own skirting.
+ */
+const UNDERCROFT_DROP = -3.2;
+/**
+ * The storey the room being built stands on. Zero everywhere the wards are; set to
+ * UNDERCROFT_DROP around the block that builds a dropped room, so every box, wall, lintel and
+ * ceiling fitting in that room follows its floor without a y being edited by hand. A room is one
+ * wrap, not two hundred numbers.
+ */
+let CURRENT_FLOOR_Y = 0;
 const DOOR_HEIGHT = 2.4;
 const DOOR_WIDTH = 1.8;
 const CORRIDOR_HALF_WIDTH = 1.9;
@@ -109,11 +122,14 @@ function addBox(
 ): pc.Entity {
   const entity = new pc.Entity(name);
   entity.addComponent("render", { type: "box", material: mat });
-  entity.setLocalPosition(position);
+  // The collider is built from the placed position, not from the argument: a floor that moves
+  // without its collider is a player walking on air over a void.
+  const placed = CURRENT_FLOOR_Y === 0 ? position : new pc.Vec3(position.x, position.y + CURRENT_FLOOR_Y, position.z);
+  entity.setLocalPosition(placed);
   entity.setLocalScale(scale);
   if (euler) entity.setLocalEulerAngles(euler.x, euler.y, euler.z);
   app.root.addChild(entity);
-  if (colliders) colliders.push(boxCollider(position, scale));
+  if (colliders) colliders.push(boxCollider(placed, scale));
   return entity;
 }
 
@@ -126,7 +142,9 @@ function addWallAlongZ(
   to: number,
   doorways: Doorway[],
   mat: pc.StandardMaterial,
-  colliders: BoxCollider[]
+  colliders: BoxCollider[],
+  baseY = CURRENT_FLOOR_Y,
+  height = WALL_HEIGHT
 ): void {
   const edges: number[] = [from];
   for (const door of doorways) {
@@ -142,20 +160,20 @@ function addWallAlongZ(
     addBox(
       app,
       `${name}_panel_${i}`,
-      new pc.Vec3(x, WALL_HEIGHT / 2, (start + end) / 2),
-      new pc.Vec3(WALL_THICKNESS, WALL_HEIGHT, length),
+      new pc.Vec3(x, baseY + height / 2, (start + end) / 2),
+      new pc.Vec3(WALL_THICKNESS, height, length),
       mat,
       colliders
     );
   }
 
-  const lintel = WALL_HEIGHT - DOOR_HEIGHT;
+  const lintel = height - DOOR_HEIGHT;
   for (const door of doorways) {
     if (lintel < 0.05) continue;
     addBox(
       app,
       `${name}_lintel_${door.center}`,
-      new pc.Vec3(x, DOOR_HEIGHT + lintel / 2, door.center),
+      new pc.Vec3(x, baseY + DOOR_HEIGHT + lintel / 2, door.center),
       new pc.Vec3(WALL_THICKNESS, lintel, door.width),
       mat,
       colliders
@@ -171,13 +189,15 @@ function addWallAlongX(
   from: number,
   to: number,
   mat: pc.StandardMaterial,
-  colliders: BoxCollider[]
+  colliders: BoxCollider[],
+  baseY = CURRENT_FLOOR_Y,
+  height = WALL_HEIGHT
 ): void {
   addBox(
     app,
     name,
-    new pc.Vec3((from + to) / 2, WALL_HEIGHT / 2, z),
-    new pc.Vec3(to - from, WALL_HEIGHT, WALL_THICKNESS),
+    new pc.Vec3((from + to) / 2, baseY + height / 2, z),
+    new pc.Vec3(to - from, height, WALL_THICKNESS),
     mat,
     colliders
   );
@@ -210,9 +230,10 @@ function addCeilingLight(
   x: number,
   z: number,
   panel: pc.StandardMaterial,
-  intensity = fittingIntensityFor(name)
+  intensity = fittingIntensityFor(name),
+  baseY = CURRENT_FLOOR_Y
 ): void {
-  addBox(app, `${name}_panel`, new pc.Vec3(x, WALL_HEIGHT - 0.05, z), new pc.Vec3(0.9, 0.05, 0.25), panel);
+  addBox(app, `${name}_panel`, new pc.Vec3(x, baseY + WALL_HEIGHT - 0.05, z), new pc.Vec3(0.9, 0.05, 0.25), panel);
 
   const light = new pc.Entity(name);
   light.addComponent("light", {
@@ -222,7 +243,7 @@ function addCeilingLight(
     range: 13,
     castShadows: false
   });
-  light.setLocalPosition(x, WALL_HEIGHT - 0.4, z);
+  light.setLocalPosition(x, baseY + WALL_HEIGHT - 0.4, z);
   app.root.addChild(light);
 }
 
@@ -355,21 +376,78 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   );
   addWallAlongX(app, "Wall_EndFront", ROOM_END + WALL_THICKNESS / 2, -outerWallX - 0.15, outerWallX + 0.15, wall, colliders);
 
-  // Narrow service passage beyond the gate, kept dark for the first enemy reveal.
-  addBox(app, "ServicePassage_Floor", new pc.Vec3(0, -0.15, -19.1), new pc.Vec3(4.2, 0.3, 8.2), concrete);
-  addWallAlongZ(app, "ServicePassage_Left", -2.1, -23.2, -15.3, [], wall, colliders);
-  addWallAlongZ(app, "ServicePassage_Right", 2.1, -23.2, -15.3, [], wall, colliders);
-  // The former end wall is now an open, lintelled threshold into the undercroft.
-  addWallAlongX(app, "ServicePassage_End_Left", -23.2, -2.1, -0.98, wall, colliders);
-  addWallAlongX(app, "ServicePassage_End_Right", -23.2, 0.98, 2.1, wall, colliders);
-  addBox(app, "ServicePassage_End_Lintel", new pc.Vec3(0, 3.0, -23.2), new pc.Vec3(1.96, 0.8, WALL_THICKNESS), wall, colliders);
+  // The service passage beyond the gate is the descent: eighteen risers down to the undercroft,
+  // 5.04 m of run inside a passage 7.9 m long, so 1.1 m of floor after the gate before the first
+  // step and 1.76 m of landing at the bottom. The card says the corridor goes down under the
+  // hospital; this is where it goes down. Walls run the full height of both storeys, or the well
+  // is open to the passage above it.
+  const flightNosing = material(new pc.Color(0.62, 0.6, 0.55), 0.8, "flightNosing");
+  const FLIGHT = { top: -16.4, risers: 18, rise: 0.178, tread: 0.28, width: 4.2 };
+  const flightRun = FLIGHT.risers * FLIGHT.tread;
+  const flightFoot = FLIGHT.top - flightRun;
+  addBox(app, "ServicePassage_Floor", new pc.Vec3(0, -0.15, (-15.3 + FLIGHT.top) / 2), new pc.Vec3(FLIGHT.width, 0.3, FLIGHT.top + 15.3), concrete, colliders);
+  addWallAlongZ(app, "ServicePassage_Left", -2.1, -23.2, -15.3, [], wall, colliders, UNDERCROFT_DROP, WALL_HEIGHT - UNDERCROFT_DROP);
+  addWallAlongZ(app, "ServicePassage_Right", 2.1, -23.2, -15.3, [], wall, colliders, UNDERCROFT_DROP, WALL_HEIGHT - UNDERCROFT_DROP);
+  for (let step = 0; step < FLIGHT.risers; step += 1) {
+    const top = -FLIGHT.rise * (step + 1);
+    const height = top - UNDERCROFT_DROP;
+    addBox(
+      app,
+      `ServicePassage_Step_${step}`,
+      new pc.Vec3(0, UNDERCROFT_DROP + height / 2, FLIGHT.top - FLIGHT.tread * (step + 0.5)),
+      new pc.Vec3(FLIGHT.width, height, FLIGHT.tread),
+      concrete,
+      colliders
+    );
+    addBox(
+      app,
+      `ServicePassage_Nosing_${step}`,
+      new pc.Vec3(0, top + 0.005, FLIGHT.top - FLIGHT.tread * (step + 1) + 0.02),
+      new pc.Vec3(FLIGHT.width - 0.1, 0.012, 0.05),
+      flightNosing
+    );
+  }
+  // A wall fitting partway down the well. A torch on the camera cannot reveal a tread it is
+  // travelling parallel to - the same grazing angle that hid the car and the door reveal - and a
+  // fitting at the bottom lights the landing instead of the flight. This one sits above the treads
+  // on the east wall and rakes across the nosings, so the descent reads from the top of the flight.
+  // Same colour, intensity and range as the ceiling fittings; count 14 to 15.
+  const wellLight = new pc.Entity("ServicePassage_WellLight");
+  wellLight.addComponent("light", {
+    type: "point",
+    color: new pc.Color(0.82, 0.9, 1),
+    intensity: fittingIntensityFor("ServicePassage_WellLight"),
+    range: 13,
+    castShadows: false
+  });
+  wellLight.setLocalPosition(1.9, UNDERCROFT_DROP + 2.2, -19.4);
+  app.root.addChild(wellLight);
+  addBox(app, "ServicePassage_WellLight_Housing", new pc.Vec3(1.98, UNDERCROFT_DROP + 2.2, -19.4), new pc.Vec3(0.12, 0.22, 0.34), trim);
+  // One fitting at the bottom of the well, still on: a stair you cannot see the bottom of is not a
+  // descent, and a light left burning in a place somebody left in a hurry is the right story for it.
+  addCeilingLight(app, "ServicePassage_Light", 0, -21.5, ceilingPanel, fittingIntensityFor("ServicePassage_Light"), UNDERCROFT_DROP);
+  addBox(app, "ServicePassage_BottomLanding", new pc.Vec3(0, UNDERCROFT_DROP - 0.15, (flightFoot - 23.2) / 2), new pc.Vec3(FLIGHT.width, 0.3, -23.2 - flightFoot), concrete, colliders);
+  // A handrail down the east side, so the descent has a wall you can put a hand on.
+  addBox(app, "ServicePassage_Handrail", new pc.Vec3(1.94, UNDERCROFT_DROP + 1.9, (FLIGHT.top + flightFoot) / 2), new pc.Vec3(0.06, 0.06, flightRun + 0.4), trim, undefined, new pc.Vec3(-18, 0, 0));
+  // The threshold at the bottom: a 2.0 m doorway, with wall above it all the way to the passage
+  // ceiling, so the undercroft's ceiling and the passage above it are not one hole.
+  // The mouth is open to the full height of the dropped room, not a 2.0 m door: a door head here
+  // walls the undercroft off from the top of the flight, and the descent stops reading as a
+  // descent the moment the player is standing above it looking down.
+  addWallAlongX(app, "ServicePassage_End_Left", -23.2, -2.1, -0.98, wall, colliders, UNDERCROFT_DROP);
+  addWallAlongX(app, "ServicePassage_End_Right", -23.2, 0.98, 2.1, wall, colliders, UNDERCROFT_DROP);
+  // Above the mouth: wall from the dropped room's ceiling up to the passage ceiling, so the two
+  // ceilings are not one hole. Its bottom is the undercroft ceiling, its top the passage's.
+  const mouthBand = WALL_HEIGHT - (UNDERCROFT_DROP + WALL_HEIGHT);
+  addBox(app, "ServicePassage_End_Lintel", new pc.Vec3(0, UNDERCROFT_DROP + WALL_HEIGHT + mouthBand / 2, -23.2), new pc.Vec3(1.96, mouthBand, WALL_THICKNESS), wall, colliders);
 
   // Undercroft access corridor and generator chamber — the second playable area.
-  addBox(app, "Undercroft_Corridor_Floor", new pc.Vec3(0, -0.15, -30.55), new pc.Vec3(4.2, 0.3, 14.7), concrete);
+  addBox(app, "Undercroft_Corridor_Floor", new pc.Vec3(0, UNDERCROFT_DROP - 0.15, -30.55), new pc.Vec3(4.2, 0.3, 14.7), concrete);
   // Chapter 04 (laundry) opens west off the undercroft corridor, chapter 05 (records and
   // isolation) east of it. Both are lit doorways, so neither is a blind corner.
-  addWallAlongZ(app, "Undercroft_Corridor_Left", -2.1, -37.9, -23.2, [{ center: LAUNDRY_DOOR_Z, width: DOOR_WIDTH }], wall, colliders);
-  addWallAlongZ(app, "Undercroft_Corridor_Right", 2.1, -37.9, -23.2, [{ center: RECORDS_DOOR_Z, width: DOOR_WIDTH }], wall, colliders);
+  addWallAlongZ(app, "Undercroft_Corridor_Left", -2.1, -37.9, -23.2, [{ center: LAUNDRY_DOOR_Z, width: DOOR_WIDTH }], wall, colliders, UNDERCROFT_DROP);
+  addWallAlongZ(app, "Undercroft_Corridor_Right", 2.1, -37.9, -23.2, [{ center: RECORDS_DOOR_Z, width: DOOR_WIDTH }], wall, colliders, UNDERCROFT_DROP);
+  CURRENT_FLOOR_Y = UNDERCROFT_DROP;
   addBox(app, "Generator_Room_Floor", new pc.Vec3(0, -0.15, -43.25), new pc.Vec3(10.2, 0.3, 11.0), concrete);
   addWallAlongZ(app, "Generator_Room_Left", -5.1, -48.8, -37.7, [], wall, colliders);
   addWallAlongZ(app, "Generator_Room_Right", 5.1, -48.8, -37.7, [{ center: CONTROL_DOOR_Z, width: DOOR_WIDTH }], wall, colliders);
@@ -386,17 +464,19 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
     addBox(app, `Generator_Status_${x}`, new pc.Vec3(x, 1.55, -41.86), new pc.Vec3(0.62, 0.18, 0.05), generatorAccent);
   }
   addBox(app, "Generator_Control_Desk", new pc.Vec3(0, 0.65, -40.2), new pc.Vec3(2.2, 1.3, 0.75), desk, colliders);
-  addBox(app, "Undercroft_CableTray", new pc.Vec3(0, 3.05, -31), new pc.Vec3(0.24, 0.18, 12.5), trim);
-  addBox(app, "Undercroft_WarningStripe_Left", new pc.Vec3(-1.84, 0.025, -31), new pc.Vec3(0.08, 0.025, 12.2), glow(new pc.Color(0.82, 0.48, 0.12)));
-  addBox(app, "Undercroft_WarningStripe_Right", new pc.Vec3(1.84, 0.025, -31), new pc.Vec3(0.08, 0.025, 12.2), glow(new pc.Color(0.82, 0.48, 0.12)));
-  addCeilingLight(app, "Undercroft_Light_One", 0, -27, ceilingPanel);
-  addCeilingLight(app, "Undercroft_Light_Two", 0, -34, ceilingPanel);
+  addBox(app, "Undercroft_CableTray", new pc.Vec3(0, UNDERCROFT_DROP + 3.05, -31), new pc.Vec3(0.24, 0.18, 12.5), trim);
+  addBox(app, "Undercroft_WarningStripe_Left", new pc.Vec3(-1.84, UNDERCROFT_DROP + 0.025, -31), new pc.Vec3(0.08, 0.025, 12.2), glow(new pc.Color(0.82, 0.48, 0.12)));
+  addBox(app, "Undercroft_WarningStripe_Right", new pc.Vec3(1.84, UNDERCROFT_DROP + 0.025, -31), new pc.Vec3(0.08, 0.025, 12.2), glow(new pc.Color(0.82, 0.48, 0.12)));
+  addCeilingLight(app, "Undercroft_Light_One", 0, -27, ceilingPanel, fittingIntensityFor("Undercroft_Light_One"), UNDERCROFT_DROP);
+  addCeilingLight(app, "Undercroft_Light_Two", 0, -34, ceilingPanel, fittingIntensityFor("Undercroft_Light_Two"), UNDERCROFT_DROP);
   addCeilingLight(app, "Generator_Room_Light", 0, -43, ceilingPanel);
+  CURRENT_FLOOR_Y = 0;
 
   // ---------------------------------------------------------------------------------
   // Chapter 04 — Laundry. West of the undercroft corridor: the room where the transfer
   // records stop adding up. Lit, walkable, no creature is placed here.
   // ---------------------------------------------------------------------------------
+  CURRENT_FLOOR_Y = UNDERCROFT_DROP;
   const appliance = material(new pc.Color(0.4, 0.43, 0.42), 0.55, "appliance");
   const darkGlass = material(new pc.Color(0.03, 0.05, 0.06), 0.3, "darkGlass");
   const serviceRail = material(new pc.Color(0.24, 0.28, 0.3), 0.45, "stainless");
@@ -465,26 +545,35 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   // against and reads as a shape; a pale body catches the torch along its shoulder line and the
   // windows read as dark against it. Same lesson as the C-12 plate, from the other direction.
   const carBody = material(new pc.Color(0.52, 0.53, 0.5), 0.3, "carBody");
+  CURRENT_FLOOR_Y = 0;
   const GARAGE = { minX: -14.1, maxX: -2.1, minZ: -27.0, maxZ: -18.0, height: 3.6, shutterZ: -24.9 };
+  // The garage drops with the corridor because the shutter is cut in the corridor's own wall at
+  // z -24.9, south of the threshold: both sides of the opening are on the dropped side, so there is
+  // no step. Move the descent south of -23.2 and this becomes a 3.2 m drop with no ramp that fits.
+  const gbox = (
+    name: string,
+    position: pc.Vec3,
+    scale: pc.Vec3,
+    mat: pc.StandardMaterial,
+    gcolliders?: BoxCollider[],
+    euler?: pc.Vec3
+  ): pc.Entity =>
+    addBox(app, name, new pc.Vec3(position.x, position.y + UNDERCROFT_DROP, position.z), scale, mat, gcolliders, euler);
   const garageW = GARAGE.maxX - GARAGE.minX;
   const garageD = GARAGE.maxZ - GARAGE.minZ;
-  addBox(
-    app,
-    "Garage_Floor",
+  gbox("Garage_Floor",
     new pc.Vec3((GARAGE.minX + GARAGE.maxX) / 2, -0.15, (GARAGE.minZ + GARAGE.maxZ) / 2),
     new pc.Vec3(garageW, 0.3, garageD),
     garageFloor,
     colliders
   );
-  addWallAlongX(app, "Garage_WallSouth", GARAGE.minZ, GARAGE.minX, GARAGE.maxX, garageWall, colliders);
-  addWallAlongZ(app, "Garage_WallWest", GARAGE.minX, GARAGE.minZ, GARAGE.maxZ, [], garageWall, colliders);
-  addWallAlongX(app, "Garage_WallNorth", GARAGE.maxZ, GARAGE.minX, GARAGE.maxX, garageWall, colliders);
+  addWallAlongX(app, "Garage_WallSouth", GARAGE.minZ, GARAGE.minX, GARAGE.maxX, garageWall, colliders, UNDERCROFT_DROP);
+  addWallAlongZ(app, "Garage_WallWest", GARAGE.minX, GARAGE.minZ, GARAGE.maxZ, [], garageWall, colliders, UNDERCROFT_DROP);
+  addWallAlongX(app, "Garage_WallNorth", GARAGE.maxZ, GARAGE.minX, GARAGE.maxX, garageWall, colliders, UNDERCROFT_DROP);
   // The east side is the undercroft corridor's own wall as far as it runs, and a plain wall north
   // of that. The shutter opening is cut in the corridor wall by the architecture pass.
-  addWallAlongZ(app, "Garage_WallEast", GARAGE.maxX, GARAGE.maxZ, -23.2, [], garageWall, colliders);
-  addBox(
-    app,
-    "Garage_Soffit",
+  addWallAlongZ(app, "Garage_WallEast", GARAGE.maxX, GARAGE.maxZ, -23.2, [], garageWall, colliders, UNDERCROFT_DROP);
+  gbox("Garage_Soffit",
     new pc.Vec3((GARAGE.minX + GARAGE.maxX) / 2, GARAGE.height + 0.15, (GARAGE.minZ + GARAGE.maxZ) / 2),
     new pc.Vec3(garageW, 0.3, garageD),
     slabMat
@@ -492,52 +581,52 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
 
   // The shutter, seen from inside: the drum it rolls onto, the two guides, and the sill. It stands
   // open when the player arrives, which is why he can walk in at all.
-  addBox(app, "Garage_ShutterDrum", new pc.Vec3(GARAGE.maxX - 0.14, 2.9, GARAGE.shutterZ), new pc.Vec3(0.28, 0.42, 3.1), garageSteel);
-  addBox(app, "Garage_ShutterGuideNorth", new pc.Vec3(GARAGE.maxX - 0.14, 1.3, GARAGE.shutterZ + 1.55), new pc.Vec3(0.12, 2.6, 0.1), garageSteel);
-  addBox(app, "Garage_ShutterGuideSouth", new pc.Vec3(GARAGE.maxX - 0.14, 1.3, GARAGE.shutterZ - 1.55), new pc.Vec3(0.12, 2.6, 0.1), garageSteel);
+  gbox("Garage_ShutterDrum", new pc.Vec3(GARAGE.maxX - 0.14, 2.9, GARAGE.shutterZ), new pc.Vec3(0.28, 0.42, 3.1), garageSteel);
+  gbox("Garage_ShutterGuideNorth", new pc.Vec3(GARAGE.maxX - 0.14, 1.3, GARAGE.shutterZ + 1.55), new pc.Vec3(0.12, 2.6, 0.1), garageSteel);
+  gbox("Garage_ShutterGuideSouth", new pc.Vec3(GARAGE.maxX - 0.14, 1.3, GARAGE.shutterZ - 1.55), new pc.Vec3(0.12, 2.6, 0.1), garageSteel);
 
   // The breaker: on the far wall, at chest height, in plain sight from the shutter.
-  addBox(app, "Garage_BreakerCabinet", new pc.Vec3(GARAGE.minX + 0.14, 1.35, -22.5), new pc.Vec3(0.28, 0.95, 0.65), garageSteel);
-  addBox(app, "Garage_BreakerHandle", new pc.Vec3(GARAGE.minX + 0.31, 1.35, -22.5), new pc.Vec3(0.06, 0.34, 0.08), trim);
+  gbox("Garage_BreakerCabinet", new pc.Vec3(GARAGE.minX + 0.14, 1.35, -22.5), new pc.Vec3(0.28, 0.95, 0.65), garageSteel);
+  gbox("Garage_BreakerHandle", new pc.Vec3(GARAGE.minX + 0.31, 1.35, -22.5), new pc.Vec3(0.06, 0.34, 0.08), trim);
 
   // Two columns, so the room has something to be behind.
   for (const [index, x] of [-6.0, -10.0].entries()) {
-    addBox(app, `Garage_Column_${index}`, new pc.Vec3(x, GARAGE.height / 2, -21.0), new pc.Vec3(0.6, GARAGE.height, 0.6), garageWall, colliders);
+    gbox(`Garage_Column_${index}`, new pc.Vec3(x, GARAGE.height / 2, -21.0), new pc.Vec3(0.6, GARAGE.height, 0.6), garageWall, colliders);
   }
 
   // A car, parked, driver's door open: the cover that traps him rather than saving him.
   // The body sits ON the wheels rather than around them. Before this it was a box whose underside
   // was 0.15 m off the floor with the wheels flush inside its own width, so from any camera the
   // car was a dark slab: the wheels were in the scene and completely buried.
-  addBox(app, "Garage_Car_Body", new pc.Vec3(-8.5, 0.74, -24.8), new pc.Vec3(4.2, 0.78, 1.72), carBody, colliders);
-  addBox(app, "Garage_Car_Cabin", new pc.Vec3(-8.7, 1.42, -24.8), new pc.Vec3(2.1, 0.6, 1.58), carBody);
-  addBox(app, "Garage_Car_DoorOpen", new pc.Vec3(-9.9, 1.05, -23.85), new pc.Vec3(1.0, 0.9, 0.08), carBody, undefined, new pc.Vec3(0, 62, 0));
+  gbox("Garage_Car_Body", new pc.Vec3(-8.5, 0.74, -24.8), new pc.Vec3(4.2, 0.78, 1.72), carBody, colliders);
+  gbox("Garage_Car_Cabin", new pc.Vec3(-8.7, 1.42, -24.8), new pc.Vec3(2.1, 0.6, 1.58), carBody);
+  gbox("Garage_Car_DoorOpen", new pc.Vec3(-9.9, 1.05, -23.85), new pc.Vec3(1.0, 0.9, 0.08), carBody, undefined, new pc.Vec3(0, 62, 0));
   // Glass: dark against the pale body, on both sides of the cabin.
   for (const [index, wz] of [-23.96, -25.64].entries()) {
-    addBox(app, `Garage_Car_Glass_${index}`, new pc.Vec3(-8.7, 1.46, wz), new pc.Vec3(1.86, 0.4, 0.03), darkGlass);
+    gbox(`Garage_Car_Glass_${index}`, new pc.Vec3(-8.7, 1.46, wz), new pc.Vec3(1.86, 0.4, 0.03), darkGlass);
   }
   for (const [index, [wx, wz]] of [[-10.0, -23.85], [-7.0, -23.85], [-10.0, -25.75], [-7.0, -25.75]].entries()) {
-    addBox(app, `Garage_Car_Wheel_${index}`, new pc.Vec3(wx, 0.33, wz), new pc.Vec3(0.66, 0.66, 0.24), trim);
+    gbox(`Garage_Car_Wheel_${index}`, new pc.Vec3(wx, 0.33, wz), new pc.Vec3(0.66, 0.66, 0.24), trim);
   }
 
   // The ramp up to the street, and the slab that fell across it. The slab reads as fallen, not as a
   // step: it is tipped, it has rubble at its foot, and the sky beyond it is visible and unreachable.
-  addBox(app, "Garage_Ramp", new pc.Vec3(-7.0, 0.85, -19.6), new pc.Vec3(4.0, 0.3, 5.2), garageFloor, colliders, new pc.Vec3(11, 0, 0));
-  addBox(app, "Garage_CollapsedSlab", new pc.Vec3(-7.0, 2.35, -18.55), new pc.Vec3(4.2, 0.34, 3.2), slabMat, colliders, new pc.Vec3(-26, 4, 0));
-  addBox(app, "Garage_Rubble_One", new pc.Vec3(-8.4, 1.72, -19.1), new pc.Vec3(0.9, 0.5, 0.7), slabMat, undefined, new pc.Vec3(24, 30, 12));
-  addBox(app, "Garage_Rubble_Two", new pc.Vec3(-5.6, 1.6, -19.3), new pc.Vec3(1.2, 0.42, 0.8), slabMat, undefined, new pc.Vec3(-14, -20, 8));
+  gbox("Garage_Ramp", new pc.Vec3(-7.0, 0.85, -19.6), new pc.Vec3(4.0, 0.3, 5.2), garageFloor, colliders, new pc.Vec3(11, 0, 0));
+  gbox("Garage_CollapsedSlab", new pc.Vec3(-7.0, 2.35, -18.55), new pc.Vec3(4.2, 0.34, 3.2), slabMat, colliders, new pc.Vec3(-26, 4, 0));
+  gbox("Garage_Rubble_One", new pc.Vec3(-8.4, 1.72, -19.1), new pc.Vec3(0.9, 0.5, 0.7), slabMat, undefined, new pc.Vec3(24, 30, 12));
+  gbox("Garage_Rubble_Two", new pc.Vec3(-5.6, 1.6, -19.3), new pc.Vec3(1.2, 0.42, 0.8), slabMat, undefined, new pc.Vec3(-14, -20, 8));
   // The sky past the slab, and the wall it is set in, so the gap reads as a way out that is not one.
-  addBox(app, "Garage_SkyGap", new pc.Vec3(-7.0, 3.15, -18.05), new pc.Vec3(3.4, 0.9, 0.06), glow(new pc.Color(0.42, 0.5, 0.62), "skyGap"));
+  gbox("Garage_SkyGap", new pc.Vec3(-7.0, 3.15, -18.05), new pc.Vec3(3.4, 0.9, 0.06), glow(new pc.Color(0.42, 0.5, 0.62), "skyGap"));
   // Nothing gets past the slab, whatever the player tries.
-  addWallAlongX(app, "Garage_RampBlock", -18.4, -9.2, -4.8, garageWall, colliders);
+  addWallAlongX(app, "Garage_RampBlock", -18.4, -9.2, -4.8, garageWall, colliders, UNDERCROFT_DROP);
 
   // One practical, over the ramp end, so the sky is not the only thing lighting the north half.
-  addCeilingLight(app, "Garage_Light", -8.0, -22.0, ceilingPanel);
+  addCeilingLight(app, "Garage_Light", -8.0, -22.0, ceilingPanel, fittingIntensityFor("Garage_Light"), UNDERCROFT_DROP);
   // The crank. It is on the corridor side of the wall, not the garage side: he turns it standing in
   // the corridor with his back to the room he is about to walk into, which is the whole mistake.
-  addBox(app, "Garage_CrankHousing", new pc.Vec3(-1.94, 1.25, -26.15), new pc.Vec3(0.16, 0.3, 0.3), garageSteel);
-  addBox(app, "Garage_CrankWheel", new pc.Vec3(-1.8, 1.25, -26.15), new pc.Vec3(0.06, 0.44, 0.44), trim);
-  addBox(app, "Garage_CrankChain", new pc.Vec3(-1.78, 0.9, -26.15), new pc.Vec3(0.04, 0.72, 0.06), trim);
+  gbox("Garage_CrankHousing", new pc.Vec3(-1.94, 1.25, -26.15), new pc.Vec3(0.16, 0.3, 0.3), garageSteel);
+  gbox("Garage_CrankWheel", new pc.Vec3(-1.8, 1.25, -26.15), new pc.Vec3(0.06, 0.44, 0.44), trim);
+  gbox("Garage_CrankChain", new pc.Vec3(-1.78, 0.9, -26.15), new pc.Vec3(0.04, 0.72, 0.06), trim);
   // The security log says a camera was moved from the service door to a stairwell. This gate is that
   // service door; it has never been signed as one, so the clue pointed at nothing.
   // The doorway plates (laundry, records, control, lower store) are hung by the architecture
@@ -545,6 +634,7 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   // The service gate plate is hung by the architecture pass, with the other doorway plates.
 
   // ---------------------------------------------------------------------------------
+  CURRENT_FLOOR_Y = UNDERCROFT_DROP;
   // Chapter 05 — Records and isolation. East of the undercroft corridor: the archive that
   // ties shift names to patient notes, and one isolation bay entered through a lit opening.
   // The bay is the eastern third so the doorway from the corridor never runs into a wall.
@@ -597,6 +687,8 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   addCeilingLight(app, "Records_Light_Two", 8.4, -36.2, ceilingPanel, 0.08);
 
   // ---------------------------------------------------------------------------------
+  CURRENT_FLOOR_Y = 0;
+  CURRENT_FLOOR_Y = UNDERCROFT_DROP;
   // Chapter 06 — Control sublevel. Off the generator room: the board that shows who moved
   // the cameras, and the breaker the maintenance report says was opened by hand.
   // ---------------------------------------------------------------------------------
@@ -636,30 +728,60 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   addCeilingLight(app, "Control_Light_Two", 10.4, -46.8, ceilingPanel);
 
   // ---------------------------------------------------------------------------------
+  CURRENT_FLOOR_Y = 0;
   // Chapter 07 — Emergency exit. A short, lit vestibule past the generator room: the switch
   // on the end wall and the door it opens, in the same view, so the way out is legible.
   // ---------------------------------------------------------------------------------
   const EXIT = { minX: -2.6, maxX: 2.6, minZ: -54.6, maxZ: -48.8 };
+  // The second flight: down at the gate, up at the exit. The generator room is a storey below the
+  // vestibule, so its end-wall doorway at z -48.8 opens onto a landing at -3.2 inside the vestibule,
+  // and twelve risers climb from that landing back to grade at the exit door. The landing is 2.4 m
+  // deep so the lower store's own door at z -50.8 sits on it at the same level, and one landing
+  // serves both rooms instead of a third flight inside a 5.8 m vestibule.
+  const EXIT_FLIGHT = { top: -51.2, risers: 12, rise: 0.267, tread: 0.28, width: EXIT.maxX - EXIT.minX };
+  addBox(app, "ExitVestibule_LandingFloor", new pc.Vec3(0, UNDERCROFT_DROP - 0.15, (EXIT.maxZ + EXIT_FLIGHT.top) / 2), new pc.Vec3(EXIT_FLIGHT.width, 0.3, EXIT.maxZ - EXIT_FLIGHT.top), concrete, colliders);
+  for (let step = 0; step < EXIT_FLIGHT.risers; step += 1) {
+    const top = UNDERCROFT_DROP + EXIT_FLIGHT.rise * (step + 1);
+    const height = top - UNDERCROFT_DROP;
+    addBox(
+      app,
+      `ExitVestibule_Step_${step}`,
+      new pc.Vec3(0, UNDERCROFT_DROP + height / 2, EXIT_FLIGHT.top - EXIT_FLIGHT.tread * (step + 0.5)),
+      new pc.Vec3(EXIT_FLIGHT.width, height, EXIT_FLIGHT.tread),
+      concrete,
+      colliders
+    );
+    addBox(
+      app,
+      `ExitVestibule_Nosing_${step}`,
+      new pc.Vec3(0, top + 0.005, EXIT_FLIGHT.top - EXIT_FLIGHT.tread * (step + 1) + 0.02),
+      new pc.Vec3(EXIT_FLIGHT.width - 0.1, 0.012, 0.05),
+      flightNosing
+    );
+  }
   const exitWidth = EXIT.maxX - EXIT.minX;
-  const exitDepth = EXIT.maxZ - EXIT.minZ;
   addBox(
     app,
     "ExitVestibule_Floor",
-    new pc.Vec3((EXIT.minX + EXIT.maxX) / 2, -0.15, (EXIT.minZ + EXIT.maxZ) / 2),
-    new pc.Vec3(exitWidth, 0.3, exitDepth),
+    // Only the threshold at the exit door is at grade now; the rest of the vestibule is the well
+    // the second flight climbs out of, so a slab across it would roof over the stairs.
+    new pc.Vec3((EXIT.minX + EXIT.maxX) / 2, -0.15, EXIT.minZ + 0.2),
+    new pc.Vec3(exitWidth, 0.3, 0.4),
     concrete
   );
-  addWallAlongZ(app, "ExitVestibule_WallLeft", EXIT.minX, EXIT.minZ, EXIT.maxZ, [{ center: -50.8, width: 1.15 }], wall, colliders);
-  addWallAlongZ(app, "ExitVestibule_WallRight", EXIT.maxX, EXIT.minZ, EXIT.maxZ, [], wall, colliders);
-  addWallAlongX(app, "ExitVestibule_EndWall", EXIT.minZ, EXIT.minX, EXIT.maxX, wall, colliders);
+  addWallAlongZ(app, "ExitVestibule_WallLeft", EXIT.minX, EXIT.minZ, EXIT.maxZ, [{ center: -50.8, width: 1.15 }], wall, colliders, UNDERCROFT_DROP, WALL_HEIGHT - UNDERCROFT_DROP);
+  addWallAlongZ(app, "ExitVestibule_WallRight", EXIT.maxX, EXIT.minZ, EXIT.maxZ, [], wall, colliders, UNDERCROFT_DROP, WALL_HEIGHT - UNDERCROFT_DROP);
+  addWallAlongX(app, "ExitVestibule_EndWall", EXIT.minZ, EXIT.minX, EXIT.maxX, wall, colliders, UNDERCROFT_DROP, WALL_HEIGHT - UNDERCROFT_DROP);
   // Hazard stripes leading to the door, a handrail down the near wall, and the door itself.
   for (const x of [-1.1, 1.1]) {
-    addBox(app, `ExitVestibule_Stripe_${x}`, new pc.Vec3(x, 0.025, -51.7), new pc.Vec3(0.1, 0.025, 5.4), glow(new pc.Color(0.82, 0.48, 0.12)));
+    // The stripes mark the landing, not the flight: a stripe painted down a stair is not a thing.
+    addBox(app, `ExitVestibule_Stripe_${x}`, new pc.Vec3(x, UNDERCROFT_DROP + 0.025, (EXIT.maxZ + EXIT_FLIGHT.top) / 2), new pc.Vec3(0.1, 0.025, EXIT.maxZ - EXIT_FLIGHT.top), glow(new pc.Color(0.82, 0.48, 0.12)));
   }
   const vestibuleDressing: Array<[string, pc.Vec3, pc.Vec3]> = [
     // Broken at the store doorway: a rail through a door opening is something a player walks into.
-    ["ExitVestibule_Handrail_Near", new pc.Vec3(EXIT.minX + 0.2, 0.92, -49.45), new pc.Vec3(0.12, 0.1, 1.3)],
-    ["ExitVestibule_Handrail_Far", new pc.Vec3(EXIT.minX + 0.2, 0.92, -53.0), new pc.Vec3(0.12, 0.1, 3.2)],
+    // On the landing, at the landing's own level. The rail that follows the flight is built below,
+    // pitched: a level rail over a stair is a rail you cannot hold.
+    ["ExitVestibule_Handrail_Near", new pc.Vec3(EXIT.minX + 0.2, UNDERCROFT_DROP + 0.92, (EXIT.maxZ + EXIT_FLIGHT.top) / 2), new pc.Vec3(0.12, 0.1, EXIT.maxZ - EXIT_FLIGHT.top - 0.2)],
     ["ExitVestibule_DoorLeaf", new pc.Vec3(0, 1.25, EXIT.minZ + 0.16), new pc.Vec3(2.6, 2.5, 0.14)],
     ["ExitVestibule_DoorBar", new pc.Vec3(0, 1.05, EXIT.minZ + 0.26), new pc.Vec3(1.8, 0.1, 0.08)],
     ["ExitVestibule_ExitSign", new pc.Vec3(0, 2.86, EXIT.minZ + 0.04), new pc.Vec3(1.2, 0.3, 0.08)],
@@ -675,6 +797,18 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
     // The player walks past this dressing; the camera must not pass through it.
     cameraBlockers.push(boxCollider(position, scale));
   }
+  // The rail over the flight: pitched to the flight, at hand height above the nose of each tread.
+  const railRun = EXIT_FLIGHT.risers * EXIT_FLIGHT.tread;
+  const railPitch = (Math.atan2(EXIT_FLIGHT.rise, EXIT_FLIGHT.tread) * 180) / Math.PI;
+  addBox(
+    app,
+    "ExitVestibule_Handrail_Flight",
+    new pc.Vec3(EXIT.minX + 0.2, UNDERCROFT_DROP + (EXIT_FLIGHT.rise * EXIT_FLIGHT.risers) / 2 + 0.92, EXIT_FLIGHT.top - railRun / 2),
+    new pc.Vec3(0.12, 0.1, railRun + 0.3),
+    serviceRail,
+    undefined,
+    new pc.Vec3(railPitch, 0, 0)
+  );
   // The exit sign is mounted: a housing box against the wall, with the lit face on the front of it.
   addBox(app, "ExitVestibule_ExitSign_Housing", new pc.Vec3(0, 2.86, EXIT.minZ + 0.06), new pc.Vec3(1.3, 0.4, 0.12), trim);
   addCeilingLight(app, "ExitVestibule_Light", 0, -51.6, ceilingPanel);
@@ -682,6 +816,7 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
 
   // Linen store off the undercroft corridor: a freestanding room whose door faces up the
   // corridor, so the player meets it head on. A steel shelf has collapsed against the door.
+  CURRENT_FLOOR_Y = UNDERCROFT_DROP;
   const storeMat = material(new pc.Color(0.26, 0.28, 0.29), 1, "wallPaint");
   addBox(app, "LinenStore_Floor", new pc.Vec3(-1.1, -0.14, -30.7), new pc.Vec3(1.9, 0.02, 2.6), concrete);
   addWallAlongX(app, "LinenStore_South", -32.0, -2.05, -0.15, storeMat, colliders);
@@ -726,7 +861,7 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
     range: 3.2,
     castShadows: false
   });
-  linenDoorLight.setLocalPosition(-0.9, 2.62, -28.95);
+  linenDoorLight.setLocalPosition(-0.9, UNDERCROFT_DROP + 2.62, -28.95);
   app.root.addChild(linenDoorLight);
   addBox(app, "LinenStore_Shelf_Unit", new pc.Vec3(-1.85, 0.95, -30.9), new pc.Vec3(0.42, 1.9, 1.9), trim);
   addBox(app, "LinenStore_Shelf_Rail", new pc.Vec3(-1.85, 1.95, -30.9), new pc.Vec3(0.5, 0.1, 2.0), trim);
@@ -890,19 +1025,19 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   pickups.push(
     addPickup(
       app, "Pickup_GeneratorFuse", "generator-fuse",
-      new pc.Vec3(-3.6, 0.62, -41.15), new pc.Vec3(0.34, 0.12, 0.16),
+      new pc.Vec3(-3.6, UNDERCROFT_DROP + 0.62, -41.15), new pc.Vec3(0.34, 0.12, 0.16),
       glow(new pc.Color(0.8, 0.64, 0.22)), new pc.Color(1, 0.68, 0.18),
       "خد فيوز المحطة", 1.25
     ),
     addPickup(
       app, "Generator_Console", "generator-console",
-      new pc.Vec3(0.25, 1.35, -40.1), new pc.Vec3(0.18, 0.4, 0.12),
+      new pc.Vec3(0.25, UNDERCROFT_DROP + 1.35, -40.1), new pc.Vec3(0.18, 0.4, 0.12),
       glow(new pc.Color(0.15, 0.78, 0.42)), new pc.Color(0.1, 1, 0.42),
       "وصّل الكهربا لشبكة الطوارئ", 1.25, "interactive"
     ),
     addPickup(
       app, "Checkpoint_Undercroft", "checkpoint-undercroft",
-      new pc.Vec3(3.65, 0.48, -45.25), new pc.Vec3(0.34, 0.45, 0.12),
+      new pc.Vec3(3.65, UNDERCROFT_DROP + 0.48, -45.25), new pc.Vec3(0.34, 0.45, 0.12),
       glow(new pc.Color(0.12, 0.72, 0.48)), new pc.Color(0.12, 1, 0.58),
       "احفظ — غرفة المولّد", 1.2, "interactive"
     ),
@@ -914,12 +1049,13 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
     ),
     addPickup(
       app, "Story_IncidentReport", "incident-report",
-      new pc.Vec3(4.65, 1.25, -41.55), new pc.Vec3(0.26, 0.035, 0.32),
+      new pc.Vec3(4.65, UNDERCROFT_DROP + 1.25, -41.55), new pc.Vec3(0.26, 0.035, 0.32),
       material(new pc.Color(0.7, 0.65, 0.48)), new pc.Color(0.72, 0.58, 0.28),
       "اقرا تقرير الحادثة", 1.0
     )
   );
 
+  CURRENT_FLOOR_Y = 0;
   // Chapter 04-06 documents. Every one of them is a paper a player can walk up to and read;
   // each adds a single fact and none of them explains the building or the Stalker.
   pickups.push(
@@ -931,25 +1067,25 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
     ),
     addPickup(
       app, "Story_TransferManifest", "transfer-manifest",
-      new pc.Vec3(-6.4, 0.88, -27.3), new pc.Vec3(0.24, 0.035, 0.3),
+      new pc.Vec3(-6.4, UNDERCROFT_DROP + 0.88, -27.3), new pc.Vec3(0.24, 0.035, 0.3),
       material(new pc.Color(0.7, 0.66, 0.5)), new pc.Color(0.72, 0.58, 0.28),
       "اقرا سجل نقل المرضى", 1.0
     ),
     addPickup(
       app, "Story_IsolationCard", "isolation-card",
-      new pc.Vec3(5.9, 0.9, -36.3), new pc.Vec3(0.2, 0.035, 0.26),
+      new pc.Vec3(5.9, UNDERCROFT_DROP + 0.9, -36.3), new pc.Vec3(0.2, 0.035, 0.26),
       material(new pc.Color(0.72, 0.68, 0.54)), new pc.Color(0.72, 0.58, 0.28),
       "اقرا بطاقة العزل", 1.0
     ),
     addPickup(
       app, "Story_SecurityRevision", "security-revision",
-      new pc.Vec3(8.6, 1.04, -44.0), new pc.Vec3(0.24, 0.035, 0.3),
+      new pc.Vec3(8.6, UNDERCROFT_DROP + 1.04, -44.0), new pc.Vec3(0.24, 0.035, 0.3),
       material(new pc.Color(0.68, 0.66, 0.52)), new pc.Color(0.72, 0.58, 0.28),
       "اقرا سجل الأمن", 1.0
     ),
     addPickup(
       app, "Story_MaintenanceAudio", "maintenance-audio",
-      new pc.Vec3(3.25, 2.12, -42.2), new pc.Vec3(0.22, 0.035, 0.28),
+      new pc.Vec3(3.25, UNDERCROFT_DROP + 2.12, -42.2), new pc.Vec3(0.22, 0.035, 0.28),
       material(new pc.Color(0.66, 0.64, 0.52)), new pc.Color(0.72, 0.58, 0.28),
       "اقرا تفريغ تسجيل الصيانة", 1.0
     ),
@@ -959,13 +1095,13 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
     // required to survive: a player who never picks one up loses a paragraph, nothing else.
     addPickup(
       app, "Story_SluiceNote", "sluice-note",
-      new pc.Vec3(-5.0, 1.18, -32.6), new pc.Vec3(0.24, 0.035, 0.3),
+      new pc.Vec3(-5.0, UNDERCROFT_DROP + 1.18, -32.6), new pc.Vec3(0.24, 0.035, 0.3),
       material(new pc.Color(0.7, 0.66, 0.5)), new pc.Color(0.72, 0.58, 0.28),
       "اقرا ملاحظة عامل الغسيل", 1.0
     ),
     addPickup(
       app, "Story_ShiftRoster", "shift-roster",
-      new pc.Vec3(2.9, 1.35, -32.1), new pc.Vec3(0.24, 0.035, 0.3),
+      new pc.Vec3(2.9, UNDERCROFT_DROP + 1.35, -32.1), new pc.Vec3(0.24, 0.035, 0.3),
       material(new pc.Color(0.7, 0.66, 0.5)), new pc.Color(0.72, 0.58, 0.28),
       "اقرا جدول الوردية", 1.0
     ),
@@ -1068,6 +1204,7 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   // vestibule: five metres by four, entered from the vestibule through the opening cut in the
   // vestibule's west wall. Built here rather than in the architecture kit because a room the
   // player can walk through needs colliders on every wall, and the level owns those.
+  CURRENT_FLOOR_Y = UNDERCROFT_DROP;
   const STORE = { minX: -7.6, maxX: -2.6, minZ: -52.8, maxZ: -48.8 };
   const storeWidth = STORE.maxX - STORE.minX;
   const storeDepth = STORE.maxZ - STORE.minZ;
@@ -1170,8 +1307,9 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
     range: 3,
     castShadows: false
   });
-  lowerStoreLight.setLocalPosition(-3.05, 2.5, -50.8);
+  lowerStoreLight.setLocalPosition(-3.05, UNDERCROFT_DROP + 2.5, -50.8);
   app.root.addChild(lowerStoreLight);
+  CURRENT_FLOOR_Y = 0;
   pickups.push({
     id: "lower-store-door",
     entity: lowerStoreDoor,

@@ -91,7 +91,11 @@ export interface MonsterDefinition {
   movement: string;
   modelUrl: string;
   /** Spawn point in level space; y is the floor. */
-  spawn: { x: number; z: number };
+  /**
+   * Where the creature starts. y is the floor it stands on: the undercroft is one storey down, so a
+   * creature in a dropped room spawns at -3.2 and not at 0, or it stands in the air above its room.
+   */
+  spawn: { x: number; y?: number; z: number };
   /** Facing at spawn, degrees around Y. */
   yaw: number;
   /**
@@ -170,7 +174,7 @@ export const MONSTERS: MonsterDefinition[] = [
     // -6.6 / -31 is clear but boxed in: measured 2.4 m of travel before an obstacle stopped
     // it, so the burst pattern never got room to read. -9.0 / -31 crosses the room
     // (6.12 m of travel east, 3.89 m north) and keeps it in the same space.
-    spawn: { x: -9.0, z: -31.0 },
+    spawn: { x: -9.0, y: -3.2, z: -31.0 },
     yaw: 0,
     scale: 1,
     eyeHeight: 0.42,
@@ -290,7 +294,7 @@ export const MONSTERS: MonsterDefinition[] = [
     modelUrl: "/models/warden.glb",
     // 9.1 / -45 sat inside a collider: measured 0 m of movement in all four directions.
     // 7.0 / -45 is the nearest clear point in the same room, measured at 2.98 m of travel.
-    spawn: { x: 7.0, z: -45.0 },
+    spawn: { x: 7.0, y: -3.2, z: -45.0 },
     yaw: 180,
     scale: 1,
     eyeHeight: 2.5,
