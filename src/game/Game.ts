@@ -321,6 +321,23 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     },
     (event) => {
       soundscape.playCue(event);
+      // The same moment again, from his own position. An unplaced cue tells the player that
+      // something happened; a placed one tells him where to look, and the standing rule is that
+      // nobody is killed by something he could not see or hear coming. The stalker's own
+      // notice, hunt and scare recipes were written for these transitions and never fired,
+      // because his moments were routed to the shared cue bus and nothing else.
+      if (event === "chase") {
+        monsters.voices.cue("stalker", "hunt");
+      } else if (event === "attack-windup") {
+        // The wind-up is a growl, not the hit: measured 150 ms before the attack, so if both
+        // fired the scare the player would hear the same sting twice and the second one would
+        // land on the damage.
+        monsters.voices.cue("stalker", "hunt");
+      } else if (event === "attack") {
+        monsters.voices.cue("stalker", "scare");
+      } else if (event === "investigate" || event === "search") {
+        monsters.voices.cue("stalker", "notice");
+      }
       if (event === "chase" || event === "stunned" || event === "attack-windup" || event === "attack") {
         atmosphere.triggerFlicker(event === "attack" ? 0.45 : 1.1);
       }
