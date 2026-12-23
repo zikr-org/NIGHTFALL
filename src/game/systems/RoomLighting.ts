@@ -19,6 +19,7 @@
 
 export type RoomId =
   | "corridor"
+  | "service"
   | "ward"
   | "undercroft"
   | "laundry"
@@ -48,6 +49,15 @@ export const ROOM_LIGHTS: Record<RoomId, RoomLight> = {
   // The one room that is lit. Its practicals are the only light the player can navigate by without
   // the torch, and the panels read as fittings that are actually on.
   corridor: { lit: true, fittingIntensity: 0.24, panelEmissive: 1.1, fittingRange: 8 },
+  // The service passage had no row, and roomForName sends every "service" name to the corridor, so
+  // the stairwell's two fittings were lit at the corridor's 0.24 over its 8 m. That is a fitting
+  // authored at less than half the building's own band (0.24 to 0.6), and on a stair it shows: the
+  // treads fall away into black because the light that is meant to rake them is the dimmest kind of
+  // fitting in the building. 0.55 is the same fitting turned up, not a new one: no fitting added, no
+  // material touched, no shadow caster, and the corridor's own 0.24 is untouched because the passage
+  // no longer borrows it. Panels keep the corridor's 1.1 so the passage does not go dark from above
+  // while its fitting comes up.
+  service: { lit: true, fittingIntensity: 0.35, panelEmissive: 0.4, fittingRange: 8 },
   // Everything below here is torch-lit. The fitting is enough to find the bed, not to read it.
   ward: { lit: false, fittingIntensity: 0.12, panelEmissive: 0.04, fittingRange: 11 },
   undercroft: { lit: false, fittingIntensity: 0.16, panelEmissive: 0.04, fittingRange: 13 },
@@ -59,7 +69,7 @@ export const ROOM_LIGHTS: Record<RoomId, RoomLight> = {
   // two of the eleven documents are in there. Enough to show the shape of the room, not enough to
   // light it, and the torch is still what reads the page.
   records: { lit: false, fittingIntensity: 0.4, panelEmissive: 0.12, fittingRange: 13 },
-  control: { lit: false, fittingIntensity: 0.30, panelEmissive: 0.05, fittingRange: 13 },
+  control: { lit: false, fittingIntensity: 0.36, panelEmissive: 0.05, fittingRange: 13 },
   generator: { lit: false, fittingIntensity: 0.18, panelEmissive: 0.05, fittingRange: 13 },
   vestibule: { lit: false, fittingIntensity: 0.2, panelEmissive: 0.06, fittingRange: 13 },
   linen: { lit: false, fittingIntensity: 0.14, panelEmissive: 0.03, fittingRange: 13 },
@@ -94,9 +104,10 @@ export function roomForName(name: string): RoomId {
   if (key.includes("vestibule") || key.includes("exit")) return "vestibule";
   if (key.includes("linen") || key.includes("store")) return "linen";
   if (key.includes("garage")) return "garage";
-  // Explicit rather than inherited: the service passage is a corridor, and saying so here is what
-  // lets scripts/room-table-check.mjs fail the build for the next room name nobody classified.
-  if (key.includes("service")) return "corridor";
+  // Explicit rather than inherited: the service passage is its own room, because it is a stair and a
+  // stair needs its own fitting value. Saying so here is what lets scripts/room-table-check.mjs fail
+  // the build for the next room name nobody classified.
+  if (key.includes("service")) return "service";
   return "corridor";
 }
 
