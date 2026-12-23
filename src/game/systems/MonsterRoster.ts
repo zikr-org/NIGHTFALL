@@ -165,7 +165,7 @@ export const STALKER: MonsterDefinition = {
     // definition stays one shape.
     trait: "patrol",
     behavior: { awakenRadius: 22, noticeRadius: 13, noticeCone: 180, huntRadius: 9, scareRadius: 1.7, resetRadius: 11 },
-    threatLine: "الوحش شافك — اجري!",
+    threatLine: "الوحش شافك، اجري!",
     scareLine: "بقى فوقك."
 };
 

@@ -37,6 +37,7 @@ import { lightHospital } from "./HospitalLighting";
 import { CinematicRender } from "./RenderQuality";
 import { TouchControls } from "./systems/TouchControls";
 import { MonsterDirector } from "./systems/MonsterDirector";
+import { CreatureLines } from "./systems/CreatureLines";
 import { MonsterModelSystem, type MonsterMotion } from "./systems/MonsterModelSystem";
 import { STALKER } from "./systems/MonsterRoster";
 import { DEBUG_READOUTS } from "./debug";
@@ -157,6 +158,8 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   const atmosphere = new HorrorAtmosphereSystem(level.horrorLight);
   const accessibility = new AccessibilitySettingsSystem();
   const hud = new HudSystem();
+  // The creatures' own lines. The director has always dispatched them; nothing listened.
+  const creatureLines = new CreatureLines();
   let paused = false;
   const menu = new MenuSystem((value) => { paused = value; });
   const performance = new PerformanceMonitorSystem();
@@ -1007,6 +1010,8 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       if (powerCutRestore <= 0) ambience.setPower(true);
     }
     hud.update();
+    // After the HUD, so a line this system is holding for the lane can take it the moment it clears.
+    creatureLines.update();
     // The pause menu stops the simulation but not the HUD or the renderer.
     if (paused) return;
     let remaining = Math.min(dt, MAX_FRAME_SIM);
@@ -1109,7 +1114,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
         securityPuzzle, stalkerAI, checkpoints, inventory, objectives, chapters, soundscape, atmosphere, accessibility, performance, render,
         companion, companionVoice, companionRig: level.companionRig, linenDoor: level.linenDoor, openLinenDoor,
         stalkerRoot: level.stalker,
-        characterRigs, playerRig: level.playerRig, stalkerModel, dhikr, hud, monsters,
+        characterRigs, playerRig: level.playerRig, stalkerModel, dhikr, hud, monsters, creatureLines,
         audio, footsteps, ambience, voice,
         /**
          * The C-12 call bell, for the panel at the nurses' station: ring() places it in the
@@ -1158,6 +1163,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       chapters.destroy();
       accessibility.destroy();
       hud.destroy();
+      creatureLines.destroy();
       menu.destroy();
       performance.destroy();
       dhikr.destroy();

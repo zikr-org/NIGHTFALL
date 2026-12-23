@@ -182,7 +182,7 @@ export class StalkerAISystem {
       this.lostSightRemaining = 0;
       if (this.state !== "chase") {
         this.setState("chase");
-        this.setThreat("الوحش شافك — اجري!");
+        this.setThreat("الوحش شافك، اجري!");
       }
     } else if (canHear) {
       this.lastKnown.copy(playerPosition);

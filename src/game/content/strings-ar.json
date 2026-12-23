@@ -1100,7 +1100,7 @@
       ]
     },
     {
-      "text": "الوحش شافك — اجري!",
+      "text": "الوحش شافك، اجري!",
       "where": [
         "src/game/systems/MonsterRoster.ts",
         "src/game/systems/StalkerAISystem.ts"

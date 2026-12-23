@@ -513,6 +513,17 @@ assert.ok(!/garageShutter\.enabled\s*=/.test(level), "The shutter leaf must neve
 assert.ok(!/garageShutter\.enabled\s*=/.test(game), "The shutter leaf must never be disabled.");
 assert.ok(level.includes("garageShutterOpenY") && game.includes("garageShutterOpenY"), "The shutter must move between its drawn and rolled-up states.");
 assert.ok(game.includes("setShutter(") && game.includes("inWind("), "The shutter and the wind zone are not wired.");
+
+// Every creature's written line has to reach the player. The director dispatches them as window
+// events; for a long time nothing listened, so ten lines were written, dispatched and never seen.
+assert.ok(html.includes('id="threat-warning"'), "The alert lane a creature's line goes in is missing.");
+assert.ok(game.includes("new CreatureLines()") && game.includes("creatureLines.update()"),
+  "Nothing listens for the creatures' lines.");
+for (const line of rosterSource.match(/threatLine: "[^"]*"|scareLine: "[^"]*"/g) ?? []) {
+  assert.ok(!line.includes("—") && !line.includes("–"), `A creature line carries a dash the HUD cannot set: ${line}`);
+}
+assert.ok((rosterSource.match(/threatLine:/g) ?? []).length >= 7,
+  "A creature is missing its threat line.");
 assert.ok(game.includes("* (inWind(player.getPosition()) ? 0.6 : 1)"), "The wind must mask the player's noise while the shutter is open.");
 
 // The generator cut is the one supernatural event the night rests on, and two documents assert it.

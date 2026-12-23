@@ -200,6 +200,10 @@ body { color: var(--ink); font-family: Inter, ui-sans-serif, system-ui, sans-ser
   transition: opacity .45s ease-out;
 }
 #threat-warning.is-fading { opacity: 0; }
+/* A creature's own line reads hotter than a systems warning: it is the thing that is about to
+   happen to him, not a note about a door. */
+#threat-warning[data-creature-line="scare"] { color: #fff0ec; background: rgba(64, 8, 8, .9); }
+#threat-warning[data-creature-line="notice"] { color: #ffd9d3; }
 
 /* ------------------------------------------------------------------ vitals */
 
