@@ -30,7 +30,7 @@ export type MonsterId = "stalker" | "crawler" | "presence" | "nurse" | "patient"
  * the approach itself different, so a player can name the creature by the way it moves
  * before they ever see it.
  */
-export type MonsterTrait = "skitter" | "gaze" | "patrol" | "relentless" | "interceptor";
+export type MonsterTrait = "skitter" | "gaze" | "patrol" | "relentless" | "interceptor" | "lure";
 
 export interface MonsterGait {
   /** Metres per second while unaware / while hunting. */
@@ -330,7 +330,10 @@ export const MONSTERS: MonsterDefinition[] = [
       // It does not need to hurry: it barely accelerates, it turns like a door, and it does not rock.
       turnRate: 0.75, acceleration: 1.1, bodyRoll: 2, bodyPitch: 1, bob: 0.035, bobRate: 0.9, sway: 0.015
     },
-    trait: "interceptor",
+    // Drawn to the loudest thing in the room, which is the torch. "interceptor" made him guess
+    // where the player was going, which is a different creature: this one does not guess, it walks
+    // at the light, and it does not lose interest while it can see one.
+    trait: "lure",
     behavior: { awakenRadius: 20, noticeRadius: 14, noticeCone: 110, huntRadius: 10, scareRadius: 2.0, resetRadius: 12 },
     threatLine: "الغفير ساب المحطة",
     scareLine: "حطّ إيده في الباب."

@@ -66,6 +66,14 @@ export class MonsterDirector {
    */
   readonly extraVoices: VoiceState[] = [];
 
+  /**
+   * Where a light is being carried. A creature whose trait is "lure" does not hunt a player it
+   * cannot perceive: it walks to the light, because the light is the loudest thing it can see.
+   * Set while a torch is lit; when the torch goes out it stays where it was, so the thing comes to
+   * the place the player was standing when he put it out - which is the whole cost of going dark.
+   */
+  private lure: pc.Vec3 | null = null;
+
   /** The last line each creature said, so it does not repeat itself twice in a row. */
   private readonly lastLine = new Map<string, string>();
 
@@ -143,6 +151,11 @@ export class MonsterDirector {
     if (!entry || entry.state !== "asleep") return;
     this.enter(entry, "present");
     this.voices.cue(id, "calm");
+  }
+
+  /** Point a light-seeking creature at a light. Null clears it. */
+  setLure(position: pc.Vec3 | null): void {
+    this.lure = position ? position.clone() : null;
   }
 
   /** Stop a round where it is. The creature stays and keeps its other behaviour. */
@@ -232,6 +245,12 @@ export class MonsterDirector {
           break;
         case "present":
           if (entry.route.length > 0) this.walkRoute(entry, dt);
+          // A light is not something to be noticed from inside a cone: it is visible down a dark
+          // room from any angle, so a lure creature commits to it without the cone test.
+          if (definition.trait === "lure" && this.lure) {
+            this.enter(entry, "hunt");
+            break;
+          }
           if (this.noticed(entry, playerPosition, distance, canSee)) {
             this.enter(entry, "notice");
             this.dispatch("nightfall:monster-notice", definition, definition.threatLine);
@@ -258,8 +277,9 @@ export class MonsterDirector {
             this.enter(entry, "retreat");
             break;
           }
-          // The relentless one does not give up and does not go home.
-          if (definition.trait !== "relentless") {
+          // The relentless one does not give up and does not go home, and neither does a creature
+          // that is following a light it can still see: the leash is for things that lose interest.
+          if (definition.trait !== "relentless" && !(definition.trait === "lure" && this.lure)) {
             if (this.leashPosition(entry, position) > this.leash) {
               this.enter(entry, "retreat");
               break;
@@ -415,6 +435,20 @@ export class MonsterDirector {
         const stepping = cycle < 0.95 || (cycle > 1.35 && cycle < 1.75);
         if (stepping) this.advance(entry, playerPosition, speed, dt);
         else entry.speed = 0;
+        return;
+      }
+      case "lure": {
+        // Walks to the light, not to the man. If it reaches the place the light was and there is
+        // nobody there, it has lost him and goes home - which is what makes putting the torch out
+        // and moving, rather than just putting it out, the thing that works.
+        const lure = this.lure;
+        if (!lure) { this.advance(entry, playerPosition, speed, dt); return; }
+        if (entry.entity.getPosition().distance(lure) < 1.0) {
+          this.lure = null;
+          this.enter(entry, "retreat");
+          return;
+        }
+        this.advance(entry, lure, speed, dt);
         return;
       }
       case "interceptor": {

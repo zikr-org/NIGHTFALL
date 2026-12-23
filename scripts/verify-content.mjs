@@ -537,6 +537,11 @@ assert.ok(game.includes('monsters.wake("zombie")') && game.includes("inGarage(pl
 assert.ok((game.match(/monsters\.wake\("zombie"\)/g) ?? []).length === 1,
   "The fighter must be woken from exactly one place: the shutter moving in the garage.");
 assert.ok(/id: "zombie"[\s\S]{0,2000}?awakenRadius: 0/.test(rosterSource), "The fighter can still be woken by distance.");
+// The warden follows the light: the torch sets the lure, and his trait is the one that reads it.
+assert.ok(game.includes("monsters.setLure(player.getPosition())"), "The torch does not set a lure.");
+assert.ok(read("src/game/systems/MonsterDirector.ts").includes("setLure(") && read("src/game/systems/MonsterDirector.ts").includes('case "lure"'),
+  "Nothing walks to a lure.");
+assert.ok(/id: "warden"[\s\S]{0,2000}?trait: "lure"/.test(rosterSource), "The warden does not follow the light.");
 const directorSource = read("src/game/systems/MonsterDirector.ts");
 assert.ok(directorSource.includes("route(id: MonsterId") && directorSource.includes("walkRoute("),
   "The director has no way to send a creature on a written round.");

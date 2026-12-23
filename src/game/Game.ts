@@ -1118,6 +1118,10 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       powerCutRestore -= dt;
       if (powerCutRestore <= 0) ambience.setPower(true);
     }
+    // The warden follows the light. Lit, the torch is the loudest thing in the sublevel and he
+    // walks to it; put out, it leaves him walking to where it was, so going dark only helps if he
+    // also moves. This is the trade the control room is built around.
+    if (flashlight.isOn) monsters.setLure(player.getPosition());
     if (patientRiseIn > 0) {
       patientRiseIn -= dt;
       if (patientRiseIn <= 0) risePatient();
