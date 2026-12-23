@@ -499,14 +499,6 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     wardenRoundStarted = true;
     monsters.route("warden", WARDEN_CIRCUIT, { loop: true });
   };
-  const patientInView = (): boolean => {
-    const patient = monsters.entityFor("patient");
-    if (!patient) return false;
-    const toPatient = patient.getPosition().clone().sub(camera.getPosition());
-    const distance = toPatient.length();
-    if (distance < 0.1) return true;
-    return camera.forward.dot(toPatient.mulScalar(1 / distance)) > 0.55;
-  };
   let patientUp = false;
   let patientRiseIn = -1;
   const risePatient = (): void => {
@@ -515,10 +507,19 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     patientRiseIn = -1;
     monsters.wake("patient");
   };
+  /**
+   * The chart wakes him, and the rise itself waits a beat and a half.
+   *
+   * It used to rise at once if the player happened to be looking at the patient when the chart was
+   * read, and from where the paper is read that was the only branch that ever ran: the chart is read
+   * on sight, and bed 2 and the patient stand on one line inside ward C, so the aim that reads the
+   * chart has him dead centre. A beat written to be missed could not be missed. The delay now always
+   * applies, and the note covers it - the note is a full-screen panel, so the player is reading, not
+   * watching the bed, and the patient is up by the time it closes.
+   */
   const beginPatientRise = (): void => {
     if (patientUp || patientRiseIn >= 0) return;
-    if (patientInView()) risePatient();
-    else patientRiseIn = 1.6;
+    patientRiseIn = 1.6;
   };
   let nurseRoundSent = false;
   const startNurseRound = (): void => {
