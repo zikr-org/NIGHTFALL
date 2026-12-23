@@ -1208,6 +1208,9 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     } while (remaining > 1e-4);
   };
   app.on("update", updateGame);
+  // Posture offsets go on after the animation has run and before the frame is drawn; inside
+  // update() they were written and then overwritten by the anim component in the same frame.
+  app.on("prerender", () => monsters.applyPosture());
 
   // Tuning hook: the objects a measurement harness needs, only when the page is opened with
   // ?debug or from a dev build. Same rule as DEBUG_READOUTS - a phone cannot reach this by

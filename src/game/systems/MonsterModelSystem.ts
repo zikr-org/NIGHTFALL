@@ -575,9 +575,28 @@ export class MonsterModelSystem {
         entry.head.getWorldTransform().getTranslation(this.headScratch);
         trackHead(entry.head, entry.model.getEulerAngles().y, this.headScratch, this.lookTarget, track, elapsed);
       }
-      // Posture, on top of the clip and after it. Each offset is stored as the amount currently
-      // applied and removed before the new one goes on, so a frame where the animation did not
-      // rewrite the bone cannot accumulate the offset twice.
+      entry.groundingElapsed += elapsed;
+      if (entry.groundingElapsed < 0.18) continue;
+      entry.groundingElapsed = 0;
+      this.correctAnimatedGroundPenetration(id, entry);
+    }
+  }
+
+  /**
+   * Apply every creature's posture offsets. Called from a prerender hook, NOT from update().
+   *
+   * Measured, not assumed: with the offsets applied inside update() the presence's Spine2 read
+   * [33.67, -2.19, -0.29] whether the system ran or not - the write was happening and then being
+   * overwritten by the animation component, which updates after this system's update and before
+   * the frame renders. The head tracker survives the same ordering only because the head bone is
+   * not one of the channels these clips animate; the spine chain is, so everything written there
+   * inside update() is lost in the same frame.
+   *
+   * Each offset stores the amount currently applied and removes it before the new one goes on, so
+   * a frame in which the animation did not rewrite the bone cannot accumulate it twice.
+   */
+  applyPosture(): void {
+    for (const entry of this.loaded.values()) {
       for (const offset of entry.pose) {
         const current = offset.bone.getLocalEulerAngles();
         offset.bone.setLocalEulerAngles(
@@ -587,10 +606,6 @@ export class MonsterModelSystem {
         );
         offset.applied = [offset.euler[0], offset.euler[1], offset.euler[2]];
       }
-      entry.groundingElapsed += elapsed;
-      if (entry.groundingElapsed < 0.18) continue;
-      entry.groundingElapsed = 0;
-      this.correctAnimatedGroundPenetration(id, entry);
     }
   }
 

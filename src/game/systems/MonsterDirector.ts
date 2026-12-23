@@ -52,6 +52,17 @@ export interface MonsterStatus {
 export class MonsterDirector {
   private readonly runtime: MonsterRuntime[] = [];
   private readonly models: MonsterModelSystem;
+
+  /**
+   * Apply every creature's posture offsets. Called from the prerender hook, not from update():
+   * the animation component updates after this system's update, so a bone written there is
+   * overwritten before the frame renders. Measured: the presence's Spine2 read identically with
+   * the table on and off until this moved to prerender.
+   */
+  applyPosture(): void {
+    this.models.applyPosture();
+  }
+
   readonly voices: MonsterVoices;
   private elapsed = 0;
   private readonly leash = 9;
