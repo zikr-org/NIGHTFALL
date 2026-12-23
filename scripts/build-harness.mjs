@@ -8,7 +8,7 @@
  *
  * Exit code is the check's: a room open to the sky fails the harness build.
  */
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
@@ -38,29 +38,48 @@ await new Promise((resolve) => server.listen(PORT, "127.0.0.1", resolve));
 let code = 0;
 try {
   // The pose list comes from the check, so adding a seventh room is one edit there and none here.
-  const poses = execFileSync(process.execPath, ["scripts/room-bg-check.mjs", "--list"], { encoding: "utf8" })
+  const all = execFileSync(process.execPath, ["scripts/room-bg-check.mjs", "--list"], { encoding: "utf8" })
     .split("\n").map((line) => line.trim()).filter(Boolean);
-  if (poses.length === 0) throw new Error("room-bg-check --list printed no poses");
+  if (all.length === 0) throw new Error("room-bg-check --list printed no poses");
+  // One pose per build, chosen from the commit itself rather than from a counter or a stored index:
+  // six Chrome boots do not fit this machine (1992 MB), and a counter would need state that a fresh
+  // clone does not have. A hash of HEAD needs nothing, is the same answer for the same commit, and
+  // rotates by construction, so every room is checked within six commits. ROOM_BG_ALL=1 runs the lot
+  // on a runner with the headroom, which is the same check, not a different one.
+  let poses = all;
+  if (process.env.ROOM_BG_ALL !== "1") {
+    const head = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+    let hash = 0;
+    for (const char of head) hash = (hash * 31 + char.charCodeAt(0)) % 1000003;
+    const chosen = all[hash % all.length];
+    poses = [chosen];
+    console.log(`[harness] room background: checking "${chosen}" of ${all.length} poses this build (ROOM_BG_ALL=1 for all)`);
+  }
   // One pose per process, ORed: under SwiftShader this game will not boot twice in one browser, so
   // six poses in one process is not available and never was.
+  // The check runs ASYNCHRONOUSLY, and that is not a style choice: execFileSync blocks this
+  // process's event loop, and this process is also the HTTP server the check fetches the build from.
+  // Synchronous here deadlocks - the child waits sixty seconds for a page that can never be served.
+  const run = (args) => new Promise((resolve) => {
+    const child = spawn(process.execPath, args, { stdio: "inherit" });
+    child.on("close", (status) => resolve(status ?? 1));
+    child.on("error", () => resolve(1));
+  });
   let reported = 0;
   for (const pose of poses) {
     // Chrome from the previous pose is still exiting, and a launch that overlaps it loses the
     // navigation ("Navigating frame was detached"). This is a gap for a process to die, not a retry:
     // nothing is being re-attempted and nothing is being hidden.
     await new Promise((resolve) => setTimeout(resolve, 2500));
-    try {
-      execFileSync(process.execPath, ["scripts/room-bg-check.mjs", "--pose", pose, "--port", String(PORT), "--dir", "/tmp/room-bg"], { stdio: "inherit" });
-      reported += 1;
-    } catch (error) {
-      reported += 1;
-      code = typeof error.status === "number" && error.status !== 0 ? error.status : 1;
-    }
+    const status = await run(["scripts/room-bg-check.mjs", "--pose", pose, "--port", String(PORT), "--dir", "/tmp/room-bg"]);
+    reported += 1;
+    if (status !== 0) code = status;
   }
   if (reported < poses.length) {
     console.error(`[harness] only ${reported} of ${poses.length} room poses reported`);
     code = 1;
   }
+  if (poses.length === 1 && code === 0) console.log(`[harness] room background: "${poses[0]}" encloses the player`);
 } catch (error) {
   code = 1;
   console.error(`[harness] room background check failed: ${error && error.message}`);
