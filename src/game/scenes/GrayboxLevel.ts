@@ -561,6 +561,29 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   addWallAlongZ(app, "Undercroft_Corridor_Left", -2.1, -37.9, -23.2, [{ center: LAUNDRY_DOOR_Z, width: DOOR_WIDTH }, { center: GARAGE_SHUTTER_Z, width: GARAGE_SHUTTER_WIDTH }], wall, colliders, UNDERCROFT_DROP);
   addWallAlongZ(app, "Undercroft_Corridor_Right", 2.1, -37.9, -23.2, [{ center: RECORDS_DOOR_Z, width: DOOR_WIDTH }], wall, colliders, UNDERCROFT_DROP);
   CURRENT_FLOOR_Y = UNDERCROFT_DROP;
+  // THE STOREY HAD NO CEILING. Measured from the pose (0, 1.7, -24) looking down the passage, torch
+  // off, at 240x135: 28.6% of the frame was the camera's own clear colour - 9264 pixels of exactly
+  // (36, 44, 53), every one of them in the top 45% of the frame, and the top half of the frame
+  // averaged 35.7 luma against the floor's 12.4. A ceiling cannot make the top of a room brighter
+  // than the floor, so that was sky showing through a roof that was never built.
+  //
+  // The walls were always full height - 3.4 m from the dropped floor, so their tops sit at
+  // UNDERCROFT_DROP + 3.4 and no wall needed changing. What was missing was the slab: every room in
+  // this storey had a floor, walls, and a fitting hanging in the open air above it. Six slabs here,
+  // each 0.2 thick, centred 0.1 above the wall top so it overlaps the walls by 0.1 and leaves no
+  // seam at the join. Concrete, not the ceiling tile the upper floors use: this is the underside of
+  // the building, and a tiled ceiling 3.2 m under the ground is the wrong material for the room.
+  //
+  // The garage is 3.6 m, not 3.4, so its slab is at 3.7 and not 3.5 - that height is the garage's
+  // own, set where the shutter is cut, and a ceiling at the standard height would have left the
+  // same hole 0.2 m lower.
+  const SLAB = WALL_HEIGHT + 0.1;
+  addBox(app, "Undercroft_Corridor_Ceiling", new pc.Vec3(0, SLAB, -30.55), new pc.Vec3(4.2, 0.2, 14.7), concrete);
+  addBox(app, "Laundry_Ceiling", new pc.Vec3((LAUNDRY.minX + LAUNDRY.maxX) / 2, SLAB, (LAUNDRY.minZ + LAUNDRY.maxZ) / 2), new pc.Vec3(LAUNDRY.maxX - LAUNDRY.minX, 0.2, LAUNDRY.maxZ - LAUNDRY.minZ), concrete);
+  addBox(app, "Records_Ceiling", new pc.Vec3((RECORDS.minX + RECORDS.maxX) / 2, SLAB, (RECORDS.minZ + RECORDS.maxZ) / 2), new pc.Vec3(RECORDS.maxX - RECORDS.minX, 0.2, RECORDS.maxZ - RECORDS.minZ), concrete);
+  addBox(app, "Control_Ceiling", new pc.Vec3((CONTROL.minX + CONTROL.maxX) / 2, SLAB, (CONTROL.minZ + CONTROL.maxZ) / 2), new pc.Vec3(CONTROL.maxX - CONTROL.minX, 0.2, CONTROL.maxZ - CONTROL.minZ), concrete);
+  addBox(app, "Generator_Room_Ceiling", new pc.Vec3(0, SLAB, -43.25), new pc.Vec3(10.2, 0.2, 11.1), concrete);
+  addBox(app, "Garage_Ceiling", new pc.Vec3(-8.1, 3.7, -22.5), new pc.Vec3(12.0, 0.2, 9.0), concrete);
   addBox(app, "Generator_Room_Floor", new pc.Vec3(0, -0.15, -43.25), new pc.Vec3(10.2, 0.3, 11.0), concrete);
   addWallAlongZ(app, "Generator_Room_Left", -5.1, -48.8, -37.7, [], wall, colliders);
   addWallAlongZ(app, "Generator_Room_Right", 5.1, -48.8, -37.7, [{ center: CONTROL_DOOR_Z, width: DOOR_WIDTH }], wall, colliders);
