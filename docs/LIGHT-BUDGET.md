@@ -28,6 +28,29 @@ Frames are deterministic: five identical torch-on frames at one pose read the sa
 so one frame per step is enough. All numbers below are 480x270, head 007acc0, torch at the shipping
 1.8 intensity.
 
+## The two fairness checks
+
+A budget says how much light a room has. These two say whether that light is doing its job, and they
+outrank any target in this file: if a room cannot pass them at its target, the target is wrong.
+
+**Kill check.** With the torch on and pointed at the room's far wall, that wall's 90th percentile of
+luma must be at least 50 and the frame's median at least 8. The anchor is the ward frame that was
+accepted as right: its beds sit at median 7 and 90th percentile 58, its far wall at median 16 and 90th
+percentile 83. Below that, a creature at the far wall is a silhouette against nothing, and the standing
+rule is that nobody is killed by something they could not see or hear coming.
+
+**Findability check.** Any room holding something the player is meant to find or use - the records
+room's documents, the control room's panel and switches, the generator's machine - must have that
+object readable with the torch on it from three metres. Readable means you can tell what it is, not
+that you can read its text; getting closer is what the text is for. Measured as: from a pose three
+metres from the object along the room's door axis, the object's own region must reach a 90th
+percentile of at least 50 and a median of at least 20, and its median must differ from the wall behind
+it by at least 15. The last term is the one that matters: an object lit to the same level as the
+surface behind it is invisible however bright the room is.
+
+Both checks are frame measurements at 480x270, torch at the shipping intensity, camera inside the room
+at its own eye height. Report them beside the mean, never instead of it.
+
 ## Measured
 
 | room | base mean | median | near-black | ambient | own fittings | emissive | background |
