@@ -84,6 +84,20 @@ const snapshot = () => page.evaluate(() => {
         return `${record.checkpointId ?? "(none)"}@${record.savedAt ?? 0}`;
       } catch { return ""; }
     })(),
+    // The shutter's own state, in the two places a player can see it: the pickup's prompt flips
+    // between close and open, and the leaf's collider goes from parked (y -100) to the real
+    // doorway volume. Neither was in this snapshot, which is why the shutter beat read as a MISS
+    // while it was doing its job.
+    shutterPrompt: (() => {
+      const target = nf.interactions?.pickups?.find((p) => p.id === "garage-shutter");
+      return target?.prompt ?? "";
+    })(),
+    shutter: (() => {
+      const leaf = nf.level?.garageShutter;
+      const c = nf.level?.garageShutterCollider;
+      const box = c ? [c.min.x, c.min.y, c.min.z, c.max.x, c.max.y, c.max.z].map((n) => Number(n.toFixed(2))).join(",") : "?";
+      return `${leaf ? (leaf.enabled ? "drawn" : "up") : "?"}|${box}`;
+    })(),
     stalker: nf.stalkerAI?.currentState ?? "?",
     stalkerDistance: (() => {
       const s = nf.stalkerRoot?.getPosition();

@@ -51,7 +51,7 @@ export const ROOM_LIGHTS: Record<RoomId, RoomLight> = {
   // frame from inside it showed a torch pool and nothing else - no walls, no shelves, no door - and
   // two of the eleven documents are in there. Enough to show the shape of the room, not enough to
   // light it, and the torch is still what reads the page.
-  records: { lit: false, fittingIntensity: 0.24, panelEmissive: 0.09 },
+  records: { lit: false, fittingIntensity: 0.4, panelEmissive: 0.12 },
   control: { lit: false, fittingIntensity: 0.18, panelEmissive: 0.05 },
   generator: { lit: false, fittingIntensity: 0.18, panelEmissive: 0.05 },
   vestibule: { lit: false, fittingIntensity: 0.2, panelEmissive: 0.06 },
