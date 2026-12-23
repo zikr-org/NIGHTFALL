@@ -861,6 +861,12 @@
       ]
     },
     {
+      "text": "القفل ساب، والصوت تقيل.",
+      "where": [
+        "src/game/systems/SecurityPuzzleSystem.ts"
+      ]
+    },
+    {
       "text": "الكاميرا ٤ اللي على باب الخدمة اتظبطت الساعة ٢:٤٠ تشوف ناحية السلم بدل الباب. اللي عدّل الجدول كتب اسمه، والاسم مش من وردية الليل. الكاميرا فضلت شغالة لحد ٣:٥٥، وبعد كده الشاشة بقت سودا ومحدش سجّل إنه صلّحها.",
       "where": [
         "src/game/Game.ts"
@@ -1840,6 +1846,18 @@
       "text": "فوق… أنا فوق… مش تحت.",
       "where": [
         "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
+      "text": "في حاجة اتحركت في المخزن التحتي",
+      "where": [
+        "src/game/systems/StalkerAISystem.ts"
+      ]
+    },
+    {
+      "text": "في حاجة بتتحرك ورا البوابة، اجري!",
+      "where": [
+        "src/game/systems/SecurityPuzzleSystem.ts"
       ]
     },
     {

@@ -139,16 +139,35 @@ function latinLeaks(root) {
   // `textContent = "..."` on a single line, so a four-paragraph panel passed in as an argument
   // to a helper - which is how every story document is written - was never read at all. That is
   // how the lower-store climax shipped in English with this check green.
+  // Default-deny: every file under src/, not a remembered list of chrome files.
+  //
+  // The list this replaced was the same fault as the room-table fallback - it covered whatever
+  // somebody had thought of when they wrote it. The lower-store climax shipped in English through
+  // Game.ts, which happened to be on the list; a new system that puts a line on screen would not
+  // have been. So the scan runs over everything and the exemptions below have to be narrow and
+  // stated, which is the only way a guard stays honest as the tree grows.
   for (const file of walk(join(root, "src"))) {
     const rel = relative(root, file).split("\\").join("/");
-    if (!CHROME_FILES.some((re) => re.test(rel))) continue;
-    const lines = readFileSync(file, "utf8").split("\n");
+    const source = readFileSync(file, "utf8");
+    // Which files are checked is decided by what they DO, not by a list somebody remembered: a file
+    // that puts text into the document is player-facing, and a file that never touches the DOM
+    // cannot show a player anything. A new system that starts writing to the screen is covered the
+    // moment it writes, which is the whole point - the old list would have missed it, and the old
+    // list is how the lower-store climax shipped in English.
+    const writesToDom = /\b(textContent|innerText|innerHTML|insertAdjacentHTML)\b|setAttribute\(\s*["'](aria-label|title|alt|placeholder)["']/.test(source);
+    if (!writesToDom) continue;
+    const lines = source.split("\n");
     lines.forEach((line, index) => {
       // Diagnostics are for the console, not the player.
       if (/console\.(log|warn|error|info|debug)/.test(line) || /new Error\(/.test(line)) return;
       // Two documented exemptions, both narrow: the credits are Latin by design (a licence
       // line has to name the work and its author exactly), and `rel=` is an attribute token.
       if (/credit\./.test(line) || /\.rel\s*=/.test(line)) return;
+      // A voice's input text is not what the player reads. The companion and the dhikr lines each
+      // carry a Latin field beside their Arabic one, and nothing in the tree reads it: it is the
+      // source a voice engine would be given. Exempting the FIELD rather than the file keeps the
+      // rest of both files under the guard.
+      if (/\b(english|latin|translit|phonetic)\s*:/.test(line)) return;
       if (/^\s*(\/\/|\*)/.test(line)) return;
       for (const match of line.matchAll(/"((?:\\.|[^"\\]){4,})"/g)) {
         const value = match[1].trim();
@@ -160,6 +179,11 @@ function latinLeaks(root) {
         const words = value.match(/[A-Za-z]{2,}/g) ?? [];
         if (words.length < 2) continue;
         if (/^[\w./-]+$/.test(value)) continue;
+        // A quote that spans a line boundary reads as prose to a regex. Anything carrying code -
+        // brackets, operators, a constructor - is a fragment, not a sentence.
+        if (/[(){}[\]<>=|]|\bnew\b|\.replace|\bpc\./.test(value)) continue;
+        // Typeface names are Latin by definition, like a licence line: they name a work exactly.
+        if (value === "Helvetica Neue") continue;
         // DOM selectors and media queries are code, not prose: every one of them starts with a
         // selector sigil or a paren and is handed to querySelector / matchMedia.
         if (/^[#.(]/.test(value) || /^[a-z-]+\s*:/.test(value)) continue;

@@ -107,7 +107,7 @@ export class StalkerAISystem {
     this.attackWindupRemaining = 0;
     if (this.state !== "chase") {
       this.setState("investigate");
-      this.setThreat("SOMETHING MOVED IN THE UNDERCROFT");
+      this.setThreat("في حاجة اتحركت في المخزن التحتي");
     }
   }
 

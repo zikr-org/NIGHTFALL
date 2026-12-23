@@ -112,7 +112,7 @@ export class SecurityPuzzleSystem {
       if (colliderIndex >= 0) this.colliders.splice(colliderIndex, 1);
       this._doorOpen = true;
       this.openingDoor = false;
-      this.setThreat("A SHAPE MOVES BEYOND THE GATE — RUN!");
+      this.setThreat("في حاجة بتتحرك ورا البوابة، اجري!");
       this.setStatus("البوابة اتفتحت — في حاجة جاية");
       this.onGateOpened();
       this.onStateChanged();
@@ -145,7 +145,7 @@ export class SecurityPuzzleSystem {
 
     this.openingDoor = true;
     this.setStatus("تمام — البوابة بتفتح");
-    this.setThreat("THE LOCK RELEASES WITH A HEAVY CLUNK…");
+    this.setThreat("القفل ساب، والصوت تقيل.");
   }
 
   private isPowerSwitch(id: PickupId): id is PowerSwitchId {
