@@ -667,7 +667,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
           const offsetZ = -50.8 - hingeZ;
           level.lowerStoreDoor.setPosition(
             -2.52 + offsetZ * Math.sin(swing),
-            1.2,
+            UNDERCROFT_FLOOR_Y + 1.2,
             hingeZ + offsetZ * Math.cos(swing)
           );
           level.lowerStoreDoor.setEulerAngles(0, -100, 0);

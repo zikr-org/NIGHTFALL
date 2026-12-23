@@ -66,8 +66,17 @@ export interface PickupTarget {
  * project nearer the crosshair, so aim and proximity are scored together below.
  */
 const MAX_ANGLE_DEGREES = 60;
-/** Metres of distance that count the same as one degree of aim error when ranking targets. */
-const ANGLE_WEIGHT = 0.012;
+/**
+ * Degrees of aim error that count the same as one metre of distance when ranking targets.
+ *
+ * This used to be the other way round - a metre was worth 83 degrees - so proximity decided and
+ * aim barely counted. The last door in the game lost to a battery on a shelf two metres away
+ * because the battery was nearer, and the ending could not be reached from the corridor at all:
+ * nobody had ever played the last thirty seconds. Aim leads now and distance breaks ties, which
+ * is what a reticle means. At four degrees a metre, a target dead under the crosshair beats
+ * anything within reach that is off-axis by more than about a hand's width of angle.
+ */
+const DISTANCE_WEIGHT = 4;
 /** How far a target may be from the player and still be reachable. */
 const REACH = 3.25;
 /** A target must sit at least this far in front of the player, not between camera and player. */
@@ -170,18 +179,22 @@ export class InteractionSystem {
       // already walked past would otherwise project near the reticle.
       if (toTarget.dot(forward) < playerAlong - FRONT_MARGIN) continue;
 
-      // Rank by "how close, then how well aimed": a target at your feet beats one further
-      // down the corridor that merely happens to sit nearer the crosshair.
+      // Rank by "how well aimed, then how close": the reticle is the player's intent, and a
+      // pickup lying near his feet must not outrank the thing he is looking at.
       const alignment = Math.min(1, Math.max(-1, direction.dot(forward)));
       const angleDegrees = Math.acos(alignment) * (180 / Math.PI);
       if (angleDegrees > MAX_ANGLE_DEGREES) continue;
-      const score = playerDistance + angleDegrees * ANGLE_WEIGHT;
+      const score = angleDegrees + playerDistance * DISTANCE_WEIGHT;
       if (score >= bestScore) continue;
 
-      // Nothing solid may sit between the camera and the target. The margin keeps a target's
-      // own collider (the gate leaf, a wardrobe) from occluding itself.
-      const blocker = raycastBoxes(origin, direction, distance - OCCLUSION_MARGIN, this.colliders);
-      if (blocker !== null) continue;
+      // Nothing solid may sit between the camera and the target - except the target itself. A
+      // door leaf, a wardrobe, the gate: each one carries its own collider on its own position,
+      // so the first thing the ray meets is the thing it is aimed at. This used to shorten the
+      // ray by the margin instead, which only protected targets further than 0.6 m from the
+      // camera and left every target inside that distance refusing itself. The last door in the
+      // game was one of those, and it is why nobody had ever opened it.
+      const blocker = raycastBoxes(origin, direction, distance, this.colliders);
+      if (blocker !== null && distance - blocker > OCCLUSION_MARGIN) continue;
 
       best = target;
       bestScore = score;

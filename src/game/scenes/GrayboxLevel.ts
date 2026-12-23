@@ -1420,10 +1420,16 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   );
 
   // The lower store, beside the emergency exit: Yassin is behind this door.
+  // THE LEAF HANGS IN THE UNDERCOFT OPENING, NOT A STOREY ABOVE IT. It was built at y 1.2
+  // absolute while the store it opens onto is on the dropped floor at -3.2, so the doorway the
+  // player walks up to was never covered by a door at all and the door he could interact with sat
+  // three and a half metres over his head - out of reach of the interaction radius, which is why
+  // the ending had never been opened by anybody. The reveal and the door head were a storey high
+  // for the same reason.
   const lowerStoreDoor = addBox(
     app,
     "LowerStore_Door_Leaf",
-    new pc.Vec3(-2.52, 1.2, -50.8),
+    new pc.Vec3(-2.52, UNDERCROFT_DROP + 1.2, -50.8),
     new pc.Vec3(0.12, 2.35, 1.15),
     // Painted, not black. The leaf sat at 0.17 against a wall of the same value and a player
     // standing in the lit vestibule could not tell there was a door there at all.
@@ -1436,9 +1442,9 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   // a flat leaf in a flat wall cannot do no matter what value it is painted.
   // The reveal stands PROUD of the wall face at x -2.5, not inside the wall: the first attempt
   // was centred on the wall's middle line and lived entirely within it, so nothing showed.
-  addBox(app, "LowerStore_Reveal_Jamb_Near", new pc.Vec3(-2.43, 1.175, -50.2), new pc.Vec3(0.12, 2.35, 0.1), trim);
-  addBox(app, "LowerStore_Reveal_Jamb_Far", new pc.Vec3(-2.43, 1.175, -51.4), new pc.Vec3(0.12, 2.35, 0.1), trim);
-  addBox(app, "LowerStore_Reveal_Head", new pc.Vec3(-2.43, 2.39, -50.8), new pc.Vec3(0.12, 0.1, 1.3), trim);
+  addBox(app, "LowerStore_Reveal_Jamb_Near", new pc.Vec3(-2.43, UNDERCROFT_DROP + 1.175, -50.2), new pc.Vec3(0.12, 2.35, 0.1), trim);
+  addBox(app, "LowerStore_Reveal_Jamb_Far", new pc.Vec3(-2.43, UNDERCROFT_DROP + 1.175, -51.4), new pc.Vec3(0.12, 2.35, 0.1), trim);
+  addBox(app, "LowerStore_Reveal_Head", new pc.Vec3(-2.43, UNDERCROFT_DROP + 2.39, -50.8), new pc.Vec3(0.12, 0.1, 1.3), trim);
   // The lower store is a room, not a door hung on a solid wall. It sits west of the exit
   // vestibule: five metres by four, entered from the vestibule through the opening cut in the
   // vestibule's west wall. Built here rather than in the architecture kit because a room the
@@ -1463,7 +1469,7 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   addWallAlongX(app, "LowerStore_WallSouth", STORE.minZ, STORE.minX, STORE.maxX, wall, colliders);
   addWallAlongX(app, "LowerStore_WallNorth", STORE.maxZ, STORE.minX, STORE.maxX, wall, colliders);
   // The door head: the opening is cut in the vestibule wall, so something has to span it.
-  addBox(app, "LowerStore_DoorHead", new pc.Vec3(-2.6, WALL_HEIGHT - 0.25, -50.8), new pc.Vec3(0.3, 0.5, 1.15), trim, colliders);
+  addBox(app, "LowerStore_DoorHead", new pc.Vec3(-2.6, UNDERCROFT_DROP + WALL_HEIGHT - 0.25, -50.8), new pc.Vec3(0.3, 0.5, 1.15), trim, colliders);
 
   // The store's beds. The room is where the building put the beds it no longer needed, so most
   // are stripped to the mattress and two are stacked on their sides. One is made up properly in
