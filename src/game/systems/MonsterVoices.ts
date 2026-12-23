@@ -65,7 +65,7 @@ const AMP: Record<string, number> = {
    * The seventh creature, the one that was a person and is now up and walking. Not part of the
    * six-creature fairness pass; left at its measured trim.
    */
-  zombie: 28
+  zombie: 0.5
 };
 
 /**
