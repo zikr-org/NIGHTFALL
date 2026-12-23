@@ -3,6 +3,36 @@
 Written after a night of faults that all had the same shape: a check that reported on something
 adjacent to the thing it claimed to check.
 
+## Before believing a difference, prove the two cases differ in the variable you changed
+
+Every instrument fault in this project has had the same shape: two frames that were supposed to differ
+in one thing and did not, and a number computed from them anyway. The rule is one line and it comes
+before the measurement, not after it.
+
+1. Change the thing you mean to change.
+2. Read the thing back from the running scene - not from the code that set it. For a light: entity
+   flag, component flag and intensity, printed side by side. For a material: the material name and
+   value off the mesh instance. For an object: its projected pixel.
+3. Take a frame with the object present and a frame with it absent, and require the changed region to
+   be non-empty, inside the frame, and centred where the projection said it would be.
+4. Sample the background from the frame where the object is ABSENT. The background is what the object
+   was covering; a bright object sampled against a frame it is in drags its own background up and
+   flattens every contrast figure.
+5. Only then compute the number.
+
+Faults this would have caught on the night it was written: a torch "on" case that was never lit because
+`acquire()` grants the beam without lighting it; a lit/unlit comparison that read the component flag,
+which stays true in both cases; a shadow-casting toggle that moved nothing because the shadow map is not
+rebuilt at runtime; a bloom toggle that changed the frame by zero pixels; a player brightness figure
+taken from a frame difference, which measures what the player occludes rather than the player, and so
+understated him most when he was brightest; a creature contrast figure whose window landed on a lit
+doorway with the creature outside the frame; and a material diff by object id, which produced twenty
+"differences" that were the same materials renumbered between runs.
+
+Two corollaries. A guard that has only ever been green has told you it ran, not that it works - float
+the fault, watch it go red, put it back. And a sweep that is not monotonic in the variable you are
+sweeping is not a measurement; the override is not landing.
+
 ## The harness is not the build
 
 The harness build (`vite build --mode harness`) is a production-shaped bundle that keeps the

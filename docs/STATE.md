@@ -40,3 +40,13 @@ rather than by reading 229 names.
   returned "surface" for all of them and four different materials shared one name. They are registered.
 - addWallAlongZ / addWallAlongX applied the storey cursor twice, so every wall built while the cursor
   was set sat a full storey below its own floor. The helpers now leave the cursor to addBox.
+- A hand mesh with an open boundary loop renders as a black cavity, and at 1.2 m a black cavity reads as
+  broken geometry rather than as damage. The patient's base asset shipped with 259 open edges across
+  0.128 m at the wrist and palm; the claw the user was playing was partly a hole through the model.
+
+## How to verify
+
+Method is not state. The rule for checking a change without fooling yourself - prove the two cases
+differ in the variable you changed, and the two corollaries about guards that have only ever been green
+and sweeps that are not monotonic - lives in docs/VERIFICATION-NOTES.md. Start there before measuring
+anything in this file.
