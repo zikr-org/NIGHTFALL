@@ -22,8 +22,12 @@ const run = async (torch) => {
     // The far corner of the control room: inside the room, so the round starts, but outside his
     // four-metre near sense and off his cone, so what follows is the round rather than a hunt.
     n.player.setPosition(new n.pc.Vec3(12.6, -3.2, -48.3));
-    if (torch) n.flashlight.acquire?.();
-    if (!torch) n.flashlight.toggle?.();
+    // acquire() only grants the torch; it does not light it, and there is no toggle(). The first
+    // cycle() from off is what puts the beam on, which is why the two cases used to come back
+    // identical to the centimetre: the "lit" run was never lit.
+    n.flashlight.acquire?.();
+    if (torch && !n.flashlight.isOn) n.flashlight.cycle?.();
+    if (!torch && n.flashlight.isOn) n.flashlight.cycle?.();
     const samples = [];
     for (let i = 0; i < 40; i += 1) {
       for (let s = 0; s < 15; s += 1) n.step(1 / 60, 1);
@@ -32,7 +36,7 @@ const run = async (torch) => {
       samples.push({ t: (i + 1) * 0.25, state: state.state, x: Number(p.x.toFixed(2)), z: Number(p.z.toFixed(2)), d: Number(p.distance(n.player.getPosition()).toFixed(2)) });
     }
     const travelled = samples.reduce((sum, s, i) => i === 0 ? 0 : sum + Math.hypot(s.x - samples[i - 1].x, s.z - samples[i - 1].z), 0);
-    return { torch: n.flashlight.isOn, spawn: { x: Number(start.x.toFixed(2)), z: Number(start.z.toFixed(2)) }, travelled: Number(travelled.toFixed(2)), first: samples[0], last: samples[samples.length - 1], states: [...new Set(samples.map((s) => s.state))], path: samples.filter((_, i) => i % 4 === 0) };
+    return { torchRequested: torch, torch: n.flashlight.isOn, beam: n.flashlight.beamId ?? "?", spawn: { x: Number(start.x.toFixed(2)), z: Number(start.z.toFixed(2)) }, travelled: Number(travelled.toFixed(2)), first: samples[0], last: samples[samples.length - 1], states: [...new Set(samples.map((s) => s.state))], path: samples.filter((_, i) => i % 4 === 0) };
   }, torch);
 };
 
