@@ -22,6 +22,10 @@ import path from "node:path";
 const args = process.argv.slice(2);
 const dir = args[args.indexOf("--dir") + 1];
 const bless = args.includes("--bless");
+// The rasteriser is the clock in this harness, so the viewport is a speed control. Counts are
+// entities, meshes and material names, which do not depend on pixels; a smaller viewport keeps a
+// run inside a two-minute call, and a run at it is compared against the same baseline.
+const viewportArg = args.includes("--viewport") ? args[args.indexOf("--viewport") + 1].split("x").map(Number) : [390, 844];
 const timeoutArg = args.includes("--timeout") ? Number(args[args.indexOf("--timeout") + 1]) : 180;
 const BASELINE = "data/scene-census-baseline.json";
 
@@ -70,7 +74,7 @@ const browser = await puppeteer.launch({
   args: ["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage", "--enable-unsafe-swiftshader", "--use-gl=angle", "--use-angle=swiftshader", "--mute-audio"]
 });
 const page = await browser.newPage();
-await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+await page.setViewport({ width: viewportArg[0], height: viewportArg[1], deviceScaleFactor: viewportArg[0] < 200 ? 1 : 2, isMobile: true, hasTouch: true });
 let crashed = null;
 page.on("pageerror", (e) => { crashed = e.message; });
 await page.goto(url, { waitUntil: "domcontentloaded", timeout: 45000 });
