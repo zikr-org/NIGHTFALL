@@ -302,7 +302,7 @@ export class SoundscapeSystem {
   playCueAt(
     cue: HorrorCue,
     position: { x: number; y: number; z: number },
-    options: { send?: number; width?: number } = {}
+    options: { send?: number; width?: number; creature?: boolean } = {}
   ): void {
     const ctx = this.engine.context;
     const bus = this.engine.bus("cues");
@@ -339,7 +339,7 @@ export class SoundscapeSystem {
     stereo.pan.value = pan;
     trim.connect(stereo);
     if (options.send === undefined) stereo.connect(bus);
-    else this.engine.connectPlaced(stereo, options.send);
+    else this.engine.connectPlaced(stereo, options.send, options.creature);
     // Kept referenced until the sound has finished: a node with no reference can be collected
     // mid-flight, and a placed cue that vanishes is worse than one that never played.
     this.placed.add(stereo);

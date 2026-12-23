@@ -386,7 +386,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       // player can act on. Measured with the shared send, the corridor's tail filled both ears
       // and pulled the pan back to the middle. The cost is about 11 dB less room on those six
       // sounds than everything else carries; 0.07 would put half of it back for about 5 dB of pan.
-      soundscape.playCueAt(event, level.stalker.getPosition(), { send: 0.04, width: 1.8 });
+      soundscape.playCueAt(event, level.stalker.getPosition(), { send: 0.04, width: 1.8, creature: true });
       // The same moment again, from his own position. An unplaced cue tells the player that
       // something happened; a placed one tells him where to look, and the standing rule is that
       // nobody is killed by something he could not see or hear coming. The stalker's own

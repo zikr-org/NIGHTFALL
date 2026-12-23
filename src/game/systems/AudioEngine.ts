@@ -112,6 +112,8 @@ export class AudioEngine {
   private spaceValue: ReverbSpace = "corridor";
   /** 1 normally, less when the wind in the garage is covering the creatures. */
   private creatureMaskValue = 1;
+  /** The gain every placed creature cue passes through, so the wind covers that route too. */
+  private placedCreatureGain: GainNode | null = null;
   private spaceIndex = 0;
   private readonly impulses = new Map<ReverbSpace, AudioBuffer>();
   private noiseBuffer: AudioBuffer | null = null;
@@ -228,6 +230,15 @@ export class AudioEngine {
     param.cancelScheduledValues(now);
     param.setValueAtTime(param.value, now);
     param.linearRampToValueAtTime(AUDIO_MIX.buses.monsters * clamped, now + 0.3);
+    // The placed creature route does not pass through the bus - it has its own send so its pan
+    // survives - so it needs the same mask applied at its own gain, or the wind would be covering
+    // a sound that no longer goes through the thing it turns down.
+    if (this.placedCreatureGain) {
+      const placed = this.placedCreatureGain.gain;
+      placed.cancelScheduledValues(now);
+      placed.setValueAtTime(placed.value, now);
+      placed.linearRampToValueAtTime(clamped, now + 0.3);
+    }
   }
 
   get creatureMask(): number {
@@ -279,15 +290,28 @@ export class AudioEngine {
    * filling both ears and pulling it back to the middle. Measured, the shared cue send is what
    * cost the stalker his direction: 2.5 dB of pan at 4.2 m.
    */
-  connectPlaced(node: AudioNode, sendLevel: number): boolean {
+  connectPlaced(node: AudioNode, sendLevel: number, creature = false): boolean {
     const ctx = this.ctx;
     const master = this.master;
     if (!ctx || !master) return false;
-    node.connect(master);
+    if (creature) {
+      // One shared gain for every placed creature cue, carrying the current mask.
+      if (!this.placedCreatureGain) {
+        const gain = ctx.createGain();
+        gain.gain.value = this.creatureMaskValue;
+        gain.connect(master);
+        this.placedCreatureGain = gain;
+      }
+      node.connect(this.placedCreatureGain);
+    } else {
+      node.connect(master);
+    }
+    // The sends come off the same point the dry does, so a masked creature's tail is masked too.
+    const source = creature ? this.placedCreatureGain ?? node : node;
     for (const space of this.spaces) {
       const send = ctx.createGain();
       send.gain.value = sendLevel;
-      node.connect(send);
+      source.connect(send);
       send.connect(space.node);
     }
     return true;
