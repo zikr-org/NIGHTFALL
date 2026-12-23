@@ -14,10 +14,13 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 
 const PORT = Number(process.env.ROOM_CHECK_PORT ?? 5174);
-const DIR = process.env.ROOM_CHECK_DIR ?? "dist";
+const DIR = process.env.ROOM_CHECK_DIR ?? "dist-harness";
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".wasm": "application/wasm", ".png": "image/png", ".glb": "model/gltf-binary", ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".wav": "audio/wav", ".webp": "image/webp" };
 
-execFileSync(process.execPath, ["node_modules/vite/bin/vite.js", "build", "--mode", "harness"], { stdio: "inherit" });
+// Its own output directory, never dist/: the harness bundle exposes window.__nightfall, and
+// verify-content.mjs asserts that the debug harness never reaches the production bundle. Writing
+// the harness build into dist/ made that assertion fail - correctly - the first time this ran.
+execFileSync(process.execPath, ["node_modules/vite/bin/vite.js", "build", "--mode", "harness", "--outDir", DIR, "--emptyOutDir"], { stdio: "inherit" });
 
 const server = createServer(async (req, res) => {
   const rel = decodeURIComponent(req.url.split("?")[0]);
