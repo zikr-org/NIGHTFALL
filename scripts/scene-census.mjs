@@ -106,7 +106,45 @@ console.log("[census] shell ready");
 // Count with every creature loaded. Deferred models add their own hierarchies when they arrive,
 // so a count taken at spawn measures where the player is standing rather than what the build is.
 await page.evaluate(() => { window.__nightfall?.monsters?.loadAll?.(); }).catch(() => {});
-await new Promise((r) => setTimeout(r, 12000));
+
+// Wait for the count to settle rather than for a fixed number of seconds. loadAll only starts
+// the loads and each model finishes on its own callback, so a fixed wait counts a scene that is
+// still growing - it produced 13 phantom changes on one run and passed on the next. Two identical
+// reads 2.5 s apart, with a floor so the first read is never taken before the models have begun.
+const settleFloor = Date.now() + 8000;
+let previous = null;
+let stable = 0;
+let settledAt = 0;
+while (Date.now() < deadline) {
+  const reading = await page.evaluate(() => {
+    const app = window.__nightfall?.app;
+    if (!app) return null;
+    let entities = 0;
+    let meshes = 0;
+    const walk = (n) => {
+      entities += 1;
+      const mi = n.render?.meshInstances;
+      if (mi) meshes += mi.length;
+      for (const c of n.getChildren()) walk(c);
+    };
+    walk(app.root);
+    return `${entities}/${meshes}`;
+  }).catch(() => null);
+  if (reading && reading === previous && Date.now() > settleFloor) {
+    stable += 1;
+    if (stable >= 2) { settledAt = Date.now(); break; }
+  } else {
+    stable = 0;
+  }
+  previous = reading;
+  await new Promise((r) => setTimeout(r, 2000));
+}
+if (!settledAt) {
+  console.error(`[census] FAIL the scene never settled within ${timeoutArg} s. Counting a scene that is still growing is how this check reports phantom changes.`);
+  await browser.close(); server.close();
+  process.exit(7);
+}
+console.log(`[census] settled at ${previous} (entity/mesh) after ${Math.round((Date.now() - settleFloor + 8000) / 100) / 10} s`);
 
 const census = await page.evaluate(() => {
   const app = window.__nightfall.app;
