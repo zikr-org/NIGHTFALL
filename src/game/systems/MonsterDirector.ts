@@ -19,6 +19,19 @@ interface MonsterRuntime {
   frozen: MonsterMotion | null;
   /** Seconds spent in the current state, for the trait-specific approach cycles. */
   phase: number;
+  /**
+   * A written round: waypoints on the floor this creature walks on its own, whether or not the
+   * player is anywhere near. This is how a set-piece makes a room belong to something instead of
+   * standing a body in it - the nurse walks her round through the ward she works in.
+   */
+  route: Array<{ x: number; z: number }>;
+  routeIndex: number;
+  routeLoop: boolean;
+}
+
+export interface RouteOptions {
+  /** Start again at the first waypoint when the last one is reached. */
+  loop?: boolean;
 }
 
 export interface MonsterStatus {
@@ -70,7 +83,7 @@ export class MonsterDirector {
     for (const definition of MONSTERS) {
       const entity = entities.get(definition.id);
       if (!entity) continue;
-      this.runtime.push({ definition, entity, state: "asleep", timer: 0, speed: 0, lastCueAt: 0, frozen: null, phase: 0 });
+      this.runtime.push({ definition, entity, state: "asleep", timer: 0, speed: 0, lastCueAt: 0, frozen: null, phase: 0, route: [], routeIndex: 0, routeLoop: false });
     }
   }
 
@@ -100,6 +113,30 @@ export class MonsterDirector {
   unfreeze(id: MonsterId): void {
     const entry = this.runtime.find((item) => item.definition.id === id);
     if (entry) entry.frozen = null;
+  }
+
+  /**
+   * Give a creature a round to walk: waypoints on its own floor, in order, at its patrol speed.
+   *
+   * A scripted beat can then be "she works here now" rather than "she is standing here", and the
+   * player can learn the round and use it. The creature still notices and hunts on the way - the
+   * route is where it goes when nothing else is happening, not a state that makes it blind.
+   */
+  route(id: MonsterId, waypoints: Array<{ x: number; z: number }>, options: RouteOptions = {}): void {
+    const entry = this.runtime.find((item) => item.definition.id === id);
+    if (!entry || waypoints.length === 0) return;
+    entry.route = waypoints.map((point) => ({ x: point.x, z: point.z }));
+    entry.routeIndex = 0;
+    entry.routeLoop = options.loop ?? false;
+    if (entry.state === "asleep") this.enter(entry, "present");
+  }
+
+  /** Stop a round where it is. The creature stays and keeps its other behaviour. */
+  clearRoute(id: MonsterId): void {
+    const entry = this.runtime.find((item) => item.definition.id === id);
+    if (!entry) return;
+    entry.route = [];
+    entry.routeIndex = 0;
   }
 
   /** Force a state for a capture or a scripted beat; gameplay never calls this. */
@@ -180,6 +217,7 @@ export class MonsterDirector {
           }
           break;
         case "present":
+          if (entry.route.length > 0) this.walkRoute(entry, dt);
           if (this.noticed(entry, playerPosition, distance, canSee)) {
             this.enter(entry, "notice");
             this.dispatch("nightfall:monster-notice", definition, definition.threatLine);
@@ -280,6 +318,25 @@ export class MonsterDirector {
     this.voices.setListener(cameraPosition, forward, up);
     this.voices.update(dt, voices);
     this.models.update(dt);
+  }
+
+  /**
+   * One step of a written round. Waypoints are reached, not approached: a creature that never
+   * quite arrives would circle its last point forever.
+   */
+  private walkRoute(entry: MonsterRuntime, dt: number): void {
+    const waypoint = entry.route[entry.routeIndex];
+    if (!waypoint) { entry.route = []; return; }
+    const target = new pc.Vec3(waypoint.x, entry.entity.getPosition().y, waypoint.z);
+    if (entry.entity.getPosition().distance(target) < 0.35) {
+      entry.routeIndex += 1;
+      if (entry.routeIndex >= entry.route.length) {
+        if (entry.routeLoop) entry.routeIndex = 0;
+        else { entry.route = []; entry.routeIndex = 0; }
+      }
+      return;
+    }
+    this.advance(entry, target, entry.definition.gait.patrolSpeed, dt);
   }
 
   /** Does this creature notice the player right now, by sight inside its cone or by sound? */

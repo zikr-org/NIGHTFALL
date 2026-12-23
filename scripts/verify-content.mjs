@@ -522,6 +522,15 @@ assert.ok(game.includes("new CreatureLines()") && game.includes("creatureLines.u
 for (const line of rosterSource.match(/threatLine: "[^"]*"|scareLine: "[^"]*"/g) ?? []) {
   assert.ok(!line.includes("—") && !line.includes("–"), `A creature line carries a dash the HUD cannot set: ${line}`);
 }
+// The nurse's round: a written set-piece, not a creature standing in a ward. The trigger is the
+// C-12 relight, the round lives in the director, and the ward is her territory so she cannot
+// follow him out of it.
+const directorSource = read("src/game/systems/MonsterDirector.ts");
+assert.ok(directorSource.includes("route(id: MonsterId") && directorSource.includes("walkRoute("),
+  "The director has no way to send a creature on a written round.");
+assert.ok(game.includes('monsters.route("nurse"') && game.includes("onRelight: () => startNurseRound()"),
+  "The C-12 relight does not start the nurse's round.");
+assert.ok(/id: "nurse"[\s\S]{0,1200}?territory:/.test(rosterSource), "The nurse has no territory, so she can follow him out of the ward.");
 assert.ok((rosterSource.match(/threatLine:/g) ?? []).length >= 7,
   "A creature is missing its threat line.");
 assert.ok(game.includes("* (inWind(player.getPosition()) ? 0.6 : 1)"), "The wind must mask the player's noise while the shutter is open.");

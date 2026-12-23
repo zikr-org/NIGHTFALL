@@ -241,6 +241,10 @@ export const MONSTERS: MonsterDefinition[] = [
     movement: "upright and starched, a step-hitch-step with a dead stop in the middle",
     modelUrl: "/models/nurse.glb",
     spawn: { x: 3.0, z: -2.0 },
+    // The ward she works in, and not one metre of the corridor beyond its door. When her round
+    // starts (the C-12 relight, in Game.ts) she walks it for the rest of the run; if she hunts him
+    // she gives up at the threshold, so the ward is hers and the corridor stays his.
+    territory: { minX: 1.6, maxX: 8.8, minZ: -5.0, maxZ: 5.0 },
     yaw: 180,
     scale: 1,
     eyeHeight: 1.65,

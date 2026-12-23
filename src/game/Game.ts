@@ -374,6 +374,43 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     !shutterClosed && position.x >= -14.5 && position.x <= 2.0 && position.z >= -30.5 && position.z <= -17.5;
 
   const c12Warning = document.querySelector<HTMLElement>("#threat-warning");
+  /**
+   * The nurse's round, and the first set-piece in the game that costs the player something.
+   *
+   * The documents say she answers the call: the panel is silenced, the light comes back on by
+   * itself eight seconds later, and she is already in the corridor walking the round that ends at
+   * that panel. So the trigger is the relight, not a scripted entrance, and what she does after it
+   * is a round she keeps walking for the rest of the run.
+   *
+   * The cost is the station. She ends her round at the panel with her back to the room, and her
+   * cone covers the way in, so a player who wants the call silenced a second time, or the ledger
+   * off the desk, has to read her round and take the moment she is out in the corridor. Miss it
+   * and she hunts him out of the ward - and because the ward is her territory she does not follow
+   * him past the door, which means the station is closed to him until she walks away from it.
+   *
+   * Her waypoints are the room as built: through the ward doorway at z 0, up the corridor and
+   * back, then along the gap between the desk and the counter (desk to z 0.5, counter from 1.675)
+   * to the panel at x 8.5. She has no cap and no mask in the loaded file, so nothing here leans on
+   * either: the read is the walk, the cone and where she appears.
+   */
+  const NURSE_ROUND = [
+    { x: 2.4, z: 0.0 },
+    { x: 1.2, z: 0.0 },
+    { x: 1.2, z: 3.6 },
+    { x: 1.2, z: 0.0 },
+    { x: 2.4, z: 0.0 },
+    { x: 4.6, z: 1.05 },
+    { x: 6.8, z: 1.05 },
+    { x: 7.9, z: 1.0 },
+    { x: 6.8, z: 1.05 },
+    { x: 4.6, z: 1.05 }
+  ];
+  let nurseRoundSent = false;
+  const startNurseRound = (): void => {
+    if (nurseRoundSent) return;
+    nurseRoundSent = true;
+    monsters.route("nurse", NURSE_ROUND, { loop: true });
+  };
   const c12 = new C12Call(app, level.c12Panel, level.c12Face, {
     ring: () => soundscape.playCue("c12-call"),
     beepFirst: () => soundscape.playCue("c12-silence-first"),
@@ -383,6 +420,8 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       c12Warning.hidden = false;
       c12Warning.textContent = "النداء رجع لوحده";
     },
+    // Whether or not he is near enough to read the panel: she comes because the call came back.
+    onRelight: () => startNurseRound(),
     isNear: () => player.getPosition().distance(level.c12Panel.getPosition()) < 9
   });
 
@@ -1114,7 +1153,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
         securityPuzzle, stalkerAI, checkpoints, inventory, objectives, chapters, soundscape, atmosphere, accessibility, performance, render,
         companion, companionVoice, companionRig: level.companionRig, linenDoor: level.linenDoor, openLinenDoor,
         stalkerRoot: level.stalker,
-        characterRigs, playerRig: level.playerRig, stalkerModel, dhikr, hud, monsters, creatureLines,
+        characterRigs, playerRig: level.playerRig, stalkerModel, dhikr, hud, monsters, creatureLines, c12Call: c12,
         audio, footsteps, ambience, voice,
         /**
          * The C-12 call bell, for the panel at the nurses' station: ring() places it in the

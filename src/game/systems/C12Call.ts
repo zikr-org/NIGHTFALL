@@ -31,6 +31,11 @@ export interface C12Hooks {
   beepFinal: () => void;
   /** Shown when it relights by itself, and only if he is close enough to have heard it. */
   onRelit: () => void;
+  /**
+   * The relight itself, whether or not he is close enough to see the panel. A set-piece hung on
+   * the light coming back must not depend on where he happens to be standing when it does.
+   */
+  onRelight: () => void;
   /** True while the player is within earshot of the panel. */
   isNear: () => boolean;
 }
@@ -94,6 +99,7 @@ export class C12Call {
         this.state = "relit";
         this.ringIn = RING_SECONDS;
         this.hooks.ring();
+        this.hooks.onRelight();
         if (this.hooks.isNear()) this.hooks.onRelit();
         this.paint();
       }
