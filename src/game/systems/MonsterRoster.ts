@@ -180,7 +180,10 @@ export const MONSTERS: MonsterDefinition[] = [
     // -6.6 / -31 is clear but boxed in: measured 2.4 m of travel before an obstacle stopped
     // it, so the burst pattern never got room to read. -9.0 / -31 crosses the room
     // (6.12 m of travel east, 3.89 m north) and keeps it in the same space.
-    spawn: { x: -9.0, y: -3.2, z: -31.0 },
+    // -9.0 / -31 stood inside a 1 x 0.5 x 2.1 m collider in the laundry - a body inside a collider
+    // cannot move or see, which is why it was measured hunting and travelling 0.00 m. -4.0 / -30 is
+    // the clearest point in the room at this creature's radius and body band: 2 m of clearance.
+    spawn: { x: -4.0, y: -3.2, z: -30.0 },
     yaw: 0,
     scale: 1,
     eyeHeight: 0.42,

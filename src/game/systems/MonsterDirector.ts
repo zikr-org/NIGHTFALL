@@ -529,12 +529,12 @@ export class MonsterDirector {
     // so a warden leans into its first step and a crawler is already moving.
     const gait = entry.definition.gait;
     const wanted = Math.min(speed, entry.speed + gait.acceleration * dt);
+    // The speed is what the body is trying to do. Recomputing it from the distance the resolver
+    // managed meant a creature that brushed furniture decelerated to a crawl in one frame and,
+    // because acceleration is small and per-second, never got going again.
     entry.speed = Math.max(0, wanted);
     direction.normalize().mulScalar(Math.min(entry.speed * dt, distance));
-    const before = position.clone();
     resolveMovement(position, direction, 0.34, position.y + 0.2, position.y + entry.definition.eyeHeight, this.colliders);
-    const moved = before.distance(position);
-    entry.speed = moved / Math.max(dt, 1e-4);
     entry.entity.setPosition(position);
     this.face(entry, target);
   }
