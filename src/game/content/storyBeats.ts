@@ -67,7 +67,13 @@ export const STORY_BEATS: StoryBeat[] = [
     chapter: 3,
     title: "الفصل ٣ // تحت الأرض",
     line: "الممر ده بينزل تحت المستشفى. الهوا هنا تقيل، والصوت بيرجع قبل ما أتكلم.",
-    area: { minX: -5.2, maxX: 5.2, minZ: -48.9, maxZ: -15.2 }
+    // The line is about arriving at the bottom, not about reaching the gate. The footprint used to
+    // start at z -15.2, which is the security gate on the flat floor at grade - so it fired 1.2 m
+    // before the first step, while the player was still standing above the descent the line
+    // describes. It now starts at -22.6, on the bottom landing, with the flight behind him and the
+    // undercroft in front: "this corridor goes down under the hospital" said by someone who has
+    // just come down it.
+    area: { minX: -5.2, maxX: 5.2, minZ: -48.9, maxZ: -22.6 }
   },
   {
     id: "chapter-04-laundry",

@@ -486,6 +486,12 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   const appliance = material(new pc.Color(0.4, 0.43, 0.42), 0.55, "appliance");
   const darkGlass = material(new pc.Color(0.03, 0.05, 0.06), 0.3, "darkGlass");
   const serviceRail = material(new pc.Color(0.24, 0.28, 0.3), 0.45, "stainless");
+  // Bed C-12, parked by the washers until the morning shift came. This is the other half of the
+  // empty room upstairs: the transfer manifest says the bed went down, and until now the downstairs
+  // half of that was a sentence with nothing in the room to answer it.
+  const laundryBedFrame = material(new pc.Color(0.42, 0.44, 0.45), 0.7);
+  const laundryBedLinen = material(new pc.Color(0.76, 0.76, 0.72), 0.9);
+  addBed(app, "Laundry_Bed_C12", -8.5, -30.4, laundryBedFrame, laundryBedLinen, colliders);
   const laundryWidth = LAUNDRY.maxX - LAUNDRY.minX;
   const laundryDepth = LAUNDRY.maxZ - LAUNDRY.minZ;
   addBox(
@@ -727,7 +733,12 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   for (const x of [8.2, 9.4, 10.6]) {
     addBox(app, `Control_Monitor_${x}`, new pc.Vec3(x, 1.36, -44.55), new pc.Vec3(0.72, 0.5, 0.1), glow(new pc.Color(0.08, 0.28, 0.22)));
   }
-  addBox(app, "Control_Chair", new pc.Vec3(9.4, 0.45, -43.2), new pc.Vec3(0.6, 0.9, 0.6), frame, colliders);
+  // The chapter 6 card says the chair is still turned toward the monitors. A single unrotated box
+  // cannot be turned toward anything, so it gets a back, a post and a yaw: the seat faces the
+  // screens at z -44.55 and the back is between the player and the door he came in by.
+  addBox(app, "Control_Chair_Seat", new pc.Vec3(9.4, 0.45, -43.2), new pc.Vec3(0.6, 0.12, 0.6), frame, colliders, new pc.Vec3(0, 18, 0));
+  addBox(app, "Control_Chair_Back", new pc.Vec3(9.21, 0.78, -42.91), new pc.Vec3(0.6, 0.55, 0.1), frame, undefined, new pc.Vec3(0, 18, 0));
+  addBox(app, "Control_Chair_Post", new pc.Vec3(9.4, 0.22, -43.2), new pc.Vec3(0.12, 0.44, 0.12), trim);
   for (const x of [10.2, 11.9]) {
     addBox(app, `Control_Switchgear_${x}`, new pc.Vec3(x, 1.1, -47.5), new pc.Vec3(1.4, 2.2, 1.2), generatorMetal, colliders);
     addBox(app, `Control_SwitchgearStatus_${x}`, new pc.Vec3(x, 1.6, -46.88), new pc.Vec3(0.6, 0.16, 0.05), generatorAccent);

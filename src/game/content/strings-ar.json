@@ -1801,12 +1801,6 @@
       ]
     },
     {
-      "text": "عنبر C",
-      "where": [
-        "src/game/architecture/HospitalArchitecture.ts"
-      ]
-    },
-    {
       "text": "عنبر التمريض",
       "where": [
         "src/game/systems/CheckpointSystem.ts"

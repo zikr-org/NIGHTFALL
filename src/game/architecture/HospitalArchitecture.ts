@@ -1152,7 +1152,10 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
     doors: [-10, 0].map((center) => ({ center, width: CORRIDOR.doorWidth })),
     open: [0],
     rail: true,
-    labels: { 0: ["عنبر C", "C-12"], 1: ["مخزن البياض"] }
+    // The ward door carries no doorway label: its room code is a plate at 2.62 on the corridor
+    // face, added below. A ward letter and a room code on one frame would be two names for one
+    // room, and this door is the one the ending leans on.
+    labels: { 1: ["مخزن البياض"] }
   });
 
   // The end walls the player sees down the corridor.
@@ -1730,6 +1733,10 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
   // The lower store door moved to the vestibule's west wall, so the plate moved with it.
   kit.sign(["المخزن التحتي"], new pc.Vec3(-2.46, UNDERCROFT_DROP + 2.62, -50.8), 90, { w: 0.62, h: 0.31 });
   kit.sign(["بوابة الأمن"], new pc.Vec3(-1.32, 2.6, -14.94), 0, { w: 0.95, h: 0.34 });
+  // The plate the ending leans on: the right-hand ward at centre -10, the room the handset is in.
+  // Latin C, hyphen, Latin digits, exactly as the shift log, the transfer manifest and the ending
+  // line have it. One plate, on the corridor face, at the height every other doorway plate sits at.
+  kit.sign(["C-12"], new pc.Vec3(1.72, 2.62, -9.28), -90, { w: 0.42, h: 0.18 });
 
   // A doorway is a hole unless something is faintly visible through it. These are not lights - a
   // wash on the far wall of each ward, so the opening reads as a room with depth rather than the
