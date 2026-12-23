@@ -23,6 +23,10 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 const dir = process.argv[2].slice(4);
 const passes = Number(process.argv[3] || 3);
+// Variants, because there are two endings and one of them is only reachable by a player who never
+// opened the linen store. --skip takes ids; --choice takes hold or alone.
+const skipArg = process.argv.includes("--skip") ? process.argv[process.argv.indexOf("--skip") + 1].split(",") : [];
+const choiceArg = process.argv.includes("--choice") ? process.argv[process.argv.indexOf("--choice") + 1] : "hold";
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".wasm": "application/wasm", ".png": "image/png", ".glb": "model/gltf-binary", ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".wav": "audio/wav", ".webp": "image/webp" };
 const server = createServer(async (req, res) => {
   const rel = decodeURIComponent(req.url.split("?")[0]);
@@ -94,7 +98,7 @@ const pickups = await page.evaluate(() => {
     pos: p.entity ? [p.entity.getPosition().x, p.entity.getPosition().y, p.entity.getPosition().z] : null
   }));
 });
-console.log(`[route] ${pickups.length} pickup(s), ${passes} pass(es)`);
+console.log(`[route] ${pickups.length} pickup(s), ${passes} pass(es)${skipArg.length ? `, skipping ${skipArg.join(",")}` : ""}, exit choice "${choiceArg}"`);
 const start = await snapshot();
 console.log(`[route] at spawn: objective "${start.objective}" | power ${start.power} | gate ${start.gate}`);
 
@@ -103,7 +107,8 @@ console.log(`[route] at spawn: objective "${start.objective}" | power ${start.po
 // panel - so the audit leaves it alone and checks the call's own state after the escape.
 const NOT_PRESSED = new Set(["c12-panel"]);
 const byId = new Map(pickups.map((p) => [p.id, p]));
-const ordered = [...ROUTE.map((id) => byId.get(id)).filter(Boolean), ...pickups.filter((p) => !ROUTE.includes(p.id) && !NOT_PRESSED.has(p.id))];
+const ordered = [...ROUTE.map((id) => byId.get(id)).filter(Boolean), ...pickups.filter((p) => !ROUTE.includes(p.id) && !NOT_PRESSED.has(p.id))]
+  .filter((p) => !skipArg.includes(p.id));
 const verdicts = new Map();
 let reachedExit = 0;
 for (let pass = 1; pass <= passes; pass++) {
@@ -167,12 +172,12 @@ for (let pass = 1; pass <= passes; pass++) {
 let choicePressed = null;
 const choiceOpen = await page.evaluate(() => document.querySelector("#exit-choice")?.hidden === false).catch(() => false);
 if (choiceOpen) {
-  choicePressed = await page.evaluate(() => {
-    const button = document.querySelector("#exit-choice-hold");
+  choicePressed = await page.evaluate((CHOICE) => {
+    const button = document.querySelector(CHOICE);
     if (!button) return "no button";
     button.click();
     return "pressed exit-choice-hold";
-  }).catch((error) => `press failed: ${error.message}`);
+  }, choiceArg === "alone" ? "#exit-choice-alone" : "#exit-choice-hold").catch((error) => `press failed: ${error.message}`);
   await new Promise((r) => setTimeout(r, 1500));
 } else {
   choicePressed = "the choice panel never opened";

@@ -949,11 +949,17 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     health.takeDamage(15);
     atmosphere.triggerFlicker(0.6);
     companion.setOrder("follow");
+    // The panel has to say which ending this was. The choice path never called this before, so
+    // both buttons left the panel on the line it was given at startup - the one that assumes she
+    // came out with him - and a player who left her behind was told the hospital went quiet behind
+    // the two of them.
+    applyEnding(false);
     finishEscape();
   };
   const handleExitAlone = (): void => {
     if (exitChoice) exitChoice.hidden = true;
     companion.sacrifice();
+    applyEnding(true, true);
     finishEscape();
   };
   exitHold?.addEventListener("click", handleExitHold);
