@@ -561,6 +561,14 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   addWallAlongZ(app, "Undercroft_Corridor_Left", -2.1, -37.9, -23.2, [{ center: LAUNDRY_DOOR_Z, width: DOOR_WIDTH }, { center: GARAGE_SHUTTER_Z, width: GARAGE_SHUTTER_WIDTH }], wall, colliders, UNDERCROFT_DROP);
   addWallAlongZ(app, "Undercroft_Corridor_Right", 2.1, -37.9, -23.2, [{ center: RECORDS_DOOR_Z, width: DOOR_WIDTH }], wall, colliders, UNDERCROFT_DROP);
   CURRENT_FLOOR_Y = UNDERCROFT_DROP;
+  // THIS SLAB IS INVISIBLE FROM INSIDE THE ROOMS. It is correct construction and it is not a fix
+  // anybody can see, so do not go looking for a visual change: the rooms were already closed from
+  // underneath by the upper storey's floor slab. The measurement that started this was taken from
+  // (0, 1.7, -24), which is 1.5 m above this storey's own roof line - a camera standing at grade,
+  // looking down over the wall tops, where the pale blue-grey in the top of the frame is open air
+  // above the edge of the building. From inside, at (0, -1.5, -24), the same corridor is 0.1% clear
+  // colour and a mean of 50.9 rather than 24.0, and these six slabs change 26 pixels out of 14400.
+  //
   // THE STOREY HAD NO CEILING. Measured from the pose (0, 1.7, -24) looking down the passage, torch
   // off, at 240x135: 28.6% of the frame was the camera's own clear colour - 9264 pixels of exactly
   // (36, 44, 53), every one of them in the top 45% of the frame, and the top half of the frame
