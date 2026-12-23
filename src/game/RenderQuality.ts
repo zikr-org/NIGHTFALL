@@ -49,7 +49,7 @@ interface TierSettings {
  */
 const TIERS: Record<RenderTier, TierSettings> = {
   high: { ssao: true, ssaoSamples: 16, bloom: true, fringing: true, renderScale: 1, shadowAtlas: 2048, shadowCasters: 5, ssaoRadius: 2, ssaoScale: 1 },
-  balanced: { ssao: true, ssaoSamples: 12, bloom: true, fringing: false, renderScale: 0.9, shadowAtlas: 1024, shadowCasters: 3, ssaoRadius: 2, ssaoScale: 1 },
+  balanced: { ssao: true, ssaoSamples: 12, bloom: true, fringing: false, renderScale: 0.9, shadowAtlas: 1024, shadowCasters: 1, ssaoRadius: 2, ssaoScale: 1 },
   low: { ssao: true, ssaoSamples: 8, bloom: true, fringing: false, renderScale: 0.8, shadowAtlas: 512, shadowCasters: 1, ssaoRadius: 2, ssaoScale: 0.7 }
 };
 
