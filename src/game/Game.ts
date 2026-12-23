@@ -205,6 +205,13 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   const touch = new TouchControls();
   const cameraColliders = level.colliders.concat(level.cameraBlockers);
   const followCamera = new ThirdPersonCamera(app, camera, player, cameraColliders, touch);
+  /**
+   * While a capture holds the camera, the follow camera must not write at all. Setting a pose and
+   * letting the follow camera run afterwards is exactly the failure that cost four frames: the
+   * numbers said the camera was aimed at the plate and the render showed a wall, because the pose
+   * had been overwritten on the next frame. Harness only; nothing sets this in play.
+   */
+  let captureHoldsCamera = false;
   const controller = new PlayerController(app, player, () => followCamera.getYaw(), level.colliders, touch);
   const flashlight = new FlashlightSystem(app, camera, (on) => {
     soundscape.playCue(on ? "torch-on" : "torch-off");
@@ -1025,7 +1032,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       if (!hiding?.isHidden) controller.update(dt);
       else controller.halt();
       footsteps.update(dt, player.getPosition(), controller.speed, controller.sprintAmount, (hiding?.isHidden ?? false) || health.isDead);
-      followCamera.update(dt, controller.sprintAmount);
+      if (!captureHoldsCamera) followCamera.update(dt, controller.sprintAmount);
       characterRigs.setPlayerOpacity(followCamera.rigOpacity);
       // The companion walks beside the player, so a collapsed boom can pin the camera onto her
       // instead. Same rule, applied to every other body: fade by distance from the camera.
@@ -1262,6 +1269,37 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
           silence: (first: boolean) => soundscape.playCue(first ? "c12-silence-first" : "c12-silence-final")
         },
         colliders: level.colliders, pickups: level.pickups, progress,
+        /**
+         * Hold the camera for a framed capture, and read back what the renderer actually used.
+         *
+         * hold() stops the follow camera writing, places the camera and aims it - position and
+         * pitch both, because pitch was the half that stayed level and nobody noticed. read()
+         * returns the world position and forward vector as they are AFTER a frame has rendered, so
+         * a capture can prove what it pointed at instead of asserting it. release() gives the
+         * camera back to the player.
+         */
+        capture: {
+          hold: (x: number, y: number, z: number, tx: number, ty: number, tz: number) => {
+            captureHoldsCamera = true;
+            camera.setPosition(x, y, z);
+            camera.lookAt(new pc.Vec3(tx, ty, tz));
+            return { held: captureHoldsCamera };
+          },
+          read: (tx: number, ty: number, tz: number) => {
+            const position = camera.getPosition();
+            const forward = camera.forward;
+            const to = new pc.Vec3(tx, ty, tz).sub(position);
+            const distance = to.length();
+            const dot = (forward.x * to.x + forward.y * to.y + forward.z * to.z) / (distance || 1);
+            return {
+              position: [+position.x.toFixed(2), +position.y.toFixed(2), +position.z.toFixed(2)],
+              forward: [+forward.x.toFixed(2), +forward.y.toFixed(2), +forward.z.toFixed(2)],
+              distance: +distance.toFixed(2),
+              angleOffTargetDeg: +(Math.acos(Math.max(-1, Math.min(1, dot))) * 180 / Math.PI).toFixed(1)
+            };
+          },
+          release: () => { captureHoldsCamera = false; return { held: captureHoldsCamera }; }
+        },
         /** Dev-only: advance the simulation without waiting on the software renderer. */
         step: (dt = 1 / 60, steps = 1) => { for (let i = 0; i < steps; i += 1) updateGame(dt); }      }
     });
