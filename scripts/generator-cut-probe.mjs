@@ -52,7 +52,9 @@ const out = await page.evaluate(async () => {
   nf.player.setPosition(0, 0, -6);
   nf.camera.setPosition(0, 1.6, -6);
   const read = () => ({ power: nf.ambience?.powerOn ?? "?", horror: +(nf.app.root.findByName("Horror_FlickerLight")?.light?.intensity ?? -1).toFixed(2), time: +(nf.app.time ?? 0).toFixed(2) });
-  const before = read();
+  const cutCount = () => (typeof nf.powerCutCount === "function" ? nf.powerCutCount() : "no counter");
+  const progress = nf.progress ?? {};
+  const before = { ...read(), cuts: cutCount(), substationOnline: progress.substationOnline ?? "no progress object", powerRestored: Boolean(nf.securityPuzzle?.powerRestored) };
   let said = "not tried";
   try { await nf.voice.play("stalker-1"); said = "played stalker-1"; } catch (e) { said = `play failed: ${e.message.slice(0, 40)}`; }
   if (!nf.voice.isSpeaking) { try { nf.voice.speakingUntil = (nf.audio?.context?.currentTime ?? 0) + 6; said += " / forced the bus flag"; } catch {} }
@@ -66,7 +68,7 @@ const out = await page.evaluate(async () => {
   }
   const dropped = rows.filter((r) => r.power === false).length;
   const lowest = Math.min(...rows.map((r) => r.horror));
-  return { log, online, before, said, speaking, rows: rows.filter((_, i) => i % 3 === 0), dropped, lowest, first: rows[0], last: rows[rows.length - 1] };
+  return { log, online, before, cutsAfter: cutCount(), said, speaking, rows: rows.filter((_, i) => i % 3 === 0), dropped, lowest, first: rows[0], last: rows[rows.length - 1] };
 });
 // A frame during the dip. The first attempt missed it: forty step-chunks burned the whole 1.6 s
 // of flicker before the renderer drew anything. So step in two-frame bites, stop the moment the
@@ -96,10 +98,10 @@ if (dipState.caught) {
   try { await page.screenshot({ path: "/downloads/nightfall-check-cut-dip.png", timeout: 30000 }); dipFrame = "nightfall-check-cut-dip.png"; } catch (e) { dipFrame = `failed ${e.message.slice(0, 30)}`; }
   await page.evaluate(() => { window.__nightfall.app.timeScale = 1; });
 }
-console.log(`[cut] dip ${JSON.stringify(dipState)} frame ${dipFrame}`);
+console.log(`[cut] dip ${JSON.stringify(dipState)} frame ${dipFrame} cuts at the dip ${dipState.cuts ?? "n/a"}`);
 console.log(`[cut] build ${dir}`);
 console.log(`[cut] ${JSON.stringify(out.log)} online ${out.online}`);
-console.log(`[cut] voice: ${out.said}, isSpeaking ${out.speaking}; before ${JSON.stringify(out.before)}`);
+console.log(`[cut] voice: ${out.said}, isSpeaking ${out.speaking}; before ${JSON.stringify(out.before)}; cuts after ${out.cutsAfter}`);
 for (const r of out.rows) console.log(`[cut] ${r.time} game s power ${r.power} horror ${r.horror}`);
 console.log(`[cut] samples with power off: ${out.dropped}, lowest horror intensity ${out.lowest}, last ${JSON.stringify(out.last)}`);
 console.log(`errors ${JSON.stringify(errors.slice(0, 4))}`);
