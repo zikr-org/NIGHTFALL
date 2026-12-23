@@ -1,6 +1,7 @@
 import * as pc from "playcanvas";
 import { GAME_CONFIG } from "./config";
 import { CONTROL, createGrayboxLevel } from "./scenes/GrayboxLevel";
+import { BlackoutSystem } from "./systems/BlackoutSystem";
 import { FlashlightSystem } from "./systems/FlashlightSystem";
 import { HidingSystem } from "./systems/HidingSystem";
 import { InteractionSystem } from "./systems/InteractionSystem";
@@ -216,6 +217,9 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   const flashlight = new FlashlightSystem(app, camera, (on) => {
     soundscape.playCue(on ? "torch-on" : "torch-off");
   });
+  // The generator cut's blackout: every light but the torch, and every ceiling diffuser, out for
+  // 1.5 s and back on its own. See BlackoutSystem for why it is the whole building and not the room.
+  const blackout = new BlackoutSystem(app, "PlayerFlashlightBeam");
   const health = new PlayerHealthSystem();
   const dhikr = new DhikrSystem({
     // His lines are the generated performances, played untouched. The id is the file.
@@ -1089,7 +1093,11 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       hiding?.update();
       defense?.update(dt, hiding?.isHidden ?? false);
       securityPuzzle?.update(dt);
-      stalkerAI.update(dt, {
+      // Held during the blackout. His rule: a lethal approach must be telegraphed, and a beat that
+      // can kill you in a room you cannot see is a coin toss, not a beat. Nothing is retuned - the
+      // AI simply does not tick for the 1.5 s, so on release it carries on toward where it was
+      // going instead of standing where it was when the lights went.
+      if (!blackout.active) stalkerAI.update(dt, {
         playerHidden: hiding?.isHidden ?? false,
         playerRunning: controller.isRunning,
         flashlightOn: flashlight.isOn,
@@ -1139,7 +1147,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       };
       // The presence and the stalker keep their face on the player; nothing else about them moves.
       monsters.setLookTarget(player.getPosition());
-      monsters.update(dt);
+      if (!blackout.active) monsters.update(dt);
     }
   };
 
@@ -1150,22 +1158,30 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     if (escaped) c12.kill();
 
     // The generator cut, once, on the first thing he says with the substation up.
-    // One flag for the substation. The security puzzle is what knows the power is up, so the cut
-    // reads it and progress.substationOnline mirrors it for the status line and the checkpoint.
-    // Two flags for one state is what produced the ramp collider, the storey cursor and the shutter
-    // leaf today; this is the fifth instance and the one that hid the generator cut from a probe.
-    progress.substationOnline = Boolean(securityPuzzle?.powerRestored);
+    //
+    // These are two states, not one value written twice, and ef9c8aa got that wrong: it mirrored
+    // the security puzzle's powerRestored into substationOnline on the theory that they were the
+    // same flag. They are not. powerRestored is the routing circuit - the three switches - and the
+    // substation is the generator console, which only works once the security gate is open and the
+    // fuse is in hand. With the mirror in place the cut armed on the third switch, so a player who
+    // solved the routing and then spoke in the ward corridor got the blackout before he had been
+    // anywhere near the generator. Measured: cut counter 1 with the console never pressed.
+    // substationOnline is set by the console and read here; powerRestored stays the puzzle's own.
     if (!powerCutFired && progress.substationOnline && voice.isSpeaking && inCutZone(player.getPosition())) {
       powerCutFired = true;
       powerCutCount += 1;
       powerCutRestore = 1.5;
       ambience.setPower(false);
+      blackout.begin(1.5);
       atmosphere.triggerFlicker(1.6);
       soundscape.playCue("power");
     } else if (powerCutRestore > 0) {
       powerCutRestore -= dt;
       if (powerCutRestore <= 0) ambience.setPower(true);
     }
+    // The blackout ticks here, after the atmosphere has written its own light, so the dark wins
+    // the frame it is applied in rather than the one after.
+    blackout.update(dt);
     // The warden follows the light. Lit, the torch is the loudest thing in the sublevel and he
     // walks to it; put out, it leaves him walking to where it was, so going dark only helps if he
     // also moves. This is the trade the control room is built around.
@@ -1315,6 +1331,9 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
         colliders: level.colliders, pickups: level.pickups, progress,
         /** How many times the generator cut has fired. One, ever, is the design. */
         powerCutCount: () => powerCutCount,
+        /** True while the generator cut has the building dark, for probes and for the luma check. */
+        blackoutActive: () => blackout.active,
+        blackoutRemaining: () => blackout.remainingSeconds,
         /**
          * Hold the camera for a framed capture, and read back what the renderer actually used.
          *
