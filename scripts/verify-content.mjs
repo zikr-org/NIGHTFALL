@@ -530,6 +530,13 @@ for (const line of rosterSource.match(/threatLine: "[^"]*"|scareLine: "[^"]*"/g)
 assert.ok(game.includes("beginPatientRise()") && game.includes('monsters.wake("patient")'),
   "The chart does not wake the patient.");
 assert.ok(/id: "patient"[\s\S]{0,1600}?awakenRadius: 0/.test(rosterSource), "The patient can still be woken by distance.");
+// The fighter wakes to the shutter, not to the player: distance never wakes him, and the only
+// caller of the wake is the shutter's own movement inside the garage.
+assert.ok(game.includes('monsters.wake("zombie")') && game.includes("inGarage(player.getPosition())"),
+  "The shutter does not wake the fighter.");
+assert.ok((game.match(/monsters\.wake\("zombie"\)/g) ?? []).length === 1,
+  "The fighter must be woken from exactly one place: the shutter moving in the garage.");
+assert.ok(/id: "zombie"[\s\S]{0,2000}?awakenRadius: 0/.test(rosterSource), "The fighter can still be woken by distance.");
 const directorSource = read("src/game/systems/MonsterDirector.ts");
 assert.ok(directorSource.includes("route(id: MonsterId") && directorSource.includes("walkRoute("),
   "The director has no way to send a creature on a written round.");

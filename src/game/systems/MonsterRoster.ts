@@ -368,7 +368,10 @@ export const MONSTERS: MonsterDefinition[] = [
       turnRate: 1.5, acceleration: 2.4, bodyRoll: 7, bodyPitch: 6, bob: 0.03, bobRate: 1.2, sway: 0.04
     },
     trait: "relentless",
-    behavior: { awakenRadius: 16, noticeRadius: 11, noticeCone: 140, huntRadius: 8, scareRadius: 1.9, resetRadius: 10 },
+    // awakenRadius 0: distance never wakes him. The shutter moving in the garage does (Game.ts,
+    // wakeFighter), which is what the incident report describes and what makes the room a trade
+    // rather than a corridor with a body parked in it.
+    behavior: { awakenRadius: 0, noticeRadius: 11, noticeCone: 140, huntRadius: 8, scareRadius: 1.9, resetRadius: 10 },
     threatLine: "سمعت الزعيق. وهو لسه بيقوم.",
     scareLine: "كان بيتنفس من الأول."
   }

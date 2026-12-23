@@ -39,7 +39,7 @@ import { TouchControls } from "./systems/TouchControls";
 import { MonsterDirector } from "./systems/MonsterDirector";
 import { CreatureLines } from "./systems/CreatureLines";
 import { MonsterModelSystem, type MonsterMotion } from "./systems/MonsterModelSystem";
-import { STALKER } from "./systems/MonsterRoster";
+import { MONSTER_BY_ID, STALKER } from "./systems/MonsterRoster";
 import { DEBUG_READOUTS } from "./debug";
 
 
@@ -337,6 +337,32 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     (position.z >= -15.2 && position.z <= 15.2 && Math.abs(position.x) <= 8.8) ||
     (position.x >= -11.1 && position.x <= -2.1 && position.z >= -33.4 && position.z <= -26.6);
 
+  /**
+   * The fighter, and the noise that wakes him.
+   *
+   * The document is specific: the shutter is the loudest thing in the garage, and the noise is what
+   * wakes him - not the player's presence. So he does not wake on distance at all (his awakenRadius
+   * is 0 in the roster), and the only way he is ever on his feet is that the shutter moved while the
+   * player was inside the room to hear it. A player who walks in, crosses to the breaker and leaves
+   * without touching the door meets a room with a body standing in it, which is the trade: quiet is
+   * safe, and the thing that saves him from the wind is the thing that wakes the man in the middle.
+   *
+   * He keeps the garage as his territory, so once he is up he stops at the line rather than
+   * following the player through the building.
+   */
+  let fighterAwake = false;
+  const wakeFighter = (): void => {
+    if (fighterAwake) return;
+    fighterAwake = true;
+    monsters.wake("zombie");
+  };
+  /** The garage, read from the creature's own territory so the box exists in one place only. */
+  const inGarage = (position: pc.Vec3): boolean => {
+    const box = MONSTER_BY_ID.zombie.territory;
+    if (!box) return false;
+    return position.x >= box.minX && position.x <= box.maxX && position.z >= box.minZ && position.z <= box.maxZ;
+  };
+
   let shutterClosed = false;
   const shutterTarget = level.pickups.find((entry) => entry.id === "garage-shutter");
   const setShutter = (closed: boolean): void => {
@@ -367,6 +393,9 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       soundscape.playCue("hinge");
       soundscape.playCue("metal");
     }
+    // The metal is the alarm. It only counts if he is in the room for it: a shutter moved from the
+    // corridor is noise the garage does not answer.
+    if (inGarage(player.getPosition())) wakeFighter();
     if (shutterTarget) shutterTarget.prompt = closed ? "افتح الباب الحديد" : "اقفل الباب الحديد";
   };
   /** The garage and the corridor the wind reaches: the stretch between the shutter and laundry. */
@@ -1198,7 +1227,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
         securityPuzzle, stalkerAI, checkpoints, inventory, objectives, chapters, soundscape, atmosphere, accessibility, performance, render,
         companion, companionVoice, companionRig: level.companionRig, linenDoor: level.linenDoor, openLinenDoor,
         stalkerRoot: level.stalker,
-        characterRigs, playerRig: level.playerRig, stalkerModel, dhikr, hud, monsters, creatureLines, c12Call: c12,
+        characterRigs, playerRig: level.playerRig, stalkerModel, dhikr, hud, monsters, creatureLines, c12Call: c12, setShutter,
         audio, footsteps, ambience, voice,
         /**
          * The C-12 call bell, for the panel at the nurses' station: ring() places it in the
