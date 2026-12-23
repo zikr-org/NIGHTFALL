@@ -482,6 +482,23 @@ for (const name of modelFiles) {
 }
 assert.ok(skinnedModels > 0, "No skinned model was checked, so the bounds guard proved nothing.");
 
+// Counts and names cannot tell an animated file from a frozen one. On 23 Dec a crawler export
+// arrived with four clips named Attack, Drag, Idle and Shamble, the right joint count, the right
+// mesh count, the right texture bytes and passing skinned bounds - and two keyframes on every
+// sampler in every clip, with all four clips identical across all 156 channels. It would have
+// shipped a creature that stood in one pose and called it a walk, and every number in hand
+// agreed with the build that worked.
+//
+// The guard reads the curves: a clip whose every sampler carries two keys is one interpolation
+// between two poses, and two clips identical across every channel they share are two names on
+// one animation. All nine shipped models pass both today, so a failure here is new.
+for (const name of modelFiles) {
+  const clips = spawnSync(process.execPath, ["scripts/clip-guard.mjs", `public/models/${name}`], { encoding: "utf8" });
+  assert.ok(clips.stdout.includes(`check ${name} clips `),
+    `clip-guard.mjs printed no clip summary for ${name}: ${clips.stdout}${clips.stderr}`);
+  assert.strictEqual(clips.status, 0, `${name} carries a clip with no animation in it. ${clips.stderr.trim()}`);
+}
+
 // The creatures' threat cue is two emissive spheres parented to model.findByName("head"), and
 // that lookup is an exact, case-sensitive compare. When it misses, buildEyes returns [] and says
 // nothing: the creature loads, animates and hunts, and the player never sees the red eyes that
