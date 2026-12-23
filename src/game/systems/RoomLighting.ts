@@ -47,7 +47,11 @@ export const ROOM_LIGHTS: Record<RoomId, RoomLight> = {
   laundry: { lit: false, fittingIntensity: 0.16, panelEmissive: 0.04 },
   // Below the ward on purpose: a room with no windows and no reason to be lit is the one room where
   // the dark is the point.
-  records: { lit: false, fittingIntensity: 0.08, panelEmissive: 0.02 },
+  // Records is still the darkest room in the building, but 0.08 was not dark, it was unreadable: a
+  // frame from inside it showed a torch pool and nothing else - no walls, no shelves, no door - and
+  // two of the eleven documents are in there. Enough to show the shape of the room, not enough to
+  // light it, and the torch is still what reads the page.
+  records: { lit: false, fittingIntensity: 0.24, panelEmissive: 0.09 },
   control: { lit: false, fittingIntensity: 0.18, panelEmissive: 0.05 },
   generator: { lit: false, fittingIntensity: 0.18, panelEmissive: 0.05 },
   vestibule: { lit: false, fittingIntensity: 0.2, panelEmissive: 0.06 },

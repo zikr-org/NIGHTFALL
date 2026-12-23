@@ -708,8 +708,8 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   // Below the ward, not at it. Measured before this: records floor mean 152, p95 223, bright enough
   // that textured surfaces on every box in the room changed the frame by 0.8% - the light swamped
   // them. A room with no windows and no reason to be lit is the one room where the dark is the point.
-  addCeilingLight(app, "Records_Light_One", 4.2, -33.2, ceilingPanel, 0.08);
-  addCeilingLight(app, "Records_Light_Two", 8.4, -36.2, ceilingPanel, 0.08);
+  addCeilingLight(app, "Records_Light_One", 4.2, -33.2, ceilingPanel);
+  addCeilingLight(app, "Records_Light_Two", 8.4, -36.2, ceilingPanel);
 
   // ---------------------------------------------------------------------------------
   CURRENT_FLOOR_Y = 0;
@@ -1060,9 +1060,12 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
       "خد فيوز المحطة", 1.25
     ),
     addPickup(
+      // A console panel, not a green cube. A full glow() material makes an unlit flat box, which is
+      // what a placeholder looks like - and in a grey and olive room it was the first thing the eye
+      // went to. Dark enamel housing with a lit indicator strip on its face instead.
       app, "Generator_Console", "generator-console",
-      new pc.Vec3(0.25, UNDERCROFT_DROP + 1.35, -40.1), new pc.Vec3(0.18, 0.4, 0.12),
-      glow(new pc.Color(0.15, 0.78, 0.42)), new pc.Color(0.1, 1, 0.42),
+      new pc.Vec3(0.25, UNDERCROFT_DROP + 1.33, -40.1), new pc.Vec3(0.5, 0.06, 0.34),
+      material(new pc.Color(0.2, 0.22, 0.23), 0.5), new pc.Color(0.1, 1, 0.42),
       "وصّل الكهربا لشبكة الطوارئ", 1.25, "interactive"
     ),
     addPickup(
