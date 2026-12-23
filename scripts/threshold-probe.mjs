@@ -37,7 +37,9 @@ const out = await page.evaluate(async () => {
   const nf = window.__nightfall;
   const fighter = nf.app.root.findByName("Monster_zombie");
   const pos = () => { const p = fighter?.getPosition(); return p ? [+p.x.toFixed(2), +p.z.toFixed(2)] : null; };
-  const state = () => nf.monsters?.stateOf?.("zombie") ?? "?";
+  // monsters.status is the director's own read-out: id, state and distance per creature. It was
+  // there all along; the probe was reading a handle that does not exist.
+  const state = () => (nf.monsters?.status ?? []).find((c) => c.id === "zombie")?.state ?? "?";
   // Stand in the garage and move the shutter, which is what wakes him.
   nf.player.setPosition(-6.0, -3.05, -22.0);
   const t = nf.interactions.pickups.find((p) => p.id === "garage-shutter");
@@ -52,10 +54,15 @@ const out = await page.evaluate(async () => {
   const woke = { selected: sel, state: state(), fighter: pos() };
   // Step game time and walk the player out through the opening towards the corridor.
   const rows = [];
+  // Let an update run while the player is still inside the garage, so the wake condition is true
+  // on a frame and not only in the instant of the press. Then walk out in 0.35 m steps, each with
+  // its own half second of game time, so a creature that is being asked to move has the chance.
+  nf.step(1 / 60, 30);
+  rows.push({ x: -3.24, fx: pos()?.[0] ?? null, fz: pos()?.[1] ?? null, d: null, state: state() });
   for (let i = 0; i < 24; i++) {
-    const z = -24.9, x = -1.0 + i * 0.35;
+    const z = -24.9, x = -3.24 + i * 0.35;
     nf.player.setPosition(x, -3.05, z);
-    nf.step(1 / 60, 20);
+    nf.step(1 / 60, 30);
     const f = pos(); const p = nf.player.getPosition();
     rows.push({ x: +p.x.toFixed(2), fx: f?.[0] ?? null, fz: f?.[1] ?? null, d: f ? +Math.hypot(f[0] - p.x, f[1] - p.z).toFixed(2) : null, state: state() });
   }

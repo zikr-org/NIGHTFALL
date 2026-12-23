@@ -529,6 +529,10 @@ for (const line of rosterSource.match(/threatLine: "[^"]*"|scareLine: "[^"]*"/g)
 // never wakes him, or a player walking through ward C would meet him before the beat.
 assert.ok(game.includes("beginPatientRise()") && game.includes('monsters.wake("patient")'),
   "The chart does not wake the patient.");
+// One caller, not merely a caller: a presence check passes when a second path is added, which is
+// exactly the drift these guards exist to catch.
+assert.ok((game.match(/monsters\.wake\("patient"\)/g) ?? []).length === 1,
+  "The patient is woken from more than one place.");
 assert.ok(/id: "patient"[\s\S]{0,1600}?awakenRadius: 0/.test(rosterSource), "The patient can still be woken by distance.");
 // The fighter wakes to the shutter, not to the player: distance never wakes him, and the only
 // caller of the wake is the shutter's own movement inside the garage.
@@ -539,6 +543,8 @@ assert.ok((game.match(/monsters\.wake\("zombie"\)/g) ?? []).length === 1,
 assert.ok(/id: "zombie"[\s\S]{0,2000}?awakenRadius: 0/.test(rosterSource), "The fighter can still be woken by distance.");
 // The warden follows the light: the torch sets the lure, and his trait is the one that reads it.
 assert.ok(game.includes("monsters.setLure(player.getPosition())"), "The torch does not set a lure.");
+assert.ok((game.match(/monsters\.setLure\(/g) ?? []).length === 1,
+  "The lure is set from more than one place.");
 assert.ok(read("src/game/systems/MonsterDirector.ts").includes("setLure(") && read("src/game/systems/MonsterDirector.ts").includes('case "lure"'),
   "Nothing walks to a lure.");
 assert.ok(/id: "warden"[\s\S]{0,2000}?trait: "lure"/.test(rosterSource), "The warden does not follow the light.");
