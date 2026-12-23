@@ -225,7 +225,14 @@ export const MONSTERS: MonsterDefinition[] = [
     signature: "no footsteps at all, only a rising tone that beats against itself",
     movement: "glides, robe to the floor, arms hanging, never appears to take a step",
     modelUrl: "/models/presence.glb",
-    spawn: { x: -6.6, z: -12.6 },
+    // The far end of the ward corridor, which is where its document puts it: the player comes out
+    // of a ward, it is already there, and it is closer every time he looks away. It used to stand
+    // inside a ward, where nobody crosses and nothing is behind you.
+    spawn: { x: 0, z: -13.0 },
+    // The corridor is the room it owns: it does not follow him into a ward, and a player who leaves
+    // the corridor has left it behind. Both ends are lit, which is what makes the long walk back
+    // with your eyes on it possible at all.
+    territory: { minX: -1.9, maxX: 1.9, minZ: -14.5, maxZ: 14.5 },
     yaw: 180,
     scale: 1,
     eyeHeight: 2.1,

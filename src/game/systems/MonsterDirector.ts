@@ -295,7 +295,14 @@ export class MonsterDirector {
             this.enter(entry, "retreat");
             break;
           }
-          if (distance <= definition.behavior.scareRadius && canSee) {
+          // The presence is the one creature whose scare must be SEEN rather than heard: its whole
+          // voice sits between 196 and 780 Hz, which a phone speaker barely reproduces, and it only
+          // moves while nobody is looking at it. So it arrives behind him and the scare fires on the
+          // moment he turns round - the one beat in the game that is delivered by the player's own
+          // action rather than by a cue he might not have heard.
+          const scareNeedsEyes = definition.trait === "gaze";
+          const scareReady = scareNeedsEyes ? this.playerLooksAt(entry.entity.getPosition()) : canSee;
+          if (distance <= definition.behavior.scareRadius && scareReady) {
             this.enter(entry, "scare");
             this.dispatch("nightfall:monster-scare", definition, definition.scareLine);
             this.voices.cue(definition.id, "scare");

@@ -582,6 +582,11 @@ assert.ok(level.includes("const rampLowZ") && level.includes("segments = 4"),
 // The crawler reads the floor, not the room: walking is loud, standing still is silent. If that
 // ever collapses back into a normal cone test, the only defence against it is gone.
 assert.ok(/id: "crawler"[\s\S]{0,2000}?senses: "floor"/.test(rosterSource), "The crawler no longer reads the floor.");
+// The presence stands at the far end of the ward corridor and owns it, and its scare is delivered by
+// the player turning round rather than by a cue his phone may not reproduce.
+assert.ok(/id: "presence"[\s\S]{0,1200}?territory: \{ minX: -1\.9/.test(rosterSource), "The presence does not own the ward corridor.");
+assert.ok(read("src/game/systems/MonsterDirector.ts").includes("scareNeedsEyes"),
+  "The presence can scare a player who never turned round.");
 assert.ok(read("src/game/systems/MonsterDirector.ts").includes("FOOTFALL_SPEED"),
   "Nothing in the director knows how loud a footstep is.");
 const directorSource = read("src/game/systems/MonsterDirector.ts");

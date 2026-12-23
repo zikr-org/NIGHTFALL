@@ -26,11 +26,11 @@ const CASES = {
   // Laundry, open floor.
   "crawler-open": { id: "crawler", from: [-9.0, -3.2, -29.4], path: [[-9.0, -3.2, -29.4], [-9.0, -3.2, -27.4]] },
   // Ward corridor, open floor.
-  "presence-open": { id: "presence", from: [-6.6, 0, -11.0], path: [[-6.6, 0, -11.0], [-6.6, 0, -8.0]] },
+  "presence-open": { id: "presence", from: [0, 0, -9.0], path: [[0, 0, -9.0], [0, 0, -6.0]] },
   // The same creature with the camera turned away from it. Its trait is gaze: it only advances
   // while nobody is looking, so zero travel in the case above is the mechanic, not a fault - and
   // this is the case that proves it.
-  "presence-unseen": { id: "presence", from: [-6.6, 0, -11.0], path: [[-6.6, 0, -11.0], [-6.6, 0, -8.0]], turnAway: true },
+  "presence-unseen": { id: "presence", from: [0, 0, -9.0], path: [[0, 0, -9.0], [0, 0, -6.0]], turnAway: true },
   // The nurses' station ward: she starts at (3.0, -2.0) and the player walks away from her.
   "nurse-ward": { id: "nurse", from: [6.4, 0, -1.4], path: [[6.4, 0, -1.4], [7.6, 0, 1.6]] },
   // Ward C: the patient at his bed-2 end, the player walking back toward the door.
