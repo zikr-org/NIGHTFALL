@@ -64,7 +64,7 @@ export class MonsterDirector {
   ) {
     this.voices = new MonsterVoices(engine);
     this.models = new MonsterModelSystem(app, MONSTERS);
-    const entities = this.models.createEntities();
+    const entities = this.models.createEntities(true);
     for (const definition of MONSTERS) {
       const entity = entities.get(definition.id);
       if (!entity) continue;
@@ -112,7 +112,24 @@ export class MonsterDirector {
     this.models.setLookTarget(target);
   }
 
+  /**
+   * Load the creatures the player is close to, and leave the rest as their stand-ins.
+   * Nine GLB parses at startup cost most of a minute on a phone; a creature the player is a
+   * corridor away from does not need its mesh until they are near it.
+   */
+  private loadNearby(): void {
+    if (!this.models.deferredCount) return;
+    const player = this.player.getPosition();
+    for (const entry of this.runtime) {
+      const position = entry.entity.getPosition();
+      const dx = position.x - player.x;
+      const dz = position.z - player.z;
+      if (dx * dx + dz * dz < 26 * 26) this.models.ensureLoaded(entry.definition.id);
+    }
+  }
+
   update(dt: number): void {
+    this.loadNearby();
     this.elapsed += dt;
     const playerPosition = this.player.getPosition();
     this.playerVelocity.copy(playerPosition).sub(this.lastPlayerPosition).mulScalar(1 / Math.max(dt, 1e-4));

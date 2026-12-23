@@ -19,7 +19,7 @@ const page = await browser.newPage();
 await page.setViewport({ width: 320, height: 480, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
 const lines = [];
 const t0 = Date.now();
-page.on("console", (m) => { const t = m.text(); if (/\[shell\]|\[props\]|\[arch\]/.test(t)) lines.push(`${Math.round((Date.now() - t0) / 100) / 10}s ${t.slice(0, 120)}`); });
+page.on("console", (m) => { const t = m.text(); if (/\[shell\]|\[props\]|\[arch\]|\[monsters\]/.test(t)) lines.push(`${Math.round((Date.now() - t0) / 100) / 10}s ${t.slice(0, 120)}`); });
 await page.goto(url, { waitUntil: "domcontentloaded", timeout: 40000 });
 for (let i = 0; i < 40; i++) {
   const ok = await page.evaluate(() => Boolean(window.__nightfall?.app?.__shellReady)).catch(() => false);

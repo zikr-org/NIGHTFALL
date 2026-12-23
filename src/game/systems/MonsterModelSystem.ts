@@ -43,7 +43,26 @@ export class MonsterModelSystem {
   constructor(private readonly app: pc.Application, private readonly definitions: MonsterDefinition[]) {}
 
   /** Build one entity per monster: the loaded model goes inside, the stand-in below it. */
-  createEntities(): Map<string, pc.Entity> {
+  /** Roots waiting for the player to come near, so nine GLB parses do not all run at startup. */
+  private readonly deferred = new Map<string, { definition: MonsterDefinition; root: pc.Entity }>();
+
+  /**
+   * Load a creature's model now rather than waiting for the player to approach. Safe to call
+   * twice: the second call is a no-op once the model is in.
+   */
+  ensureLoaded(id: string): void {
+    const pending = this.deferred.get(id);
+    if (!pending) return;
+    this.deferred.delete(id);
+    this.load(pending.definition, pending.root);
+  }
+
+  /** How many creatures are still waiting to be loaded. */
+  get deferredCount(): number {
+    return this.deferred.size;
+  }
+
+  createEntities(deferLoads = false): Map<string, pc.Entity> {
     const entities = new Map<string, pc.Entity>();
     for (const definition of this.definitions) {
       const root = new pc.Entity(`Monster_${definition.id}`);
@@ -52,7 +71,11 @@ export class MonsterModelSystem {
       this.app.root.addChild(root);
       this.fallbacks.set(definition.id, this.buildFallback(root, definition));
       entities.set(definition.id, root);
-      this.load(definition, root);
+      // Nine GLB parses on the main thread at startup is most of a minute on a phone. The
+      // primitive stand-in is already in the scene, so a creature can wait until the player is
+      // close enough to see it.
+      if (deferLoads) this.deferred.set(definition.id, { definition, root });
+      else this.load(definition, root);
     }
     return entities;
   }
