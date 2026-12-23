@@ -29,6 +29,35 @@ export function boxCollider(center: pc.Vec3, scale: pc.Vec3): BoxCollider {
 }
 
 /**
+ * The collider for a box that is drawn rotated.
+ *
+ * `boxCollider` returns the box's own axes, which is right only while the box is not turned. A
+ * rotated mesh collided as an untilted box: the garage ramp, drawn at 11 degrees, became a flat
+ * 4 x 0.3 x 5.2 m slab lying 0.7 m above the floor across the middle of the room, which blocked
+ * line of sight and the floor at once. This returns the world axis-aligned box that actually
+ * contains the drawn box, by turning its eight corners.
+ */
+export function rotatedBoxCollider(center: pc.Vec3, scale: pc.Vec3, euler: pc.Vec3): BoxCollider {
+  const rotation = new pc.Quat();
+  rotation.setFromEulerAngles(euler.x, euler.y, euler.z);
+  const half = new pc.Vec3(scale.x * 0.5, scale.y * 0.5, scale.z * 0.5);
+  const min = new pc.Vec3(Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY);
+  const max = new pc.Vec3(Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY);
+  for (const sx of [-1, 1]) {
+    for (const sy of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        const corner = new pc.Vec3(sx * half.x, sy * half.y, sz * half.z);
+        rotation.transformVector(corner, corner);
+        corner.add(center);
+        min.x = Math.min(min.x, corner.x); min.y = Math.min(min.y, corner.y); min.z = Math.min(min.z, corner.z);
+        max.x = Math.max(max.x, corner.x); max.y = Math.max(max.y, corner.y); max.z = Math.max(max.z, corner.z);
+      }
+    }
+  }
+  return { min, max };
+}
+
+/**
  * Contact skin, in square metres of squared distance. A player pressed flush against a wall
  * sits at exactly radius distance, where floating point can land a hair inside and block
  * the movement *along* the wall as well as into it. Allowing a sub-millimetre overlap keeps

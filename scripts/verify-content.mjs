@@ -519,6 +519,14 @@ assert.ok(director.includes("insideTerritory") && director.includes('this.enter(
 // The garage shutter is the wind's switch, and the wind is a trade rather than a buff: it masks
 // the player from the Stalker and the Stalker from the player, and it only does so while open.
 assert.ok(level.includes('"Garage_ShutterLeaf"') && level.includes('"garage-shutter"'), "The garage shutter is not interactive.");
+// Every drawn box that is turned must collide as the box it is drawn as. The untilted version of
+// addBox put a flat slab across the middle of the garage - four metres by 0.3 by 5.2, floating
+// 0.7 m above the floor - and nothing in the build noticed: it blocked line of sight and the floor
+// at once. So the path itself is checked, not just its output.
+assert.ok(level.includes("rotatedBoxCollider(placed, scale, euler)"),
+  "A rotated mesh is colliding as an untilted box again.");
+assert.ok(!level.includes("if (colliders) colliders.push(boxCollider(placed, scale));"),
+  "addBox still pushes the untilted collider for every mesh.");
 // An open shutter is rolled up, not gone. Hiding the leaf made it unselectable in play: nothing to
 // look at, so nothing to press, and the only door in the garage could not be closed.
 assert.ok(!/garageShutter\.enabled\s*=/.test(level), "The shutter leaf must never be disabled.");

@@ -336,6 +336,12 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   let powerCutFired = false;
   let powerCutRestore = 0;
   /**
+   * How many times the cut has fired. A counter, not a flag: the probe that judged this beat was
+   * reading a dip in a light that three other callers also produce, so the only honest observable
+   * is the count of the thing itself. Harness reads it; nothing in play does.
+   */
+  let powerCutCount = 0;
+  /**
    * Where the cut reads. A power dip in the control sublevel looks like the Warden's doing, and
    * the one supernatural event in the game cannot be spent on the wrong cause. So the trigger
    * holds until he is somewhere a light going out is his: the ward floor, or the laundry.
@@ -1115,8 +1121,14 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     if (escaped) c12.kill();
 
     // The generator cut, once, on the first thing he says with the substation up.
+    // One flag for the substation. The security puzzle is what knows the power is up, so the cut
+    // reads it and progress.substationOnline mirrors it for the status line and the checkpoint.
+    // Two flags for one state is what produced the ramp collider, the storey cursor and the shutter
+    // leaf today; this is the fifth instance and the one that hid the generator cut from a probe.
+    progress.substationOnline = Boolean(securityPuzzle?.powerRestored);
     if (!powerCutFired && progress.substationOnline && voice.isSpeaking && inCutZone(player.getPosition())) {
       powerCutFired = true;
+      powerCutCount += 1;
       powerCutRestore = 1.5;
       ambience.setPower(false);
       atmosphere.triggerFlicker(1.6);
@@ -1269,6 +1281,8 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
           silence: (first: boolean) => soundscape.playCue(first ? "c12-silence-first" : "c12-silence-final")
         },
         colliders: level.colliders, pickups: level.pickups, progress,
+        /** How many times the generator cut has fired. One, ever, is the design. */
+        powerCutCount: () => powerCutCount,
         /**
          * Hold the camera for a framed capture, and read back what the renderer actually used.
          *

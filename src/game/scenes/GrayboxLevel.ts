@@ -1,6 +1,6 @@
 import * as pc from "playcanvas";
 import { fittingIntensityFor, fittingRangeFor } from "../systems/RoomLighting";
-import { BoxCollider, boxCollider } from "../systems/Collision";
+import { BoxCollider, boxCollider, rotatedBoxCollider } from "../systems/Collision";
 import type { ProceduralCharacterRig } from "../systems/CharacterRigSystem";
 import { createPlayerBody, type PlayerBody } from "../systems/PlayerRig";
 import { createCompanionRig, type CompanionRig } from "../systems/CompanionRig";
@@ -215,7 +215,10 @@ function addBox(
   entity.setLocalScale(scale);
   if (euler) entity.setLocalEulerAngles(euler.x, euler.y, euler.z);
   app.root.addChild(entity);
-  if (colliders) colliders.push(boxCollider(placed, scale));
+  // A drawn box that is turned collides as the box it is drawn as, not as the box it was cut from.
+  // The untilted version of this line is what put an invisible knee-high slab across the garage:
+  // the ramp is drawn at 11 degrees and its collider lay flat over twenty square metres of floor.
+  if (colliders) colliders.push(euler ? rotatedBoxCollider(placed, scale, euler) : boxCollider(placed, scale));
   return entity;
 }
 
