@@ -249,7 +249,12 @@ function addWallAlongZ(
     addBox(
       app,
       `${name}_panel_${i}`,
-      new pc.Vec3(x, baseY + height / 2, (start + end) / 2),
+      // baseY is an ABSOLUTE floor height, and addBox adds the storey cursor on top of whatever it
+      // is given. Handing it baseY + height/2 therefore applied the cursor twice: every wall built
+      // while the cursor was set landed 3.2 m below its own floor. The corridor walls escaped only
+      // because they are built before the cursor is set. Take the cursor back out here so it is
+      // applied exactly once, in addBox, which is the one place that owns it.
+      new pc.Vec3(x, baseY - CURRENT_FLOOR_Y + height / 2, (start + end) / 2),
       new pc.Vec3(WALL_THICKNESS, height, length),
       mat,
       colliders
@@ -262,7 +267,7 @@ function addWallAlongZ(
     addBox(
       app,
       `${name}_lintel_${door.center}`,
-      new pc.Vec3(x, baseY + DOOR_HEIGHT + lintel / 2, door.center),
+      new pc.Vec3(x, baseY - CURRENT_FLOOR_Y + DOOR_HEIGHT + lintel / 2, door.center),
       new pc.Vec3(WALL_THICKNESS, lintel, door.width),
       mat,
       colliders
@@ -285,7 +290,7 @@ function addWallAlongX(
   addBox(
     app,
     name,
-    new pc.Vec3((from + to) / 2, baseY + height / 2, z),
+    new pc.Vec3((from + to) / 2, baseY - CURRENT_FLOOR_Y + height / 2, z),
     new pc.Vec3(to - from, height, WALL_THICKNESS),
     mat,
     colliders

@@ -13,7 +13,7 @@ import fs from "node:fs";
 
 const NAME = process.argv[2] ?? "arch";
 const SETUP = process.argv[3] ?? "";
-const OUT = "/downloads/shots";
+const OUT = process.env.SHOT_OUT ?? "/downloads/shots";
 fs.mkdirSync(OUT, { recursive: true });
 
 // A fresh port is a fresh service-worker scope: the app registers one, and a stale shell will
