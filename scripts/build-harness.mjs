@@ -45,6 +45,10 @@ try {
   // six poses in one process is not available and never was.
   let reported = 0;
   for (const pose of poses) {
+    // Chrome from the previous pose is still exiting, and a launch that overlaps it loses the
+    // navigation ("Navigating frame was detached"). This is a gap for a process to die, not a retry:
+    // nothing is being re-attempted and nothing is being hidden.
+    await new Promise((resolve) => setTimeout(resolve, 2500));
     try {
       execFileSync(process.execPath, ["scripts/room-bg-check.mjs", "--pose", pose, "--port", String(PORT), "--dir", "/tmp/room-bg"], { stdio: "inherit" });
       reported += 1;
