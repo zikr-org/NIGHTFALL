@@ -61,6 +61,19 @@ const snapshot = () => page.evaluate(() => {
     // The refusal channel. The exit does not fail silently: it puts one of three lines here, one
     // per reason it will not open, and an audit that cannot read this calls a refusal "nothing".
     warning: text("#threat-warning"),
+    hiding: Boolean(nf.hiding?.isHidden),
+    // The call's own state, read off the panel's face rather than a flag: lit means the material
+    // is at full emissive, dead means it is at zero. That is the thing the player sees.
+    c12Face: (() => {
+      const panel = nf.app.root.findByName("CallPanel_C12");
+      const material = panel?.render?.meshInstances?.[0]?.material;
+      return material ? Number(material.emissiveIntensity) : null;
+    })(),
+    health: Math.round(nf.health?.currentHealth ?? -1),
+    victoryLine: text("#victory-line"),
+    victoryBody: text("#victory-body"),
+    victoryVisible: document.querySelector("#victory")?.hidden === false,
+    exitChoice: document.querySelector("#exit-choice")?.hidden === false,
     c12: typeof nf.c12?.isRinging === "function" ? nf.c12.isRinging() : null
   };
 });
@@ -85,8 +98,12 @@ console.log(`[route] ${pickups.length} pickup(s), ${passes} pass(es)`);
 const start = await snapshot();
 console.log(`[route] at spawn: objective "${start.objective}" | power ${start.power} | gate ${start.gate}`);
 
+// The C-12 panel is deliberately NOT pressed. The ending line says the call in C-12 stopped before
+// he got out, and the story rule is that it is true whether or not the player ever touched the
+// panel - so the audit leaves it alone and checks the call's own state after the escape.
+const NOT_PRESSED = new Set(["c12-panel"]);
 const byId = new Map(pickups.map((p) => [p.id, p]));
-const ordered = [...ROUTE.map((id) => byId.get(id)).filter(Boolean), ...pickups.filter((p) => !ROUTE.includes(p.id))];
+const ordered = [...ROUTE.map((id) => byId.get(id)).filter(Boolean), ...pickups.filter((p) => !ROUTE.includes(p.id) && !NOT_PRESSED.has(p.id))];
 const verdicts = new Map();
 let reachedExit = 0;
 for (let pass = 1; pass <= passes; pass++) {
@@ -145,19 +162,53 @@ for (let pass = 1; pass <= passes; pass++) {
   if (state.escaped) { reachedExit = pass; break; }
 }
 
+// The last thing the game asks: who goes through the door. Pressing it is the only way to know
+// the escape registers at all.
+let choicePressed = null;
+const choiceOpen = await page.evaluate(() => document.querySelector("#exit-choice")?.hidden === false).catch(() => false);
+if (choiceOpen) {
+  choicePressed = await page.evaluate(() => {
+    const button = document.querySelector("#exit-choice-hold");
+    if (!button) return "no button";
+    button.click();
+    return "pressed exit-choice-hold";
+  }).catch((error) => `press failed: ${error.message}`);
+  await new Promise((r) => setTimeout(r, 1500));
+} else {
+  choicePressed = "the choice panel never opened";
+}
+console.log(`[route] exit choice: ${choicePressed}`);
+
 const rows = [...verdicts.values()];
 const fired = rows.filter((r) => r.firedIn.length);
 const missed = rows.filter((r) => !r.firedIn.length);
 for (const r of fired) {
   console.log(`  fired ${r.id.padEnd(22)} pass ${r.firedIn.join(",")} -> ${[...r.observables].join(", ")}`);
 }
+// A beat that changes nothing can be correct. These are stated in the output rather than left as
+// misses, because "no effect at full health" is a fact and a MISS is a suspicion.
+const NO_OP_REASON = {
+  medkit: "no effect at full health",
+  "checkpoint-start": "save only - the observable is localStorage, not read here",
+  "checkpoint-security": "save only - the observable is localStorage, not read here",
+  "checkpoint-service": "save only - the observable is localStorage, not read here",
+  "checkpoint-undercroft": "save only - the observable is localStorage, not read here",
+  "power-blue": "registers only - the circuit flag moves on the third switch",
+  "power-red": "registers only - the circuit flag moves on the third switch"
+};
 for (const r of missed) {
-  console.log(`  MISS  ${r.id.padEnd(22)} "${r.prompt ?? ""}" changed nothing the player can see`);
+  const reason = NO_OP_REASON[r.id];
+  console.log(`  ${reason ? "no-op" : "MISS "} ${r.id.padEnd(22)} ${reason ?? `"${r.prompt ?? ""}" changed nothing the player can see`}`);
 }
 const end = await snapshot();
 console.log(`\n[route] ${fired.length}/${rows.length} fired, ${missed.length} changed nothing`);
-console.log(`[route] exit: escaped ${end.escaped}${reachedExit ? ` on pass ${reachedExit}` : " - never reached"}`);
+console.log(`[route] escape registered: ${end.escaped}`);
 console.log(`[route] final objective "${end.objective}" | undercroft "${end.undercroft}"`);
+console.log(`[route] ending panel visible ${end.victoryVisible} | line "${end.victoryLine}"`);
+console.log(`[route] body "${end.victoryBody ?? ""}"`);
+console.log(`[route] C-12 panel face before the route: ${start.c12Face} emissive, after the escape: ${end.c12Face} (the panel was never pressed by this run)`);
+console.log(`[route] health ${end.health}, hidden ${end.hiding}`);
 if (errors.length) console.log(`[route] page errors: ${errors.slice(0, 3).join(" | ")}`);
 await browser.close(); server.close();
-process.exit(missed.length || !end.escaped ? 1 : 0);
+const unexplained = missed.filter((r) => !NO_OP_REASON[r.id]);
+process.exit(unexplained.length || !end.escaped ? 1 : 0);
