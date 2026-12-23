@@ -38,6 +38,7 @@ import { TouchControls } from "./systems/TouchControls";
 import { MonsterDirector } from "./systems/MonsterDirector";
 import { MonsterModelSystem, type MonsterMotion } from "./systems/MonsterModelSystem";
 import { STALKER } from "./systems/MonsterRoster";
+import { DEBUG_READOUTS } from "./debug";
 
 
 /**
@@ -114,6 +115,11 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   });
   app.setCanvasFillMode(pc.FILLMODE_FILL_WINDOW);
   app.setCanvasResolution(pc.RESOLUTION_AUTO);
+  // Let the engine hand over a real frame time up to a quarter of a second. The default cap is
+  // 0.1 s, which is ten frames a second: below that the engine itself shortens the step, and the
+  // fixed-step loop in updateGame cannot put back time it was never given. The loop still caps its
+  // own catch-up, so this does not let a long frame run away.
+  app.maxDeltaTime = 0.25;
   // Ambient is owned by RenderQuality (its AMBIENT constant, applied in gradeScene). Setting it
   // here as well meant two values in two files for one thing, and whichever ran last won: this one
   // is applied at app construction, then overwritten a moment later, so it was never the value in
@@ -689,10 +695,18 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   };
   newRunButton?.addEventListener("click", handleNewRun);
 
-  const updateGame = (dt: number): void => {
-    hud.update();
-    // The pause menu stops the simulation but not the HUD or the renderer.
-    if (paused) return;
+  // The simulation advances in fixed steps, not in whatever the last frame happened to take.
+  //
+  // PlayCanvas clamps dt to app.maxDeltaTime (0.1 s, ten frames a second) before it ever reaches
+  // this function, so below ten fps the whole game advanced at half speed or worse: the character
+  // covered less ground per second, the camera turned slower, and a phone that had dropped to six
+  // frames a second was not dropping frames, it was playing the game in slow motion. That is the
+  // difference between "choppy" and "slow", and he said slow. Sub-stepping keeps one second of
+  // play one second long down to SUBSTEP resolution; the cap on catch-up is what stops a slow
+  // frame from asking for more simulation than the next frame can afford.
+  const SUBSTEP = 1 / 60;
+  const MAX_FRAME_SIM = 0.25;
+  const simulate = (dt: number): void => {
     inventory?.update();
     health.update(dt);
     const playerHidden = hiding?.isHidden ?? false;
@@ -825,7 +839,28 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       monsters.update(dt);
     }
   };
+
+  const updateGame = (dt: number): void => {
+    hud.update();
+    // The pause menu stops the simulation but not the HUD or the renderer.
+    if (paused) return;
+    let remaining = Math.min(dt, MAX_FRAME_SIM);
+    do {
+      const step = Math.min(SUBSTEP, remaining);
+      simulate(step);
+      remaining -= step;
+    } while (remaining > 1e-4);
+  };
   app.on("update", updateGame);
+
+  // Tuning hook: the objects a measurement harness needs, only when the page is opened with
+  // ?debug or from a dev build. Same rule as DEBUG_READOUTS - a phone cannot reach this by
+  // accident, and it is what lets a probe read the engine's own counters instead of guessing.
+  if (DEBUG_READOUTS) {
+    (window as unknown as { __nfDebug?: unknown }).__nfDebug = {
+      app, render, controller, followCamera, touch, performance, level, player, camera, health, stalkerAI, soundscape
+    };
+  }
 
   const orderButtons: Array<[string, CompanionOrder]> = [
     ["#companion-follow", "follow"],
