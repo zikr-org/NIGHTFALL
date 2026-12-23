@@ -48,6 +48,14 @@ export interface PickupTarget {
   prompt: string;
   radius: number;
   kind?: InteractionKind;
+  /**
+   * Read on sight rather than on a press.
+   *
+   * A document pinned to a wall is not a thing you pick up; it is a thing you read because you
+   * looked at it. Marking one target auto keeps the delivery different for that one document
+   * without changing the flow for the other thirty-seven, which is the whole point of the flag.
+   */
+  auto?: boolean;
 }
 
 /**
@@ -113,7 +121,8 @@ export class InteractionSystem {
     this.currentPickup = this.findTarget();
     this.refreshPrompt();
     const pressed = this.keyboard?.wasPressed(pc.KEY_E) ?? false;
-    const shouldInteract = pressed || this.pendingInteraction;
+    // A target marked auto is read the moment it is under the reticle and in reach - no press.
+    const shouldInteract = pressed || this.pendingInteraction || Boolean(this.currentPickup?.auto);
     this.pendingInteraction = false;
     if (shouldInteract && this.currentPickup) {
       const target = this.currentPickup;

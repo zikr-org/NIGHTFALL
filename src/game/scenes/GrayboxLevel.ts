@@ -259,7 +259,8 @@ function addPickup(
   prompt: string,
   radius = 1.05,
   kind: "pickup" | "interactive" = "pickup",
-  shape: "box" | "key" = "box"
+  shape: "box" | "key" = "box",
+  auto = false
 ): PickupTarget {
   const entity = new pc.Entity(name);
   if (shape === "key") {
@@ -302,12 +303,14 @@ function addPickup(
   entity.addComponent("light", {
     type: "point",
     color: lightColor,
-    intensity: 0.45,
+    // A document that reads on sight is not a pickup: it does not glow, because nothing is asking
+    // to be collected. It is lit by the room, like the bed it lies on.
+    intensity: auto ? 0 : 0.45,
     range: 2.6,
     castShadows: false
   });
   app.root.addChild(entity);
-  return { id, entity, prompt, radius, kind };
+  return { id, entity, prompt, radius, kind, auto };
 }
 
 export function createGrayboxLevel(app: pc.Application): GrayboxScene {
@@ -1109,7 +1112,9 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
       app, "Story_ObservationChart", "observation-chart",
       new pc.Vec3(-6.9, 0.48, -8.6), new pc.Vec3(0.24, 0.035, 0.3),
       material(new pc.Color(0.7, 0.66, 0.5)), new pc.Color(0.72, 0.58, 0.28),
-      "اقرا ورقة المراقبة", 1.0
+      // Bed 2's chart, and it reads on sight: a player who looks at the bed gets the note without
+      // pressing anything, which is how a chart on a bed is read. Same text, same beat, same count.
+      "اقرا ورقة المراقبة", 1.0, "pickup", "box", true
     ),
     addPickup(
       app, "Story_ReceptionLog", "reception-log",
