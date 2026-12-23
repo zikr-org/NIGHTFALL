@@ -1106,7 +1106,9 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
       app, "Story_ShiftRoster", "shift-roster",
       new pc.Vec3(2.9, UNDERCROFT_DROP + 1.35, -32.1), new pc.Vec3(0.24, 0.035, 0.3),
       material(new pc.Color(0.7, 0.66, 0.5)), new pc.Color(0.72, 0.58, 0.28),
-      "اقرا جدول الوردية", 1.0
+      // The shift board at the station, read on sight: you look at the board because it is on the
+      // wall, not because the game offered you a prompt. Same text, same beat, same count.
+      "اقرا جدول الوردية", 1.0, "pickup", "box", true
     ),
     addPickup(
       app, "Story_ObservationChart", "observation-chart",
