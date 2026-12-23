@@ -11,7 +11,7 @@ owns, and where it lives. The last column of the table is the one the environmen
 | 4 | الممرضة | nurses' station, answers the C-12 call | yes |
 | 5 | المريض | ward C, bed 2 | yes |
 | 6 | الغفير | control sublevel | yes |
-| 7 | الصاحي | garage | no, being built |
+| 7 | الصاحي | garage | yes, built |
 
 The rule under all seven: nothing kills him that he could not have seen or heard first. Each
 creature therefore gives a different answer to the same question, which is what he does with the
@@ -135,8 +135,8 @@ win, and the only defence is not being in the room when it is upright.
 and the noise is what wakes it. He has to cross a room he has just made loud to reach the
 breaker, and the way back is the same shutter he came through.
 
-**Where.** Garage, which does not exist yet and is being built. It is the only creature whose
-room is new, so it is the one the environment agent is waiting on.
+**Where.** The garage, built, with the shutter as its alarm: he wakes when the shutter moves while
+the player is inside the room, and the garage is his territory so he stops at the doorway.
 
 ---
 
