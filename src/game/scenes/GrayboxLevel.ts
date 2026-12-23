@@ -97,6 +97,12 @@ export const LAUNDRY = { doorZ: -30, minX: -11.1, maxX: -2.1, minZ: -33.4, maxZ:
 export const RECORDS = { doorZ: -35, minX: 2.1, maxX: 10.1, minZ: -37.5, maxZ: -31.8, isolationX: 6.6, isolationDoorZ: -34.6 };
 export const CONTROL = { doorZ: -46, minX: 5.1, maxX: 13.1, minZ: -48.8, maxZ: -41.5 };
 const LAUNDRY_DOOR_Z = LAUNDRY.doorZ;
+// The garage shutter's opening, defined once. The architecture kit cuts this opening in the mesh
+// and the corridor wall below cuts its colliders from the same numbers; before this constant they
+// were two facts that did not know about each other, and the collider kept a solid wall across a
+// doorway the player could see through.
+const GARAGE_SHUTTER_Z = -24.9;
+const GARAGE_SHUTTER_WIDTH = 3.1;
 const RECORDS_DOOR_Z = RECORDS.doorZ;
 const CONTROL_DOOR_Z = CONTROL.doorZ;
 
@@ -460,7 +466,7 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   addBox(app, "Undercroft_Corridor_Floor", new pc.Vec3(0, UNDERCROFT_DROP - 0.15, -30.55), new pc.Vec3(4.2, 0.3, 14.7), concrete);
   // Chapter 04 (laundry) opens west off the undercroft corridor, chapter 05 (records and
   // isolation) east of it. Both are lit doorways, so neither is a blind corner.
-  addWallAlongZ(app, "Undercroft_Corridor_Left", -2.1, -37.9, -23.2, [{ center: LAUNDRY_DOOR_Z, width: DOOR_WIDTH }], wall, colliders, UNDERCROFT_DROP);
+  addWallAlongZ(app, "Undercroft_Corridor_Left", -2.1, -37.9, -23.2, [{ center: LAUNDRY_DOOR_Z, width: DOOR_WIDTH }, { center: GARAGE_SHUTTER_Z, width: GARAGE_SHUTTER_WIDTH }], wall, colliders, UNDERCROFT_DROP);
   addWallAlongZ(app, "Undercroft_Corridor_Right", 2.1, -37.9, -23.2, [{ center: RECORDS_DOOR_Z, width: DOOR_WIDTH }], wall, colliders, UNDERCROFT_DROP);
   CURRENT_FLOOR_Y = UNDERCROFT_DROP;
   addBox(app, "Generator_Room_Floor", new pc.Vec3(0, -0.15, -43.25), new pc.Vec3(10.2, 0.3, 11.0), concrete);
@@ -567,7 +573,7 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   // windows read as dark against it. Same lesson as the C-12 plate, from the other direction.
   const carBody = material(new pc.Color(0.52, 0.53, 0.5), 0.3, "carBody");
   CURRENT_FLOOR_Y = 0;
-  const GARAGE = { minX: -14.1, maxX: -2.1, minZ: -27.0, maxZ: -18.0, height: 3.6, shutterZ: -24.9 };
+  const GARAGE = { minX: -14.1, maxX: -2.1, minZ: -27.0, maxZ: -18.0, height: 3.6, shutterZ: GARAGE_SHUTTER_Z };
   // The garage drops with the corridor because the shutter is cut in the corridor's own wall at
   // z -24.9, south of the threshold: both sides of the opening are on the dropped side, so there is
   // no step. Move the descent south of -23.2 and this becomes a 3.2 m drop with no ramp that fits.
