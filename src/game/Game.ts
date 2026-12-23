@@ -296,6 +296,62 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
    * The C-12 call. One state machine, one lit face, and the rule the ending depends on: the call
    * goes dead when the exit door opens, on every path, whether or not he ever touched it.
    */
+  /**
+   * The garage shutter, and the wind it lets in.
+   *
+   * Open, the wind masks in both directions: he is harder for the Stalker to hear, and the
+   * creature is harder for him to hear. Closed, both are true again. Closing it is the release
+   * latch, quick and only loud close by. Opening it is the crank, the loudest thing in the game,
+   * because the shutter has to be lifted against gravity. That asymmetry is the whole trade: he
+   * pays once to get in, and after that the lever is free to move.
+   *
+   * The half of it that lives here is the Stalker's hearing. The other half, the creature being
+   * harder to hear, is a mix change and belongs to whoever owns the creature bus.
+   */
+  /**
+   * The generator cut: the one supernatural event the whole night rests on.
+   *
+   * Two documents say it. The patient note says the generator stops every time someone speaks;
+   * the maintenance tape says it cuts at a specific sound and not at load. Until now neither was
+   * true in play, which made the building electrical rather than haunted.
+   *
+   * It fires once. The first thing he says after the substation is up, the power goes, the lights
+   * dip for a second and a half, and it comes back. Never again, because a phenomenon that repeats
+   * is a mechanic and this has to stay an event. It listens to the voice bus rather than a key,
+   * so it is triggered by him actually speaking - the dhikr, a line, anything with words in it.
+   */
+  let powerCutFired = false;
+  let powerCutRestore = 0;
+  /**
+   * Where the cut reads. A power dip in the control sublevel looks like the Warden's doing, and
+   * the one supernatural event in the game cannot be spent on the wrong cause. So the trigger
+   * holds until he is somewhere a light going out is his: the ward floor, or the laundry.
+   */
+  const inCutZone = (position: pc.Vec3): boolean =>
+    (position.z >= -15.2 && position.z <= 15.2 && Math.abs(position.x) <= 8.8) ||
+    (position.x >= -11.1 && position.x <= -2.1 && position.z >= -33.4 && position.z <= -26.6);
+
+  let shutterClosed = false;
+  const shutterTarget = level.pickups.find((entry) => entry.id === "garage-shutter");
+  const setShutter = (closed: boolean): void => {
+    shutterClosed = closed;
+    level.garageShutter.enabled = closed;
+    if (closed) {
+      level.garageShutterCollider.min.set(-0.2, -3.5, -26.6);
+      level.garageShutterCollider.max.set(0.2, -0.9, -23.2);
+      soundscape.playCue("metal");
+    } else {
+      level.garageShutterCollider.min.set(0, -100, 0);
+      level.garageShutterCollider.max.set(0, -99, 0);
+      soundscape.playCue("hinge");
+      soundscape.playCue("metal");
+    }
+    if (shutterTarget) shutterTarget.prompt = closed ? "افتح الباب الحديد" : "اقفل الباب الحديد";
+  };
+  /** The garage and the corridor the wind reaches: the stretch between the shutter and laundry. */
+  const inWind = (position: pc.Vec3): boolean =>
+    !shutterClosed && position.x >= -14.5 && position.x <= 2.0 && position.z >= -30.5 && position.z <= -17.5;
+
   const c12Warning = document.querySelector<HTMLElement>("#threat-warning");
   const c12 = new C12Call(app, level.c12Panel, level.c12Face, {
     ring: () => soundscape.playCue("c12-call"),
@@ -388,7 +444,9 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
 
   interactions = new InteractionSystem(app, camera, player, level.pickups, (target) => {
     if (target.kind === "interactive") {
-      if (target.id === "c12-panel") {
+      if (target.id === "garage-shutter") {
+        setShutter(!shutterClosed);
+      } else if (target.id === "c12-panel") {
         c12.silence();
       } else if (target.id === "linen-door") {
         openLinenDoor();
@@ -621,7 +679,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
         );
         break;
       case "reception-log":
-        showStoryNote("سجل مكالمات الاستقبال // محطة التمريض", "الخط الداخلي ٧ رن الساعة ٠٣:٠٥. الرقم ده في الممر، جنب العنابر، ومفيش عليه تليفون من سنة.\n\nرفعت السماعة، سمعت نفس. مفيش كلام، ومفيش صوت خلفية. النفس كان منتظم ومش متعب، وقريب من السماعة قوي، زي حد واقف جنبي مش في آخر الممر.\n\nبعدها بشوية، لمبة الممر اللي عند الرقم ده اشتغلت لوحدها، ووقفت لما اتكلمت.");
+        showStoryNote("سجل مكالمات الاستقبال // محطة التمريض", "الخط الداخلي ٧ رن الساعة ٠٣:٠٥. الرقم ده في الممر، جنب العنابر، ومفيش عليه تليفون من سنة.\n\nرفعت السماعة، سمعت نفس. مفيش كلام، ومفيش صوت خلفية. النفس كان منتظم ومش متعب، وقريب من السماعة قوي، زي حد واقف جنبي مش في آخر الممر.\n\nبعدها بشوية كلمت واحد تاني في السماعة. لمبة الممر اللي عند الرقم ده خفت مع الكلام، ورجعت بعد ثانيتين.");
         break;
       default:
         break;
@@ -851,7 +909,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
         playerHidden: hiding?.isHidden ?? false,
         playerRunning: controller.isRunning,
         flashlightOn: flashlight.isOn,
-        playerNoise: dhikr.noiseFactor
+        playerNoise: dhikr.noiseFactor * (inWind(player.getPosition()) ? 0.6 : 1)
       });
       characterRigs.update(dt, controller.isMoving, controller.isRunning);
       // The body decides how the survivor looks: procedural pivots today, an imported
@@ -906,6 +964,18 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     // that ends it is checked in the same place so no escape path can miss it.
     c12.update(dt);
     if (escaped) c12.kill();
+
+    // The generator cut, once, on the first thing he says with the substation up.
+    if (!powerCutFired && progress.substationOnline && voice.isSpeaking && inCutZone(player.getPosition())) {
+      powerCutFired = true;
+      powerCutRestore = 1.5;
+      ambience.setPower(false);
+      atmosphere.triggerFlicker(1.6);
+      soundscape.playCue("power");
+    } else if (powerCutRestore > 0) {
+      powerCutRestore -= dt;
+      if (powerCutRestore <= 0) ambience.setPower(true);
+    }
     hud.update();
     // The pause menu stops the simulation but not the HUD or the renderer.
     if (paused) return;

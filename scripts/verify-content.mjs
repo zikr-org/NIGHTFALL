@@ -493,6 +493,28 @@ assert.ok(skinnedModels > 0, "No skinned model was checked, so the bounds guard 
 // second list that could drift from it, and it checks all of them: a guard that reads the first
 // creature and reports the set clean is the fault that has cost this project the most time.
 const roster = read("src/game/systems/MonsterRoster.ts");
+const director = read("src/game/systems/MonsterDirector.ts");
+
+// The fighter lives in the garage and cannot leave it. A creature that hunts without a leash, in a
+// room the player has to walk into, is the one thing this game must not have. These three read
+// roster and director, so they live here rather than wherever the change was written - the patch
+// put them above the declaration and the guard threw before it could check anything.
+assert.ok(roster.includes("spawn: { x: -8.0, y: -3.2, z: -22.2 }"), "The fighter must stand in the garage.");
+assert.ok(roster.includes("territory: { minX: -14.1"), "The fighter needs the room it cannot leave.");
+assert.ok(director.includes("insideTerritory") && director.includes('this.enter(entry, "retreat")'),
+  "The director must turn a room-bound creature back at its threshold.");
+
+// The garage shutter is the wind's switch, and the wind is a trade rather than a buff: it masks
+// the player from the Stalker and the Stalker from the player, and it only does so while open.
+assert.ok(level.includes('"Garage_ShutterLeaf"') && level.includes('"garage-shutter"'), "The garage shutter is not interactive.");
+assert.ok(game.includes("setShutter(") && game.includes("inWind("), "The shutter and the wind zone are not wired.");
+assert.ok(game.includes("* (inWind(player.getPosition()) ? 0.6 : 1)"), "The wind must mask the player's noise while the shutter is open.");
+
+// The generator cut is the one supernatural event the night rests on, and two documents assert it.
+// It fires once, on speech, and the voice bus is the input rather than a key.
+assert.ok(game.includes("powerCutFired") && game.includes("voice.isSpeaking") && game.includes("inCutZone(player.getPosition())"), "The generator cut must fire on speech, and only where a dip reads as his voice.");
+assert.ok(voicePlayer.includes("get isSpeaking"), "The voice player must be able to say whether anything is speaking.");
+assert.ok(game.includes("ambience.setPower(false)") && game.includes("ambience.setPower(true)"), "The cut must put the power out and bring it back.");
 const creatureUrls = [...roster.matchAll(/modelUrl:\s*"([^"]+)"/g)].map((match) => match[1]);
 assert.ok(creatureUrls.length > 0, "No creature modelUrl was found in MonsterRoster.ts, so the head-bone check would prove nothing.");
 const creatureFiles = creatureUrls.map((url) => `public${url}`);

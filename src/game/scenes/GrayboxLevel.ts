@@ -28,6 +28,9 @@ export interface GrayboxScene {
   linenDoorCollider: BoxCollider;
   linenShelf: pc.Entity;
   lowerStoreDoor: pc.Entity;
+  /** The garage shutter leaf and its collider: the only way in, and the wind's on/off switch. */
+  garageShutter: pc.Entity;
+  garageShutterCollider: BoxCollider;
   /** The C-12 call panel at the nurses' station, and its face, which the call system lights. */
   c12Panel: pc.Entity;
   c12Face: pc.StandardMaterial;
@@ -587,6 +590,19 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   gbox("Garage_ShutterDrum", new pc.Vec3(GARAGE.maxX - 0.14, 2.9, GARAGE.shutterZ), new pc.Vec3(0.28, 0.42, 3.1), garageSteel);
   gbox("Garage_ShutterGuideNorth", new pc.Vec3(GARAGE.maxX - 0.14, 1.3, GARAGE.shutterZ + 1.55), new pc.Vec3(0.12, 2.6, 0.1), garageSteel);
   gbox("Garage_ShutterGuideSouth", new pc.Vec3(GARAGE.maxX - 0.14, 1.3, GARAGE.shutterZ - 1.55), new pc.Vec3(0.12, 2.6, 0.1), garageSteel);
+
+  // The leaf itself. It stands open when the player arrives, so it is built up inside the drum and
+  // switched on when he pulls it down. Closing it is the release latch and opening it is the
+  // crank; both live in Game.ts because both are noise events, and noise is the Stalker's business.
+  const garageShutter = addBox(
+    app, "Garage_ShutterLeaf",
+    new pc.Vec3(GARAGE.maxX - 0.14, 1.3 + UNDERCROFT_DROP, GARAGE.shutterZ),
+    new pc.Vec3(0.1, 2.6, 3.1), garageSteel, colliders
+  );
+  garageShutter.enabled = false;
+  const garageShutterCollider = colliders[colliders.length - 1];
+  garageShutterCollider.min.set(0, -100, 0);
+  garageShutterCollider.max.set(0, -99, 0);
 
   // The breaker: on the far wall, at chest height, in plain sight from the shutter.
   gbox("Garage_BreakerCabinet", new pc.Vec3(GARAGE.minX + 0.14, 1.35, -22.5), new pc.Vec3(0.28, 0.95, 0.65), garageSteel);
@@ -1427,6 +1443,16 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   );
 
   pickups.push(
+    {
+      id: "garage-shutter",
+      entity: garageShutter,
+      prompt: "اقفل الباب الحديد",
+      radius: 1.5,
+      kind: "interactive"
+    }
+  );
+
+  pickups.push(
     { id: "power-blue", entity: switches["power-blue"], prompt: "شغّل الدايرة الزرقا", radius: 0.42, kind: "interactive" },
     { id: "power-red", entity: switches["power-red"], prompt: "شغّل الدايرة الحمرا", radius: 0.42, kind: "interactive" },
     { id: "power-green", entity: switches["power-green"], prompt: "شغّل الدايرة الخضرا", radius: 0.42, kind: "interactive" },
@@ -1504,7 +1530,7 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
 
   return {
     player, camera, colliders, cameraBlockers, pickups, securityDoor, securityDoorCollider, stalker, playerRig, playerBody, horrorLight, switches,
-    companion, companionRig, linenDoor, linenDoorLeaf, linenDoorCollider, linenShelf, linenShelfCollider, lowerStoreDoor, c12Panel, c12Face, lowerStoreDoorCollider,
+    companion, companionRig, linenDoor, linenDoorLeaf, linenDoorCollider, linenShelf, linenShelfCollider, lowerStoreDoor, c12Panel, c12Face, garageShutter, garageShutterCollider, lowerStoreDoorCollider,
     materials: { wall, floor: corridorFloor, concrete, trim }
   };
 }

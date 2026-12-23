@@ -38,6 +38,7 @@ export type PickupId =
   | "shift-roster"
   | "observation-chart"
   | "reception-log"
+  | "garage-shutter"
   | "c12-panel"
   | "c12-handset";
 

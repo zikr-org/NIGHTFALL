@@ -1,6 +1,6 @@
 {
-  "entities": 1573,
-  "meshes": 994,
+  "entities": 1574,
+  "meshes": 995,
   "materials": {
     "(unnamed)": 73,
     "Backpack_gen": 1,
@@ -84,7 +84,7 @@
     "slipper": 1,
     "slipper.001": 1,
     "stainless": 34,
-    "steel": 12,
+    "steel": 13,
     "steelMat": 1,
     "surface": 109,
     "vinyl": 2,

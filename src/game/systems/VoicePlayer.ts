@@ -99,6 +99,15 @@ export class VoicePlayer {
     return this.buffers.size + this.missing.size >= VOICE_LINES.length;
   }
 
+  /** When the line currently playing stops, on the audio clock. 0 when nothing is speaking. */
+  private speakingUntil = 0;
+
+  /** True while the survivor or anyone else is actually saying something. */
+  get isSpeaking(): boolean {
+    const ctx = this.engine.context;
+    return Boolean(ctx) && this.speakingUntil > (ctx?.currentTime ?? 0);
+  }
+
   /** Decode every line once, in the background, after the first gesture unlocks audio. */
   preload(): Promise<void> {
     if (this.preloading) return this.preloading;
@@ -128,6 +137,7 @@ export class VoicePlayer {
     const treatment = TREATMENT_BY_SPEAKER[definition?.speaker ?? "survivor"] ?? "none";
     const volume = options.volume ?? 1;
     const start = ctx.currentTime + 0.01;
+    this.speakingUntil = start + buffer.duration;
     const out = ctx.createGain();
     out.gain.value = volume;
 
