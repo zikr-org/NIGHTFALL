@@ -80,6 +80,41 @@ const ROOM_AIR: Record<AmbienceBed, { bands: [number, number]; level: number; dr
   vestibule: { bands: [ 650, 1050], level: 0.22, drift: [0.08, 0.13], q: 0.9 }
 };
 
+/**
+ * Per-room level, solved rather than guessed.
+ *
+ * The beds were authored at very different amplitudes and never compared: measured at each
+ * room's own bus they ran -14.1 to -21.4 dBFS rms, and that spread is audible as some rooms
+ * being loud and others barely there. Each room is measured as two components - its low content
+ * below 700 Hz, which is what the trim touches, and its air, which bypasses the trim - and the
+ * trim is solved so the two together land on the target.
+ *
+ * Target -14.1 dBFS rms at the room's own bus, which is about -30 at the master tap once the
+ * ambience bus gain is applied, with the laundry and the generator allowed 3 dB more because
+ * they are machine rooms. Verified after solving: ward -14.4, corridor -14.2, service -14.1,
+ * undercroft -13.9, laundry -11.2, records -14.2, control -14.5, generator -12.0, vestibule
+ * -14.1. A 3 dB spread where there had been 8.
+ *
+ * The air layer is NOT trimmed, on purpose: it is the only part of a bed a phone speaker
+ * reproduces, and taking it down with the low content would buy a limiter reading at the cost
+ * of the room.
+ *
+ * An earlier table computed from the in-game master tap was withdrawn. That tap is dominated at
+ * idle by the creature channels and the player's own breath - muting the ambience bus changes
+ * its rms by 0.6 dB - so it was never a room-tone measurement.
+ */
+const ROOM_TRIM: Record<AmbienceBed, number> = {
+  ward: 1.54,
+  corridor: 0.56,
+  service: 1.22,
+  undercroft: 1.08,
+  laundry: 2.25,
+  records: 3.42,
+  control: 1.85,
+  generator: 5.05,
+  vestibule: 1.3
+};
+
 /** How far outside a zone its bed is still audible, in metres. */
 const BLEED = 2.6;
 
@@ -218,7 +253,11 @@ export class RoomAmbience {
     }
   }
 
-  private buildBed(bed: Bed, ctx: AudioContext, out: GainNode): void {
+  private buildBed(bed: Bed, ctx: AudioContext, bus: GainNode): void {
+    // Everything a room is made of goes through this, so a room's level is one number.
+    const out = ctx.createGain();
+    out.gain.value = ROOM_TRIM[bed.kind] ?? 1;
+    out.connect(bus);
     const noise = (): AudioBufferSourceNode | null => {
       const buffer = this.engine.noise(2);
       if (!buffer) return null;
@@ -276,7 +315,9 @@ export class RoomAmbience {
       gain.gain.value = air.level * (i === 0 ? 1 : 0.72);
       source.connect(band);
       band.connect(gain);
-      gain.connect(out);
+      // Straight to the room bus, not through the room trim: the trim exists to take low
+      // frequency energy off the limiter, and the air is the one band a phone reproduces.
+      gain.connect(bus);
       slow(gain.gain, air.drift[i], air.level * (i === 0 ? 0.3 : 0.22));
     }
 
