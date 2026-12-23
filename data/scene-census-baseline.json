@@ -1,12 +1,10 @@
 {
-  "entities": 1651,
+  "entities": 1650,
   "meshes": 1073,
   "materials": {
     "(unnamed)": 61,
     "Backpack_gen": 1,
-    "Body3_gen": 1,
-    "Body3_gen.001": 1,
-    "Body3_gen.002": 1,
+    "Body3_gen": 3,
     "Control_CCTV_FeedLow_0_inset": 4,
     "Control_CCTV_Feed_0_inset": 4,
     "Control_Monitor_8.2_inset": 3,
@@ -112,5 +110,5 @@
     "wardHousing": 20,
     "wood": 12
   },
-  "names": 109
+  "names": 107
 }
