@@ -77,7 +77,11 @@ const snapshot = () => page.evaluate(() => {
     checkpoint: (() => {
       try {
         const raw = window.localStorage.getItem("nightfall.checkpoint.v1");
-        return raw ? String(JSON.parse(raw).id ?? raw).slice(0, 40) : "";
+        if (!raw) return "";
+        // The record's own field is checkpointId. Reading `.id` gave undefined and fell back to the
+        // raw JSON, which looked like an observable and was not the one the system writes.
+        const record = JSON.parse(raw);
+        return `${record.checkpointId ?? "(none)"}@${record.savedAt ?? 0}`;
       } catch { return ""; }
     })(),
     stalker: nf.stalkerAI?.currentState ?? "?",
