@@ -1,3 +1,21 @@
+## Before any rule: ask what the instrument would have to be able to do
+
+Six readings went wrong in one evening and not one of them was a wrong idea. Every one was a number
+taken from something that could not have produced that number:
+
+- a torch called lit that was never lit (`acquire()` grants it, `setSuppressed` lights it);
+- a served module that was older than the file that had just been edited;
+- a camera reported as looking down the flight while it stood 0.68 m above a landing floor;
+- mesh bounds read before a frame had rendered with the box's scale applied;
+- mesh bounds for a scaled box that return the scale squared (x 18.3 read as 334.9, z 30.3 as 918.1),
+  which put a floor slab over a stairwell it does not reach;
+- a judgement made on a 480x270 frame about a 1080x2400 target.
+
+So before trusting a reading, ask what would have to be true for this instrument to be able to produce
+it - the light actually on, the module actually served, the bounds actually transformed, the camera
+actually inside the room, the frame actually at the size the claim is about - and check one of those
+things before the reading becomes a finding. Every rule below is a special case of this one.
+
 # How to verify a change without fooling yourself
 
 Written after a night of faults that all had the same shape: a check that reported on something
