@@ -7,6 +7,19 @@ import { createCompanionRig, type CompanionRig } from "../systems/CompanionRig";
 import type { PickupId, PickupTarget } from "../systems/InteractionSystem";
 import type { PowerSwitchId } from "../systems/SecurityPuzzleSystem";
 
+/**
+ * The service passage ceiling fitting, and the one number in this file that overrides the room
+ * table. roomForName sends the passage to the corridor, so it inherited the building lit-room
+ * value of 0.24 over 8 m - and measured from the head of the flight at the shipping torch, the
+ * treads read at a frame mean of 17.2 with no riser edge visible anywhere in the frame.
+ *
+ * 0.55 over the same 8 m sits inside the building own 0.24-0.6 band, near the top of it. It is
+ * the whole fix for the flight: no new fitting, no new shadow caster, no material touched. The
+ * stairwell well light is left on the corridor row, because the flight was what was unreadable,
+ * not the shaft above it.
+ */
+const SERVICE_PASSAGE_FITTING = 0.55;
+
 export interface GrayboxScene {
   player: pc.Entity;
   camera: pc.Entity;
@@ -553,7 +566,7 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   addBox(app, "ServicePassage_WellLight_Housing", new pc.Vec3(1.98, UNDERCROFT_DROP + 2.2, -19.4), new pc.Vec3(0.12, 0.22, 0.34), trim);
   // One fitting at the bottom of the well, still on: a stair you cannot see the bottom of is not a
   // descent, and a light left burning in a place somebody left in a hurry is the right story for it.
-  addCeilingLight(app, "ServicePassage_Light", 0, -21.5, ceilingPanel, fittingIntensityFor("ServicePassage_Light"), UNDERCROFT_DROP);
+  addCeilingLight(app, "ServicePassage_Light", 0, -21.5, ceilingPanel, SERVICE_PASSAGE_FITTING, UNDERCROFT_DROP);
   addBox(app, "ServicePassage_BottomLanding", new pc.Vec3(0, UNDERCROFT_DROP - 0.15, (flightFoot - 23.2) / 2), new pc.Vec3(FLIGHT.width, 0.3, -23.2 - flightFoot), concrete, colliders);
   // A handrail down the east side, so the descent has a wall you can put a hand on.
   addBox(app, "ServicePassage_Handrail", new pc.Vec3(1.94, UNDERCROFT_DROP + 1.9, (FLIGHT.top + flightFoot) / 2), new pc.Vec3(0.06, 0.06, flightRun + 0.4), trim, undefined, new pc.Vec3(-18, 0, 0));
