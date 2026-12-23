@@ -436,7 +436,10 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   const trim = material(new pc.Color(0.15, 0.19, 0.19), 1, "trim");
   const frame = material(new pc.Color(0.28, 0.31, 0.33), 0.6, "doorFrame");
   const linen = material(new pc.Color(0.52, 0.52, 0.48), 1, "linen");
-  const desk = material(new pc.Color(0.21, 0.25, 0.26), 0.72, "wood");
+  const desk = material(new pc.Color(0.35, 0.38, 0.39), 0.72, "wood");
+  // Archive shelving is painted steel or board, not near-black paper. At 0.21 the shelves read as
+  // holes in a lit room; 0.38 is weathered steel.
+  const shelf = material(new pc.Color(0.38, 0.38, 0.36), 1, "shelf");
   // A hide spot is a place to stand, so it is a worn patch of floor where the body goes, not a
   // glowing cube beside the furniture. Warm grey, no emissive, dim warm light.
   const hidePatch = material(new pc.Color(0.19, 0.17, 0.15), 1, "hidePatch");
@@ -860,12 +863,12 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
     const zTo = -31.3;
     const zMid = (zFrom + zTo) / 2;
     for (const z of [zFrom, zTo]) {
-      addBox(app, `Records_ShelfPost_${x}_${z}`, new pc.Vec3(x, 1.1, z), new pc.Vec3(0.6, 2.2, 0.08), trim, colliders);
+      addBox(app, `Records_ShelfPost_${x}_${z}`, new pc.Vec3(x, 1.1, z), new pc.Vec3(0.6, 2.2, 0.08), shelf, colliders);
     }
     // One collider for the whole footprint: the slabs and files are dressing, not geometry.
     colliders.push(boxCollider(new pc.Vec3(x, 1.1, zMid), new pc.Vec3(0.6, 2.2, zTo - zFrom)));
     for (const [index, y] of [0.42, 0.95, 1.48, 2.0].entries()) {
-      addBox(app, `Records_ShelfSlab_${x}_${index}`, new pc.Vec3(x, y, zMid), new pc.Vec3(0.6, 0.05, zTo - zFrom), trim);
+      addBox(app, `Records_ShelfSlab_${x}_${index}`, new pc.Vec3(x, y, zMid), new pc.Vec3(0.6, 0.05, zTo - zFrom), shelf);
       for (const z of [zFrom + 0.5, zMid, zTo - 0.5]) {
         addBox(app, `Records_Files_${x}_${index}_${z}`, new pc.Vec3(x, y + 0.18, z), new pc.Vec3(0.52, 0.3, 0.52), linen);
       }
@@ -1360,19 +1363,19 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
     ),
     addPickup(
       app, "Pickup_Battery_Generator", "battery-generator",
-      new pc.Vec3(-3.9, 0.05, -47.3), new pc.Vec3(0.2, 0.34, 0.16),
+      new pc.Vec3(-3.9, UNDERCROFT_DROP + 0.05, -47.3), new pc.Vec3(0.2, 0.34, 0.16),
       glow(new pc.Color(0.25, 0.72, 0.82)), new pc.Color(0.22, 0.72, 1),
       "خد بطارية", 1.2
     ),
     addPickup(
       app, "Pickup_Battery_Records", "battery-records",
-      new pc.Vec3(3.0, 0.05, -37.0), new pc.Vec3(0.2, 0.34, 0.16),
+      new pc.Vec3(3.0, UNDERCROFT_DROP + 0.05, -37.0), new pc.Vec3(0.2, 0.34, 0.16),
       glow(new pc.Color(0.25, 0.72, 0.82)), new pc.Color(0.22, 0.72, 1),
       "خد بطارية", 1.2
     ),
     addPickup(
       app, "Pickup_Battery_Vestibule", "battery-vestibule",
-      new pc.Vec3(-2.1, 0.05, -53.9), new pc.Vec3(0.2, 0.34, 0.16),
+      new pc.Vec3(-2.1, UNDERCROFT_DROP + 0.05, -49.6), new pc.Vec3(0.2, 0.34, 0.16),
       glow(new pc.Color(0.25, 0.72, 0.82)), new pc.Color(0.22, 0.72, 1),
       "خد بطارية", 1.2
     )
