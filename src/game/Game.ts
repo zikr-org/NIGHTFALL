@@ -405,6 +405,40 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     { x: 6.8, z: 1.05 },
     { x: 4.6, z: 1.05 }
   ];
+  /**
+   * The patient, and the rule that keeps his rise fair.
+   *
+   * The chart on bed 2 is the trigger, because the player did something and something answered -
+   * that is the contract. But the fear in the document is that he is still coming when the player
+   * is two rooms away, so the rise itself must not be a performance he is guaranteed to watch.
+   *
+   * Two cases, and both are honest. If his camera is on the bed, he sees it: a player who watches
+   * gets the information, and that is his to take. If it is not, the rise waits a beat and a half,
+   * which is long enough for him to have turned and taken two steps, and it happens behind him.
+   * Either way the patient is audible from the moment he is up - his own drag and moan are the
+   * warning, and nothing here can kill him without one.
+   */
+  const patientInView = (): boolean => {
+    const patient = monsters.entityFor("patient");
+    if (!patient) return false;
+    const toPatient = patient.getPosition().clone().sub(camera.getPosition());
+    const distance = toPatient.length();
+    if (distance < 0.1) return true;
+    return camera.forward.dot(toPatient.mulScalar(1 / distance)) > 0.55;
+  };
+  let patientUp = false;
+  let patientRiseIn = -1;
+  const risePatient = (): void => {
+    if (patientUp) return;
+    patientUp = true;
+    patientRiseIn = -1;
+    monsters.wake("patient");
+  };
+  const beginPatientRise = (): void => {
+    if (patientUp || patientRiseIn >= 0) return;
+    if (patientInView()) risePatient();
+    else patientRiseIn = 1.6;
+  };
   let nurseRoundSent = false;
   const startNurseRound = (): void => {
     if (nurseRoundSent) return;
@@ -730,6 +764,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
         showStoryNote("جدول الوردية // محطة التمريض", "وردية ليل ١١/١٢: س. فهمي، ن. عبد الله، م. رشدي.\nوردية ١٢/١٢: نفس التلاتة، ونفس التوقيع.\n١٣/١٢: الورقة اتعدلت بالقلم، والاسم الرابع مكتوب في خانة اللي بيغطي بدل حد.\n\nبعد الإخلاء بيومين، عربة الأدوية في محطة التمريض كانت مرتبة، والأدراج مفتوحة، والكميات مظبوطة زي ما الوردية بتسيبها.");
         break;
       case "observation-chart":
+        beginPatientRise();
         showStoryNote("ورقة مراقبة // عنبر C، سرير ٢", "سرير ٢ بيعتذر كل مرة ينده على الوردية. النهاردة اعتذر تلات مرات على النداء اللي هو مش عامله.\n\nطلب الباب يفضل مفتوح شوية، وقال إنه بيسمع حد بيعدّي في الممر وبيرجع، ومش عايز يقفل عليه.\n\nالساعة ٠٢:٤٠، السرير فاضي، والشرشفة مطوية، والباب مفتوح زي ما هو طلبه.");
         break;
       case "garage-note":
@@ -1047,6 +1082,10 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     } else if (powerCutRestore > 0) {
       powerCutRestore -= dt;
       if (powerCutRestore <= 0) ambience.setPower(true);
+    }
+    if (patientRiseIn > 0) {
+      patientRiseIn -= dt;
+      if (patientRiseIn <= 0) risePatient();
     }
     hud.update();
     // After the HUD, so a line this system is holding for the lane can take it the moment it clears.

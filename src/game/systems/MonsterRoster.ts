@@ -273,7 +273,12 @@ export const MONSTERS: MonsterDefinition[] = [
     signature: "a shuffle with one foot dragging, and a moan that falls in pitch",
     movement: "hunched shamble, uneven four-beat, head lolling to one side",
     modelUrl: "/models/patient.glb",
-    spawn: { x: 6.9, z: 10.6 },
+    // Bed 2 in ward C, where his chart is (-6.9, -8.6). He used to stand in the ward at the other
+    // end of the corridor, nineteen metres from the bed the documents put him in, so the chart
+    // could not be what wakes him.
+    // The far end of the same ward, five metres from bed 2: he stands up across the room, not in
+    // the player's face, and the chart is what brings him up rather than proximity.
+    spawn: { x: -6.4, z: -14.0 },
     yaw: 250,
     scale: 1,
     eyeHeight: 1.6,
@@ -292,7 +297,9 @@ export const MONSTERS: MonsterDefinition[] = [
       turnRate: 1.8, acceleration: 3.0, bodyRoll: 8, bodyPitch: 8, bob: 0.02, bobRate: 1.3, sway: 0.05
     },
     trait: "relentless",
-    behavior: { awakenRadius: 15, noticeRadius: 8, noticeCone: 180, huntRadius: 6, scareRadius: 1.4, resetRadius: 7 },
+    // awakenRadius 0: distance never wakes him. The chart on bed 2 does, and nothing else, so a
+    // player who walks through ward C without reading it meets a room with a bed in it.
+    behavior: { awakenRadius: 0, noticeRadius: 8, noticeCone: 180, huntRadius: 6, scareRadius: 1.4, resetRadius: 7 },
     threatLine: "في مريض خرج من سريره",
     scareLine: "كان مستني حد يعدي."
   },

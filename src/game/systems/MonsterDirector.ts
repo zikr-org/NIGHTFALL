@@ -131,6 +131,20 @@ export class MonsterDirector {
     if (entry.state === "asleep") this.enter(entry, "present");
   }
 
+  /**
+   * Wake a creature where it stands, as the world would: it was there, and now it is up.
+   *
+   * Not `force`, which exists for capture harnesses and skips the cue. This one goes through the
+   * same door as the distance wake, so the creature's own sound starts with it - which is the
+   * whole fairness of a rise the player never saw.
+   */
+  wake(id: MonsterId): void {
+    const entry = this.runtime.find((item) => item.definition.id === id);
+    if (!entry || entry.state !== "asleep") return;
+    this.enter(entry, "present");
+    this.voices.cue(id, "calm");
+  }
+
   /** Stop a round where it is. The creature stays and keeps its other behaviour. */
   clearRoute(id: MonsterId): void {
     const entry = this.runtime.find((item) => item.definition.id === id);

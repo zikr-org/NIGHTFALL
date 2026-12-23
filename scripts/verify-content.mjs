@@ -525,6 +525,11 @@ for (const line of rosterSource.match(/threatLine: "[^"]*"|scareLine: "[^"]*"/g)
 // The nurse's round: a written set-piece, not a creature standing in a ward. The trigger is the
 // C-12 relight, the round lives in the director, and the ward is her territory so she cannot
 // follow him out of it.
+// The patient rises from bed 2 because the chart was read, and only because of that: distance
+// never wakes him, or a player walking through ward C would meet him before the beat.
+assert.ok(game.includes("beginPatientRise()") && game.includes('monsters.wake("patient")'),
+  "The chart does not wake the patient.");
+assert.ok(/id: "patient"[\s\S]{0,1600}?awakenRadius: 0/.test(rosterSource), "The patient can still be woken by distance.");
 const directorSource = read("src/game/systems/MonsterDirector.ts");
 assert.ok(directorSource.includes("route(id: MonsterId") && directorSource.includes("walkRoute("),
   "The director has no way to send a creature on a written round.");
