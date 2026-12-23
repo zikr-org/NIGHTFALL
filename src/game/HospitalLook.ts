@@ -338,7 +338,16 @@ export async function applyHospitalLook(app: pc.Application, level: GrayboxScene
     normal: kit.wall.normal,
     gloss: toGlossMap(app, kit.wall.rough),
     tile: 2.4,
-    bumpiness: 0.55,
+    // 0.15, from 0.55. The wall's normal map is the term that makes the corridor sparkle: measured on
+    // a 480x270 frame at the spawn pose, counting pixels in the two wall boxes whose luma is at least
+    // 150 and which exceed their own 9x9 neighbourhood mean by more than 20 - isolated bright points,
+    // not smooth brightness - the count runs 614 at 0.55, 516 at 0.35, 459 at 0.25, 417 at 0.15 and
+    // 341 with the normal map removed entirely. The curve has no knee, so the choice is what the wall
+    // is meant to be: a hospital corridor is smooth painted plaster, and the relief a player reads
+    // there comes from the tile band, the panel joints and the albedo, not from bump amplitude.
+    // 0.15 takes 72% of the sparkle the map is adding for 73% of its amplitude, which is the last
+    // point on the curve worth paying for.
+    bumpiness: 0.15,
     glossBase: 0.28,
     metalness: 0.0,
     tint: new pc.Color(0.7, 0.73, 0.68)
