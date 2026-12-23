@@ -31,7 +31,13 @@ const BEAMS: Record<BeamPreset["id"], BeamPreset> = {
     // exposure cut: it dims the pool the torch makes without touching the room's own light. It costs
     // reach - the cone edge is the same 17 degrees, but the far end of the corridor reads dimmer.
     intensity: 3.6,
-    range: 24,
+    // 21, not 24. Linear falloff over 24 m is still delivering 17% of the beam at 20 m, and 20 m is
+    // where the corridor's far end sits from the spawn pose - the door leaf and the wall beyond it.
+    // At 3.6 that 17% was enough to clip a pale surface: measured at the far doorway, 182 mean with
+    // 37% of a 16x16 window at or above 254 and a max of 255. At 21 the same patch reads 120 with
+    // nothing clipped and a max of 202, while the floor 3 m from the camera moves 40.2 to 39.8. That
+    // is what a linear ramp buys: the range is the far-field dial, and the near field does not notice.
+    range: 21,
     innerConeAngle: 9,
     outerConeAngle: 17,
     drainPerSecond: 0.32
@@ -144,7 +150,8 @@ export class FlashlightSystem {
       // inverse-square is wrong for a game: the leaf sits a fifth of a metre from the lens and
       // renders as a white rectangle with no material on it, which is what the doorway frame showed.
       // Linear falloff keeps the near field finite and costs nothing in the mid range, where the
-      // intensity carries it.
+      // intensity carries it. Its cost is the far field: a linear ramp only reaches zero at the
+      // range, so the range - not the intensity - is what decides how far the beam can clip.
       falloffMode: pc.LIGHTFALLOFF_LINEAR,
       // A torch that cannot cast a shadow is a torch whose light goes through walls, and the
       // whole design of this game is a dark corridor and one beam. The tier decides the cost:
