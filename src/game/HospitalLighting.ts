@@ -54,7 +54,12 @@ export function lightHospital(app: pc.Application): LightingPass {
     // median only moves 27 to 20 and the near-black fraction 12.5% to 24.6%. Below that the
     // corridor stops being walkable: at 0.6 the near-black fraction is 38.9%, at 0.5 it is 62%.
     // The corridor keeps its own ceiling light, it just stops being the only thing you can see by.
-    practical.intensity = entity.name.startsWith("CeilingLight_") ? 0.45 : 0.6;
+    // 0.45 was measured against a corridor whose fittings were buried three metres under the floor;
+    // with them back on their ceiling the same number lights the corridor evenly to the far end and
+    // makes the torch optional. 0.30 keeps the near fittings reading and lets the far end fall off.
+    // NOTE: this pass is a second source of truth for a fitting's intensity and range - the room
+    // table in RoomLighting.ts sets both and this overwrites them. They need to become one.
+    practical.intensity = entity.name.startsWith("CeilingLight_") ? 0.3 : 0.6;
 
     // Visible fixture plate just under the ceiling.
     const fixture = new pc.Entity("Light_Fixture");

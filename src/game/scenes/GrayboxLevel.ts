@@ -1,5 +1,5 @@
 import * as pc from "playcanvas";
-import { fittingIntensityFor } from "../systems/RoomLighting";
+import { fittingIntensityFor, fittingRangeFor } from "../systems/RoomLighting";
 import { BoxCollider, boxCollider } from "../systems/Collision";
 import type { ProceduralCharacterRig } from "../systems/CharacterRigSystem";
 import { createPlayerBody, type PlayerBody } from "../systems/PlayerRig";
@@ -129,6 +129,65 @@ function glow(color: pc.Color, name = ""): pc.StandardMaterial {
   return mat;
 }
 
+// glow() makes an object that is nothing but its own light. That is right for a marker - a pickup,
+// a warning stripe, an exit sign - and wrong for a fitting, a screen or a handle: a glowing box has
+// no body, so pressed against a ceiling it becomes a white rectangle with hard edges, and a monitor
+// becomes a flat green slab. These give the object a body that takes light and put the emissive on
+// an inset, which is the difference between a lit surface and a light source.
+let fittingBodyMat: pc.StandardMaterial | null = null;
+function fittingBody(): pc.StandardMaterial {
+  if (!fittingBodyMat) {
+    fittingBodyMat = new pc.StandardMaterial();
+    fittingBodyMat.name = "fittingBody";
+    fittingBodyMat.diffuse = new pc.Color(0.1, 0.11, 0.12);
+    fittingBodyMat.gloss = 0.45;
+    fittingBodyMat.useMetalness = true;
+    fittingBodyMat.metalness = 0.3;
+    fittingBodyMat.update();
+  }
+  return fittingBodyMat;
+}
+
+function insetMaterial(color: pc.Color, name: string, intensity = 0.6): pc.StandardMaterial {
+  const mat = new pc.StandardMaterial();
+  mat.name = name;
+  mat.diffuse = new pc.Color(color.r * 0.3, color.g * 0.3, color.b * 0.3);
+  mat.emissive = color;
+  mat.emissiveIntensity = intensity;
+  mat.gloss = 0.3;
+  mat.update();
+  return mat;
+}
+
+// A body in dark enamel with the lit part inset into its face. `axis` is the direction the face
+// looks, `sign` which way along that axis, so the same helper dresses a monitor on a desk, a feed
+// on a wall and a fixture under a ceiling.
+function addScreen(
+  app: pc.Application,
+  name: string,
+  position: pc.Vec3,
+  scale: pc.Vec3,
+  axis: "x" | "y" | "z",
+  sign: 1 | -1,
+  color: pc.Color,
+  intensity = 0.5
+): void {
+  addBox(app, `${name}_body`, position, scale, fittingBody());
+  const inset = new pc.Vec3(scale.x * 0.86, scale.y * 0.82, scale.z * 0.86);
+  const pos = new pc.Vec3(position.x, position.y, position.z);
+  if (axis === "x") {
+    inset.x = 0.012;
+    pos.x += sign * (scale.x / 2 + 0.004);
+  } else if (axis === "y") {
+    inset.y = 0.012;
+    pos.y += sign * (scale.y / 2 + 0.004);
+  } else {
+    inset.z = 0.012;
+    pos.z += sign * (scale.z / 2 + 0.004);
+  }
+  addBox(app, `${name}_screen`, pos, inset, insetMaterial(color, `${name}_inset`, intensity));
+}
+
 function addBox(
   app: pc.Application,
   name: string,
@@ -251,14 +310,33 @@ function addCeilingLight(
   intensity = fittingIntensityFor(name),
   baseY = CURRENT_FLOOR_Y
 ): void {
-  addBox(app, `${name}_panel`, new pc.Vec3(x, baseY + WALL_HEIGHT - 0.05, z), new pc.Vec3(0.9, 0.05, 0.25), panel);
+  // A housing with the diffuser recessed 4 mm inside it, not a lit plane pressed against the lid.
+  // The light entity below is untouched: this is the surface of the fitting, not the light.
+  // addBox applies the storey cursor to every y it is handed, so a fitting is placed relative to the
+  // cursor. Take the cursor back out here: callers pass the floor the fitting hangs over, and
+  // without this every fitting in the building sat a storey below its own ceiling - the corridor's
+  // under the floor, the undercroft's on the floor. The light below is a raw entity, not an addBox,
+  // so it keeps the absolute y it always had.
+  const bezelY = baseY - CURRENT_FLOOR_Y + WALL_HEIGHT - 0.06;
+  addBox(app, `${name}_bezel`, new pc.Vec3(x, bezelY, z), new pc.Vec3(0.96, 0.06, 0.3), fittingBody());
+  addBox(app, `${name}_panel`, new pc.Vec3(x, bezelY - 0.02, z), new pc.Vec3(0.8, 0.012, 0.16), panel);
+  // A diffuser with a hot middle. One flat value reads as a card past a few metres however well it
+  // is framed; a bright centre falling to a dimmer surround reads as a lamp with its element in it,
+  // and it does it with value, not with more light.
+  addBox(
+    app,
+    `${name}_hot`,
+    new pc.Vec3(x, bezelY - 0.027, z),
+    new pc.Vec3(0.4, 0.006, 0.08),
+    insetMaterial(new pc.Color(0.82, 0.88, 0.96), `${name}_hotMat`, 0.85)
+  );
 
   const light = new pc.Entity(name);
   light.addComponent("light", {
     type: "point",
     color: new pc.Color(0.82, 0.9, 1),
     intensity,
-    range: 13,
+    range: fittingRangeFor(name),
     castShadows: false
   });
   light.setLocalPosition(x, baseY + WALL_HEIGHT - 0.4, z);
@@ -349,7 +427,9 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   hidePatch.useMetalness = true;
   hidePatch.metalness = 0;
   hidePatch.update();
-  const ceilingPanel = glow(new pc.Color(0.72, 0.8, 0.9), "ceilingTile");
+  // A diffuser, not a glowing plane: still clearly a fitting that is on, but with a diffuse of its
+  // own so the panel has a value instead of being a hole in the frame.
+  const ceilingPanel = insetMaterial(new pc.Color(0.62, 0.7, 0.8), "ceilingDiffuser", 0.34);
 
   const corridorWallX = CORRIDOR_HALF_WIDTH + WALL_THICKNESS / 2;
   const outerWallX = corridorWallX + 6.8 + WALL_THICKNESS / 2;
@@ -700,7 +780,10 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   addWallAlongZ(app, "Records_WallEast", RECORDS.maxX, RECORDS.minZ, RECORDS.maxZ, [], wall, colliders);
   // Isolation bay: the eastern third, one lit opening, wall on the archive side.
   addWallAlongZ(app, "Records_Isolation_Wall", RECORDS.isolationX, RECORDS.minZ, RECORDS.maxZ, [{ center: RECORDS.isolationDoorZ, width: DOOR_WIDTH }], wall, colliders);
-  addBox(app, "Records_Isolation_Window", new pc.Vec3(RECORDS.isolationX, 1.62, -36.5), new pc.Vec3(0.06, 0.72, 1.2), glow(new pc.Color(0.42, 0.5, 0.46)));
+  // A window is a frame with glass in it, not a lit panel: the frame takes the room's light and the
+  // glass is a dim view through to the isolation side.
+  addBox(app, "Records_Isolation_Window_Frame", new pc.Vec3(RECORDS.isolationX, 1.62, -36.5), new pc.Vec3(0.09, 0.82, 1.3), fittingBody());
+  addBox(app, "Records_Isolation_Window", new pc.Vec3(RECORDS.isolationX - 0.052, 1.62, -36.5), new pc.Vec3(0.014, 0.7, 1.16), insetMaterial(new pc.Color(0.3, 0.36, 0.34), "isolationGlass", 0.3));
   // Archive shelving: two open rows north of the corridor doorway, built as posts, slabs and
   // files rather than solid blocks, so the room reads as an archive and not as pillars.
   for (const x of [3.2, 5.4]) {
@@ -753,7 +836,7 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   addWallAlongZ(app, "Control_WallEast", CONTROL.maxX, CONTROL.minZ, CONTROL.maxZ, [], wall, colliders);
   addBox(app, "Control_Desk", new pc.Vec3(9.4, 0.5, -44.2), new pc.Vec3(3.6, 1.0, 1.2), desk, colliders);
   for (const x of [8.2, 9.4, 10.6]) {
-    addBox(app, `Control_Monitor_${x}`, new pc.Vec3(x, 1.36, -44.55), new pc.Vec3(0.72, 0.5, 0.1), glow(new pc.Color(0.08, 0.28, 0.22)));
+    addScreen(app, `Control_Monitor_${x}`, new pc.Vec3(x, 1.36, -44.55), new pc.Vec3(0.72, 0.5, 0.1), "z", 1, new pc.Color(0.09, 0.26, 0.21), 0.34);
   }
   // The chapter 6 card says the chair is still turned toward the monitors. A single unrotated box
   // cannot be turned toward anything, so it gets a back, a post and a yaw: the seat faces the
@@ -767,12 +850,21 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   }
   // The main breaker, and the lever that was pulled by hand.
   addBox(app, "Control_BreakerPanel", new pc.Vec3(7.2, 1.5, -48.55), new pc.Vec3(1.8, 1.4, 0.12), trim);
-  addBox(app, "Control_BreakerLever", new pc.Vec3(7.2, 1.5, -48.42), new pc.Vec3(0.12, 0.56, 0.12), glow(new pc.Color(0.86, 0.24, 0.1)));
+  // A lever somebody pulled by hand: painted metal, with the indicator at its foot doing the glowing.
+  const leverMat = new pc.StandardMaterial();
+  leverMat.name = "breakerLever";
+  leverMat.diffuse = new pc.Color(0.44, 0.09, 0.06);
+  leverMat.gloss = 0.5;
+  leverMat.useMetalness = true;
+  leverMat.metalness = 0.25;
+  leverMat.update();
+  addBox(app, "Control_BreakerLever", new pc.Vec3(7.2, 1.62, -48.42), new pc.Vec3(0.12, 0.44, 0.12), leverMat);
+  addBox(app, "Control_BreakerLever_Tip", new pc.Vec3(7.2, 1.36, -48.42), new pc.Vec3(0.13, 0.06, 0.13), insetMaterial(new pc.Color(0.86, 0.28, 0.1), "breakerTip", 0.5));
   // CCTV bank on the east wall: six feeds, one of them dead.
   addBox(app, "Control_CCTV_Bank", new pc.Vec3(12.98, 1.62, -45.4), new pc.Vec3(0.14, 1.5, 2.8), trim);
   for (const [index, z] of [-44.4, -45.1, -45.8, -46.5].entries()) {
-    addBox(app, `Control_CCTV_Feed_${index}`, new pc.Vec3(12.86, 1.9, z), new pc.Vec3(0.05, 0.5, 0.56), glow(new pc.Color(0.08, 0.22, 0.2)));
-    addBox(app, `Control_CCTV_FeedLow_${index}`, new pc.Vec3(12.86, 1.32, z), new pc.Vec3(0.05, 0.5, 0.56), glow(new pc.Color(0.05, 0.12, 0.12)));
+    addScreen(app, `Control_CCTV_Feed_${index}`, new pc.Vec3(12.86, 1.9, z), new pc.Vec3(0.05, 0.5, 0.56), "x", -1, new pc.Color(0.08, 0.21, 0.19), 0.3);
+    addScreen(app, `Control_CCTV_FeedLow_${index}`, new pc.Vec3(12.86, 1.32, z), new pc.Vec3(0.05, 0.5, 0.56), "x", -1, new pc.Color(0.05, 0.12, 0.12), 0.24);
   }
   addBox(app, "Control_CableTray", new pc.Vec3(9.1, 3.05, -45.0), new pc.Vec3(7.4, 0.18, 0.24), serviceRail);
   addBox(app, "Control_WarningStripe", new pc.Vec3(9.1, 0.025, -42.4), new pc.Vec3(7.4, 0.025, 0.1), glow(new pc.Color(0.82, 0.48, 0.12)));
@@ -979,11 +1071,10 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   // Sprint 08: hospital visual pass — wall rails, conduits, bed details and workstation clutter.
   const rail = material(new pc.Color(0.24, 0.29, 0.31), 0.45);
   const porcelain = material(new pc.Color(0.62, 0.65, 0.62), 0.38);
-  const monitor = glow(new pc.Color(0.04, 0.16, 0.19));
   addBox(app, "Corridor_Handrail_Left", new pc.Vec3(-corridorWallX + 0.2, 0.92, 0), new pc.Vec3(0.12, 0.1, 28), rail);
   addBox(app, "Corridor_Handrail_Right", new pc.Vec3(corridorWallX - 0.2, 0.92, 0), new pc.Vec3(0.12, 0.1, 28), rail);
   addBox(app, "Corridor_Ceiling_Conduit", new pc.Vec3(-1.35, 3.08, 0), new pc.Vec3(0.1, 0.1, 29), rail);
-  addBox(app, "Nurse_Monitor", new pc.Vec3(5.2, 1.72, 0.15), new pc.Vec3(0.72, 0.52, 0.12), monitor);
+  addScreen(app, "Nurse_Monitor", new pc.Vec3(5.2, 1.72, 0.15), new pc.Vec3(0.72, 0.52, 0.12), "z", 1, new pc.Color(0.05, 0.15, 0.18), 0.3);
   addBox(app, "Nurse_Keyboard", new pc.Vec3(5.2, 1.17, 0.32), new pc.Vec3(0.52, 0.04, 0.25), porcelain);
   addBox(app, "Nurse_Stool_Seat", new pc.Vec3(4.95, 0.52, 1.25), new pc.Vec3(0.62, 0.12, 0.62), rail, colliders);
   addBox(app, "Ward_Curtain_Rail", new pc.Vec3(-5.2, 2.65, 0.15), new pc.Vec3(0.08, 0.08, 3.8), rail);
@@ -997,15 +1088,20 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   // The wordless bars that stood above each ward door are gone. They were a green glow with no
   // word on it at 2.62, and the kit already hangs a named plate at every door it labels - so the
   // bars were a second, blank sign above a real one.
+  // These hang from the corridor ceiling, which is at grade. The helper defaults baseY to the
+  // storey cursor, and by this point the cursor is a storey down, so the corridor's fittings were
+  // being built at -3.06 - under the floor, their light shining into the void above the undercroft.
+  // That is why the corridor looked dark enough to tune: the geometry had swallowed its lights.
   for (const z of [-9, 0, 9]) {
-    addCeilingLight(app, `CeilingLight_${z}`, 0, z, ceilingPanel);
+    const name = `CeilingLight_${z}`;
+    addCeilingLight(app, name, 0, z, ceilingPanel, fittingIntensityFor(name), 0);
   }
 
   // Wards carry a fixture each; the two middle ones are actually lit.
   for (const center of WARD_CENTERS) {
     if (center === 0) {
-      addCeilingLight(app, "WardLight_Left", -5.5, 0, ceilingPanel);
-      addCeilingLight(app, "WardLight_Right", 5.5, 0, ceilingPanel);
+      addCeilingLight(app, "WardLight_Left", -5.5, 0, ceilingPanel, fittingIntensityFor("WardLight_Left"), 0);
+      addCeilingLight(app, "WardLight_Right", 5.5, 0, ceilingPanel, fittingIntensityFor("WardLight_Right"), 0);
       continue;
     }
     // No ward fixture until the ward has a ceiling to hang it from: these two boxes floated at
@@ -1515,8 +1611,15 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
     app,
     "Horror_FlickerFixture",
     new pc.Vec3(0, 3.22, -10.25),
-    new pc.Vec3(0.72, 0.07, 0.28),
-    glow(new pc.Color(0.18, 0.34, 0.45))
+    new pc.Vec3(0.78, 0.07, 0.34),
+    fittingBody()
+  );
+  addBox(
+    app,
+    "Horror_FlickerFixture_Diffuser",
+    new pc.Vec3(0, 3.19, -10.25),
+    new pc.Vec3(0.62, 0.012, 0.2),
+    insetMaterial(new pc.Color(0.18, 0.34, 0.45), "flickerDiffuser", 0.45)
   );
 
   const stalker = new pc.Entity("TheStalker");

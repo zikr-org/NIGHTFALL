@@ -27,17 +27,16 @@ const BEAMS: Record<BeamPreset["id"], BeamPreset> = {
     id: "narrow",
     label: "شعاع ضيق",
     // 5.4 put the corridor wall in the beam at 1.2 scene-linear with 89% of the sampled window clipped,
-    // and clipped a 0.90 albedo card at every distance from 1.5 m to 4 m. 3.6 is the local half of the
-    // exposure cut: it dims the pool the torch makes without touching the room's own light. It costs
-    // reach - the cone edge is the same 17 degrees, but the far end of the corridor reads dimmer.
-    intensity: 3.6,
-    // 21, not 24. Linear falloff over 24 m is still delivering 17% of the beam at 20 m, and 20 m is
-    // where the corridor's far end sits from the spawn pose - the door leaf and the wall beyond it.
-    // At 3.6 that 17% was enough to clip a pale surface: measured at the far doorway, 182 mean with
-    // 37% of a 16x16 window at or above 254 and a max of 255. At 21 the same patch reads 120 with
-    // nothing clipped and a max of 202, while the floor 3 m from the camera moves 40.2 to 39.8. That
-    // is what a linear ramp buys: the range is the far-field dial, and the near field does not notice.
-    range: 21,
+    // and clipped a 0.90 albedo card at every distance from 1.5 m to 4 m. 3.6 was the local half of
+    // the exposure cut. 2.8 is the second cut, made when the corridor's own fittings came back on and
+    // the torch was still the brightest thing in a lit room: at 3.6 the far door went to pure white,
+    // a blob with no edges, and a torch has to rake a surface rather than floodlight it.
+    intensity: 2.8,
+    // The range is the far-field dial and the near field does not notice it. 21 was set when the
+    // corridor's fittings were buried and the torch had to carry 20 m on its own. With the fittings
+    // working, 17 keeps the beam off the far doorway that was clipping while the floor three metres
+    // from the camera is unchanged.
+    range: 17,
     innerConeAngle: 9,
     outerConeAngle: 17,
     drainPerSecond: 0.32
@@ -47,8 +46,8 @@ const BEAMS: Record<BeamPreset["id"], BeamPreset> = {
     label: "شعاع واسع",
     // Kept at two thirds of the narrow beam's new level, so the choice between the presets is still
     // "tight and bright" against "wide and soft" and not a choice between two dim beams.
-    intensity: 1.6,
-    range: 14,
+    intensity: 1.3,
+    range: 12,
     innerConeAngle: 22,
     outerConeAngle: 40,
     drainPerSecond: 0.2
