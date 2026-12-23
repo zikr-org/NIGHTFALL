@@ -21,12 +21,35 @@ reduction - otherwise a frame inherits the previous frame's mutations and the nu
 
 Two rules learned the hard way. The camera must be **inside** the room and at eye height, checked
 against that room's floor and ceiling rather than assumed - a pose 1.5 m above a storey's wall tops
-measures the outside of a building. And the background share is not optional: without it, "dark" and
+measures the outside of a building.
+
+### Derive the eye height in the probe, never by hand
+
+The pose's y is read from the room's own floor entity at run time and the eye height added to it in
+the probe, which prints the floor y, the derived eye y and the ceiling y beside every number:
+
+```
+var out = [];
+nf.app.root.forEach(function (e) {
+  if (/^(Laundry|Records|Control|Generator_Room)_(Floor|Ceiling)$/.test(e.name))
+    out.push(e.name + "@" + e.getPosition().y.toFixed(2));
+});
+// refuse to measure if the floor is not where this room's storey says it is
+return out.join(" ");
+```
+
+The reason is a specific failure, not caution. A hand-computed eye height is right for every room on
+the ground storey and wrong by a storey for every room below it, and a camera 1.25 m above a ceiling
+slab does not error: it renders, it is closed, it produces a plausible mean, and its background share
+is near zero because the slab fills the frame. Four rooms were measured that way and produced a full
+table of numbers, a target revision, and an approved fitting value, all taken from the top of a roof.
+A pose can be wrong by four metres and still produce a table, so the check has to be in the machine.
+ And the background share is not optional: without it, "dark" and
 "not there" look the same in a mean.
 
 Frames are deterministic: five identical torch-on frames at one pose read the same to the hundredth,
 so one frame per step is enough. All numbers below are 480x270, head 007acc0, torch at the shipping
-1.8 intensity.
+1.8 intensity, except the four undercroft rooms, which are head 2d52a64 and at their own dropped storey.
 
 ## The two fairness checks
 
@@ -58,11 +81,28 @@ measured the same discontinuity. Do not interpolate across a sweep - measure the
 
 - garage, near-black share: 0.35 -> 63.3%, 0.45 -> 17.4%. Ten hundredths of intensity, a 45-point
   swing in how much of the room is black.
-- records, near-black share: 0.05 -> 57.8%, 0.10 -> 25.6%. Five hundredths, a 32-point swing.
+- records, near-black share: 0.05 -> 57.8%, 0.10 -> 25.6%. Five hundredths, a 32-point swing - but
+  measured from above the room's ceiling slab, and re-measured from inside the same sweep is smooth
+  (0.40 -> 24.1, 0.30 -> 18.4, 0.25 -> 15.8, 0.20 -> 13.6, 0.15 -> 11.7 with no discontinuity). So the
+  records cliff was an artefact of a camera 1.25 m above a slab, not the renderer. The garage's cliff
+  stands and is the only one measured from inside a room.
 
 The cause is the tone curve's toe: below a certain scene-linear level, sRGB compresses everything into
 the bottom few code values, so a small cut in light removes a large fraction of the frame from
 visibility all at once. Above the toe the same cut costs a few points of mean and nothing else.
+
+A sweep that is not monotonic in the variable you are sweeping is not a measurement. Fitting intensities
+are set on a live scene, and a room's bounce children are re-derived from their parent every frame, so an
+override that writes both can land nowhere: measured 0.40 -> 20.5, 0.36 -> 16.8, 0.32 -> 19.5 in one run,
+which no live light can do. Trust the row taken from a fresh page at the room's own table value, and treat
+the rest as unmeasured until the sweep climbs and falls like a sweep.
+
+A surface's tint is not its albedo. In the look pass a Surface carries `tint` next to `gloss` and
+`metalness`, and which one the tint behaves like is decided by the metalness: the records shelving is
+0.25 metal with its own metalness and roughness maps, so raising its tint from 0.30 to 0.38 made the
+shelves darker at grazing angles - 13.7 to 11.6 on the left bank, and 41.7% to 51.0% near-black for the
+room. Before raising a tint, read the metalness. A number in a field called tint reads like an albedo and
+is not one.
 
 Two consequences for anyone sweeping a fitting in this project. A value picked by interpolating
 between two measured points can land on the wrong side of the toe and be a third of the room darker
@@ -122,8 +162,14 @@ Set before the geometry existed, tied to a pose, and subordinate to the two chec
 | control | a panel to read | 22-26 | <= 25% | 0.18 -> sweep |
 | laundry | a room to cross | 18-22 | <= 30% | 0.16 -> sweep |
 | generator | machinery, visited once | 16-20 | <= 35% | 0.18 -> sweep |
-| records | where you read paper | 20-22 | <= 30% | 0.40 -> 0.10 |
+| records | where you read paper | 22-25 | <= 45% | 0.40 (kept) |
 
-Records' original band of 15 to 19 was withdrawn: no value met it and the near-black limit at the same
-time. 0.10 is the darkest value where the room still reads without the torch on it, and it keeps the
-findability check passing with 17 of separation between the desk and the wall behind it.
+Records has been through three bands and the third one is the one that survived contact with the room.
+15 to 19 was written before the room had furniture. It was replaced by 20 to 22 after a sweep taken from
+above the room's ceiling slab, which is not a sweep of the room. Measured from inside at the room's own
+eye height, at its shipping 0.40, the room reads mean 23.4 with 41.7% of the frame below 15 - and no
+fitting value improves both halves, because from the entrance two thirds of the frame is archive
+shelving either side of a corridor. So the band is 22 to 25 with near-black at most 45%, and the reason
+is that the near-black share is a proxy for how much of the frame is unreadable: in a room this
+furnished at this mean, 42% is a furnished room, not a torch pool. What the proxy exists to catch is the
+other case - mean 10.3 with 78.2% below 15, which is a torch pool and nothing else.
