@@ -222,7 +222,7 @@ export function createArchitectureMaterials(palette: SpacePalette): Architecture
       return saline;
     })(),
     propGlass: (() => {
-      const glass = surfaceMaterial(new pc.Color(0.03, 0.04, 0.05), 0.9, 0.2, "glass");
+      const glass = surfaceMaterial(new pc.Color(0.03, 0.04, 0.05), 0.9, 0.2, "propGlass");
       glass.opacity = 0.85;
       glass.blendType = pc.BLEND_NORMAL;
       glass.update();

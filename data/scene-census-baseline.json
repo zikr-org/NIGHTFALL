@@ -59,7 +59,7 @@
     "fittingShell": 2,
     "floorService": 14,
     "generatorAccent": 4,
-    "glass": 3,
+    "glass": 2,
     "gownmat": 1,
     "lambert2": 4,
     "linen": 24,
@@ -72,6 +72,7 @@
     "pipe": 35,
     "propEnamel": 5,
     "propFabric": 4,
+    "propGlass": 1,
     "propPlastic": 2,
     "propWood": 8,
     "saline": 1,
@@ -89,5 +90,5 @@
     "wardHousing": 20,
     "wood": 12
   },
-  "names": 86
+  "names": 87
 }
