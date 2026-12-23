@@ -89,7 +89,7 @@ export const REVERB_SPACES: Record<ReverbSpace, SpaceShape> = {
  */
 export const AUDIO_MIX = {
   master: 0.85,
-  buses: { ambience: 0.5, footsteps: 0.6, monsters: 0.8, voice: 1, cues: 0.72 },
+  buses: { ambience: 0.16, footsteps: 0.6, monsters: 0.8, voice: 1, cues: 0.72 },
   sends: { ambience: 0.05, footsteps: 0.08, monsters: 0.16, voice: 0.2, cues: 0.14 },
   limiter: { threshold: -6, knee: 4, ratio: 12, attack: 0.003, release: 0.18 },
   muteRampSeconds: 0.05,

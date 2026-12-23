@@ -43,24 +43,53 @@ interface VoiceChannel {
 }
 
 /**
- * Per-creature level trim, measured rather than guessed. Each creature was played alone at
- * 15 m with the room bed ducked away, and its peak read: crawler -9.6, presence -18.6,
- * warden -24.7, nurse -30.3, patient -32.2 dBFS. The recipes are written at very different
- * amplitudes, so each gets the gain that lands it at the same peak as the crawler. The
- * point is that the player hears which creature it is, not which one is loudest.
+ * Per-creature amplitude, measured rather than guessed. This is the ONLY gain stage between a
+ * recipe and the panner: the recipes are authored at their own amplitudes, and this number
+ * brings each creature's loudest layer to the same reference peak (see the note below).
+ *
+ * It is not a taste control. Measured flat-chain peak of each creature's footfall and notice at
+ * 4 m before this table was set: stalker -18.8, crawler -37.0, presence -16.0, nurse +7.9,
+ * patient +3.4, warden +14.9 dBFS, a 52 dB spread. Equalising on peak leaves a 8.5x spread in
+ * this table because a burst of seven clicks and a 0.9 s sub-bass thud have very different
+ * crest factors; equalising on loudness would leave a different spread and would let the
+ * warden's sub back over the limiter. Peak is the number the fairness rule is written in.
  */
-const VOICE_LEVEL: Record<string, number> = {
-  stalker: 1,
-  crawler: 0.7,
-  presence: 1,
-  nurse: 52,
-  patient: 23,
-  warden: 32,
+const AMP: Record<string, number> = {
+  stalker: 2.6,
+  crawler: 14.8,
+  presence: 1.88,
+  nurse: 6.24,
+  patient: 4.65,
+  warden: 1.73,
   /**
-   * The seventh creature, the one that was a person and is now up and walking. Its recipes
-   * are written quieter in absolute terms than the six whispers, so it carries a bigger trim.
+   * The seventh creature, the one that was a person and is now up and walking. Not part of the
+   * six-creature fairness pass; left at its measured trim.
    */
   zombie: 28
+};
+
+/**
+ * How far each creature's voice carries. The panner's inverse law is the same shape for
+ * everyone, so the only per-creature lever is how fast it falls away. These are set from the
+ * fairness budget: the tell must clear the room floor by 6 dB at a distance that buys at least
+ * eight seconds at that creature's own hunting speed, and must be under 6 dB by 40 m.
+ *
+ *   stalker  29 m needed -> 0.38      nurse    21 m -> 0.57
+ *   crawler  25 m         -> 0.45     patient  18 m -> 0.70
+ *   warden   24 m         -> 0.48     presence 15 m -> 0.91
+ *
+ * There is no distance makeup any more. It existed to keep far voices audible, but it grew
+ * without limit and cancelled the falloff completely, which is how every creature ended up
+ * audible from every distance and none of them locatable.
+ */
+const CARRY: Record<string, number> = {
+  stalker: 0.38,
+  crawler: 0.45,
+  presence: 0.91,
+  nurse: 0.57,
+  patient: 0.7,
+  warden: 0.48,
+  zombie: 0.48
 };
 
 const reducedMotion = (): boolean => document.documentElement.dataset.reducedMotion === "true";
@@ -98,11 +127,11 @@ export class MonsterVoices {
     const panner = context.createPanner();
     panner.panningModel = "HRTF";
     panner.distanceModel = "inverse";
-    // A creature has to be identifiable at 15-20 m, so the distance law is gentle and the
-    // far voices get makeup gain: an inverse panner alone puts them under the room bed.
+    // How far a creature carries is the only per-creature distance control: the law itself is
+    // shared, the rolloff comes from CARRY, and nothing adds gain back with distance.
     panner.refDistance = 5;
     panner.maxDistance = 55;
-    panner.rolloffFactor = 0.9;
+    panner.rolloffFactor = CARRY[id] ?? 0.5;
     const gain = context.createGain();
     gain.gain.value = 1;
     gain.connect(panner);
@@ -142,7 +171,11 @@ export class MonsterVoices {
     for (const state of states) {
       const channel = this.channelFor(state.id);
       if (!channel) continue;
-      const target = state.active && state.distance < 34 ? state.position : null;
+      // The position is followed whenever the creature is awake. It used to freeze past 34 m,
+      // which meant anything further away kept sounding from where it was last at 34 m: the
+      // level stopped falling and the bearing stopped being true. The panner's maxDistance
+      // already bounds how far it can be heard, so the gate was doing nothing but lying.
+      const target = state.active ? state.position : null;
       if (target) {
         if (channel.panner.positionX) {
           channel.panner.positionX.setTargetAtTime(target.x, now, 0.08);
@@ -166,10 +199,9 @@ export class MonsterVoices {
           channel.drone.gain.gain.setTargetAtTime(target, now, 0.35);
         }
       }
-      // Makeup for distance, so a creature across the corridor is still a creature.
-      const level = VOICE_LEVEL[state.id] ?? VOICE_LEVEL.zombie;
-      const makeup = Math.min(60, level * (1 + Math.max(0, state.distance - 5) * 0.12));
-      channel.gain.gain.setTargetAtTime(makeup, now, 0.4);
+      // One gain stage, no distance term: how far a creature carries is the panner's job (CARRY).
+      const level = AMP[state.id] ?? AMP.zombie;
+      channel.gain.gain.setTargetAtTime(level, now, 0.4);
       // Gate the whole channel, not just the drone: being watched has to be silence, not quiet,
       // and a gate on one layer leaves the others audible.
       if (state.id === "presence" && state.motion === "idle") channel.gain.gain.setTargetAtTime(0, now, 0.25);
@@ -266,7 +298,10 @@ export class MonsterVoices {
         // between bursts is the tell: it clicks while it moves and stops when it stops.
         const clicks = 5 + Math.floor(Math.random() * 3);
         for (let i = 0; i < clicks; i += 1) {
-          this.noise(out, 0.075, "bandpass", 2600 + Math.random() * 1300, 9, 0.028, i * (0.045 + Math.random() * 0.02));
+          // Q 9 at 2.6-3.9 kHz passed a fifth of an octave and threw away most of a 28 ms
+          // click. Q 2.5 and 45 ms keeps the same nails and puts roughly 12 dB more of them
+          // into the 1.5-4 kHz band the head can actually shadow.
+          this.noise(out, 0.075, "bandpass", 2600 + Math.random() * 1300, 2.5, 0.045, i * (0.045 + Math.random() * 0.02));
         }
         this.noise(out, 0.14, "lowpass", 620, 1.2, 0.4, clicks * 0.05);
         break;
@@ -356,10 +391,17 @@ export class MonsterVoices {
       case "stalker":
         this.tone(out, 132, 1.1, "sawtooth", 0.13, 74);
         this.noise(out, 0.09, "bandpass", 520, 2.2, 0.7);
+        // His body gives distance and no direction: 58-132 Hz cannot be shadowed by a head.
+        // The notice was therefore heard as "somewhere" at best. This is the same tick his
+        // footfalls already carry, so it identifies him rather than adding a new sound.
+        this.noise(out, 0.07, "bandpass", 2800, 2.5, 0.14, 0.05);
         break;
       case "crawler":
+        // Seven nails, same rhythm, wider filter: Q 10 on a 20 ms click at 3100 Hz was
+        // measured at -7.6 dB below the room floor four metres away - a tell that was not
+        // playing. Q 2.5 and 45 ms is the same sound with the energy kept.
         for (let i = 0; i < 7; i += 1) {
-          this.noise(out, 0.07, "bandpass", 3100, 10, 0.02, i * 0.035);
+          this.noise(out, 0.07, "bandpass", 3100, 2.5, 0.045, i * 0.035);
         }
         break;
       case "presence":
@@ -389,7 +431,7 @@ export class MonsterVoices {
         this.tone(out, 118, 0.5, "sawtooth", 0.05, 96);
         break;
       case "crawler":
-        this.noise(out, 0.06, "bandpass", 3600, 12, 0.12);
+        this.noise(out, 0.06, "bandpass", 3600, 3, 0.12);
         break;
       case "presence":
         this.tone(out, 320, 1.6, "sine", 0.035, 640);
