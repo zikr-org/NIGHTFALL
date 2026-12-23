@@ -234,6 +234,27 @@ pass all three rules with a floor of -35.0 dBFS. The phone chain runs hotter rel
 because the room loses more of itself to a handset than the creatures do; the meaningful phone
 tests are audibility and the crossing distance, not the 12-18 dB band.
 
+### The seventh
+
+الصاحي is not in the six-recipe table, and he was missed by the first fairness pass because of it.
+He is the creature where the tell carries the most weight: the garage shutter moving wakes him and
+nothing else does (awakenRadius 0), so there is no proximity cue behind the sound.
+
+Measured after normalising him: 15.6 dB over the floor at 4 m, 12.6 at 16 m, crossing 6 dB at
+about 28 m, which is 10.8 s at his 2.6 m/s hunting speed against the 20.8 m his 11 m notice radius
+implies. 4.5 dB at 40 m. On the phone chain 17.9 at 4 m, crossing about 35 m, 7.2 at 40 m. He
+passes all three rules on both chains.
+
+He was 35 dB too loud before this. His trim was still 28 from the old table, which put his notice
+at +20.4 dBFS four metres away - 26 dB over full scale and into the limiter. A creature that loud
+is not a creature, it is an event that drowns the game.
+
+He is distinct from the warden and the stalker: centroid 1824 Hz against 796 and 1536. His dominant
+partial is 129 Hz, four per cent from the stalker's 124, so the two are separated on centroid (16%)
+and on envelope rather than on pitch - the stalker's notice reaches its peak in 0.08 s and the roar
+takes 0.33 s, a snap against a swell. The warden's horn is shaped like the roar (0.38 s attack) but
+its centroid is more than an octave and a half lower.
+
 Two things this measurement caught that no amount of listening would have:
 
 - The distance makeup, `level * (1 + max(0, d - 5) * 0.12)`, grew without limit and multiplied
