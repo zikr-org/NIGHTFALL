@@ -27,6 +27,10 @@ const passes = Number(process.argv[3] || 3);
 // opened the linen store. --skip takes ids; --choice takes hold or alone.
 const skipArg = process.argv.includes("--skip") ? process.argv[process.argv.indexOf("--skip") + 1].split(",") : [];
 const choiceArg = process.argv.includes("--choice") ? process.argv[process.argv.indexOf("--choice") + 1] : "hold";
+// --walk moves the player across the floor in steps instead of placing it at each beat. A trigger
+// volume can be stepped over by a driver that teleports, so a beat that only arms on the way past
+// is invisible to the teleporting route and visible to this one.
+const walkArg = process.argv.includes("--walk");
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".wasm": "application/wasm", ".png": "image/png", ".glb": "model/gltf-binary", ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".wav": "audio/wav", ".webp": "image/webp" };
 const server = createServer(async (req, res) => {
   const rel = decodeURIComponent(req.url.split("?")[0]);
@@ -68,6 +72,12 @@ const snapshot = () => page.evaluate(() => {
     hiding: Boolean(nf.hiding?.isHidden),
     // The call's own state, read off the panel's face rather than a flag: lit means the material
     // is at full emissive, dead means it is at zero. That is the thing the player sees.
+    stalker: nf.stalkerAI?.currentState ?? "?",
+    stalkerDistance: (() => {
+      const s = nf.stalkerRoot?.getPosition();
+      const p = nf.player.getPosition();
+      return s ? Number(s.distance(p).toFixed(1)) : null;
+    })(),
     c12Face: (() => {
       const panel = nf.app.root.findByName("CallPanel_C12");
       const material = panel?.render?.meshInstances?.[0]?.material;
@@ -115,6 +125,23 @@ for (let pass = 1; pass <= passes; pass++) {
   for (const p of ordered) {
     if (!p.pos) continue;
     const before = await snapshot();
+    if (walkArg) {
+      // Walk to the beat rather than appear at it, in steps small enough to cross a trigger.
+      for (let step = 0; step < 24; step++) {
+        const done = await page.evaluate((pos) => {
+          const nf = window.__nightfall;
+          const p = nf.player.getPosition();
+          const dx = pos[0] - p.x, dz = pos[2] - p.z;
+          const d = Math.hypot(dx, dz);
+          if (d < 1.4) return true;
+          const k = 1.4 / d;
+          nf.player.setPosition(p.x + dx * k, pos[1], p.z + dz * k);
+          return false;
+        }, p.pos).catch(() => true);
+        if (done) break;
+        await new Promise((r) => setTimeout(r, 60));
+      }
+    }
     // Approach from eight bearings at two heights and take the first that the game accepts. A
     // single fixed camera offset is not a player: the target is rejected when anything solid sits
     // between the camera and it, so one offset reports a beat as dead when the pickup is simply
@@ -156,6 +183,8 @@ for (let pass = 1; pass <= passes; pass++) {
     const record = verdicts.get(key) ?? { id: p.id, prompt: p.prompt, firedIn: [], observables: new Set() };
     if (changed.length || stepsChanged) {
       record.firedIn.push(pass);
+      record.stalker = after.stalker;
+      record.stalkerDistance = after.stalkerDistance;
       for (const k of changed) record.observables.add(k);
       if (stepsChanged) record.observables.add("steps");
     }
@@ -212,6 +241,11 @@ console.log(`[route] ending panel visible ${end.victoryVisible} | line "${end.vi
 console.log(`[route] body "${end.victoryBody ?? ""}"`);
 console.log(`[route] C-12 panel face before the route: ${start.c12Face} emissive, after the escape: ${end.c12Face} (the panel was never pressed by this run)`);
 console.log(`[route] health ${end.health}, hidden ${end.hiding}`);
+// Where the stalker is and what he is doing, beat by beat. A creature that is dormant for the whole
+// route is the finding; a creature that arms somewhere is worth knowing where.
+const stalkerStates = new Map();
+for (const r of rows) if (r.stalker) stalkerStates.set(r.stalker, (stalkerStates.get(r.stalker) ?? 0) + 1);
+console.log(`[route] stalker states across the route: ${[...stalkerStates.entries()].map(([k, v]) => `${k} x${v}`).join(", ") || "not read"}`);
 if (errors.length) console.log(`[route] page errors: ${errors.slice(0, 3).join(" | ")}`);
 await browser.close(); server.close();
 const unexplained = missed.filter((r) => !NO_OP_REASON[r.id]);
