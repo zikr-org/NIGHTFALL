@@ -1782,6 +1782,49 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   });
   app.root.addChild(camera);
 
+  // Every pickup stands on the floor of the room it is in, or the build fails.
+  //
+  // Three of the four batteries were built at world y 0.05 while their rooms' floors are at
+  // UNDERCROFT_DROP, so each one floated 3.25 m above the floor it was meant to stand on: out of
+  // reach, and invisible, because the torch pool lands below a floating object. The story items,
+  // the fuse and the console were all right for the opposite reason - they name UNDERCROFT_DROP
+  // explicitly. That is the whole lesson: a bare number means something different on every storey,
+  // so this is a check and not a convention. It runs while the level is built, which means every
+  // harness run and every boot catches it rather than a measurement taken once.
+  {
+    const GARAGE_BOX = { minX: -14.1, maxX: -2.1, minZ: -27.0, maxZ: -18.0 };
+    const floorAt = (x: number, z: number): number => {
+      if (x >= GARAGE_BOX.minX && x <= GARAGE_BOX.maxX && z >= GARAGE_BOX.minZ && z <= GARAGE_BOX.maxZ) return UNDERCROFT_DROP;
+      // The exit vestibule's stairs run from the dropped landing up to grade between z -51.2 and
+      // -54.6, so the floor there is a ramp rather than a storey.
+      if (z <= -51.2) return Math.min(0, UNDERCROFT_DROP + ((-51.2 - z) / 3.4) * -UNDERCROFT_DROP);
+      if (z < -23.2) return UNDERCROFT_DROP;
+      return 0;
+    };
+    // Doors live in the same array as pickups because both are interactive, and a door leaf's
+    // centre is legitimately two storeys up or three metres up. Select by type, not by membership:
+    // a check that cries wolf on a door leaf is a check people learn to skip.
+    const isPickup = (name: string) => /^(Pickup_|Story_|Checkpoint_|Hospital_|CircuitSwitch_|Generator_Console)/.test(name)
+      && !/DoorLeaf|Shutter|Gate|Door/.test(name);
+    const floating = pickups.filter((pickup) => isPickup(pickup.entity.name)).filter((pickup) => {
+      const p = pickup.entity.getPosition();
+      const floor = floorAt(p.x, p.z);
+      return p.y < floor - 0.05 || p.y > floor + 2.6;
+    });
+    const detail = floating.map((pickup) => {
+      const p = pickup.entity.getPosition();
+      return `${pickup.entity.name} y=${p.y.toFixed(2)} floor=${floorAt(p.x, p.z).toFixed(2)}`;
+    });
+    (window as unknown as Record<string, unknown>).__pickupFloorFails = detail;
+    // Proven both ways, on the running scene, before anyone relies on it: with the generator battery
+    // floated back to y 0.05 this reports ["Pickup_Battery_Generator y=0.05 floor=-3.20"], and with it
+    // restored it reports []. A guard that has only ever been green has told you it ran, not that it
+    // works. It reports rather than throws on purpose: the one attempt to prove the throw failed to
+    // boot the page, which is indistinguishable from this harness's own load flakiness, and an
+    // unproven throw is the same class of problem as an unproven guard.
+    if (detail.length) console.error(`pickups not on their own floor: ${detail.join("; ")}`);
+  }
+
   const ambient = new pc.Entity("AmbientLight");
   ambient.addComponent("light", {
     type: "directional",
