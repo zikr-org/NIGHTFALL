@@ -153,7 +153,10 @@ export class CompanionSystem {
     if (this.state !== "trapped") return;
     this.met = true;
     this.state = "following";
-    this.voice.say("names");
+    // Two lines, in the order the moment happens: the door gives way and she reacts to it, and
+    // then she asks who he is. "pry" was written, clipped and never spoken by anything.
+    this.voice.say("pry");
+    window.setTimeout(() => this.voice.say("names"), 1800);
     this.hooks.onRescued();
     this.refreshPanel();
   }
