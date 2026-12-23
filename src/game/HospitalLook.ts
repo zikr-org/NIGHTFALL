@@ -431,7 +431,14 @@ export async function applyHospitalLook(app: pc.Application, level: GrayboxScene
     tile: 2.2,
     bumpiness: 1.2,
     glossBase: 0.9,
-    metalness: 0.0
+    metalness: 0.0,
+    // THE TINT IS NOT OPTIONAL. Without it applySurface leaves the material's diffuse at the
+    // StandardMaterial default of white, so every surface this surface is assigned to renders as
+    // the raw map - and the concrete map is bright: mean sRGB 0.723, about 0.48 linear. The level
+    // builds its concrete at 0.16-0.19, so the pass was tripling it, and the service-passage flight
+    // under a fitting 2.2 m above the treads clipped to white with no surface detail left.
+    // 0.35 x 0.48 = 0.17, which is the value the level meant.
+    tint: new pc.Color(0.34, 0.36, 0.37)
   };
   const trimSurface: Surface = {
     color: textures.metalColor,
@@ -441,7 +448,14 @@ export async function applyHospitalLook(app: pc.Application, level: GrayboxScene
     tile: 1.1,
     bumpiness: 0.8,
     glossBase: 1.0,
-    metalness: 1.0
+    metalness: 1.0,
+    // The second of the two surfaces that had no tint, and the same fault as the concrete: with no
+    // tint, applySurface leaves diffuse at the StandardMaterial default of white and the surface
+    // renders at the map's own brightness. The metal map's mean is sRGB 0.49/0.54/0.58, about
+    // 0.21/0.25/0.29 linear, against the level's trim at 0.15/0.19/0.19. This surface covers every
+    // pipe, handrail and stainless rail in the building - 73 meshes - so the rails were the second
+    // brightest thing after the concrete flight. 0.72 x 0.24 = 0.17.
+    tint: new pc.Color(0.68, 0.72, 0.66)
   };
 
   /**
@@ -606,6 +620,17 @@ export async function applyHospitalLook(app: pc.Application, level: GrayboxScene
     ceilingTee: cappingSurface,
     floorService: concreteSurface,
     vinyl: vinylSurface,
+    // Five surfaces were missing from this table, and surfaceKey() returns "surface" for anything
+    // not in it - so every material built from one of them was called "surface", and a material
+    // name is how the Arch_ pass looks a surface up and how anyone auditing the scene tells two
+    // materials apart. They were not sharing a material (the family map is keyed by the surface
+    // object, not the name), but four different materials all called "surface" is unauditable, and
+    // the level's own main floor is one of them. Registered here, with the name each one has.
+    floor: floorSurface,
+    paint: paintSurface,
+    shelf: shelfSurface,
+    paper: paperSurface,
+    quarry: quarrySurface,
     pipe: trimSurface,
     stainless: trimSurface,
     propEnamel: enamelSurface,
