@@ -37,7 +37,9 @@ export type PickupId =
   | "sluice-note"
   | "shift-roster"
   | "observation-chart"
-  | "reception-log";
+  | "reception-log"
+  | "c12-panel"
+  | "c12-handset";
 
 export type InteractionKind = "pickup" | "interactive";
 export interface PickupTarget {

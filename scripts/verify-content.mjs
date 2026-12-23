@@ -143,6 +143,15 @@ for (const [id, title] of Object.entries(documents)) {
   assert.ok(game.includes(title), `Story document opens without its authored Arabic title: ${id}`);
 }
 assert.ok(game.includes("hasGeneratorFuse") && game.includes("substationOnline"), "Substation progression is not wired.");
+
+// Chapter 01, the C-12 call. The last line of the game says the call stopped before he left, so
+// it has to stop on every path: the panel, the handset and the rule are one unit.
+assert.ok(level.includes('"CallPanel_C12"') && level.includes('"Story_C12Handset"'), "The C-12 panel or handset is missing from the ward.");
+assert.ok(game.includes("new C12Call(") && game.includes("c12.silence()"), "The C-12 panel is not wired to the call.");
+assert.ok(game.includes("c12.update(dt)") && game.includes("if (escaped) c12.kill()"),
+  "The call must be ticked and killed on the escape path, or the ending line is false for a player who never touched it.");
+assert.ok(game.includes("النداء رجع لوحده") && game.includes("الغرفة C-12 // السماعة"),
+  "The C-12 relight line or the handset note is missing.");
 assert.ok(objectives.includes('title: "دوّر على فيوز المحطة"'), "Undercroft objective is missing.");
 // Seven objectives plus one conditional one. The conditional step is the exit gate's
 // explanation: it exists only after the player has tried the door and been told about the lower

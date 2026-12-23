@@ -28,6 +28,9 @@ export interface GrayboxScene {
   linenDoorCollider: BoxCollider;
   linenShelf: pc.Entity;
   lowerStoreDoor: pc.Entity;
+  /** The C-12 call panel at the nurses' station, and its face, which the call system lights. */
+  c12Panel: pc.Entity;
+  c12Face: pc.StandardMaterial;
   lowerStoreDoorCollider: BoxCollider;
   linenShelfCollider: BoxCollider;
   switches: Record<PowerSwitchId, pc.Entity>;
@@ -1253,6 +1256,29 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
     ).entity
   };
 
+  // Chapter 01 — the C-12 call. The panel at the nurses' station where the call is answered,
+  // and the handset in the ward it comes from. The panel face is its own material so the call
+  // system can light it and put it out; nothing else about the panel is dynamic.
+  const c12Face = new pc.StandardMaterial();
+  c12Face.name = "c12Face";
+  c12Face.diffuse = new pc.Color(0.1, 0.1, 0.1);
+  c12Face.emissive = new pc.Color(0.72, 0.12, 0.1);
+  c12Face.emissiveIntensity = 1;
+  c12Face.update();
+  const c12Panel = addBox(
+    app, "CallPanel_C12",
+    new pc.Vec3(8.5, 1.45, 1.0), new pc.Vec3(0.06, 0.34, 0.24), c12Face
+  );
+  pickups.push(
+    { id: "c12-panel", entity: c12Panel, prompt: "اسكت نداء C-12", radius: 1.15, kind: "interactive" },
+    addPickup(
+      app, "Story_C12Handset", "c12-handset",
+      new pc.Vec3(8.45, 1.12, -10.6), new pc.Vec3(0.1, 0.26, 0.14),
+      material(new pc.Color(0.16, 0.16, 0.17)), new pc.Color(0.72, 0.58, 0.28),
+      "ارفع سماعة C-12", 1.0
+    )
+  );
+
   pickups.push(
     { id: "power-blue", entity: switches["power-blue"], prompt: "شغّل الدايرة الزرقا", radius: 0.42, kind: "interactive" },
     { id: "power-red", entity: switches["power-red"], prompt: "شغّل الدايرة الحمرا", radius: 0.42, kind: "interactive" },
@@ -1331,7 +1357,7 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
 
   return {
     player, camera, colliders, cameraBlockers, pickups, securityDoor, securityDoorCollider, stalker, playerRig, playerBody, horrorLight, switches,
-    companion, companionRig, linenDoor, linenDoorLeaf, linenDoorCollider, linenShelf, linenShelfCollider, lowerStoreDoor, lowerStoreDoorCollider,
+    companion, companionRig, linenDoor, linenDoorLeaf, linenDoorCollider, linenShelf, linenShelfCollider, lowerStoreDoor, c12Panel, c12Face, lowerStoreDoorCollider,
     materials: { wall, floor: corridorFloor, concrete, trim }
   };
 }

@@ -1,8 +1,8 @@
 {
-  "entities": 1465,
-  "meshes": 888,
+  "entities": 1467,
+  "meshes": 890,
   "materials": {
-    "(unnamed)": 72,
+    "(unnamed)": 73,
     "Backpack_gen": 1,
     "Body3_gen": 3,
     "Eye_gen": 1,
@@ -38,6 +38,7 @@
     "appliance": 2,
     "binMat": 1,
     "c12Cradle": 1,
+    "c12Face": 1,
     "cabinetMat": 1,
     "cabinetTopMat": 1,
     "capping": 58,
@@ -90,5 +91,5 @@
     "wardHousing": 20,
     "wood": 12
   },
-  "names": 87
+  "names": 88
 }

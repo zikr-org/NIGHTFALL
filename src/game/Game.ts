@@ -14,6 +14,7 @@ import { DefenseSystem } from "./systems/DefenseSystem";
 import { CheckpointSystem } from "./systems/CheckpointSystem";
 import { InventorySystem } from "./systems/InventorySystem";
 import { ChapterSystem } from "./systems/ChapterSystem";
+import { C12Call } from "./systems/C12Call";
 import { ENDING_LINE, ENDING_LINE_ALONE } from "./content/storyBeats";
 import { ObjectiveSystem } from "./systems/ObjectiveSystem";
 import { SoundscapeSystem } from "./systems/SoundscapeSystem";
@@ -289,6 +290,23 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     inventory?.refresh();
   };
 
+  /**
+   * The C-12 call. One state machine, one lit face, and the rule the ending depends on: the call
+   * goes dead when the exit door opens, on every path, whether or not he ever touched it.
+   */
+  const c12Warning = document.querySelector<HTMLElement>("#threat-warning");
+  const c12 = new C12Call(app, level.c12Panel, level.c12Face, {
+    ring: () => soundscape.playCue("c12-call"),
+    beepFirst: () => soundscape.playCue("c12-silence-first"),
+    beepFinal: () => soundscape.playCue("c12-silence-final"),
+    onRelit: () => {
+      if (!c12Warning) return;
+      c12Warning.hidden = false;
+      c12Warning.textContent = "النداء رجع لوحده";
+    },
+    isNear: () => player.getPosition().distance(level.c12Panel.getPosition()) < 9
+  });
+
   const stalkerAI = new StalkerAISystem(
     player,
     level.stalker,
@@ -346,7 +364,9 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
 
   interactions = new InteractionSystem(app, camera, player, level.pickups, (target) => {
     if (target.kind === "interactive") {
-      if (target.id === "linen-door") {
+      if (target.id === "c12-panel") {
+        c12.silence();
+      } else if (target.id === "linen-door") {
         openLinenDoor();
       } else if (target.id === "hide-wardrobe" || target.id === "hide-under-bed") {
         hiding?.toggle(target);
@@ -558,6 +578,12 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
         break;
       case "observation-chart":
         showStoryNote("ورقة مراقبة // عنبر C، سرير ٢", "سرير ٢ بيعتذر كل مرة ينده على الوردية. النهاردة اعتذر تلات مرات على النداء اللي هو مش عامله.\n\nطلب الباب يفضل مفتوح شوية، وقال إنه بيسمع حد بيعدّي في الممر وبيرجع، ومش عايز يقفل عليه.\n\nالساعة ٠٢:٤٠، السرير فاضي، والشرشفة مطوية، والباب مفتوح زي ما هو طلبه.");
+        break;
+      case "c12-handset":
+        showStoryNote(
+          "الغرفة C-12 // السماعة",
+          "رفعت السماعة. سمعت الأوضة اللي أنا واقف فيها، نفس صوت النور اللي بيطن.\n\nوبعدين سمعت نفسي بيتنفس. بس متأخر خطوة، زي حد بيرد ورايا."
+        );
         break;
       case "reception-log":
         showStoryNote("سجل مكالمات الاستقبال // محطة التمريض", "الخط الداخلي ٧ رن الساعة ٠٣:٠٥. الرقم ده في الممر، جنب العنابر، ومفيش عليه تليفون من سنة.\n\nرفعت السماعة، سمعت نفس. مفيش كلام، ومفيش صوت خلفية. النفس كان منتظم ومش متعب، وقريب من السماعة قوي، زي حد واقف جنبي مش في آخر الممر.\n\nبعدها بشوية، لمبة الممر اللي عند الرقم ده اشتغلت لوحدها، ووقفت لما اتكلمت.");
@@ -841,6 +867,10 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   };
 
   const updateGame = (dt: number): void => {
+    // The call ticks here rather than in the HUD refresh: it is time, not state, and the rule
+    // that ends it is checked in the same place so no escape path can miss it.
+    c12.update(dt);
+    if (escaped) c12.kill();
     hud.update();
     // The pause menu stops the simulation but not the HUD or the renderer.
     if (paused) return;

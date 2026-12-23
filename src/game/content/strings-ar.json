@@ -261,6 +261,12 @@
       ]
     },
     {
+      "text": "ارفع سماعة C-12",
+      "where": [
+        "src/game/scenes/GrayboxLevel.ts"
+      ]
+    },
+    {
       "text": "استخبى تحت السرير",
       "where": [
         "src/game/scenes/GrayboxLevel.ts"
@@ -320,6 +326,12 @@
       "text": "استني",
       "where": [
         "index.html"
+      ]
+    },
+    {
+      "text": "اسكت نداء C-12",
+      "where": [
+        "src/game/scenes/GrayboxLevel.ts"
       ]
     },
     {
@@ -1008,6 +1020,12 @@
       ]
     },
     {
+      "text": "النداء رجع لوحده",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
       "text": "الهوا اتغيّر",
       "where": [
         "src/game/systems/MonsterRoster.ts"
@@ -1519,6 +1537,12 @@
       "text": "رجّع الدايره. أزرق، أحمر، أخضر",
       "where": [
         "src/game/systems/ObjectiveSystem.ts"
+      ]
+    },
+    {
+      "text": "رفعت السماعة. سمعت الأوضة اللي أنا واقف فيها، نفس صوت النور اللي بيطن.\\n\\nوبعدين سمعت نفسي بيتنفس. بس متأخر خطوة، زي حد بيرد ورايا.",
+      "where": [
+        "src/game/Game.ts"
       ]
     },
     {
