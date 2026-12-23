@@ -58,6 +58,9 @@ const WALL_HEIGHT = 3.4;
  * end: a room whose walls still start at y 0 has a floor 3.2 m below its own skirting.
  */
 const UNDERCROFT_DROP = -3.2;
+
+/** The dropped storey's floor, for anything placed into it from outside the level builder. */
+export const UNDERCROFT_FLOOR_Y = UNDERCROFT_DROP;
 /**
  * The storey the room being built stands on. Zero everywhere the wards are; set to
  * UNDERCROFT_DROP around the block that builds a dropped room, so every box, wall, lintel and

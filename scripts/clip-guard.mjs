@@ -23,8 +23,14 @@
  *      the reason rather than the rule being loosened for everybody.
  *   2. a clip in which no channel moves - range under a millimetre or a milliradian on every
  *      channel. The clip exists, its name is right, and the rig does not move in it.
- *   3. a clip with fewer than ten moving channels. A creature whose limbs never move is a frozen
- *      rig, not a style: it needs more than a wrist and a jaw to read as alive.
+ *   3. a clip whose widest channel varies by less than AMPLITUDE_BAR over its whole duration. The
+ *      test used to be a count of moving channels, at least ten, which was calibrated on standing
+ *      creatures whose walk moves a dozen bones. Yassin's seated idle moves eight and his look-up
+ *      four, and both are right: a man breathing on a bed moves spine, chest, neck and head, and a
+ *      head turn moves neck and head. Counting channels measures how many bones a rig has, not
+ *      whether the clip does anything. Amplitude measures the thing the guard exists for: a clip
+ *      that does nothing has zero amplitude, and a held pose with a twitch below the bar is the
+ *      case worth catching.
  *   4. two clips identical across every channel they share - two names on one animation.
  *
  * A warning, not a failure: a locomotion clip (Idle, Shamble, Drag) that moves the legs. The
@@ -36,7 +42,7 @@
  * decode: reading their raw bufferViews gives garbage that reads as enormous motion, which is a
  * guard that would pass anything.
  *
- * Prints one line per file: check <file> clips <n> twoKey [names] frozen [names] thin [names]
+ * Prints one line per file: check <file> clips <n> twoKey [names] frozen [names] flat [names]
  * identical [pairs] legsInLocomotion [names]
  */
 import { NodeIO } from "@gltf-transform/core";
@@ -53,7 +59,14 @@ const LOCOMOTION = new Set(["Idle", "Shamble", "Drag"]);
 
 const IDENTICAL_EPSILON = 1e-4;
 const MOVING_EPSILON = 1e-3;
-const MIN_MOVING_CHANNELS = 10;
+/**
+ * How far the widest channel in a clip has to travel to count as animation: 2 cm, or 1.15 degrees
+ * of rotation. Below this a viewer cannot see the motion at the distances this game is played, so
+ * a clip that only reaches it is a held pose with a jitter in it. Measured against the shipped
+ * files: the six creatures' smallest widest-channel range is well above 0.2, Yassin's seated idle
+ * reaches 0.03 on its breathing and 0.09 on his look-up.
+ */
+const AMPLITUDE_BAR = 0.02;
 const LEG_PATTERN = /leg|thigh|shin|calf|foot|toe|ankle/i;
 
 const path = process.argv[2];
@@ -107,6 +120,7 @@ const clips = root.listAnimations().map((animation) => {
     everySamplerTwoKeys,
     channels,
     moving: moving.length,
+    amplitude: channels.reduce((worst, channel) => Math.max(worst, channel.range), 0),
     legMoving: moving.filter((channel) => LEG_PATTERN.test(channel.node)).length
   };
 });
@@ -114,9 +128,9 @@ const clips = root.listAnimations().map((animation) => {
 const allowedHolds = STATIC_HOLD.get(base) ?? new Set();
 const twoKey = clips.filter((clip) => clip.everySamplerTwoKeys && !allowedHolds.has(clip.name)).map((clip) => clip.name);
 const frozen = clips.filter((clip) => clip.moving === 0 && !allowedHolds.has(clip.name)).map((clip) => clip.name);
-const thin = clips
-  .filter((clip) => clip.moving > 0 && clip.moving < MIN_MOVING_CHANNELS && !allowedHolds.has(clip.name))
-  .map((clip) => `${clip.name}(${clip.moving})`);
+const flat = clips
+  .filter((clip) => clip.moving > 0 && clip.amplitude < AMPLITUDE_BAR && !allowedHolds.has(clip.name))
+  .map((clip) => `${clip.name}(${clip.amplitude.toFixed(3)})`);
 const legsInLocomotion = clips
   .filter((clip) => LOCOMOTION.has(clip.name) && clip.legMoving > 0)
   .map((clip) => `${clip.name}(${clip.legMoving})`);
@@ -143,7 +157,7 @@ for (let i = 0; i < clips.length; i += 1) {
 }
 
 console.log(`check ${base} clips ${clips.length} twoKey [${twoKey.join(" ")}] frozen [${frozen.join(" ")}] `
-  + `thin [${thin.join(" ")}] identical [${identical.join(" ") || "-"}] legsInLocomotion [${legsInLocomotion.join(" ")}]`);
+  + `flat [${flat.join(" ")}] identical [${identical.join(" ") || "-"}] legsInLocomotion [${legsInLocomotion.join(" ")}]`);
 
 if (twoKey.length) {
   console.error(`${base}: clip(s) ${twoKey.join(", ")} carry two keyframes on every sampler, which is one `
@@ -157,9 +171,11 @@ if (frozen.length) {
     + "on every one. The clip is there, the name is right, and the rig is frozen in it. A creature that does not "
     + "move is a frozen rig, not a style.");
 }
-if (thin.length) {
-  console.error(`${base}: clip(s) ${thin.join(", ")} move fewer than ${MIN_MOVING_CHANNELS} channels. The number in `
-    + "brackets is how many move. Enough to twitch a jaw is not enough to read as alive.");
+if (flat.length) {
+  console.error(`${base}: clip(s) ${flat.join(", ")} never move further than ${AMPLITUDE_BAR} - the number in brackets `
+    + "is the widest range any channel in that clip reaches. A clip that does nothing has zero amplitude; one that "
+    + "reaches only a couple of centimetres is a held pose with a jitter in it, which is the same thing to a player. "
+    + "If a clip is deliberately a still hold, list it in STATIC_HOLD with the reason.");
 }
 if (identical.length) {
   console.error(`${base}: clip pair(s) ${identical.join(", ")} are identical across every channel they share - `
@@ -170,4 +186,4 @@ if (legsInLocomotion.length) {
   console.warn(`[clips] ${base}: locomotion clip(s) ${legsInLocomotion.join(", ")} move leg channels. Fine for the `
     + "six shambling creatures; wrong for a figure that is meant to close on the player without walking.");
 }
-if (twoKey.length || frozen.length || thin.length || identical.length) process.exit(1);
+if (twoKey.length || frozen.length || flat.length || identical.length) process.exit(1);

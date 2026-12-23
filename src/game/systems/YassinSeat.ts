@@ -1,0 +1,80 @@
+import * as pc from "playcanvas";
+
+import { YASSIN_CLIPS, YASSIN_IDLE_CLIP, YASSIN_MODEL_URL, yassinSeatY } from "./YassinRig";
+
+/**
+ * Yassin, seated on the one made-up bed in the lower store.
+ *
+ * The room the story describes has had nobody in it: the door is disabled and its collider
+ * parked outside the level, so the player never sees the man Lilian speaks to by name. This puts
+ * the body in the room. It opens no door and changes no objective - whether the door opens is a
+ * decision above this file.
+ *
+ * The bed is LowerStore_Bed_MadeUp at (-6.8, -52.3): the only one in the store with a sheet and
+ * a pillow, which is what makes the note's "the last bed" literally true. Its mattress is a
+ * 0.94 x 0.14 x 1.95 box centred at y 0.57 above the store floor, so its top is 0.64 and its +X
+ * face is at x -6.33. He sits on that edge, facing the door at (-2.52, -50.8).
+ */
+
+/** The made-up bed's mattress, in the store's own coordinates, before the storey cursor. */
+const BED = { edgeX: -6.33, z: -52.3, mattressTop: 0.64 };
+
+/** The door he faces, so the yaw is computed from the geometry rather than typed in. */
+const DOOR = { x: -2.52, z: -50.8 };
+
+export interface YassinSeat {
+  root: pc.Entity | null;
+}
+
+export function placeYassin(app: pc.Application, floorY: number): YassinSeat {
+  const seat: YassinSeat = { root: null };
+  if (!YASSIN_MODEL_URL) return seat;
+
+  const root = new pc.Entity("Yassin");
+  app.root.addChild(root);
+
+  app.assets.loadFromUrl(YASSIN_MODEL_URL, "container", (error, asset) => {
+    if (error || !asset?.resource) {
+      console.warn(`[yassin] ${YASSIN_MODEL_URL} failed to load; the room stays empty`, error);
+      return;
+    }
+    const container = asset.resource as pc.ContainerResource;
+    const model = container.instantiateRenderEntity();
+    model.name = "Yassin_Model";
+    root.addChild(model);
+
+    const dx = DOOR.x - BED.edgeX;
+    const dz = DOOR.z - BED.z;
+    // A node faces -Z, so the yaw that turns -Z onto (dx, dz) is atan2(-dx, -dz).
+    const yaw = (Math.atan2(-dx, -dz) * 180) / Math.PI;
+    root.setPosition(BED.edgeX, floorY + yassinSeatY(BED.mattressTop), BED.z);
+    root.setEulerAngles(0, yaw, 0);
+
+    model.addComponent("anim", { activate: true });
+    const anim = model.anim as pc.AnimComponent;
+    const names: string[] = [];
+    for (const clip of container.animations) {
+      const track = clip.resource as pc.AnimTrack;
+      const name = track?.name || clip.name;
+      anim.assignAnimation(name, track);
+      names.push(name);
+    }
+    for (const required of YASSIN_CLIPS) {
+      if (!names.includes(required)) console.warn(`[yassin] ${YASSIN_MODEL_URL} has no "${required}" clip; names: ${names.join(", ") || "none"}`);
+    }
+    if (names.includes(YASSIN_IDLE_CLIP)) anim.baseLayer?.play(YASSIN_IDLE_CLIP);
+
+    let instances = 0;
+    model.forEach((node) => {
+      const entity = node as pc.Entity;
+      if (entity.render?.meshInstances) instances += entity.render.meshInstances.length;
+    });
+    seat.root = root;
+    console.info(
+      `[yassin] seated at (${BED.edgeX.toFixed(2)}, ${(floorY + yassinSeatY(BED.mattressTop)).toFixed(3)}, ${BED.z}) ` +
+        `yaw ${yaw.toFixed(1)} deg, ${instances} mesh instance(s), clips ${names.join(", ") || "none"}`
+    );
+  });
+
+  return seat;
+}

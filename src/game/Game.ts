@@ -1,6 +1,7 @@
 import * as pc from "playcanvas";
 import { GAME_CONFIG } from "./config";
-import { CONTROL, createGrayboxLevel } from "./scenes/GrayboxLevel";
+import { CONTROL, UNDERCROFT_FLOOR_Y, createGrayboxLevel } from "./scenes/GrayboxLevel";
+import { placeYassin } from "./systems/YassinSeat";
 import { BlackoutSystem } from "./systems/BlackoutSystem";
 import { FlashlightSystem } from "./systems/FlashlightSystem";
 import { HidingSystem } from "./systems/HidingSystem";
@@ -137,6 +138,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   app.scene.fog.end = GAME_CONFIG.fogEnd;
 
   const level = createGrayboxLevel(app);
+  placeYassin(app, UNDERCROFT_FLOOR_Y);
   dressHospital(app, level);
   // The corridor shell: modular walls, door sets, ceiling grid and signage.
   console.info("[arch] build start");
