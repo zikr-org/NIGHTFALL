@@ -110,6 +110,8 @@ export class AudioEngine {
   /** The two convolvers the tail alternates between, and the gain that decides which is live. */
   private readonly spaces: { node: ConvolverNode; gain: GainNode }[] = [];
   private spaceValue: ReverbSpace = "corridor";
+  /** 1 normally, less when the wind in the garage is covering the creatures. */
+  private creatureMaskValue = 1;
   private spaceIndex = 0;
   private readonly impulses = new Map<ReverbSpace, AudioBuffer>();
   private noiseBuffer: AudioBuffer | null = null;
@@ -206,6 +208,30 @@ export class AudioEngine {
     if (!this.limiter) return false;
     this.limiter.connect(node);
     return true;
+  }
+
+  /**
+   * Scale the creature bus. The wind at the garage shutter masks the player, and masking works
+   * both ways: while it is blowing, the things that are coming are harder to hear. This is the
+   * only bus it touches - his own sounds and the building's ambient are not covered by weather.
+   */
+  setCreatureMask(scale: number): void {
+    const ctx = this.ctx;
+    const channel = this.channels.get("monsters");
+    const clamped = Math.max(0, Math.min(1, scale));
+    this.creatureMaskValue = clamped;
+    if (!ctx || !channel) return;
+    // Cancel first: an earlier ramp to a different target would otherwise win, which is how the
+    // mask read 0.5 while the bus still measured 0.8.
+    const param = channel.gain.gain;
+    const now = ctx.currentTime;
+    param.cancelScheduledValues(now);
+    param.setValueAtTime(param.value, now);
+    param.linearRampToValueAtTime(AUDIO_MIX.buses.monsters * clamped, now + 0.3);
+  }
+
+  get creatureMask(): number {
+    return this.creatureMaskValue;
   }
 
   /** Which room the tail is currently shaped like. */

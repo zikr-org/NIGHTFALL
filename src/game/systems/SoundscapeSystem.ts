@@ -62,6 +62,15 @@ export class SoundscapeSystem {
   }
 
   /**
+   * The garage wind covering the creatures. The story rule is that the wind masks the player and
+   * that masking works both directions, so while the shutter is open and he is standing in it,
+   * the creature bus sits at half.
+   */
+  setWindMasking(active: boolean): void {
+    this.engine.setCreatureMask(active ? 0.5 : 1);
+  }
+
+  /**
    * Hand the room tail over to another room. Safe to call every frame: the engine ignores a
    * room he is already in, and crossing a doorway cross-fades rather than cutting the tail.
    */

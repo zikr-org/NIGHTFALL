@@ -56,6 +56,9 @@ import { DEBUG_READOUTS } from "./debug";
  *   drop           - how far below the landing the flight ends, in metres
  *   door           - the sealed fire door at the top
  */
+/** The garage wind: the room and the corridor between the shutter and the laundry door. */
+export const WIND_ZONE = { minX: -14.5, maxX: 2.0, minZ: -30.5, maxZ: -17.5 };
+
 export const STAIRWELL = {
   // From the environment agent, 22 Dec: the landing is up at 1.40 m, the flight descends east
   // toward the service corridor in eight risers of 0.175 over treads of 0.28, and the sealed
@@ -865,6 +868,12 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     const playerPosition = player.getPosition();
     chapters.update(dt, playerPosition.x, playerPosition.z);
     soundscape.update(dt, stalkerState, playerHidden, controller.isRunning, dhikr.fearLevel, breath);
+    // The garage wind masks him, and masking works both ways: while it is blowing he hears less
+    // of what is coming. The zone and the shutter state both come from `inWind` above, which the
+    // interactive shutter already gates, so the mask follows the shutter leaf rather than a
+    // constant. nf-wind-mask was cut against c1cffec, where the shutter was static geometry and
+    // it carried SHUTTER_OPEN for this line; that constant is gone and this reads the real state.
+    soundscape.setWindMasking(inWind(player.getPosition()));
     // Fear crossing a line is a sound event, not a HUD change: he hears it before he reads it.
     for (const step of FEAR_STEPS) {
       if (previousFear < step.at && dhikr.fearLevel >= step.at) soundscape.playCue(step.cue);
