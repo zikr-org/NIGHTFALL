@@ -72,6 +72,14 @@ const snapshot = () => page.evaluate(() => {
     hiding: Boolean(nf.hiding?.isHidden),
     // The call's own state, read off the panel's face rather than a flag: lit means the material
     // is at full emissive, dead means it is at zero. That is the thing the player sees.
+    // A checkpoint's only effect is a save, so the save is what to read. The key and the id it
+    // holds come from CheckpointSystem; a checkpoint that writes nothing is a dead beat.
+    checkpoint: (() => {
+      try {
+        const raw = window.localStorage.getItem("nightfall.checkpoint.v1");
+        return raw ? String(JSON.parse(raw).id ?? raw).slice(0, 40) : "";
+      } catch { return ""; }
+    })(),
     stalker: nf.stalkerAI?.currentState ?? "?",
     stalkerDistance: (() => {
       const s = nf.stalkerRoot?.getPosition();
@@ -177,7 +185,10 @@ for (let pass = 1; pass <= passes; pass++) {
     }, p.pos, p.id).catch((error) => { errors.push(`drive ${p.id}: ${error.message}`); return null; });
     await new Promise((r) => setTimeout(r, 220));
     const after = await snapshot();
-    const changed = Object.keys(after).filter((k) => after[k] !== before[k] && k !== "steps");
+    // The stalker's state and distance move because the player moved, not because the beat fired,
+    // so they are recorded but never credited to a beat.
+    const NOISE = new Set(["steps", "stalker", "stalkerDistance"]);
+    const changed = Object.keys(after).filter((k) => after[k] !== before[k] && !NOISE.has(k));
     const stepsChanged = after.steps !== before.steps;
     const key = p.id;
     const record = verdicts.get(key) ?? { id: p.id, prompt: p.prompt, firedIn: [], observables: new Set() };
@@ -222,10 +233,6 @@ for (const r of fired) {
 // A beat that changes nothing can be correct. These are stated in the output rather than left as
 // misses, because "no effect at full health" is a fact and a MISS is a suspicion.
 const NO_OP_REASON = {
-  "checkpoint-start": "save only - the observable is localStorage, not read here",
-  "checkpoint-security": "save only - the observable is localStorage, not read here",
-  "checkpoint-service": "save only - the observable is localStorage, not read here",
-  "checkpoint-undercroft": "save only - the observable is localStorage, not read here",
   "power-blue": "registers only - the circuit flag moves on the third switch",
   "power-red": "registers only - the circuit flag moves on the third switch"
 };
