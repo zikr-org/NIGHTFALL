@@ -52,10 +52,28 @@ fs.mkdirSync(DIR, { recursive: true });
 const rows = [];
 for (const room of ROOMS.filter((r) => ONLY.length === 0 || ONLY.includes(r.name))) {
   const file = path.join(DIR, `bg-${room.name}.png`);
-  execFileSync(process.execPath, ["scripts/shot-arch.mjs", `bg-${room.name}`, SETUP, room.pose, "160x90"], {
-    stdio: "inherit",
-    env: { ...process.env, SHOT_PORT: PORT, SHOT_OUT: DIR }
-  });
+  // One retry, and only for the failure we understand: shot-arch can lose its frame to a Chrome
+  // that is still starting up behind the last one, which throws "Attempted to use detached Frame".
+  // It is not the game reloading - measured separately, the game stays on one navigation through the
+  // garage pose and loses no WebGL context - so a second attempt on a fresh browser is the right fix
+  // and a third would be hiding something. If the shot fails twice, the room fails.
+  let attempt = 0;
+  for (;;) {
+    attempt += 1;
+    try {
+      execFileSync(process.execPath, ["scripts/shot-arch.mjs", `bg-${room.name}`, SETUP, room.pose, "160x90"], {
+        stdio: "inherit",
+        env: { ...process.env, SHOT_PORT: PORT, SHOT_OUT: DIR }
+      });
+      break;
+    } catch (error) {
+      if (attempt >= 2) throw error;
+      console.log(`[rooms] ${room.name}: shot failed (${String(error.message).slice(0, 60)}), retrying once`);
+      // Chrome from the failed attempt is still exiting. Launching the next one on top of it is what
+      // produces the detached frame in the first place, so wait for it rather than racing it.
+      execFileSync(process.execPath, ["-e", "setTimeout(() => {}, 2500)"]);
+    }
+  }
   const { data, info } = await sharp(file).removeAlpha().raw().toBuffer({ resolveWithObject: true });
   let magenta = 0;
   for (let i = 0; i < data.length; i += info.channels) {
