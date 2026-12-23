@@ -168,7 +168,12 @@ export class MonsterVoices {
       }
       // Makeup for distance, so a creature across the corridor is still a creature.
       const level = VOICE_LEVEL[state.id] ?? VOICE_LEVEL.zombie;
-      const makeup = Math.min(60, level * (1 + Math.max(0, state.distance - 5) * 0.12));
+      // Distance makeup, capped. Uncapped it grows without limit - at 32 m it was 4.2x, which
+      // cancelled the panner's falloff completely: measured, every creature sat 6-15 dB above the
+      // room bed at 32 m and about the same at 4 m, so the player could hear that something was
+      // coming and had no idea how far away it was. A cap of 2.2x keeps a creature across the
+      // corridor audible while leaving the corridor a gradient to hear.
+      const makeup = Math.min(60, level * (1 + Math.min(2.2, Math.max(0, state.distance - 5) * 0.12)));
       channel.gain.gain.setTargetAtTime(makeup, now, 0.4);
       // Gate the whole channel, not just the drone: being watched has to be silence, not quiet,
       // and a gate on one layer leaves the others audible.
