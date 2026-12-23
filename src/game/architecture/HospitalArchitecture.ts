@@ -1183,7 +1183,10 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
       lamp.addComponent("light", {
         type: "point",
         color: new pc.Color(0.78, 0.86, 1),
-        intensity: 0.35,
+        // 0.26, from 0.35, with the level's own CeilingLight_* taken to 0.45 in HospitalLighting:
+        // together that is the 0.75 scale in the measurement there, where the torch stops being a
+        // detail on an already-lit corridor and starts being the thing that shows you what is ahead.
+        intensity: 0.26,
         range: 9,
         castShadows: false
       });

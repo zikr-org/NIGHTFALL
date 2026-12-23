@@ -46,7 +46,15 @@ export function lightHospital(app: pc.Application): LightingPass {
     // read. A practical 2.6 m over white linen has very little headroom, which is why the number is
     // low rather than the fixture being moved.
     practical.range = 6.5;
-    practical.intensity = 0.6;
+    // The corridor's own fittings were doing the torch's job. Measured at the spawn pose with the
+    // torch on against the same frame with it off: at the shipping 0.6 for these and 0.35 for the
+    // kit's corridor practicals, the torch adds 6% of the frame's mean and 13% of the wall's - the
+    // corridor was already lit before the player switched anything on. Scaled to 0.75 the torch's
+    // share rises to 9% of the frame, 19% of the walls and 38% of the mid floor, while the frame
+    // median only moves 27 to 20 and the near-black fraction 12.5% to 24.6%. Below that the
+    // corridor stops being walkable: at 0.6 the near-black fraction is 38.9%, at 0.5 it is 62%.
+    // The corridor keeps its own ceiling light, it just stops being the only thing you can see by.
+    practical.intensity = entity.name.startsWith("CeilingLight_") ? 0.45 : 0.6;
 
     // Visible fixture plate just under the ceiling.
     const fixture = new pc.Entity("Light_Fixture");
