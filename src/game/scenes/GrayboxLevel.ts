@@ -1449,6 +1449,12 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   pickups.push(
     { id: "c12-panel", entity: c12Panel, prompt: "اسكت نداء C-12", radius: 1.15, kind: "interactive" },
     addPickup(
+      app, "Story_GarageNote", "garage-note",
+      new pc.Vec3(-13.7, UNDERCROFT_DROP + 1.5, -22.9), new pc.Vec3(0.24, 0.035, 0.3),
+      material(new pc.Color(0.7, 0.66, 0.5)), new pc.Color(0.72, 0.58, 0.28),
+      "اقرا ورقة الجراج", 1.0
+    ),
+    addPickup(
       app, "Story_C12Handset", "c12-handset",
       new pc.Vec3(8.45, 1.12, -10.6), new pc.Vec3(0.1, 0.26, 0.14),
       material(new pc.Color(0.16, 0.16, 0.17)), new pc.Color(0.72, 0.58, 0.28),

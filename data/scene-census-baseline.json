@@ -1,8 +1,8 @@
 {
-  "entities": 1578,
-  "meshes": 999,
+  "entities": 1579,
+  "meshes": 1000,
   "materials": {
-    "(unnamed)": 75,
+    "(unnamed)": 76,
     "Backpack_gen": 1,
     "Body3_gen": 3,
     "Eye_gen": 1,

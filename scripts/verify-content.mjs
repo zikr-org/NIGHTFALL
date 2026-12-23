@@ -512,6 +512,10 @@ assert.ok(game.includes("* (inWind(player.getPosition()) ? 0.6 : 1)"), "The wind
 
 // The generator cut is the one supernatural event the night rests on, and two documents assert it.
 // It fires once, on speech, and the voice bus is the input rather than a key.
+// The fighter's reason. A creature with a room and a territory still needs a document in that
+// room that explains why it is there, which is the rule the other four already meet.
+assert.ok(level.includes('"Story_GarageNote"'), "The garage has no document explaining the fighter.");
+assert.ok(game.includes("الجراج // القاطع"), "The garage note is missing its Arabic title.");
 assert.ok(game.includes("powerCutFired") && game.includes("voice.isSpeaking") && game.includes("inCutZone(player.getPosition())"), "The generator cut must fire on speech, and only where a dip reads as his voice.");
 assert.ok(voicePlayer.includes("get isSpeaking"), "The voice player must be able to say whether anything is speaking.");
 assert.ok(game.includes("ambience.setPower(false)") && game.includes("ambience.setPower(true)"), "The cut must put the power out and bring it back.");
