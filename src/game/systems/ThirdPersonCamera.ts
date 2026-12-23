@@ -43,6 +43,24 @@ export class ThirdPersonCamera {
   private rigFade = 1;
   /** Last boom length, for tests and the pose sweep. */
   private boomValue = 0;
+  /**
+   * Last frame's collision answer, for the boom probe in scripts/camera-boom-sim.mts.
+   *
+   * Read-only telemetry: nothing in update() reads it back, so it cannot change behaviour. It is
+   * here because the camera's decisions are otherwise invisible from outside the class, and a
+   * probe that cannot see why the boom shortened can only describe the symptom.
+   */
+  readonly trace = {
+    allowed: 0,
+    length: 0,
+    targetScale: 1,
+    boomScale: 1,
+    easedBlocked: false,
+    shrinking: false,
+    roomYaw: 0,
+    roomFlatten: 1,
+    hit: null as number | null
+  };
   /** How far the shoulder slide is actually applied, 0..1, after the walls have their say. */
   private shoulderValue = 0;
   /** Rig opacity while a blocked collapse is being cut, 1 = not involved. */
@@ -194,14 +212,32 @@ export class ThirdPersonCamera {
     const shrinking = targetScale < this.boomScale;
     const rate = shrinking ? GAME_CONFIG.cameraCollapseRate : GAME_CONFIG.cameraReturnRate;
     const eased = this.boomScale + (targetScale - this.boomScale) * (1 - Math.exp(-rate * dt));
-    const easedBlocked = shrinking && eased > targetScale && !this.isClearAt(this.direction, eased * length);
+    // The eased boom may not be longer than the wall allows, and the test is against the wall
+    // distance, not against whether the eased point happens to be inside a box. It used to be the
+    // endpoint test, which passes whenever the eased point is on the FAR side of the wall - and
+    // that is how the camera spent the first frames of a collapse in the next room, looking
+    // through geometry. Measured in scripts/camera-boom-sim.mts: boom 3.69 m with a wall 1.5 m
+    // behind the player, camera beyond the wall, for about five frames.
+    const easedBlocked = shrinking && eased * length > allowed + 1e-3;
     this.boomScale = easedBlocked ? targetScale : eased;
-    if (easedBlocked) {
+    if (easedBlocked && this.boomScale * length < GAME_CONFIG.cameraRigFadeStart + GAME_CONFIG.cameraClampFadeSlack) {
       // The wall is between the old and the new boom, so the camera has to cut. Start the rig
-      // fade on this exact frame, not near it: this is the frame the view jumps.
+      // fade on this exact frame, not near it: this is the frame the view jumps. Only when the
+      // cut lands the camera close enough to fill the frame with the body, though: a cut that
+      // leaves the camera 1.3 m back does not need the player to disappear, and hiding him there
+      // is the worse fault. He must never be blind.
       this.clampCount += 1;
       this.clampHold = GAME_CONFIG.cameraClampFadeHold;
     }
+
+    this.trace.allowed = allowed;
+    this.trace.length = length;
+    this.trace.targetScale = targetScale;
+    this.trace.boomScale = this.boomScale;
+    this.trace.easedBlocked = easedBlocked;
+    this.trace.shrinking = shrinking;
+    this.trace.roomYaw = this.roomYaw;
+    this.trace.roomFlatten = this.roomFlatten;
 
     this.lookPoint.copy(this.lookAt);
     const boomLength = length * this.boomScale;
@@ -274,6 +310,7 @@ export class ThirdPersonCamera {
   private clearanceAlong(direction: pc.Vec3, length: number): number {
     let allowed = length;
     const hit = raycastBoxes(this.lookAt, direction, length + GAME_CONFIG.cameraCollisionPadding, this.colliders);
+    this.trace.hit = hit;
     if (hit !== null) allowed = Math.min(allowed, hit - GAME_CONFIG.cameraCollisionPadding);
 
     const fanHeight = GAME_CONFIG.cameraOcclusionFanHeight;
@@ -315,16 +352,6 @@ export class ThirdPersonCamera {
       else high = mid;
     }
     return low;
-  }
-
-  /** True when the boom at this distance would land the camera clear of every collider. */
-  private isClearAt(direction: pc.Vec3, distance: number): boolean {
-    const point = this.clearProbe;
-    point.copy(this.lookAt);
-    point.x += direction.x * distance;
-    point.y += direction.y * distance;
-    point.z += direction.z * distance;
-    return this.isClear(point);
   }
 
   /** True when a point keeps the camera's own clearance from every collider. */

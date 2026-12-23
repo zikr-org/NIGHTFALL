@@ -34,7 +34,7 @@ export const GAME_CONFIG = {
   /** How quickly the camera's look point catches up with the player. */
   cameraFollowRate: 14,
   /** How quickly the boom returns to full length once geometry clears. */
-  cameraReturnRate: 3.5,
+  cameraReturnRate: 8,
   /**
    * How quickly the boom shortens when geometry intrudes, in blend units per second. Fast enough
    * that it is out of the way, slow enough that a doorway collapse reads as ducking rather than a
@@ -52,6 +52,15 @@ export const GAME_CONFIG = {
   cameraClampFadeRate: 25,
   cameraClampFadeHold: 0.45,
   cameraClampRecoverRate: 5,
+  /**
+   * How much room beyond the rig-fade threshold a blocked cut may still fade the rig out in.
+   *
+   * A cut that leaves the camera this close to the fade threshold is a cut that fills the frame
+   * with the body, so the body goes. A cut that leaves the camera further back than this does not
+   * hide him: at 1.3 m he is a whole person on screen, and making him invisible there is a worse
+   * fault than the cut itself. Measured before this existed: rigOpacity 0.010 at a 1.34 m boom.
+   */
+  cameraClampFadeSlack: 0.1,
   /** Height above the player's origin that the camera looks at. */
   cameraPivotHeight: 0.8,
   /** Extra boom length at a full run. */
