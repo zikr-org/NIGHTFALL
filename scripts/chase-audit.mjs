@@ -122,7 +122,9 @@ console.log(`[chase] LETHAL: stood still at ${afterStand.d}m, health ${hpBefore}
 // 2. ESCAPABLE
 await page.evaluate(() => { const nf = window.__nightfall; const p = nf.player.getPosition(); nf.player.setPosition(p.x, p.y, p.z + 18); });
 let brokeAt = null;
-for (let i = 0; i < 6; i++) {
+// The chase-break needs 3.2 game seconds of lost sight, and in this rig a wall-clock second can be
+// a fraction of a game second, so this waits longer than the rule needs rather than exactly as long.
+for (let i = 0; i < 14; i++) {
   await new Promise((r) => setTimeout(r, 800));
   const row = await read();
   if (row.state === "search" || row.state === "patrol") { brokeAt = row; break; }
