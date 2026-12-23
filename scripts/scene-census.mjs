@@ -103,6 +103,11 @@ if (!finished) {
 }
 console.log("[census] shell ready");
 
+// Count with every creature loaded. Deferred models add their own hierarchies when they arrive,
+// so a count taken at spawn measures where the player is standing rather than what the build is.
+await page.evaluate(() => { window.__nightfall?.monsters?.loadAll?.(); }).catch(() => {});
+await new Promise((r) => setTimeout(r, 12000));
+
 const census = await page.evaluate(() => {
   const app = window.__nightfall.app;
   const all = [];

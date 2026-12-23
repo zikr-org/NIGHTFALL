@@ -128,6 +128,15 @@ export class MonsterDirector {
     }
   }
 
+  /**
+   * Load every creature now. For the census: the scene's entity count depends on how many models
+   * have been parsed, so a count taken wherever the player happens to stand is not a measurement
+   * of the build. Counting with everything loaded makes the number the build's, not the pose's.
+   */
+  loadAll(): void {
+    for (const entry of this.runtime) this.models.ensureLoaded(entry.definition.id);
+  }
+
   update(dt: number): void {
     this.loadNearby();
     this.elapsed += dt;
