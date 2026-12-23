@@ -90,12 +90,34 @@ for (let i = 0; i < 60 && !interest; i++) {
 if (!interest) { console.error("[chase] FAIL he never took an interest in a player who walked into his room with the gate open"); await browser.close(); server.close(); process.exit(2); }
 console.log(`[chase] he takes an interest: state ${interest.state} at ${interest.d}m`);
 
-// 1. LETHAL: stand still at close range.
+// Stand in front of him, not wherever the walk happened to end: the attack needs line of sight, and
+// a player behind his back is not a fair test of whether he is dangerous.
+await page.evaluate(() => {
+  const nf = window.__nightfall;
+  const s = nf.stalkerRoot.getPosition();
+  const fwd = nf.stalkerRoot.forward;
+  nf.player.setPosition(s.x + fwd.x * 3, s.y - 0.05, s.z + fwd.z * 3);
+});
+await new Promise((r) => setTimeout(r, 600));
+
+// 1. LETHAL: stand still at close range. The wait is in game seconds, not wall clock: this rig
+// renders in software, so a wall-clock second can be a fraction of a game second, and a body that
+// needs three seconds to close three metres never gets them.
 const hpBefore = (await read()).hp;
-for (let i = 0; i < 6; i++) { await new Promise((r) => setTimeout(r, 800)); }
-const afterStand = await read();
+// Frames, not seconds: this rig renders in software, so wall clock and game time diverge badly.
+// app.stats.frame is the engine's own count of frames drawn.
+const clock = () => page.evaluate(() => Number(window.__nightfall.app.stats?.frame?.frame ?? 0)).catch(() => 0);
+const gameStart = await clock();
+let afterStand = await read();
+for (let i = 0; i < 60; i++) {
+  await new Promise((r) => setTimeout(r, 400));
+  afterStand = await read();
+  if (afterStand.hp < hpBefore) break;
+  if ((await clock()) - gameStart > 240) break;
+}
+const frames = (await clock()) - gameStart;
 const hurt = hpBefore - afterStand.hp;
-console.log(`[chase] LETHAL: stood still 4.8 s at ${afterStand.d}m, health ${hpBefore} -> ${afterStand.hp} (${hurt > 0 ? "hurt" : "NO DAMAGE"})`);
+console.log(`[chase] LETHAL: stood still at ${afterStand.d}m, health ${hpBefore} -> ${afterStand.hp} (${hurt > 0 ? "hurt" : "NO DAMAGE"})`);
 
 // 2. ESCAPABLE
 await page.evaluate(() => { const nf = window.__nightfall; const p = nf.player.getPosition(); nf.player.setPosition(p.x, p.y, p.z + 18); });
