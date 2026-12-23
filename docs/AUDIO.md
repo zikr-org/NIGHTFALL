@@ -43,6 +43,38 @@ distance travelled, so the cadence follows walk and sprint and stops when he sto
 | generator | the diesel set; sputters when the substation is down, runs when it is up |
 | vestibule | sign buzz, wind through the door |
 
+### Room level, and the air layer
+
+The beds were authored at different amplitudes and never compared, so the rooms were 8 dB apart
+from each other: the corridor nearly silent, the generator room shouting. Each room now carries a
+`ROOM_TRIM` - one number, solved rather than guessed - applied to everything a room is made of
+except its air.
+
+Solved in one pass from two measured components per room: the low content below 700 Hz, which the
+trim touches, and the air, which it does not. Target -14.1 dBFS rms at the room's own bus, which
+is about -30 at the master tap once the ambience bus gain is applied, with the laundry and the
+generator allowed 3 dB more because they are machine rooms. Measured after solving, from a second
+process on a second server: ward -14.3, corridor -14.6, service -14.1, undercroft -14.0, laundry
+-11.6, records -14.2, control -14.5, generator -11.5, vestibule -14.1. Every room within 0.5 dB of
+its target and the spread across nine rooms 3.1 dB. Quote 3.1 and 0.5, not 3 and 0.3.
+
+The air is deliberately outside the trim. Every bed is built from 40-520 Hz drones, water and hum,
+and a phone speaker rolls off below about 500 Hz: modelled on the user's handset the room floor
+fell 23 dB below the full-range floor and the building went quiet between creatures. Each room
+therefore has two air bands a few semitones apart, drifting at different rates, in the band a
+handset reproduces. Taking them down with the low content would buy a limiter reading at the cost
+of the room, which is why they bypass the trim.
+
+One measurement limit, recorded so nobody reads a solved number where there is not one: the
+component probe lowpasses at 700 Hz to separate low content from air, and the vestibule's air bands
+are at 650 and 1050 Hz, so its air component reads as silence. Its total is correct and its trim
+was solved from the full-band delta. The vestibule is the one room whose air has not been measured
+directly.
+
+Room tone is not what the master tap measures at idle. Muting the ambience bus changes the tap's
+rms by 0.6 dB, because the creature channels and the player's own layers dominate it. See section
+13 for what that cost before it was found.
+
 ## 4. The creatures
 
 `MonsterVoices.ts` is the procedural layer for movement and presence: six different sound
