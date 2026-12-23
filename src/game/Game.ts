@@ -649,12 +649,24 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
         if (companion.isPresent) {
           yassinFound = true;
           companionVoice.say("yassin");
-          level.lowerStoreDoor.enabled = false;
-          level.lowerStoreDoor.setPosition(0, -40, 0);
-          // The collider is a plain {min, max} record in a static array: disabling the entity and
-          // moving it does not move the box the player is stopped by. Same treatment the linen
-          // door gets - park the bounds far outside the level rather than leaving an invisible
-          // door in the opening of the room the player has just been let into.
+          // THE DOOR OPENS. It used to be disabled, moved away and its collider parked outside
+          // the level, so that nobody had to look at an empty room - and the room is not empty
+          // any more. Every trigger above is unchanged: the line, the note, the flag.
+          //
+          // The leaf is a box centred on its own origin, so swinging it means moving that centre
+          // round the hinge rather than rotating in place. Hinge is the far jamb at z -51.375.
+          const hingeZ = -51.375;
+          const swing = (100 * Math.PI) / 180;
+          const offsetZ = -50.8 - hingeZ;
+          level.lowerStoreDoor.setPosition(
+            -2.52 + offsetZ * Math.sin(swing),
+            1.2,
+            hingeZ + offsetZ * Math.cos(swing)
+          );
+          level.lowerStoreDoor.setEulerAngles(0, 100, 0);
+          // The collider is a plain {min, max} record in a static array: moving the entity does not
+          // move the box the player is stopped by, so it is parked outside the level exactly as the
+          // linen door's is. What changes is that the doorway itself is now walkable.
           level.lowerStoreDoorCollider.min.set(0, -100, 0);
           level.lowerStoreDoorCollider.max.set(0, -99, 0);
           showStoryNote(

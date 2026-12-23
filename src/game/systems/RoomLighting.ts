@@ -28,6 +28,7 @@ export type RoomId =
   | "generator"
   | "vestibule"
   | "linen"
+  | "lowerstore"
   | "garage";
 
 export interface RoomLight {
@@ -73,6 +74,11 @@ export const ROOM_LIGHTS: Record<RoomId, RoomLight> = {
   generator: { lit: false, fittingIntensity: 0.18, panelEmissive: 0.05, fittingRange: 13 },
   vestibule: { lit: false, fittingIntensity: 0.2, panelEmissive: 0.06, fittingRange: 13 },
   linen: { lit: false, fittingIntensity: 0.14, panelEmissive: 0.03, fittingRange: 13 },
+  // The lower store, where the ending is. It had no row at all, so it inherited the linen store's
+  // through roomForName - a room with no fitting in it and a man on the last bed whom nobody could
+  // see from the door. One lamp, warm, close to the bed and not to the room: he should be a shape
+  // at the far end of a dark room, not a lit exhibit, and the torch should not be what finds him.
+  lowerstore: { lit: false, fittingIntensity: 0.34, panelEmissive: 0.05, fittingRange: 5 },
   // The garage had no row at all, and `roomForName` falls through to the corridor for anything it does
   // not recognise - so the room the player is chased through was being lit to the corridor's values,
   // which after the corridor's own contrast cut are 0.24 over 8 m. Measured from inside at eye height
@@ -102,6 +108,7 @@ export function roomForName(name: string): RoomId {
   if (key.includes("control")) return "control";
   if (key.includes("generator")) return "generator";
   if (key.includes("vestibule") || key.includes("exit")) return "vestibule";
+  if (key.includes("lowerstore")) return "lowerstore";
   if (key.includes("linen") || key.includes("store")) return "linen";
   if (key.includes("garage")) return "garage";
   // Explicit rather than inherited: the service passage is its own room, because it is a stair and a

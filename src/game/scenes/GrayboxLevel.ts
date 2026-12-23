@@ -1481,6 +1481,22 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   addBed(app, "LowerStore_Bed_MadeUp", -6.8, -52.3, frame, storeSheet, colliders);
   addBox(app, "LowerStore_Bed_MadeUp_Pillow", new pc.Vec3(-7.28, 0.68, -52.3), new pc.Vec3(0.44, 0.16, 0.7), storeSheet);
   addBox(app, "LowerStore_Bed_MadeUp_Blanket", new pc.Vec3(-6.45, 0.66, -52.3), new pc.Vec3(0.9, 0.1, 1.85), material(new pc.Color(0.36, 0.33, 0.28), 1, "fabric"));
+  // One lamp over the made-up bed, warm and close, so the man on it is a shape the player can see
+  // from the door without pointing the torch at him. It is a lamp, not a ceiling fitting: a
+  // downlight in this room would light the floor and leave him in the dark, and it would read as
+  // a room somebody switched on rather than a room somebody has been sitting in.
+  const lowerStoreLamp = new pc.Entity("LowerStore_Lamp");
+  lowerStoreLamp.addComponent("light", {
+    type: "point",
+    color: new pc.Color(1, 0.78, 0.55),
+    intensity: fittingIntensityFor("LowerStore_Lamp"),
+    range: fittingRangeFor("LowerStore_Lamp"),
+    castShadows: false
+  });
+  lowerStoreLamp.setLocalPosition(-7.2, UNDERCROFT_DROP + 1.45, -52.9);
+  app.root.addChild(lowerStoreLamp);
+  addBox(app, "LowerStore_Lamp_Body", new pc.Vec3(-7.2, 1.45, -52.9), new pc.Vec3(0.12, 0.16, 0.12), trim);
+
   // The chair pulled up beside it, and the bucket that says somebody has been here for days.
   // The chair is the only object in the room that says somebody stayed with him, so it has to
   // read as a chair: four legs you can see daylight between, and a back standing above the seat.
