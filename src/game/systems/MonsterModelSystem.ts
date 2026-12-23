@@ -121,7 +121,12 @@ export class MonsterModelSystem {
   }
 
   private load(definition: MonsterDefinition, root: pc.Entity, offsetY = 0): void {
+    // Where the time goes, per model, so the load path can be worked on from numbers instead of
+    // from the total. "queued to ready" is the fetch plus the container parse and decode; the rest
+    // are the steps this file does afterwards, and they are the ones a change here can move.
+    const queued = performance.now();
     this.app.assets.loadFromUrl(definition.modelUrl, "container", (error, asset) => {
+      const ready = performance.now();
       if (error || !asset?.resource) {
         this.failed.add(definition.id);
         console.warn(`[monsters] ${definition.id}: model failed to load, keeping primitive`, error);
@@ -129,7 +134,9 @@ export class MonsterModelSystem {
       }
       const container = asset.resource as pc.ContainerResource;
       const model = container.instantiateRenderEntity();
+      const instantiated = performance.now();
       this.applyMaterial(model, container, definition);
+      const materialed = performance.now();
       model.name = `${definition.id}_model`;
       model.setLocalPosition(0, offsetY, 0);
       model.setLocalScale(definition.scale, definition.scale, definition.scale);
@@ -148,6 +155,7 @@ export class MonsterModelSystem {
         }
       }
       this.groundModel(model, definition);
+      const fitted = performance.now();
 
       model.addComponent("anim", { activate: true });
       const anim = model.anim as pc.AnimComponent;
@@ -158,10 +166,14 @@ export class MonsterModelSystem {
         anim.assignAnimation(name, track);
         names.push(name);
       }
+      const animated = performance.now();
       const fallback = this.fallbacks.get(definition.id);
       if (fallback) fallback.enabled = false;
 
       const eyes = this.buildEyes(model, definition);
+      const eyed = performance.now();
+      const ms = (from: number, to: number): string => `${Math.round(to - from)}`;
+      console.info(`[monsters] ${definition.id} load cost: queued-to-ready ${ms(queued, ready)} ms, instantiate ${ms(ready, instantiated)}, material ${ms(instantiated, materialed)}, fit ${ms(materialed, fitted)}, anim ${ms(fitted, animated)}, eyes ${ms(animated, eyed)}`);
       const entry: LoadedMonster = {
         anim,
         clips: names,
