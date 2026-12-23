@@ -378,9 +378,15 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
    * The nurse's round, and the first set-piece in the game that costs the player something.
    *
    * The documents say she answers the call: the panel is silenced, the light comes back on by
-   * itself eight seconds later, and she is already in the corridor walking the round that ends at
-   * that panel. So the trigger is the relight, not a scripted entrance, and what she does after it
-   * is a round she keeps walking for the rest of the run.
+   * itself about eight seconds later, and she is already in the corridor walking the round that
+   * ends at that panel. What she does after that is a round she keeps walking for the rest of the
+   * run.
+   *
+   * The trigger is the RELIGHT, not the press, and the difference is measurable. On b49472c, with
+   * the player parked away from the panel: silenced at 0, relit at 8.0 s, her first step at 8.25 s.
+   * A round started by the press would put her in the ward before the light returned - a different
+   * beat, and one that arrives while the player is still standing at the panel with his hand on it.
+   * If this ever needs to move, move it in `onRelight` and nowhere else.
    *
    * The cost is the station. She ends her round at the panel with her back to the room, and her
    * cone covers the way in, so a player who wants the call silenced a second time, or the ledger

@@ -533,6 +533,10 @@ assert.ok(/id: "patient"[\s\S]{0,1600}?awakenRadius: 0/.test(rosterSource), "The
 const directorSource = read("src/game/systems/MonsterDirector.ts");
 assert.ok(directorSource.includes("route(id: MonsterId") && directorSource.includes("walkRoute("),
   "The director has no way to send a creature on a written round.");
+// The relight starts her, and nothing else does. The press is a separate beat: if a later change
+// hangs her round on the press, the ward fills while the player still has his hand on the panel.
+assert.ok((game.match(/startNurseRound\(\)/g) ?? []).length === 1,
+  "The nurse's round must start from exactly one place: the C-12 relight.");
 assert.ok(game.includes('monsters.route("nurse"') && game.includes("onRelight: () => startNurseRound()"),
   "The C-12 relight does not start the nurse's round.");
 assert.ok(/id: "nurse"[\s\S]{0,1200}?territory:/.test(rosterSource), "The nurse has no territory, so she can follow him out of the ward.");

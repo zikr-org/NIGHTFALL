@@ -79,10 +79,12 @@ almost no hearing. She looks where she is going.
 **How it scares.** Routine. She is not hunting him, she is working, and her loop is predictable
 enough that he can learn it and confident enough that it will catch him once.
 
-**The situation.** She answers the C-12 call. When he silences the panel and the light comes back
-on by itself eight seconds later, she is already in the corridor, walking the round that ends at
-that panel. He has to be out of the station and out of her cone before she arrives, and the
-panel is the thing he came for.
+**The situation.** She answers the C-12 call. He silences the panel; about eight seconds later the
+light comes back on by itself, and the relight - not the press - is what starts her round. She is
+then in the corridor, walking the round that ends at that panel, for the rest of the run, and the
+ward is her territory so she never follows him out of it. He has to be out of the station and out
+of her cone when she arrives, or take the panel and the ledger while she is out in the corridor.
+The panel is the thing he came for, and the cost of mistiming it is the station, not his health.
 
 **Where.** Nurses' station and the ward corridor, both built. This is the one that ties the new
 C-12 work to a creature, and it should be built with it, not after it.
