@@ -26,6 +26,9 @@ const arg = (name, fallback) => {
 const PORT = arg("port", "5173");
 const MAX = Number(arg("max", "2"));
 const DIR = arg("dir", "/downloads/shots");
+// --only corridor,garage runs a subset. The full six poses take longer than some shells allow in
+// one command, and a check that cannot finish is a check nobody runs.
+const ONLY = (arg("only", "") || "").split(",").map((s) => s.trim()).filter(Boolean);
 
 // Inside the storey the floor is UNDERCROFT_DROP = -3.2 and the ceiling sits at +0.3, so eye
 // height is -1.5: 1.7 m above the floor, which is where a player's head is. yaw 0 looks toward -Z,
@@ -47,7 +50,7 @@ const SETUP =
 
 fs.mkdirSync(DIR, { recursive: true });
 const rows = [];
-for (const room of ROOMS) {
+for (const room of ROOMS.filter((r) => ONLY.length === 0 || ONLY.includes(r.name))) {
   const file = path.join(DIR, `bg-${room.name}.png`);
   execFileSync(process.execPath, ["scripts/shot-arch.mjs", `bg-${room.name}`, SETUP, room.pose, "160x90"], {
     stdio: "inherit",
@@ -60,6 +63,9 @@ for (const room of ROOMS) {
   }
   const share = (100 * magenta) / (info.width * info.height);
   rows.push({ room: room.name, share, fail: share > MAX });
+  // Printed as it is measured, not after the loop: a run that dies on the fifth pose still leaves
+  // the four it got through in the log, which is the difference between evidence and nothing.
+  console.log(`${share > MAX ? "FAIL" : "ok  "} ${room.name.padEnd(22)} background ${share.toFixed(1)}%`);
 }
 
 let failed = 0;
