@@ -58,9 +58,21 @@ const snapshot = () => page.evaluate(() => {
     power: Boolean(nf.securityPuzzle?.powerRestored),
     gate: Boolean(nf.securityPuzzle?.doorOpen),
     escaped: Boolean(nf.objectives?.isComplete),
+    // The refusal channel. The exit does not fail silently: it puts one of three lines here, one
+    // per reason it will not open, and an audit that cannot read this calls a refusal "nothing".
+    warning: text("#threat-warning"),
     c12: typeof nf.c12?.isRinging === "function" ? nf.c12.isRinging() : null
   };
 });
+
+// The route in the order the game asks for it, not the order the pickups were added in. The
+// circuit needs the utility key, the generator needs the gate open and the fuse, and the exit
+// needs the station on - driving the list alphabetically reaches the door with the power off and
+// is refused, which reads as a dead ending when it is a locked door.
+const ROUTE = [
+  "flashlight", "utility-key", "power-blue", "power-red", "power-green", "security-door",
+  "generator-fuse", "generator-console", "linen-door", "lower-store-door", "hospital-exit"
+];
 
 const pickups = await page.evaluate(() => {
   const list = window.__nightfall?.interactions?.pickups ?? [];
@@ -73,10 +85,12 @@ console.log(`[route] ${pickups.length} pickup(s), ${passes} pass(es)`);
 const start = await snapshot();
 console.log(`[route] at spawn: objective "${start.objective}" | power ${start.power} | gate ${start.gate}`);
 
+const byId = new Map(pickups.map((p) => [p.id, p]));
+const ordered = [...ROUTE.map((id) => byId.get(id)).filter(Boolean), ...pickups.filter((p) => !ROUTE.includes(p.id))];
 const verdicts = new Map();
 let reachedExit = 0;
 for (let pass = 1; pass <= passes; pass++) {
-  for (const p of pickups) {
+  for (const p of ordered) {
     if (!p.pos) continue;
     const before = await snapshot();
     // Approach from eight bearings at two heights and take the first that the game accepts. A
@@ -87,6 +101,12 @@ for (let pass = 1; pass <= passes; pass++) {
       const nf = window.__nightfall;
       const target = new nf.pc.Vec3(pos[0], pos[1], pos[2]);
       nf.player.setPosition(pos[0], pos[1], pos[2]);
+      // The exit refuses while she is more than ten metres behind, and a driver that teleports the
+      // player around leaves her at the spawn. Bring her alongside so the beat is driven the way a
+      // player who walked would arrive.
+      if (wanted === "hospital-exit" && nf.companion?.entity) {
+        nf.companion.entity.setPosition(pos[0] + 0.8, pos[1], pos[2] + 0.8);
+      }
       for (const lift of [1.6, 0.9]) {
         for (let i = 0; i < 8; i++) {
           const a = (i / 8) * Math.PI * 2;
