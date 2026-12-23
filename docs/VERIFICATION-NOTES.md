@@ -166,3 +166,11 @@ One session answers both: is a tonemap on, what is the torch's intensity in line
 value does a surface stop clipping at two metres and at four, how many corridor ceiling fittings
 carry a Light component versus emissive geometry only (and whether the wired ones came from one
 pass), and what the survivor's back receives at spawn with the torch off.
+
+## An all-zero result from an enumeration is the enumeration failing
+
+A per-layer light-list call returned 0 lights for every layer, including the one the level's own
+geometry renders in. That is not a dark scene: it is a call whose signature or cache was wrong, and
+the only reason it was not read as "no lights contribute" is that a scene with 84 enabled lights in
+it cannot have zero in every layer. Before a zero is evidence, check that the same enumeration
+returns a non-zero somewhere it must.
