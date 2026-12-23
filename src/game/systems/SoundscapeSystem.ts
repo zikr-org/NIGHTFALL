@@ -290,7 +290,11 @@ export class SoundscapeSystem {
    * depend on that. So the distance is computed here, with a curve I can measure and read, and
    * the side of the head it lands on comes from the angle against the listener's facing.
    */
-  playCueAt(cue: HorrorCue, position: { x: number; y: number; z: number }): void {
+  playCueAt(
+    cue: HorrorCue,
+    position: { x: number; y: number; z: number },
+    options: { send?: number; width?: number } = {}
+  ): void {
     const ctx = this.engine.context;
     const bus = this.engine.bus("cues");
     if (!ctx || !bus || !this.engine.isReady || this.engine.isMuted) return;
@@ -316,14 +320,17 @@ export class SoundscapeSystem {
     const rx = -fz / fLength;
     const rz = fx / fLength;
     const side = distance > 0.001 ? (dx * rx + dz * rz) / Math.max(1, Math.hypot(dx, dz)) : 0;
-    const pan = Math.max(-1, Math.min(1, side));
+    // Width above 1 pushes the point further out than the angle alone would, which matters for
+    // a creature a few metres to one side: the angle is small, the danger is not.
+    const pan = Math.max(-1, Math.min(1, side * (options.width ?? 1)));
 
     const trim = ctx.createGain();
     trim.gain.value = level;
     const stereo = ctx.createStereoPanner();
     stereo.pan.value = pan;
     trim.connect(stereo);
-    stereo.connect(bus);
+    if (options.send === undefined) stereo.connect(bus);
+    else this.engine.connectPlaced(stereo, options.send);
     // Kept referenced until the sound has finished: a node with no reference can be collected
     // mid-flight, and a placed cue that vanishes is worse than one that never played.
     this.placed.add(stereo);

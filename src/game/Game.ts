@@ -322,9 +322,12 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       }
     },
     (event) => {
-      // His moments come from where he is, not from the player's head: the sting has to tell
-      // the player which way to run, and an unplaced one only tells him something happened.
-      soundscape.playCueAt(event, level.stalker.getPosition());
+      // His six moments come from where he is, with less tail and a wider pan than the building
+      // gets: the room can keep its reverb, but his sting has to arrive from a direction the
+      // player can act on. Measured with the shared send, the corridor's tail filled both ears
+      // and pulled the pan back to the middle. The cost is about 11 dB less room on those six
+      // sounds than everything else carries; 0.07 would put half of it back for about 5 dB of pan.
+      soundscape.playCueAt(event, level.stalker.getPosition(), { send: 0.04, width: 1.8 });
       // The same moment again, from his own position. An unplaced cue tells the player that
       // something happened; a placed one tells him where to look, and the standing rule is that
       // nobody is killed by something he could not see or hear coming. The stalker's own

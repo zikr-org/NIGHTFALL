@@ -247,6 +247,26 @@ export class AudioEngine {
     return true;
   }
 
+  /**
+   * A sound that needs a point more than it needs a room: it goes straight to the master with its
+   * own send into the tail, so a creature can be placed hard to one side without the corridor
+   * filling both ears and pulling it back to the middle. Measured, the shared cue send is what
+   * cost the stalker his direction: 2.5 dB of pan at 4.2 m.
+   */
+  connectPlaced(node: AudioNode, sendLevel: number): boolean {
+    const ctx = this.ctx;
+    const master = this.master;
+    if (!ctx || !master) return false;
+    node.connect(master);
+    for (const space of this.spaces) {
+      const send = ctx.createGain();
+      send.gain.value = sendLevel;
+      node.connect(send);
+      send.connect(space.node);
+    }
+    return true;
+  }
+
   /** Two seconds of white noise, reused by every synth that needs grit. */
   noise(seconds = 2): AudioBuffer | null {
     const ctx = this.ctx;
