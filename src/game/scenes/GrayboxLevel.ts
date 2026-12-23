@@ -1493,9 +1493,9 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
     range: fittingRangeFor("LowerStore_Lamp"),
     castShadows: false
   });
-  lowerStoreLamp.setLocalPosition(-7.2, UNDERCROFT_DROP + 1.45, -52.9);
+  lowerStoreLamp.setLocalPosition(-6.95, UNDERCROFT_DROP + 1.62, -52.4);
   app.root.addChild(lowerStoreLamp);
-  addBox(app, "LowerStore_Lamp_Body", new pc.Vec3(-7.2, 1.45, -52.9), new pc.Vec3(0.12, 0.16, 0.12), trim);
+  addBox(app, "LowerStore_Lamp_Body", new pc.Vec3(-6.95, 1.62, -52.4), new pc.Vec3(0.12, 0.16, 0.12), trim);
 
   // The chair pulled up beside it, and the bucket that says somebody has been here for days.
   // The chair is the only object in the room that says somebody stayed with him, so it has to

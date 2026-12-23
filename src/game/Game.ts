@@ -656,14 +656,14 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
           // The leaf is a box centred on its own origin, so swinging it means moving that centre
           // round the hinge rather than rotating in place. Hinge is the far jamb at z -51.375.
           const hingeZ = -51.375;
-          const swing = (100 * Math.PI) / 180;
+          const swing = (-100 * Math.PI) / 180;
           const offsetZ = -50.8 - hingeZ;
           level.lowerStoreDoor.setPosition(
             -2.52 + offsetZ * Math.sin(swing),
             1.2,
             hingeZ + offsetZ * Math.cos(swing)
           );
-          level.lowerStoreDoor.setEulerAngles(0, 100, 0);
+          level.lowerStoreDoor.setEulerAngles(0, -100, 0);
           // The collider is a plain {min, max} record in a static array: moving the entity does not
           // move the box the player is stopped by, so it is parked outside the level exactly as the
           // linen door's is. What changes is that the doorway itself is now walkable.

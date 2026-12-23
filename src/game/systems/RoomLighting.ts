@@ -78,7 +78,7 @@ export const ROOM_LIGHTS: Record<RoomId, RoomLight> = {
   // through roomForName - a room with no fitting in it and a man on the last bed whom nobody could
   // see from the door. One lamp, warm, close to the bed and not to the room: he should be a shape
   // at the far end of a dark room, not a lit exhibit, and the torch should not be what finds him.
-  lowerstore: { lit: false, fittingIntensity: 0.34, panelEmissive: 0.05, fittingRange: 5 },
+  lowerstore: { lit: false, fittingIntensity: 0.55, panelEmissive: 0.05, fittingRange: 6 },
   // The garage had no row at all, and `roomForName` falls through to the corridor for anything it does
   // not recognise - so the room the player is chased through was being lit to the corridor's values,
   // which after the corridor's own contrast cut are 0.24 over 8 m. Measured from inside at eye height
