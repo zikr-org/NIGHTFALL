@@ -296,7 +296,15 @@ export class CinematicRender {
         // measured torch-off at the ward doorway, the bounce spots carried 27 of 128 mean luma
         // (ambient carried 1). The torch has to be the brightest thing in the room, so the fake
         // bounce comes down to a suggestion of a floor.
-        intensity: 0.55,
+        // A fraction of the practical it belongs to, not a constant. 0.55 is the value that was
+        // measured as right on a 0.6 practical, so the fraction is 0.55/0.6 and a practical that
+        // comes down takes its bounce with it. As a constant it did not: when the corridor's
+        // CeilingLight_* went to 0.45 the bounce stayed at 0.55 and ended up brighter than the
+        // fitting it was pretending to be light from, which is free light in the ceiling and is why
+        // that cut bought less than the numbers predicted. The corridor's kit practicals
+        // (Corridor_Practical_*) have no bounce at all - they do not match the name filter above -
+        // and adding one would put light back, so they are left without.
+        intensity: Math.max(0.02, light.intensity * (0.55 / 0.6)),
         range: 5.2,
         innerConeAngle: 70,
         outerConeAngle: 100,
