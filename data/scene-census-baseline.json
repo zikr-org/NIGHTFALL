@@ -1,6 +1,6 @@
 {
-  "entities": 1646,
-  "meshes": 1069,
+  "entities": 1644,
+  "meshes": 1067,
   "materials": {
     "(unnamed)": 61,
     "Backpack_gen": 1,
@@ -37,7 +37,7 @@
     "Jeans_gen": 1,
     "Mouth1_gen": 1,
     "NF_EyeGlow": 2,
-    "NF_Mask": 3,
+    "NF_Mask": 1,
     "Nurse_Monitor_inset": 1,
     "ServicePassage_Light_hotMat": 19,
     "Shoes_gen": 1,
