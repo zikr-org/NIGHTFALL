@@ -501,7 +501,12 @@ export class SoundscapeSystem {
     const context = this.engine.context;
     if (!context) return;
     const now = context.currentTime + delay;
-    for (const [ratio, level] of [[1, 1], [2.01, 0.4], [3.02, 0.18]] as const) {
+    // The partials above 1.5 kHz are what carry: measured at 13.5 m in the full mix, the bell's
+    // fundamental sat 2.4 dB above the bed, which is not a bell a player can name. The bed is
+    // concentrated low (16 dB louder in 100-400 Hz than in the bell's own band), so the way to
+    // make the call carry without making it loud is to put its energy where the building is
+    // quiet - a struck bell has those partials anyway, they are just usually the quiet ones.
+    for (const [ratio, level] of [[1, 1], [2.01, 0.4], [3.02, 0.34], [4.16, 0.13]] as const) {
       const osc = context.createOscillator();
       osc.type = "sine";
       osc.frequency.value = frequency * ratio;
