@@ -47,9 +47,28 @@ interface TierSettings {
  * itself on, so the last tier gives up bloom quality, resolution and shadow count before it
  * gives up the light entirely.
  */
+/**
+ * THE BALANCED TIER CARRIES TWO CASTERS, and the second one is the room's.
+ *
+ * At one caster the budget was spent on the player's torch before any fitting could win it, so on
+ * a phone no room light cast a shadow at all - which is the flat-room complaint that survived four
+ * passes of dressing the fittings.
+ *
+ * Measured on the ward build at 480x270, camera in a ward, torch off, tier forced and the caster
+ * budget forced: at one caster the caster list is [PlayerFlashlightBeam] and nothing else; at two
+ * it is [WardLight_Right, PlayerFlashlightBeam]. Draw calls read 823 total / 741 shadow at five
+ * casters (the high tier), and 343 / 261 at two, which is about 120 shadow draw calls per caster -
+ * the phone figure at 390x844 in applyShadows below says the same thing, 602 for five and 388 for
+ * three. So the second caster at balanced costs roughly 130, and that is the trade: one room
+ * shadow for about 16% more draw calls.
+ *
+ * What this harness could NOT isolate is the exact one-to-two delta on its own: it renders about
+ * one frame every 1.7 s in software and paces shadow maps every third frame, so a single frame
+ * either catches a map refresh or does not. Frame time from it means nothing and is not quoted.
+ */
 const TIERS: Record<RenderTier, TierSettings> = {
   high: { ssao: true, ssaoSamples: 16, bloom: true, fringing: true, renderScale: 1, shadowAtlas: 2048, shadowCasters: 5, ssaoRadius: 2, ssaoScale: 1 },
-  balanced: { ssao: true, ssaoSamples: 12, bloom: true, fringing: false, renderScale: 0.9, shadowAtlas: 1024, shadowCasters: 1, ssaoRadius: 2, ssaoScale: 1 },
+  balanced: { ssao: true, ssaoSamples: 12, bloom: true, fringing: false, renderScale: 0.9, shadowAtlas: 1024, shadowCasters: 2, ssaoRadius: 2, ssaoScale: 1 },
   low: { ssao: true, ssaoSamples: 8, bloom: true, fringing: false, renderScale: 0.8, shadowAtlas: 512, shadowCasters: 1, ssaoRadius: 2, ssaoScale: 0.7 }
 };
 

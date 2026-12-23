@@ -31,7 +31,12 @@ const BEAMS: Record<BeamPreset["id"], BeamPreset> = {
     // the exposure cut. 2.8 is the second cut, made when the corridor's own fittings came back on and
     // the torch was still the brightest thing in a lit room: at 3.6 the far door went to pure white,
     // a blob with no edges, and a torch has to rake a surface rather than floodlight it.
-    intensity: 2.8,
+    // Measured on the corridor pose, torch on, at the far door: bloom was not the cause (disabling
+    // it changed the frame by nothing at all), the beam was. At 2.8, 0.175% of the frame sat at or
+    // above 250 and the door was a soft white patch; at 1.8 that falls to 0.013% and the door reads
+    // as a door with a pool of light on it. The wide beam scales with it, 1.3 to 0.85, so the
+    // choice between the two presets stays "tight and bright against wide and soft".
+    intensity: 1.8,
     // The range is the far-field dial and the near field does not notice it. 21 was set when the
     // corridor's fittings were buried and the torch had to carry 20 m on its own. With the fittings
     // working, 17 keeps the beam off the far doorway that was clipping while the floor three metres
@@ -46,7 +51,7 @@ const BEAMS: Record<BeamPreset["id"], BeamPreset> = {
     label: "شعاع واسع",
     // Kept at two thirds of the narrow beam's new level, so the choice between the presets is still
     // "tight and bright" against "wide and soft" and not a choice between two dim beams.
-    intensity: 1.3,
+    intensity: 0.85,
     range: 12,
     innerConeAngle: 22,
     outerConeAngle: 40,

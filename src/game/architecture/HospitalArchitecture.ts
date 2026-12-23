@@ -1388,14 +1388,25 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
     kit.luminaire(new pc.Vec3(lampX, ceilingY - 0.01, cell.centre));
     // A downlight: a point light inside a shallow housing that is open only at the bottom.
     //
-    // THE HOUSING DOES NOT SHAPE THE LIGHT, measured: with the housing in place and the light at 3.0
-    // with castShadows true, the floor under the fitting went 61.6 to 250.6 and the wall above the
-    // dado 26.0 to 225.6 - a fully lit room, no occlusion at all. The reason is that RenderQuality
-    // collects its shadow-caster list when it is constructed and these lights are built with the
-    // ward ceilings afterwards, so they are never in the list and never get a shadow pass no matter
-    // what castShadows says. That is the fix worth making in RenderQuality, and it is not this file.
-    // The housing stays because it is what a fitting looks like and it shields the diffuser from
-    // below, but nobody should read it as shaping the pool.
+    // THE NEAR-PLANE THEORY IS DEAD, measured: the housing was widened from 0.44 to 0.60 so the
+    // cheeks sat half a metre from the light, and the frame changed by 1.62% of its pixels - all of
+    // them inside the housing's own silhouette, with the ceiling a metre away identical to two
+    // decimal places (71.83 both). A shadow camera clipping the cheeks out would have widened the
+    // pool when the cheeks moved out of it. Nothing moved, because there is no shadow pass at all.
+    //
+    // WHY THREE OF THE FOUR DO NOT CAST, corrected: it is not a missing shadow-caster list. All
+    // four lamps below are created with castShadows true, RenderQuality's collectCasters picks up
+    // any light that asks for shadows itself, and refreshCasters re-runs as the scene changes - so
+    // all four are in the list. What decides is the tier BUDGET: one caster at balanced and low,
+    // five at high, ranked by distance from the camera. In the corridor the nearest caster is a
+    // ceiling fitting; walk into a ward and the nearest is that ward's downlight, which is the one
+    // the earlier probe caught casting. So the room a player is standing in is the room that gets
+    // its shadow, and the three that are not casting are three rooms he is not in.
+    //
+    // THE HOUSING STILL DOES NOT SHAPE THE LIGHT: with the fitting at 3.0 the floor under it went
+    // 61.6 to 250.6 and the wall above the dado 26.0 to 225.6, with no occlusion anywhere. That
+    // measurement is confounded - at 3.0 the light also lit the room through the ceiling - so treat
+    // it as "the housing is not a shade", not as "shadows do not work here".
     const lampY = ceilingY - 0.2;
     const housingSide = 0.44;
     const housingDepth = 0.28;
@@ -1508,8 +1519,15 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
       const monZ = head + hz * 0.5;
       kit.piece("Ward_Monitor_Base", new pc.Vec3(0.3, 0.03, 0.3), new pc.Vec3(monX, 0.02, monZ), steelMat);
       kit.piece("Ward_Monitor_Pole", new pc.Vec3(0.05, 1.3, 0.05), new pc.Vec3(monX, 0.65, monZ), steelMat);
-      kit.piece("Ward_Monitor_Case", new pc.Vec3(0.34, 0.26, 0.1), new pc.Vec3(monX, 1.4, monZ), cabinetMat);
-      kit.piece("Ward_Monitor_Screen", new pc.Vec3(0.29, 0.2, 0.02), new pc.Vec3(monX - cell.side * 0.06, 1.4, monZ), screenMat);
+      // THE SCREEN FACES THE ROOM, and it was not. The case was 0.34 wide in X and 0.10 deep in Z,
+      // with the screen plate 0.29 wide in X and 0.02 thick in Z, pushed 0.06 out along X. That put
+      // the plate's face inside the case - invisible from every angle - and its edge 3.5 cm out
+      // past the case's side, where it glowed: in the ward frame the monitor showed up as a 3 px
+      // sliver of pure screenMat emissive (26, 87, 67 - the material's 0.10, 0.34, 0.26 at full
+      // strength) and no screen at all. The case is now the thin one and the plate sits 1 cm proud
+      // of its face, facing the room.
+      kit.piece("Ward_Monitor_Case", new pc.Vec3(0.1, 0.26, 0.34), new pc.Vec3(monX, 1.4, monZ), cabinetMat);
+      kit.piece("Ward_Monitor_Screen", new pc.Vec3(0.02, 0.2, 0.29), new pc.Vec3(monX - cell.side * 0.06, 1.4, monZ), screenMat);
 
       // Tubes, on the one bed that has a patient in it. A bed with tubes in it reads as a patient;
       // a bed with a body on it reads as a prop. Axis-aligned boxes, no new material.

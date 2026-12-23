@@ -148,7 +148,15 @@ function fittingBody(): pc.StandardMaterial {
   return fittingBodyMat;
 }
 
+// One material per distinct look, not per object. Seventeen hot centres and thirteen screen insets
+// were each getting their own StandardMaterial, which is thirty extra batches on a Mali-G57 for
+// boxes that are identical to the eye. The cache is keyed by what the material looks like, so a
+// fitting added tomorrow shares today's material instead of buying another one.
+const insetMaterials = new Map<string, pc.StandardMaterial>();
 function insetMaterial(color: pc.Color, name: string, intensity = 0.6): pc.StandardMaterial {
+  const key = `${color.r.toFixed(3)},${color.g.toFixed(3)},${color.b.toFixed(3)},${intensity.toFixed(3)}`;
+  const cached = insetMaterials.get(key);
+  if (cached) return cached;
   const mat = new pc.StandardMaterial();
   mat.name = name;
   mat.diffuse = new pc.Color(color.r * 0.3, color.g * 0.3, color.b * 0.3);
@@ -156,6 +164,7 @@ function insetMaterial(color: pc.Color, name: string, intensity = 0.6): pc.Stand
   mat.emissiveIntensity = intensity;
   mat.gloss = 0.3;
   mat.update();
+  insetMaterials.set(key, mat);
   return mat;
 }
 
@@ -1581,9 +1590,47 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   c12Face.emissive = new pc.Color(0.72, 0.12, 0.1);
   c12Face.emissiveIntensity = 1;
   c12Face.update();
+  // THE PANEL IS A DEVICE, NOT A MARKER. It was one glowing box, 6 cm thick, at x 8.5 - and the
+  // ward's outer wall has its inner face at outerWallX - WALL_THICKNESS / 2 = 8.85, so the panel
+  // was floating 32 cm off the plaster, with nothing to tell the eye what it was. In the ward
+  // frame it was the single most saturated thing in the room and the eye went straight to it and
+  // found a red rectangle.
+  //
+  // A call panel is a plate screwed to the wall, a bezel standing proud of the plate, and a lens
+  // in the bezel that is the only part that glows. Three pieces and a label, all of them flat
+  // against the plaster, and the glow is a lens instead of a slab. +3 draw calls in the ward and
+  // no new material name: the housing is the shared steel, the label the shared appliance paint.
+  // The interactive entity keeps its name, its prompt and its 1.15 m radius, so the call system
+  // and the player's reach are unchanged; it moves 24 cm toward the wall, onto the wall.
+  const c12Housing = material(new pc.Color(0.16, 0.17, 0.18), 0.5, "steel");
+  const c12Wall = outerWallX - WALL_THICKNESS / 2;
+  addBox(app, "CallPanel_C12_Plate", new pc.Vec3(c12Wall - 0.025, 1.45, 1.0), new pc.Vec3(0.05, 0.46, 0.34), c12Housing);
+  addBox(app, "CallPanel_C12_Label", new pc.Vec3(c12Wall - 0.035, 1.14, 1.0), new pc.Vec3(0.03, 0.07, 0.18), material(new pc.Color(0.4, 0.43, 0.42), 0.55, "appliance"));
+
+  // THE LENS IS A LAMP, NOT A STICKER. Four things were wrong with a flat saturated rectangle in a
+  // black box, and each one is a piece here:
+  //
+  // 1. Falloff. Three steps, not one value: a faintly warm lip, an oxblood surround, a small bright
+  //    centre. Concentric plates on one plane read as a hotspot without a texture and without a
+  //    light - the brightest stop is a quarter of the lens's area, so the eye has a centre to find.
+  // 2. A dark gap. The lens plates are smaller than the bezel's opening (0.20 x 0.13 behind a
+  //    0.24 x 0.17 hole), so there is a ring of dark plate visible between the lens edge and the
+  //    lip. A lens running flush to its housing has no depth; this one sits 4.5 cm behind the lip.
+  // 3. Off pure red. Only the centre keeps 0.72, 0.12, 0.10. The surround is oxblood at a third of
+  //    that, and the bezel is near-black with a trace of the same hue in it.
+  // 4. Spill on the lip. The bezel is its own material with a little emissive warmth rather than
+  //    the shared steel, so the inside edge reads as catching the lens instead of as a black frame
+  //    around a red sticker. It is two material names for the whole panel and four more boxes.
+  const c12BezelMat = insetMaterial(new pc.Color(0.055, 0.014, 0.008), "c12Bezel", 0.35);
+  const c12LensLow = insetMaterial(new pc.Color(0.34, 0.055, 0.03), "c12LensLow", 0.9);
+  const bezelFront = c12Wall - 0.12;
+  for (const [dy, dz, sy, sz] of [[0.10, 0, 0.03, 0.30], [-0.10, 0, 0.03, 0.30], [0, 0.135, 0.17, 0.03], [0, -0.135, 0.17, 0.03]] as [number, number, number, number][]) {
+    addBox(app, "CallPanel_C12_Bezel", new pc.Vec3(bezelFront, 1.45 + dy, 1.0 + dz), new pc.Vec3(0.07, sy, sz), c12BezelMat);
+  }
+  addBox(app, "CallPanel_C12_Lens", new pc.Vec3(bezelFront + 0.045, 1.45, 1.0), new pc.Vec3(0.02, 0.13, 0.20), c12LensLow);
   const c12Panel = addBox(
     app, "CallPanel_C12",
-    new pc.Vec3(8.5, 1.45, 1.0), new pc.Vec3(0.06, 0.34, 0.24), c12Face
+    new pc.Vec3(bezelFront + 0.02, 1.45, 1.0), new pc.Vec3(0.02, 0.06, 0.10), c12Face
   );
   pickups.push(
     { id: "c12-panel", entity: c12Panel, prompt: "اسكت نداء C-12", radius: 1.15, kind: "interactive" },
