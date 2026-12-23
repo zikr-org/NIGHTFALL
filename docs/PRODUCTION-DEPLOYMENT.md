@@ -45,3 +45,31 @@ The remaining hands-on checks are tracked in [RELEASE-CHECKLIST.md](./RELEASE-CH
 - No external character, model or audio assets were added in Sprint 16.
 - No root `LICENSE` file is present; this document makes no claim about redistribution rights for project code.
 - The current Player and Stalker bodies are original PlayCanvas procedural primitives, not final skeletal models or AAA-quality assets.
+
+## Corrections — 2026-12-23
+
+The release record above is a snapshot of the 2026-12-21 deployment and three of its statements are
+no longer true of the tree. They are corrected here rather than edited in place, because a release
+record should keep what was believed on the day it was signed.
+
+- **The bodies are no longer procedural primitives.** The survivor renders from
+  `public/models/nf_survivor_arberry.glb` (meshopt-compressed, 11 meshes, 13 clips) and the stalker
+  from `public/models/stalker.glb`. The procedural bodies still exist and are still what the game
+  draws until a model has loaded — they are the fallback, not the character. `PlayerRig` reports a
+  failed load on the console and in `window.__nfPlayerModel`, so a build showing a primitive body can
+  be told apart from one that is working.
+- **External assets have been added.** Seven creature models, a companion, the survivor and 17
+  prop models are in `public/models`, with a per-asset register in `public/models/licences/`. The
+  zombie body is owner-supplied and cleared for the public repository in writing; the rigs carry
+  CC BY 4.0 attribution in the same register.
+- **The bundle is larger than the figure above.** The build now ships the models and the wasm meshopt
+  decoder as well as the engine, so the chunk-size warning quoted in the build notes is out of date
+  in both directions — larger overall, split differently.
+
+Two operational facts learned on 2026-12-23, worth having here rather than in a chat:
+
+- A phone build must be signed with the project keystore or the install is refused and the player's
+  saves are lost. Do not regenerate the key.
+- The deployed web build can serve a stale bundle from a service worker. When a frame or a load
+  result disagrees with the tree, check the bundle hash before believing either of them: a cached
+  bundle once showed a primitive survivor from a build where the model loads correctly.
