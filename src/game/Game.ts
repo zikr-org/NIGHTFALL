@@ -238,6 +238,8 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   let yassinRequired = false;
   /** When the exit warning went up, so a second press can be told from a hurried double-tap. */
   let exitWarningAt = 0;
+  /** Where the exit door is, remembered when the choice panel opens, for the ending's own cue. */
+  let exitPosition: { x: number; y: number; z: number } | null = null;
   const EXIT_INSIST_MS = 1500;
 
   const storyPanel = document.querySelector<HTMLElement>("#story-note");
@@ -320,7 +322,9 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       }
     },
     (event) => {
-      soundscape.playCue(event);
+      // His moments come from where he is, not from the player's head: the sting has to tell
+      // the player which way to run, and an unplaced one only tells him something happened.
+      soundscape.playCueAt(event, level.stalker.getPosition());
       // The same moment again, from his own position. An unplaced cue tells the player that
       // something happened; a placed one tells him where to look, and the standing rule is that
       // nobody is killed by something he could not see or hear coming. The stalker's own
@@ -358,7 +362,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       collider.min.set(0, -100, 0);
       collider.max.set(0, -99, 0);
     }
-    soundscape.playCue("metal");
+    soundscape.playCueAt("metal", new pc.Vec3(0, 1.0, -30.7));
     atmosphere.triggerFlicker(1.3);
     companion.rescue();
     stalkerAI.disturb(new pc.Vec3(0, 0.95, -30.7));
@@ -370,7 +374,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     level.colliders,
     level.switches,
     () => {
-      soundscape.playCue("gate");
+      soundscape.playCueAt("gate", level.securityDoor.getPosition());
       atmosphere.triggerFlicker(1.6);
       stalkerAI.start();
       dhikr.notify("first-sighting");
@@ -446,7 +450,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
           if (warning) { warning.hidden = false; warning.textContent = "الفيوز مش موجود — دوّر في غرفة المولّد"; }
         } else {
           progress.substationOnline = true;
-          soundscape.playCue("power");
+          soundscape.playCueAt("power", target.entity.getPosition());
           ambience.setPower(true);
           atmosphere.triggerFlicker(1.8);
           const warning = document.querySelector<HTMLElement>("#threat-warning");
@@ -478,13 +482,13 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
                 window.setTimeout(() => {
                   applyEnding(true, companion.hasMet);
                   escaped = true;
-                  soundscape.playCue("escape");
+                  soundscape.playCueAt("escape", target.entity.getPosition());
                   refreshProgressHud();
                 }, 1200);
               } else {
                 applyEnding(true, companion.hasMet);
                 escaped = true;
-                soundscape.playCue("escape");
+                soundscape.playCueAt("escape", target.entity.getPosition());
                 refreshProgressHud();
               }
             } else {
@@ -498,6 +502,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
             // Alive and behind him: he walked too fast, which is not the same as losing her.
             say("ليليان لسه ورا. استناها تقرب");
           } else if (companion.isPresent) {
+            exitPosition = { x: target.entity.getPosition().x, y: target.entity.getPosition().y, z: target.entity.getPosition().z };
             openExitChoice();
           } else {
             // Two ways to arrive here alone: she died, or the linen store was never opened. They
@@ -511,13 +516,13 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
               window.setTimeout(() => {
                 applyEnding(true, false);
                 escaped = true;
-                soundscape.playCue("escape");
+                soundscape.playCueAt("escape", target.entity.getPosition());
                 refreshProgressHud();
               }, 1200);
             } else {
               applyEnding(true, true);
               escaped = true;
-              soundscape.playCue("escape");
+              soundscape.playCueAt("escape", target.entity.getPosition());
               refreshProgressHud();
             }
           }
@@ -531,14 +536,14 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       } else {
         // A door that will not open has to sound like a door that will not open, not like a
         // dead input: the handle moves, then the weight of it lands.
-        if (target.id === "security-door" && !progress.hasUtilityKey) soundscape.playCue("door-locked");
+        if (target.id === "security-door" && !progress.hasUtilityKey) soundscape.playCueAt("door-locked", target.entity.getPosition());
         securityPuzzle?.interact(target.id, progress.hasUtilityKey);
       }
       refreshProgressHud();
       return;
     }
 
-    soundscape.playCue("pickup");
+    soundscape.playCueAt("pickup", target.entity.getPosition());
     switch (target.id) {
       case "flashlight":
         flashlight.acquire();
@@ -946,7 +951,11 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   const exitAlone = document.querySelector<HTMLButtonElement>("#exit-choice-alone");
   const finishEscape = (): void => {
     escaped = true;
-    soundscape.playCue("escape");
+    // The choice panel has no target in scope, so the door's position is remembered from the
+    // moment the panel was opened. No remembered position means no placement: a cue with a
+    // wrong position is worse than a cue with none.
+    if (exitPosition) soundscape.playCueAt("escape", exitPosition);
+    else soundscape.playCue("escape");
     refreshProgressHud();
   };
   const openExitChoice = (): void => {
