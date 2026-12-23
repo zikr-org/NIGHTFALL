@@ -13,7 +13,7 @@ import type { PowerSwitchId } from "../systems/SecurityPuzzleSystem";
  * value of 0.24 over 8 m - and measured from the head of the flight at the shipping torch, the
  * treads read at a frame mean of 17.2 with no riser edge visible anywhere in the frame.
  *
- * 0.55 over the same 8 m sits inside the building own 0.24-0.6 band, near the top of it. It is
+ * 0.55 over the same 8 m sits inside the building own 0.24-0.45 band, at the top of it. It is
  * the whole fix for the flight: no new fitting, no new shadow caster, no material touched. The
  * stairwell well light is left on the corridor row, because the flight was what was unreadable,
  * not the shaft above it.
