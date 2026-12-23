@@ -499,7 +499,19 @@ const director = read("src/game/systems/MonsterDirector.ts");
 // room the player has to walk into, is the one thing this game must not have. These three read
 // roster and director, so they live here rather than wherever the change was written - the patch
 // put them above the declaration and the guard threw before it could check anything.
-assert.ok(roster.includes("spawn: { x: -8.0, y: -3.2, z: -22.2 }"), "The fighter must stand in the garage.");
+// The spawn is checked against his own territory rather than pinned to a literal: a body that
+// spawns outside the room it cannot leave can never be turned back at its threshold, and the
+// coordinates moved once already when he turned out to be standing inside the ramp's collider.
+const fighter = roster.slice(roster.indexOf('id: "zombie"'));
+const fighterSpawn = fighter.match(/spawn: \{ x: (-?[\d.]+), y: (-?[\d.]+), z: (-?[\d.]+) \}/);
+const fighterBox = fighter.match(/territory: \{ minX: (-?[\d.]+), maxX: (-?[\d.]+), minZ: (-?[\d.]+), maxZ: (-?[\d.]+) \}/);
+assert.ok(fighterSpawn && fighterBox, "The fighter has no spawn or no territory.");
+{
+  const [sx, , sz] = fighterSpawn.slice(1).map(Number);
+  const [minX, maxX, minZ, maxZ] = fighterBox.slice(1).map(Number);
+  assert.ok(sx > minX && sx < maxX && sz > minZ && sz < maxZ,
+    `The fighter spawns outside the garage: (${sx}, ${sz}) against x ${minX}..${maxX}, z ${minZ}..${maxZ}.`);
+}
 assert.ok(roster.includes("territory: { minX: -14.1"), "The fighter needs the room it cannot leave.");
 assert.ok(director.includes("insideTerritory") && director.includes('this.enter(entry, "retreat")'),
   "The director must turn a room-bound creature back at its threshold.");
@@ -540,7 +552,7 @@ assert.ok(game.includes('monsters.wake("zombie")') && game.includes("inGarage(pl
   "The shutter does not wake the fighter.");
 assert.ok((game.match(/monsters\.wake\("zombie"\)/g) ?? []).length === 1,
   "The fighter must be woken from exactly one place: the shutter moving in the garage.");
-assert.ok(/id: "zombie"[\s\S]{0,2000}?awakenRadius: 0/.test(rosterSource), "The fighter can still be woken by distance.");
+assert.ok(/id: "zombie"[\s\S]{0,4000}?awakenRadius: 0/.test(rosterSource), "The fighter can still be woken by distance.");
 // The warden follows the light: the torch sets the lure, and his trait is the one that reads it.
 assert.ok(game.includes("monsters.setLure(player.getPosition())"), "The torch does not set a lure.");
 assert.ok((game.match(/monsters\.setLure\(/g) ?? []).length === 1,
@@ -548,6 +560,11 @@ assert.ok((game.match(/monsters\.setLure\(/g) ?? []).length === 1,
 assert.ok(read("src/game/systems/MonsterDirector.ts").includes("setLure(") && read("src/game/systems/MonsterDirector.ts").includes('case "lure"'),
   "Nothing walks to a lure.");
 assert.ok(/id: "warden"[\s\S]{0,2000}?trait: "lure"/.test(rosterSource), "The warden does not follow the light.");
+// A drawn slope whose collider is the untilted box it was cut from lies flat across the room at
+// whatever height the mesh centre has. The ramp is built as stepped colliders now; if it goes back
+// to one box, the garage fills with an invisible slab again.
+assert.ok(level.includes("const rampLowZ") && level.includes("segments = 4"),
+  "The garage ramp has a single axis-aligned collider again.");
 const directorSource = read("src/game/systems/MonsterDirector.ts");
 assert.ok(directorSource.includes("route(id: MonsterId") && directorSource.includes("walkRoute("),
   "The director has no way to send a creature on a written round.");

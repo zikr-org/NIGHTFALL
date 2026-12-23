@@ -738,7 +738,28 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
 
   // The ramp up to the street, and the slab that fell across it. The slab reads as fallen, not as a
   // step: it is tipped, it has rubble at its foot, and the sky beyond it is visible and unreachable.
-  gbox("Garage_Ramp", new pc.Vec3(-7.0, 0.85, -19.6), new pc.Vec3(4.0, 0.3, 5.2), garageFloor, colliders, new pc.Vec3(11, 0, 0));
+  // The ramp is drawn tilted and its collider has to be the ramp, not the box it was cut from.
+  // Built with one collider it became an axis-aligned 4 x 0.3 x 5.2 slab lying flat 0.7 m above the
+  // floor across 20 square metres of the room - which blocked line of sight through the garage and
+  // sat inside a creature's own collision band, so the fighter there could not see the player and
+  // could not walk. Four steps follow the tilt and leave the floor under them solid.
+  gbox("Garage_Ramp", new pc.Vec3(-7.0, 0.85, -19.6), new pc.Vec3(4.0, 0.3, 5.2), garageFloor, undefined, new pc.Vec3(11, 0, 0));
+  {
+    const rampLowZ = -22.2;
+    const rampHighZ = -17.0;
+    const segments = 4;
+    const rise = Math.tan((11 * Math.PI) / 180) * (rampHighZ - rampLowZ);
+    for (let index = 0; index < segments; index += 1) {
+      const zFrom = rampLowZ + ((rampHighZ - rampLowZ) * index) / segments;
+      const zTo = rampLowZ + ((rampHighZ - rampLowZ) * (index + 1)) / segments;
+      const topY = UNDERCROFT_DROP - 0.15 + (rise * (index + 1)) / segments;
+      const bottomY = UNDERCROFT_DROP - 0.35;
+      colliders.push(boxCollider(
+        new pc.Vec3(-7.0, (topY + bottomY) / 2, (zFrom + zTo) / 2),
+        new pc.Vec3(4.0, topY - bottomY, zTo - zFrom)
+      ));
+    }
+  }
   gbox("Garage_CollapsedSlab", new pc.Vec3(-7.0, 2.35, -18.55), new pc.Vec3(4.2, 0.34, 3.2), slabMat, colliders, new pc.Vec3(-26, 4, 0));
   gbox("Garage_Rubble_One", new pc.Vec3(-8.4, 1.72, -19.1), new pc.Vec3(0.9, 0.5, 0.7), slabMat, undefined, new pc.Vec3(24, 30, 12));
   gbox("Garage_Rubble_Two", new pc.Vec3(-5.6, 1.6, -19.3), new pc.Vec3(1.2, 0.42, 0.8), slabMat, undefined, new pc.Vec3(-14, -20, 8));

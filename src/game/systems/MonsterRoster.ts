@@ -348,7 +348,10 @@ export const MONSTERS: MonsterDefinition[] = [
     // which made it a second thing on the walked route with nothing to explain it. The room it
     // belongs to is the one the incident report describes, the undercroft is one storey down so
     // it spawns at -3.2, and the way out is the open shutter the player walked in through.
-    spawn: { x: -8.0, y: -3.2, z: -22.2 },
+    // Out of the ramp's footprint, which is solid from the floor up: he stood inside it, and a body
+    // inside a collider cannot move or see anything. -11.5 / -21.0 is clear floor between the ramp
+    // and the west wall, with the car to his south and the shutter to his east.
+    spawn: { x: -11.5, y: -3.2, z: -21.0 },
     territory: { minX: -14.1, maxX: -2.1, minZ: -27.0, maxZ: -18.0 },
     yaw: 90,
     scale: 1,

@@ -46,8 +46,11 @@ const settle = async (n = 5) => { for (let i = 0; i < n; i++) { await page.evalu
 const shot = async (file, clip) => { try { await page.screenshot({ path: `/downloads/${file}`, ...(clip ? { clip } : {}), timeout: 30000 }); return file; } catch (e) { return `failed ${e.message.slice(0, 40)}`; } };
 
 const PLATE = [1.72, 2.62, -9.28];
-const held = await page.evaluate((p) => window.__nightfall.capture.hold(p[0], p[1], -7.4, p[0], p[1], p[2]), PLATE);
+// Oblique rather than head-on: the head-on pose put something large and dark across the plate.
+const held = await page.evaluate((p) => window.__nightfall.capture.hold(p[0] + 0.9, p[1] - 0.02, -7.6, p[0], p[1], p[2]), PLATE);
 await settle(6);
+const preRead = await page.evaluate((p) => window.__nightfall.capture.read(p[0], p[1], p[2]), PLATE).catch((e) => ({ error: e.message.slice(0, 40) }));
+console.log(`[plate] camera before the frame ${JSON.stringify(preRead)}`);
 const frame = await shot("nightfall-check-c12-plate.png");
 const read = await page.evaluate((p) => window.__nightfall.capture.read(p[0], p[1], p[2]), PLATE);
 const spot = await page.evaluate((p) => { const nf = window.__nightfall; const v = nf.camera.camera.worldToScreen(new nf.pc.Vec3(p[0], p[1], p[2])); return { x: Math.round(v.x), y: Math.round(v.y) }; }, PLATE);

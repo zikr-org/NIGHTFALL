@@ -373,9 +373,22 @@ export class MonsterDirector {
     this.advance(entry, target, entry.definition.gait.patrolSpeed, dt);
   }
 
-  /** Does this creature notice the player right now, by sight inside its cone or by sound? */
+  /**
+   * A body this close is heard, whatever the creature is looking at.
+   *
+   * Without this a creature only ever notices inside its cone, and nothing turns it, so one facing
+   * the wrong way is blind at three metres: the fighter stood three and a half metres from the
+   * player in an open garage and never noticed him, because he spawns facing the wall. The stalker
+   * got the same near sense separately and for the same reason. Four metres is the distance at
+   * which a person in a quiet concrete room is heard breathing, and it is inside every creature's
+   * own notice radius, so it can only ever make an existing notice happen sooner, never wider.
+   */
+  private static readonly NEARBY_NOTICE = 4.0;
+
+  /** Does this creature notice the player right now, by sight inside its cone, or by being near? */
   private noticed(entry: MonsterRuntime, playerPosition: pc.Vec3, distance: number, canSee: boolean): boolean {
     const behavior = entry.definition.behavior;
+    if (distance <= MonsterDirector.NEARBY_NOTICE) return true;
     if (distance > behavior.noticeRadius) return false;
     if (!canSee) return behavior.noticeCone >= 180; // ears only
     return this.withinCone(entry, playerPosition, behavior.noticeCone);
