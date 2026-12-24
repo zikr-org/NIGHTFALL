@@ -872,17 +872,21 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   }
 
   // A car, parked, driver's door open: the cover that traps him rather than saving him.
+  // THE CAR IS OFF THE DOORWAY. Parked where it was, the garage door opened onto its flank at four
+  // metres and the torch blew a 4.2 m pale body to white, which is most of what the garage's
+  // doorway frame has been for months. It now sits north of the sightline between the columns, so
+  // the door opens onto the room. Everything below moved with it by the same 2.2 m.
   // The body sits ON the wheels rather than around them. Before this it was a box whose underside
   // was 0.15 m off the floor with the wheels flush inside its own width, so from any camera the
   // car was a dark slab: the wheels were in the scene and completely buried.
-  gbox("Garage_Car_Body", new pc.Vec3(-8.5, 0.74, -24.8), new pc.Vec3(4.2, 0.78, 1.72), carBody, colliders);
-  gbox("Garage_Car_Cabin", new pc.Vec3(-8.7, 1.42, -24.8), new pc.Vec3(2.1, 0.6, 1.58), carBody);
-  gbox("Garage_Car_DoorOpen", new pc.Vec3(-9.9, 1.05, -23.85), new pc.Vec3(1.0, 0.9, 0.08), carBody, undefined, new pc.Vec3(0, 62, 0));
+  gbox("Garage_Car_Body", new pc.Vec3(-8.5, 0.74, -22.6), new pc.Vec3(4.2, 0.78, 1.72), carBody, colliders);
+  gbox("Garage_Car_Cabin", new pc.Vec3(-8.7, 1.42, -22.6), new pc.Vec3(2.1, 0.6, 1.58), carBody);
+  gbox("Garage_Car_DoorOpen", new pc.Vec3(-9.9, 1.05, -21.65), new pc.Vec3(1.0, 0.9, 0.08), carBody, undefined, new pc.Vec3(0, 62, 0));
   // Glass: dark against the pale body, on both sides of the cabin.
-  for (const [index, wz] of [-23.96, -25.64].entries()) {
+  for (const [index, wz] of [-21.76, -23.44].entries()) {
     gbox(`Garage_Car_Glass_${index}`, new pc.Vec3(-8.7, 1.46, wz), new pc.Vec3(1.86, 0.4, 0.03), darkGlass);
   }
-  for (const [index, [wx, wz]] of [[-10.0, -23.85], [-7.0, -23.85], [-10.0, -25.75], [-7.0, -25.75]].entries()) {
+  for (const [index, [wx, wz]] of [[-10.0, -21.65], [-7.0, -21.65], [-10.0, -23.55], [-7.0, -23.55]].entries()) {
     gbox(`Garage_Car_Wheel_${index}`, new pc.Vec3(wx, 0.33, wz), new pc.Vec3(0.66, 0.66, 0.24), trim);
   }
 

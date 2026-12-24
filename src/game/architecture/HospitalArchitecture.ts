@@ -1775,6 +1775,60 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
   kit.sign(["العنابر A - C", "العمليات"], new pc.Vec3(-half + 0.02, 2.35, end - 2.2), 90, { w: 0.9, h: 0.34 }, { arrow: "right" });
   kit.sign(["طريق الطوارئ"], new pc.Vec3(0.0, 2.62, -end - CORRIDOR.wallThickness / 2 + 0.03), 0, { w: 0.7, h: 0.26 }, { invert: true });
 
+  // ---------------------------------------------------------------------------------
+  // THE GARAGE. It was the emptiest room in the building - a floor, four walls, a soffit, two
+  // columns, a car and a shutter - and from its own door that reads as a box with a car in it.
+  // The treatment is the corridor's, applied to a room that is not a corridor: the same wall
+  // layers with a skirting and a dado and a capping, the same ceiling grid and downstands, and
+  // then the things a maintenance garage has instead of the things a ward has. Geometry only.
+  const GARAGE_RECT = { minX: -14.1, maxX: -2.1, minZ: -27.0, maxZ: -18.0 };
+  const garageBase = UNDERCROFT_DROP;
+  const garageCeiling = garageBase + 3.6;
+  service.wallRun({ axis: "z", at: GARAGE_RECT.minX, from: GARAGE_RECT.minZ, to: GARAGE_RECT.maxZ, inward: 1, height: 3.6, baseY: garageBase, doors: [] });
+  service.wallRun({ axis: "x", at: GARAGE_RECT.minZ, from: GARAGE_RECT.minX, to: GARAGE_RECT.maxX, inward: 1, height: 3.6, baseY: garageBase, doors: [] });
+  service.wallRun({ axis: "x", at: GARAGE_RECT.maxZ, from: GARAGE_RECT.minX, to: GARAGE_RECT.maxX, inward: -1, height: 3.6, baseY: garageBase, doors: [] });
+  service.ceiling(GARAGE_RECT, garageCeiling);
+  service.services(GARAGE_RECT, garageCeiling);
+
+  // What a garage contains, placed where a person would leave it rather than scattered: the drums
+  // and the pallets against the west wall where a van would reverse to them, the bench under the
+  // one windowless wall, the tyres stacked by the ramp, and the fire point and the reel on the
+  // walls a person walks past on the way to the shutter.
+  const gp = (name: string, size: [number, number, number], at: [number, number, number], mat: pc.StandardMaterial): void =>
+    service.piece(name, new pc.Vec3(size[0], size[1], size[2]), new pc.Vec3(at[0], garageBase + at[1], at[2]), mat);
+  for (const [index, [x, z]] of [[-3.3, -22.4], [-4.0, -22.4], [-3.3, -21.7]].entries()) {
+    gp(`Garage_Drum_${index}`, [0.58, 0.88, 0.58], [x, 0.44, z], mats.propEnamel);
+    gp(`Garage_Drum_Rim_${index}`, [0.62, 0.05, 0.62], [x, 0.905, z], mats.propSteel);
+  }
+  for (let index = 0; index < 3; index += 1) {
+    gp(`Garage_Pallet_${index}`, [1.2, 0.14, 0.8], [-13.2, 0.07 + index * 0.15, -20.0], mats.propWood);
+  }
+  for (let index = 0; index < 4; index += 1) {
+    gp(`Garage_Tyre_${index}`, [0.7, 0.2, 0.7], [-3.7, 0.1 + index * 0.21, -20.4], mats.propPlastic);
+  }
+  gp("Garage_Bench_Top", [1.8, 0.06, 0.7], [-12.5, 0.9, -26.5], mats.propSteel);
+  gp("Garage_Bench_Shelf", [1.8, 0.04, 0.6], [-12.5, 0.45, -26.5], mats.propSteel);
+  for (const side of [-1, 1]) {
+    gp(`Garage_Bench_Leg_${side > 0 ? "A" : "B"}`, [0.06, 0.9, 0.06], [-12.5 + side * 0.82, 0.45, -26.5], mats.propSteel);
+  }
+  gp("Garage_Vice", [0.3, 0.22, 0.24], [-13.0, 1.04, -26.5], mats.propSteel);
+  gp("Garage_Bin", [0.42, 0.62, 0.42], [-3.1, 0.31, -26.3], mats.propEnamel);
+  gp("Garage_Bin_Lid", [0.46, 0.05, 0.46], [-3.1, 0.645, -26.3], mats.propPlastic);
+  gp("Garage_Jack", [0.7, 0.14, 0.34], [-9.7, 0.07, -25.7], mats.propSteel);
+  gp("Garage_Jack_Handle", [0.05, 0.9, 0.05], [-9.4, 0.45, -25.7], mats.propSteel);
+  gp("Garage_HoseReel", [0.34, 0.34, 0.14], [-2.18, 1.35, -19.8], mats.propSteel);
+  gp("Garage_FirePoint", [0.1, 0.55, 0.4], [-2.22, 1.35, -21.6], mats.propEnamel);
+  gp("Garage_Board", [1.1, 0.8, 0.04], [-14.06, 1.65, -19.6], mats.propWood);
+  gp("Garage_Board_Frame", [1.18, 0.88, 0.02], [-14.08, 1.65, -19.6], mats.propSteel);
+  // The floor says what happened in it: oil where the engine sits, and the track a car left coming
+  // in through the shutter. Both are 3 mm proud slabs, so they are geometry and cost nothing.
+  gp("Garage_OilPatch", [1.35, 0.004, 0.95], [-8.8, 0.004, -22.6], mats.propPlastic);
+  gp("Garage_Track_A", [2.6, 0.004, 0.16], [-3.5, 0.004, -25.35], mats.propPlastic);
+  gp("Garage_Track_B", [2.6, 0.004, 0.16], [-3.5, 0.004, -24.45], mats.propPlastic);
+  // The two words a person needs in this room, in the language the building is signed in.
+  service.sign(["ورشة الصيانة"], new pc.Vec3(-8.1, garageBase + 2.62, GARAGE_RECT.maxZ - 0.03), 180, { w: 0.9, h: 0.34 });
+  service.sign(["نقطة إطفاء"], new pc.Vec3(-2.2, garageBase + 1.85, -21.6), 0, { w: 0.42, h: 0.2 });
+
   // The corridor floor is terrazzo, and it is a kit module like the rest: the old floor was a
   // primitive whose UVs run 0..1 per face, so a 30 m corridor stretched one tile over its length.
   //
