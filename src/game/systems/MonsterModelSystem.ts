@@ -359,15 +359,42 @@ export class MonsterModelSystem {
    * point sits on the ground plane. A model swapped in later lands correctly with
    * nobody setting anything.
    */
+  /**
+   * The floor the creature is standing on, in world space.
+   *
+   * This used to be the literal 0 - the world's ground plane - which is right for anything on the
+   * upper floor and wrong for everything in the undercroft. A creature placed in a dropped room
+   * had its feet at -3.2 and was lifted by 3.2 m to reach "the ground", so it rendered, collided
+   * and measured perfectly one storey above its own room: the warden in the control room, and
+   * every creature on the lower storey with him. The same fault put three batteries at 3.25 m in
+   * 0.16.0 and the lower-store door a storey above its doorway.
+   *
+   * The floor comes from the entity the director placed - the creature's host, which stands on the
+   * room's floor - so a creature in a dropped room is right by construction rather than by luck.
+   */
+  private roomFloorY(model: pc.Entity): number {
+    const host = model.parent;
+    if (!host) return 0;
+    return host.getWorldTransform().getTranslation(this.groundScratch).y;
+  }
+
   private groundModel(model: pc.Entity, definition: MonsterDefinition): void {
     const minWorldY = this.measureMinWorldY(model);
     if (!isFinite(minWorldY)) return;
-    const groundY = 0;
+    const groundY = this.roomFloorY(model);
     const correction = groundY - minWorldY;
     if (Math.abs(correction) < 0.001) return;
     const position = model.getLocalPosition();
     model.setLocalPosition(position.x, position.y + correction, position.z);
     console.info(`[monsters] ${definition.id}: grounded by ${correction.toFixed(3)} m (mesh min y ${minWorldY.toFixed(3)}, ground ${groundY.toFixed(3)})`);
+    // The guard, because a bare number instead of the floor a thing belongs to has now cost three
+    // faults in two days: the batteries at 3.25 m, the lower-store door a storey above its own
+    // doorway, and every creature on the dropped storey lifted 3.2 m by a hard-coded zero. A
+    // creature more than 0.2 m off the floor of its own room is a fault, not a pose.
+    const settled = this.measureMinWorldY(model);
+    if (Number.isFinite(settled) && Math.abs(settled - groundY) > 0.2) {
+      console.error(`[monsters] ${definition.id}: FLOOR FAULT - mesh sits ${(settled - groundY).toFixed(2)} m from its room floor ${groundY.toFixed(2)}`);
+    }
   }
 
   /**
@@ -542,6 +569,7 @@ export class MonsterModelSystem {
   /** Where every tracked head should be looking. Set once a frame by the game, never stored here. */
   private lookTarget: pc.Vec3 | null = null;
   private readonly headScratch = new pc.Vec3();
+  private readonly groundScratch = new pc.Vec3();
 
   setLookTarget(target: pc.Vec3 | null): void {
     this.lookTarget = target;
@@ -627,7 +655,7 @@ export class MonsterModelSystem {
     const minWorldY = this.measureMinWorldY(entry.model);
     if (!Number.isFinite(minWorldY)) return;
 
-    const penetration = -minWorldY;
+    const penetration = this.roomFloorY(entry.model) - minWorldY;
     // A 12 mm dead zone keeps numerical noise from moving the model. The upper bound is the
     // guard against a damaged or wrongly authored rig teleporting vertically; a real pose
     // dip on this cast is about 150 mm.
