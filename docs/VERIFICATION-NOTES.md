@@ -379,3 +379,16 @@ What follows, and it cuts both ways:
 So judge artefacts in the harness and judge detail with the ratio in mind. The first version of this
 note said the opposite, from a portrait viewport, and would have had every lane authoring for a screen
 the game is not played on.
+## Where the triangles are, and the one number that would surprise you
+
+Read off the shipped GLBs by the census (1bf2a42): patient 18,004 | survivor 44,402 | companion 29,836
+| warden 14,967 | yassin 12,524 | presence 11,600 | stalker 9,477 | nurse 9,326 | crawler 9,008 |
+zombie 3,610. Ten models, 162,754 triangles.
+
+Two of those are worth remembering and neither is a fault today:
+
+- The zombie is 3,610 against a next-lowest of 9,008. He has almost nothing for the eye to catch, which
+  is why he reads as a hole in a dark corridor and why no tone change fixed him. The model lane owns it.
+- The survivor is 44,402 - the heaviest model in the game and 27% of the whole set - for a model the
+  player sees almost nothing of in first person. If frame time ever becomes the constraint on the
+  phone, that is where the triangles are, and nobody would guess it.
