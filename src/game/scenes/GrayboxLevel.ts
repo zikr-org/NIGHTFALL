@@ -700,6 +700,19 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   addCeilingLight(app, "Undercroft_Light_One", 0, -27, ceilingPanel, fittingIntensityFor("Undercroft_Light_One"), UNDERCROFT_DROP);
   addCeilingLight(app, "Undercroft_Light_Two", 0, -34, ceilingPanel, fittingIntensityFor("Undercroft_Light_Two"), UNDERCROFT_DROP);
   addCeilingLight(app, "Generator_Room_Light", 0, -43, ceilingPanel);
+  // A second fitting over the machine, not a brighter first one. The room is 10.2 by 11.1 m and its
+  // only fitting sits 3 m north of the door axis, while the generator body is in the south-east corner
+  // beside the door: from the door at eye height, torch on, the room measured 7.9 mean with 93.0% of
+  // the frame below 15, and the frame was the machine as a silhouette against the one lit far wall.
+  // That is the same fault as the laundry's - coverage, not intensity - and it matters more here
+  // because the warden walks this room. Same value as the first fitting.
+  addCeilingLight(app, "Generator_Room_Light_Two", 2.2, -46.2, ceilingPanel);
+  // One more fitting bought 1.5 of mean and five points of near-black in 113 m2: the same lesson as
+  // the laundry, one fitting is not coverage in a room this size. Three more make a 2+1+2 grid, so
+  // every quarter of the room is within about 3.5 m of a fitting and the machine has light over it.
+  addCeilingLight(app, "Generator_Room_Light_Three", -2.6, -41.0, ceilingPanel);
+  addCeilingLight(app, "Generator_Room_Light_Four", 2.6, -41.0, ceilingPanel);
+  addCeilingLight(app, "Generator_Room_Light_Five", -2.6, -46.2, ceilingPanel);
   CURRENT_FLOOR_Y = 0;
 
   // ---------------------------------------------------------------------------------

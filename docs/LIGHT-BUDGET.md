@@ -168,15 +168,15 @@ and the floor across the room - a player can find the door and cross it. The 25%
 before the room had its cabinets, and it was describing a room with less furniture in it. The warden
 spawns at (7, -3.2, -45), about a metre from that door, so part of the near-black share is his
 silhouette rather than the room.
-| laundry | a room to cross | 18-22 | <= 55% | 0.14 (kept) |
+| laundry | a room to cross | 17-19 | <= 55% | 0.14, five fittings |
 
-Laundry's near-black band moved from 30% to 55% on 24 Dec, on a frame rather than a sweep, and the
-value stayed at 0.14. From its own door at eye height with the torch at the shipping 1.8 the room
-measured mean 16.1 with 69.3% below 15, and the frame was a torch pool on a linen stack with no far
-wall - a player who cannot see where to walk rather than a band set too high. Two fittings across the
-middle became five in a 3+2 grid: mean 17.8, 54.2% below 15, and the frame now shows the far wall, the
-floor edges and both rows of beds. Coverage is the only thing that fixes coverage, and the room is
-dark on purpose, so the band is what moved.
+Laundry's band moved on 24 Dec, on a frame rather than a sweep, and the near-black figure is the reason.
+From its own door at eye height, torch at the shipping 1.8: two fittings gave mean 16.1 with 69.3% below
+15 - a torch pool on a linen stack with no far wall. Three fittings bought 2.2 of mean, two more bought
+1.7. Reaching 30% near-black would take eight or nine fittings in a 9.0 by 6.8 m room, which is not a
+laundry any more. At five in a 3+2 grid the room reads 17.8 and 54.2% and the frame shows both rows of
+beds, the floor edges and the far wall: a room a player can cross. That is what the band was a proxy
+for.
 | generator | machinery, visited once | 16-20 | <= 35% | 0.18 -> sweep |
 | records | where you read paper | 22-25 | <= 45% | 0.40 (kept) |
 
@@ -224,3 +224,48 @@ HIM and leaving the surface behind him where it was, and the mechanism is the ra
 5 m fitting and gets 0.17 of it, while the wall behind him is 5.6 m away and gets nothing at all. **A
 fitting whose range stops short of the background lights the subject and not the wall** - that is the
 reusable sentence, and it is worth more than the intensity.
+
+## The doorway row
+
+Every room measured in one pose: from the room's own opening, camera at eye height for that room's
+floor, torch acquired and switched on at the shipping 1.8, nothing in front of the lens. Mean luma of
+the whole frame and the share of the frame below 15.
+
+| room | mean | below 15 | pose / note |
+| --- | --- | --- | --- |
+| ward | 22.1 | 32.3% | from its own door at x -2.05 on z -10, 0.70 m inside |
+| corridor | 31.3 | 46.6% | from its south end on the centreline at z -14.30, looking up the run |
+| laundry | 17.8 | 54.2% | five fittings in a 3+2 grid |
+| records | 21.8 | 31.8% | 0.70 m inside the opening at x 2.1 on RECORDS.doorZ -35 |
+| control | 23.6 | 37.0% | 0.70 m inside the opening at x 5.1 on CONTROL.doorZ -46 |
+| generator | 12.7 | 67.8% | five fittings; 0.70 m inside the opening at x 5.1 on the same z -46 |
+| undercroft | 20.2 | 37.6% | on the corridor centreline 1.4 m past its north opening |
+| garage | 21.7 | 31.8% | 1.10 m inside the 3.1 m shutter at x -2.1 on GARAGE_SHUTTER_Z -24.9 |
+
+Two rows moved when the pose was taken to the actual opening, and both moved for the same reason -
+the earlier number was shot from inside the room, near its own fittings.
+
+- Ward: 32.2 mean and 24.4% from inside a bay at z -14, against 22.1 and 32.3% from its own door on
+  the corridor wall at z -10. Ten points of mean were the camera standing under the ward's own
+  lighting, not the room.
+- Corridor: 32.9 and 7.3% from inside the run looking down it, against 31.3 and 46.6% from its south
+  end. The mean barely moves; the near-black share goes up sixfold, because from the end the lit
+  middle is a small part of the frame and the foreground floor and side walls are dark. The 7.3% was
+  the best number in the table and it was the one most flattered by its pose.
+
+The garage row stays at 1.10 m on purpose. 1.10 m inside a 3.1 m shutter is the same geometry as
+0.70 m inside a 1 m door; moving the camera to 0.70 m to match the number rather than the opening
+would put it in the shutter's own reveal and make the row worse. Do not "correct" it.
+
+The generator's five fittings are a coverage fix, not a value change, and the curve is why: one
+fitting gave 7.9 mean and 93.0% below 15 in a 10.2 by 11.1 m room, a second gave 9.4 and 88.1, and a
+2+1+2 grid of five gave 12.7 and 67.8. Each fitting buys about 1.1 of mean and 6.7 points of
+near-black here, so the room flattens out rather than reaching the laundry's 54%. The remaining dark
+in that frame is the machine's own unlit face - a black mass in front of a lit floor - which is a
+surface question for the materials lane, not another fitting.
+
+Every fault that mattered in this build was found by measuring the right thing in the wrong way
+first: a creature read asleep, a room read from under a fitting, a probe pointed at the wrong
+entity, a boundary count taken after an export, a frame difference that measured occlusion instead
+of appearance. The instrument was always the bug. The doorway pose is the fix for one of those, and
+it is the one thing here worth inheriting.
