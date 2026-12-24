@@ -1758,31 +1758,36 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
     )
   );
 
-  // Wall-mounted circuit panel in the corridor before the security gate.
+  // The circuit panel is ON the corridor's west wall, not across the middle of it. It was placed at
+  // x = 0 with a 2.45 m width, which is the centre of a 3.8 m corridor: a board standing at chest
+  // height 1.6 m in front of a player walking up the run, spanning most of the frame, with no fitting
+  // between it and the lens. Measured from (0, 1.6, -14) it filled 49.3% of the centre of the frame
+  // below 8 luma and hiding it took that to 2.5%. A board in the middle of a room is not an unlit
+  // board, it is a board in the wrong place, so it is against the wall and its width runs along it.
   addBox(
     app,
     "CircuitPanel_Board",
-    new pc.Vec3(0, 1.42, -12.42),
-    new pc.Vec3(2.45, 1.55, 0.16),
+    new pc.Vec3(-CORRIDOR_HALF_WIDTH + 0.08, 1.42, -12.42),
+    new pc.Vec3(0.16, 1.55, 2.45),
     trim
   );
 
   const switches: Record<PowerSwitchId, pc.Entity> = {
     "power-blue": addPickup(
       app, "CircuitSwitch_Blue", "power-blue",
-      new pc.Vec3(-0.72, 1.42, -12.3), new pc.Vec3(0.2, 0.2, 0.12),
+      new pc.Vec3(-CORRIDOR_HALF_WIDTH + 0.2, 1.42, -13.14), new pc.Vec3(0.12, 0.2, 0.2),
       glow(new pc.Color(0.1, 0.52, 0.95)), new pc.Color(0.12, 0.48, 1),
       "شغّل الدايرة الزرقا", 0.42, "interactive"
     ).entity,
     "power-red": addPickup(
       app, "CircuitSwitch_Red", "power-red",
-      new pc.Vec3(0, 1.42, -12.3), new pc.Vec3(0.2, 0.2, 0.12),
+      new pc.Vec3(-CORRIDOR_HALF_WIDTH + 0.2, 1.42, -12.42), new pc.Vec3(0.12, 0.2, 0.2),
       glow(new pc.Color(0.92, 0.16, 0.12)), new pc.Color(1, 0.12, 0.08),
       "شغّل الدايرة الحمرا", 0.42, "interactive"
     ).entity,
     "power-green": addPickup(
       app, "CircuitSwitch_Green", "power-green",
-      new pc.Vec3(0.72, 1.42, -12.3), new pc.Vec3(0.2, 0.2, 0.12),
+      new pc.Vec3(-CORRIDOR_HALF_WIDTH + 0.2, 1.42, -11.70), new pc.Vec3(0.12, 0.2, 0.2),
       glow(new pc.Color(0.16, 0.86, 0.42)), new pc.Color(0.12, 1, 0.35),
       "شغّل الدايرة الخضرا", 0.42, "interactive"
     ).entity
