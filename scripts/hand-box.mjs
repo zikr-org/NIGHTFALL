@@ -31,6 +31,10 @@ try {
     }
     for (let i = 0; i < 6; i += 1) { nf.step(1 / 60, 2); await wait(20); }
     if (entry.anim) { try { entry.anim.playing = false; } catch (e) {} }
+    // THE FOLLOW CAMERA OWNS THE CAMERA. Without this the player's camera is put back on every step
+    // and any placement is silently discarded - which is what happened to the first two frames.
+    nf.followCamera.update = () => {};
+    nf.player.setPosition(0, -60, 0);
     nf.step(1 / 60, 2); await wait(20);
     // the bone
     const bones = []; const walkB = (n) => { if (/hand$/i.test(n.name)) bones.push(n); for (const c of n.children) walkB(c); }; walkB(entry.model);
@@ -63,7 +67,7 @@ try {
     // the box's own bounding of her hand: keep the frame on the hand end, so aim between the box
     // centre and the hand but stand back far enough that the whole figure is in shot
     const dir = new pc.Vec3(bw.x - centre.x, 0.35, bw.z - centre.z); dir.normalize();
-    const dist = Math.max(radius * 3.0, 1.6);
+    const dist = 0.55;
     const camAt = new pc.Vec3(bw.x + dir.x * dist, bw.y + 0.30, bw.z + dir.z * dist);
     window.__cam = { at: [camAt.x, camAt.y, camAt.z], look: [bw.x, bw.y, bw.z], dist };
     return {
@@ -81,7 +85,7 @@ try {
   await page.evaluate(async () => {
     const nf = window.__nightfall; const pc = nf.pc; const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     const c = window.__cam;
-    try { if (nf.camera.setFov) nf.camera.setFov(28); } catch (e) {}
+    try { if (nf.camera.setFov) nf.camera.setFov(26); } catch (e) {}
     for (let i = 0; i < 4; i += 1) {
       nf.camera.setPosition(c.at[0], c.at[1], c.at[2]);
       nf.camera.lookAt(new pc.Vec3(c.look[0], c.look[1], c.look[2]));
@@ -89,6 +93,6 @@ try {
       nf.step(1 / 60, 2); await wait(25);
     }
   });
-  await page.screenshot({ path: "/downloads/hand-box.png" });
+  await page.screenshot({ path: "/downloads/hand-close.png" });
   console.log("[aabb] shot hand-box");
 } finally { await browser.close(); server.close(); }
