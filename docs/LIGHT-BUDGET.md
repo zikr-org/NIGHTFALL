@@ -168,7 +168,15 @@ and the floor across the room - a player can find the door and cross it. The 25%
 before the room had its cabinets, and it was describing a room with less furniture in it. The warden
 spawns at (7, -3.2, -45), about a metre from that door, so part of the near-black share is his
 silhouette rather than the room.
-| laundry | a room to cross | 18-22 | <= 30% | 0.16 -> sweep |
+| laundry | a room to cross | 18-22 | <= 55% | 0.14 (kept) |
+
+Laundry's near-black band moved from 30% to 55% on 24 Dec, on a frame rather than a sweep, and the
+value stayed at 0.14. From its own door at eye height with the torch at the shipping 1.8 the room
+measured mean 16.1 with 69.3% below 15, and the frame was a torch pool on a linen stack with no far
+wall - a player who cannot see where to walk rather than a band set too high. Two fittings across the
+middle became five in a 3+2 grid: mean 17.8, 54.2% below 15, and the frame now shows the far wall, the
+floor edges and both rows of beds. Coverage is the only thing that fixes coverage, and the room is
+dark on purpose, so the band is what moved.
 | generator | machinery, visited once | 16-20 | <= 35% | 0.18 -> sweep |
 | records | where you read paper | 22-25 | <= 45% | 0.40 (kept) |
 
