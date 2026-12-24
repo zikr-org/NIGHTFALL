@@ -604,6 +604,7 @@ export async function applyHospitalLook(app: pc.Application, level: GrayboxScene
   // 526 panels went back to one draw call each. Measured with a frameend counter, 374 draw calls
   // without this pass and 901 with it. Now it never enters the group, so nothing is rebuilt.
   dressFloor(app, level, vinylSurface);
+  dressCorridorWear(app, level);
 
   // The shell the look pass never reached: the kit's 32 unclad modules, the ward light housings
   // and the beds. All three are the biggest screen area in a ward frame, and all three were flat
@@ -828,6 +829,144 @@ export async function applyHospitalLook(app: pc.Application, level: GrayboxScene
  *   - the material multiplies that in through diffuseVertexColor, and the gloss comes off, because
  *     0.9 on a floor is a mirror and a mirror under a torch is a hot blob rather than a floor.
  */
+
+
+/**
+ * The corridor's wear, placed by the things that cause it.
+ *
+ * A band of grime down a whole run is grime applied to a wall rather than grime that happened: it reads
+ * as a stripe and a stripe is worse than a clean corridor, because a clean corridor is a style. So this
+ * is weighted by the things a person walks to and past - the trolley, the gurney, the ends of the run -
+ * and it sits on the tiled base, which in a hospital is the part that takes every mop, every wheel and
+ * every trolley corner, not on the painted wall above it, which gets repainted and stays clean.
+ *
+ * The dado rail is the most-scuffed object in a corridor because it is at hand and trolley height and it
+ * is a hard edge, so it takes chips - concentrated where traffic is, never evenly spread.
+ */
+function dressCorridorWear(app: pc.Application, level: GrayboxScene): void {
+  const HALF_WIDTH = 1.9;
+  const RUN = 15;
+  const TILE_TOP = 1.2;
+  const RAIL_Y = 1.02;
+
+  // Anchors are the obstacles standing IN the corridor, not the walls lining it: a wall collider is
+  // 30 m long and would weight every metre the same, which is the uniform band again.
+  const anchors: number[] = [];
+  for (const collider of level.colliders) {
+    const width = collider.max.x - collider.min.x;
+    const depth = collider.max.z - collider.min.z;
+    if (width * depth > 6) continue;
+    const cx = (collider.min.x + collider.max.x) / 2;
+    const cz = (collider.min.z + collider.max.z) / 2;
+    if (Math.abs(cx) > HALF_WIDTH - 0.2) continue;
+    if (Math.abs(cz) > RUN - 0.5) continue;
+    anchors.push(cz);
+  }
+  // Both ends of the run, where every journey starts or finishes.
+  anchors.push(-RUN + 0.6, RUN - 0.6);
+
+  const nearness = (z: number): number => {
+    let near = 0;
+    for (const anchor of anchors) {
+      const d = z - anchor;
+      near = Math.max(near, Math.exp(-(d * d) / (2.4 * 2.4)));
+    }
+    return near;
+  };
+
+  /** Soft vertical streaks. A strip of one value is a stripe; streaks are what a mop leaves. */
+  const grime = (seed: number): pc.Texture => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 128;
+    canvas.height = 64;
+    const context = canvas.getContext("2d");
+    let state = seed;
+    const random = (): number => {
+      state = (state * 1664525 + 1013904223) % 4294967296;
+      return state / 4294967296;
+    };
+    if (context) {
+      for (let i = 0; i < 26; i += 1) {
+        const x = random() * canvas.width;
+        const width = 1 + random() * 12;
+        const alpha = 0.05 + random() * 0.5;
+        const gradient = context.createLinearGradient(x, 0, x + width, 0);
+        gradient.addColorStop(0, "rgba(0,0,0,0)");
+        gradient.addColorStop(0.5, `rgba(24,20,16,${alpha.toFixed(3)})`);
+        gradient.addColorStop(1, "rgba(0,0,0,0)");
+        context.fillStyle = gradient;
+        context.fillRect(x, 0, width, canvas.height);
+      }
+    }
+    const texture = new pc.Texture(app.graphicsDevice, {
+      width: canvas.width,
+      height: canvas.height,
+      mipmaps: true,
+      addressU: pc.ADDRESS_REPEAT,
+      addressV: pc.ADDRESS_CLAMP_TO_EDGE
+    });
+    texture.setSource(canvas);
+    return texture;
+  };
+
+  const decal = (texture: pc.Texture | null, colour: pc.Color, opacity: number, gloss: number): pc.StandardMaterial => {
+    const material = new pc.StandardMaterial();
+    material.diffuse = colour;
+    if (texture) {
+      material.diffuseMap = texture;
+      material.opacityMap = texture;
+    }
+    material.opacity = opacity;
+    material.blendType = pc.BLEND_NORMAL;
+    material.depthWrite = false;
+    material.gloss = gloss;
+    material.useMetalness = false;
+    material.update();
+    return material;
+  };
+
+  const patch = (name: string, position: pc.Vec3, size: [number, number], yaw: number, material: pc.StandardMaterial): void => {
+    const entity = new pc.Entity(name);
+    entity.addComponent("render", { type: "plane", castShadows: false, receiveShadows: false });
+    entity.render!.material = material;
+    entity.setPosition(position);
+    entity.setLocalScale(size[0], size[1], 1);
+    entity.setEulerAngles(0, yaw, 0);
+    app.root.addChild(entity);
+  };
+
+  for (const side of [-1, 1]) {
+    const x = side * (HALF_WIDTH - 0.015);
+    const yaw = side < 0 ? 90 : -90;
+    for (let segment = 0; segment < RUN * 2; segment += 1) {
+      const z = -RUN + 0.5 + segment;
+      const weight = 0.14 + 0.32 * nearness(z);
+      patch(
+        `Wear_TileBase_${side}_${segment}`,
+        new pc.Vec3(x, TILE_TOP / 2, z),
+        [1.02, TILE_TOP],
+        yaw,
+        decal(grime(1000 + segment * 7 + side), new pc.Color(0.42, 0.40, 0.36), weight, 0.18)
+      );
+    }
+  }
+
+  // Chips on the dado rail, at the rail's own height, near the anchors and never spread evenly.
+  for (let a = 0; a < anchors.length; a += 1) {
+    for (let k = 0; k < 7; k += 1) {
+      const side = k % 2 ? 1 : -1;
+      const z = anchors[a] + (k - 3) * 0.45 + k * 0.13;
+      if (Math.abs(z) > RUN - 0.4) continue;
+      patch(
+        `Wear_DadoChip_${a}_${k}`,
+        new pc.Vec3(side * (HALF_WIDTH - 0.02), RAIL_Y, z),
+        [0.1 + (k % 3) * 0.05, 0.035],
+        side < 0 ? 90 : -90,
+        decal(null, new pc.Color(0.52, 0.5, 0.46), 1, 0.1)
+      );
+    }
+  }
+}
 
 function dressFloor(app: pc.Application, level: GrayboxScene, surface: Surface): void {
   const floor = (app.root.find((node: pc.GraphNode) => node.name === "Floor_Main") as pc.GraphNode[])[0] as pc.Entity | undefined;
