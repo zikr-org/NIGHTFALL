@@ -162,8 +162,14 @@ def main():
             print('DIFF mesh %s lost faces: baseline %d, export %d' % (name, af[name], bf[name]))
         if bv[name] != av[name]:
             kind = 'weld' if bv[name] < av[name] else 'seam split'
-            print('%s on %s: %d -> %d vertices, faces %d -> %d (unchanged surface)'
-                  % (kind, name, av[name], bv[name], af[name], bf[name]))
+            print('%s on %s: %d -> %d vertices (%+d), faces %d -> %d'
+                  % (kind, name, av[name], bv[name], bv[name] - av[name], af[name], bf[name]))
+    # Every mesh, every run, whether or not it moved: a vertex count that grows on a no-op round
+    # trip is invisible to a rule that only fails on faces, and after three passes it is thousands
+    # of vertices of debt. This does not fail on vertices - the seam split is legitimate - it just
+    # makes the number visible so somebody can ask about it.
+    for name in sorted(set(av) & set(bv)):
+        print('vertices %-28s %6d -> %6d (%+d)' % (name, av[name], bv[name], bv[name] - av[name]))
 
     print('unused in baseline (dropped by the exporter, not a loss): %s' % (a['materials_unused'] or 'none'))
     print('geometry baseline %s' % ([(m[0], m[2], m[3]) for m in sorted(a['meshes'])],))
