@@ -328,3 +328,29 @@ bias. A pair is only evidence once the two frames are identical outside her box 
 A 2x frame is not obtainable in this harness: with devicePixelRatio forced to 2 the graphics device still
 reports a canvas of [480, 270], so the screenshot is a 480x270 render upscaled and carries no more detail
 than the 1x frame. A larger CSS viewport leaves the canvas at 480x270 in the corner and the rest black.
+## Replacing a mesh instance's material changes nothing; mutating the one it holds changes the frame
+
+Measured on the circuit panel, at the same pose, twice:
+
+    meshInstance.material = new StandardMaterial(...)     0 pixels changed
+    meshInstance.material.diffuse = new Color(0.65, ...)  6,266 pixels changed
+
+The renderer holds the reference it was given, so a probe that swaps the material object measures the
+old material and reports "the edit did not reach the frame". The first attempt at diagnosing the black
+panel concluded exactly that and was wrong; only mutating the existing material gave an answer (the
+face went from 26.0 mean to 147.6 with emissive, which proved the geometry and winding were fine and
+the face was simply unlit).
+
+The same trap sits under a probe that reads a property back off an entity and believes it: reading a
+material name or a diffuse value off the instance proves what the instance holds, not what is drawn.
+Mutate, then look at pixels.
+
+## The instrument can pass because the object left the region being measured
+
+The circuit panel was moved from the middle of the corridor to a wall, and the centre-of-frame
+below-8 share fell from 49.3% to 5.2% while the panel's own face stayed at 54.2% below 8 - pure black.
+The number improved because the object stopped being counted, not because the object got better.
+
+Any measurement of a region is a measurement of what is in the region. When the thing being judged can
+move, measure the thing: project its own bounding box into the frame and take that region, and require
+it to be large enough to mean something before believing the number.
