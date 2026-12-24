@@ -168,15 +168,23 @@ and the floor across the room - a player can find the door and cross it. The 25%
 before the room had its cabinets, and it was describing a room with less furniture in it. The warden
 spawns at (7, -3.2, -45), about a metre from that door, so part of the near-black share is his
 silhouette rather than the room.
-| laundry | a room to cross | 17-19 | <= 55% | 0.14, five fittings |
+| laundry | a room to cross | 28-31 | <= 45% | 0.14, five fittings |
 
-Laundry's band moved on 24 Dec, on a frame rather than a sweep, and the near-black figure is the reason.
-From its own door at eye height, torch at the shipping 1.8: two fittings gave mean 16.1 with 69.3% below
-15 - a torch pool on a linen stack with no far wall. Three fittings bought 2.2 of mean, two more bought
-1.7. Reaching 30% near-black would take eight or nine fittings in a 9.0 by 6.8 m room, which is not a
-laundry any more. At five in a 3+2 grid the room reads 17.8 and 54.2% and the frame shows both rows of
-beds, the floor edges and the far wall: a room a player can cross. That is what the band was a proxy
-for.
+Laundry's band was rewritten twice on 24 Dec and only the second one counts. The first rewrite read
+17.8 mean with 54.2% below 15 and concluded the room needed five fittings in a 3+2 grid before a
+player could cross it. That number was measured with the player placed at eye height instead of
+standing on the room's floor, so the player's own model was in the frame - the same instrument fault
+that put a limb across half the ward's doorway frame. Re-measured under the pose standard, from the
+same door with the same five fittings and not one watt changed, the room reads 29.4 mean with 42.2%
+below 15. The band is therefore 28-31 and 45%, and the earlier figure is recorded here rather than
+deleted: it was an instrument fault, the room was never the worst room in the building, and it spent
+an afternoon on every list as a room that needed light.
+
+The five fittings stay, and they were not chosen on that number. They were chosen on frames - two
+fittings left the far end of a 9.0 by 6.8 m room as a torch pool on a linen stack with no far wall,
+which is a fact about the room whatever the camera's owner was doing - and the frames were taken at
+the correct eye height. What the fault changed was the measurement, not the room.
+
 | generator | machinery, visited once | 16-20 | <= 35% | 0.18 -> sweep |
 | records | where you read paper | 22-25 | <= 45% | 0.40 (kept) |
 
@@ -264,7 +272,7 @@ would put it in the shutter's own reveal and make the row worse. Do not "correct
 The generator's five fittings are a coverage fix, not a value change, and the curve is why: one
 fitting gave 7.9 mean and 93.0% below 15 in a 10.2 by 11.1 m room, a second gave 9.4 and 88.1, and a
 2+1+2 grid of five gave 12.7 and 67.8. Each fitting buys about 1.1 of mean and 6.7 points of
-near-black here, so the room flattens out rather than reaching the laundry's 54%. The remaining dark
+near-black here, so the room flattens out rather than reaching the laundry's 42%. The remaining dark
 in that frame is the machine's own unlit face - a black mass in front of a lit floor - which is a
 surface question for the materials lane, not another fitting.
 
