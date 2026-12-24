@@ -21,6 +21,39 @@ things before the reading becomes a finding. Every rule below is a special case 
 Written after a night of faults that all had the same shape: a check that reported on something
 adjacent to the thing it claimed to check.
 
+## A mesh added to a skinned rig must be a root node with an identity transform
+
+The patient's new eyeballs were added as children of the armature, which carries a scale of 1.6837.
+A child inherits that scale, so the position the file says the eyeball sits at and the position the
+skin actually puts it at disagree - on this file by 0.907 m in Y. Dividing the authored position by the
+armature scale does not fix it either, because the skin matrix at rest is identity and the division then
+over-corrects.
+
+**The tell:** skin-bounds reports a non-zero rest delta on exactly one axis for exactly one mesh, while
+every other mesh in the same file reports zero. A single non-zero axis on an otherwise clean file is
+almost never the pose; it is a space mismatch on one mesh.
+
+**Why the gate catches it and the eye does not:** the render shows the skinned result, which is correct
+in both the broken and the fixed file. The gate compares authored positions against skinned positions,
+which is the one comparison a render cannot show you.
+
+Fix: add the mesh as a root node with an identity transform, so the authored space and the skinned space
+are the same space.
+
+## Measure the sockets before assuming a face is symmetric
+
+The patient's two eye-socket floors turned out to be mirror images to the millimetre. The nurse's are
+not: her head is turned in the rest pose, so 457 of her head vertices in the eye band fall on the visible
+side against 17 on the far side, and she has one socket and half of another. Building her a second eye on
+the assumption of a mirror would have put a wet sclera on the wrong side of a head that is looking away.
+
+**The tell:** numbers that do not add up and send you looking for a bug in the wrong place.
+
+**Why no gate catches it:** no mesh gate has an opinion about anatomy. An anatomical assumption is a
+measurement you have not taken, and the cost of taking it is one vertex count per side.
+
+Fix: count the vertices in the band per side before authoring anything that assumes a mirror.
+
 ## A mesh AABB is in node-local space
 
 `meshInstance.aabb` is not in world space. Projecting its corners straight through the camera puts the

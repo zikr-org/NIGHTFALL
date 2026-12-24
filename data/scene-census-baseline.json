@@ -1,6 +1,6 @@
 {
-  "entities": 1713,
-  "meshes": 1086,
+  "entities": 1717,
+  "meshes": 1090,
   "materials": {
     "Backpack_gen": 1,
     "Body3_gen": 3,
@@ -35,6 +35,8 @@
     "Jacket_gen": 1,
     "Jeans_gen": 1,
     "Mouth1_gen": 1,
+    "NF_Eye_Iris": 2,
+    "NF_Eye_Sclera": 2,
     "NF_Hood": 1,
     "Nurse_Monitor_inset": 1,
     "ServicePassage_Light_hotMat": 19,
@@ -167,5 +169,5 @@
     "yassin_trousers_m": 1,
     "zombieSkin": 2
   },
-  "names": 164
+  "names": 166
 }
