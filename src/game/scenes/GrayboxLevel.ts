@@ -871,6 +871,27 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
     gbox(`Garage_Column_${index}`, new pc.Vec3(x, GARAGE.height / 2, -21.0), new pc.Vec3(0.6, GARAGE.height, 0.6), garageWall, colliders);
   }
 
+  // ROOF STRUCTURE, AND A WAY DOWN THROUGH IT.
+  //
+  // The stalker is the only creature that arrives from above, and a creature coming through a hole
+  // in a flat slab is just a hole. So the garage gets joists at 5.8 m above its floor (world y 2.6)
+  // and an opening between two of them, trimmed on both sides: something above you that you can
+  // look up at and read as structure is the fairness mechanism, because you cannot be surprised by
+  // a ceiling you had a reason to look at. The void behind the opening is dark on purpose - it is a
+  // recess into the roof, not a lit room - but it is a value, not a cutout.
+  const voidDark = material(new pc.Color(0.07, 0.07, 0.08), 1, "roofVoid");
+  const OPENING_Z = -24.0;   // over the path the player walks in on, not over the creature
+  const OPENING_HALF = 0.9;
+  for (let z = GARAGE.minZ + 0.7; z < GARAGE.maxZ - 0.4; z += 1.4) {
+    if (Math.abs(z - OPENING_Z) < OPENING_HALF) continue;
+    gbox(`Garage_Joist_${z.toFixed(1)}`, new pc.Vec3((GARAGE.minX + GARAGE.maxX) / 2, 2.6, z), new pc.Vec3(GARAGE.maxX - GARAGE.minX, 0.4, 0.16), garageSteel);
+  }
+  // The trimmer joists either side of the opening, and the void between them.
+  for (const z of [OPENING_Z - OPENING_HALF, OPENING_Z + OPENING_HALF]) {
+    gbox(`Garage_OpeningTrimmer_${z.toFixed(1)}`, new pc.Vec3((GARAGE.minX + GARAGE.maxX) / 2, 2.6, z), new pc.Vec3(GARAGE.maxX - GARAGE.minX, 0.44, 0.18), garageSteel);
+  }
+  gbox("Garage_RoofVoid", new pc.Vec3(-11.5, 3.15, OPENING_Z), new pc.Vec3(1.5, 0.9, OPENING_HALF * 2), voidDark);
+
   // A car, parked, driver's door open: the cover that traps him rather than saving him.
   // THE CAR IS OFF THE DOORWAY. Parked where it was, the garage door opened onto its flank at four
   // metres and the torch blew a 4.2 m pale body to white, which is most of what the garage's
@@ -1066,6 +1087,11 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   addBox(app, "Control_WarningStripe", new pc.Vec3(9.1, 0.025, -42.4), new pc.Vec3(7.4, 0.025, 0.1), insetMaterial(new pc.Color(0.52, 0.34, 0.11), "hazardOchre", 0.22));
   addCeilingLight(app, "Control_Light_One", 8.0, -43.4, ceilingPanel);
   addCeilingLight(app, "Control_Light_Two", 10.4, -46.8, ceilingPanel);
+  // A THIRD FITTING OVER THE DOOR AXIS, not a brighter pair. From the door pose the room measured
+  // 25.5 mean with 28.4% below 15 against the garage's 27.1 and 24.6, and the two fittings sit at
+  // x 8.0 and 10.4 while the player enters at x 5.1 - the first 3 m inside the door was the part
+  // with no fitting over it. Coverage, not intensity, the same lesson as the generator room.
+  addCeilingLight(app, "Control_Light_Three", 7.2, -45.8, ceilingPanel);
 
   // ---------------------------------------------------------------------------------
   CURRENT_FLOOR_Y = 0;

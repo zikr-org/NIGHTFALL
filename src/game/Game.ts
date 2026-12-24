@@ -10,6 +10,7 @@ import { PlayerController } from "./systems/PlayerController";
 import { PlayerHealthSystem } from "./systems/PlayerHealthSystem";
 import { SecurityPuzzleSystem } from "./systems/SecurityPuzzleSystem";
 import { StalkerAISystem, type StalkerState } from "./systems/StalkerAISystem";
+import { raycastBoxes } from "./systems/Collision";
 import { DhikrSystem } from "./systems/DhikrSystem";
 import { ThirdPersonCamera } from "./systems/ThirdPersonCamera";
 import { DefenseSystem } from "./systems/DefenseSystem";
@@ -1120,6 +1121,20 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       // can kill you in a room you cannot see is a coin toss, not a beat. Nothing is retuned - the
       // AI simply does not tick for the 1.5 s, so on release it carries on toward where it was
       // going instead of standing where it was when the lights went.
+      // A wall between the player and the stalker has to be audible: the panner carries
+      // distance and bearing but knows nothing about geometry, so without this he sounds like
+      // he is in the room when he is in the next one.
+      {
+        const from = player.getPosition().clone();
+        from.y += 1.5;
+        const to = level.stalker.getPosition().clone();
+        to.y += 1.2;
+        const dir = to.clone().sub(from);
+        const span = dir.length();
+        dir.normalize();
+        const blocked = span > 0.6 && raycastBoxes(from, dir, span - 0.4, level.colliders) !== null;
+        audio.setCreatureOcclusion(blocked ? 1 : 0);
+      }
       if (!blackout.active) stalkerAI.update(dt, {
         playerHidden: hiding?.isHidden ?? false,
         playerRunning: controller.isRunning,

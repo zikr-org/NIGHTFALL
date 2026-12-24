@@ -96,7 +96,16 @@ const WARM_LIGHTS = ["Undercroft_Light_One", "Undercroft_Light_Two", "Generator_
 // the same value and a normal map had no direction to respond to: the torch was a warm patch on an
 // already-lit room. Dropping it lets the practicals and the beam own the frame. Exposure and the
 // tone mapping are untouched, so this is a contrast change, not an exposure change.
-const AMBIENT = new pc.Color(0.1, 0.11, 0.13);
+// 0.1 -> 0.14, and the reason is a contrast ratio rather than a brightness: the control room's
+// counter reads 55 luma on its top and 9 on its front face in the same object, a 6:1 edge that at
+// 480 px the eye reads as a hole. Ambient is the one lever that narrows that ratio on every vertical
+// face in the building at once. Measured cost is in the frame it was tested in, not asserted here.
+// Neutral, not cool. Ambient stands in for bounced light and must not carry a hue: everything it
+// touches gets the tint whatever the surface is, so a cool fill makes concrete, cloth, skin and the
+// warden's suit all slightly blue. The cold belongs in the lamps. It also matters for fairness - a
+// cool band of ceiling between two joists reads as daylight coming in, and it competes with the
+// garage's real opening, which is the dark rectangle the room's fairness depends on.
+const AMBIENT = new pc.Color(0.15, 0.15, 0.155);
 const FOG = new pc.Color(0.016, 0.022, 0.03);
 
 /**

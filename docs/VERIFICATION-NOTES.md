@@ -515,3 +515,33 @@ them would have been filed as a fault. They are collected here because the patte
 6. **"I cannot find it by name" is not evidence that it is absent.** The architecture kit merges
    everything into per-material `Arch_*` buckets, so a scene-graph name probe cannot find a dressed
    object. Count triangles in the bucket, or measure the pixels.
+
+## The instrument measuring itself
+
+Five faults in one night, all the same class: the thing being measured was being changed by the
+thing doing the measuring, and every one of them produced a plausible number.
+
+- A footfall window whose voice clock never advanced inside it. The forced step was scheduled and
+  never fired, so the window was silent and every figure in that table was the notice cue alone.
+- A teleport that did not put the player in the room it asked for. One room's level was another
+  room's, and the trim table built from it was a guess wearing a number's clothes.
+- A master-tap reading taken while a scripted beat was walking the player. It attributed 7.3 dB of
+  the idle floor to footsteps; the bus is at -120 dBFS with the player at rest.
+- An occlusion probe that set a value the game loop overwrote every frame, so both conditions
+  measured the same thing and the honest-looking result was "occlusion does nothing".
+- A graph built from one cue: the filter was inserted on the node passed in on the first call,
+  which is not the node later calls are handed, so every cue after the first bypassed it.
+
+The rules that would have caught all five, in the order they are cheap:
+
+1. Assert the state you measured in. Log it beside the number: distance, speed, motion state,
+   room, bus, whether a script is running. A negative result is the most dangerous measurement in
+   the building because it agrees with the hypothesis that nothing is wrong.
+2. Read the parameter, not only the sound. A gain that reaches its target proves the mechanism; a
+   loudness difference measured through a room proves the room. When the two disagree, the
+   parameter is the fact and the sound is the environment.
+3. One sample is not a graph. Exercise the path twice before believing a wiring change, because
+   first-call branches are where filters go to be bypassed.
+4. Compare inside one run, never across two. Paired differences survive a noisy world; two
+   absolutes taken minutes apart do not, and a 5 dB noise floor makes any ordering inside it a
+   fiction.

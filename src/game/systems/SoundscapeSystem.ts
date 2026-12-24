@@ -9,7 +9,7 @@ export type HorrorCue =
   | "hiding" | "power"
   | "torch-on" | "torch-off" | "door-locked" | "paper-open" | "paper-close"
   | "hinge" | "door-slam" | "c12-call" | "c12-silence-first" | "c12-silence-final"
-  | "stair-answer" | "stair-door" | "room-pipe" | "room-tile";
+  | "stair-answer" | "stair-door" | "room-pipe" | "room-tile" | "stalker-drop";
 
 /**
  * Cues, breathing and the sound button.
@@ -134,12 +134,44 @@ export class SoundscapeSystem {
         this.tone(bus, 720, 0.38, "triangle", 0.055, 420, 0.06);
         break;
       case "attack-windup":
-        this.noiseBurst(bus, 0.48, 0.13, 1700);
-        this.tone(bus, 190, 0.52, "sawtooth", 0.12, 68);
+        // The tell before he hits. Measured at 3 m it sat 5 dB BELOW the room tone, and its
+        // growl was a 190 Hz saw, which a phone speaker does not reproduce: the only part of
+        // it that survived was 1.7 kHz of noise, which reads as a hiss and does not say
+        // "behind you". The growl now starts at 300 Hz and falls to 110, so its second and
+        // third harmonics (600, 900) live in the band a handset can play, and it carries a
+        // 150 Hz layer for weight on a full-range chain. The grit moved down to 1400 Hz and
+        // up in level, because it is what makes the growl read as a throat.
+        this.tone(bus, 300, 0.5, "sawtooth", 0.7, 110);
+        this.tone(bus, 150, 0.55, "sawtooth", 0.4, 62);
+        this.noiseBurst(bus, 0.45, 0.45, 1400);
+        break;
+      case "stalker-drop":
+        // He leaves a surface 6.8 m up, and the first 3.6 m of the fall are outside the torch
+        // cone: the player sees nothing for 0.81 s. So this is not the sound of him arriving,
+        // it is the sound of the surface letting go, placed at his position up there so the
+        // instinct is to look up rather than around.
+        //
+        // Band first, because a phone speaker is the target: metal taking his weight at 1.9 and
+        // 2.47 kHz (inharmonic, so it reads as a beam and not a note), air moving down through
+        // 2.6 kHz and then 1.15 kHz, and a 55 Hz thump for weight that only exists on a
+        // full-range chain. Distinct from his footstep (a 50 ms tick at 2.9 kHz), from his
+        // wind-up (a 300 -> 110 Hz growl, 0.5 s) and from the warden's horn, which is below
+        // 320 Hz and sustained.
+        this.tone(bus, 1900, 0.34, "square", 0.12, 1760);
+        this.tone(bus, 2470, 0.28, "triangle", 0.09, 2290, 0.01);
+        this.noiseBurst(bus, 0.45, 0.11, 2600);
+        this.noiseBurst(bus, 0.5, 0.1, 1150);
+        this.tone(bus, 55, 0.5, "sine", 0.11, 40);
         break;
       case "attack":
-        this.noiseBurst(bus, 0.24, 0.18, 700);
-        this.tone(bus, 58, 0.62, "square", 0.2, 34);
+        // The hit has to be the loudest moment, and on a phone it was the quietest of the three:
+        // 58 Hz and a 700 Hz burst are both under or at the edge of what a handset reproduces,
+        // so measured on the phone chain the impact peaked 15 dB BELOW the wind-up that warned
+        // of it. The body stays for a full-range chain; the 900 Hz burst and the 220 Hz saw are
+        // what carry it on the device he plays on.
+        this.noiseBurst(bus, 0.24, 1.8, 900);
+        this.tone(bus, 220, 0.4, "sawtooth", 1.9, 70);
+        this.tone(bus, 58, 0.62, "square", 0.31, 34);
         break;
       case "damage":
         this.noiseBurst(bus, 0.38, 0.22, 560);

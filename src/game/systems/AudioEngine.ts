@@ -87,6 +87,16 @@ export const REVERB_SPACES: Record<ReverbSpace, SpaceShape> = {
  * The default mix. Levels are chosen so a whisper is audible on a phone speaker while a
  * scare is loud without being painful, and so the limiter only ever catches transients.
  */
+/**
+ * The quietest the placed creature cues are ever allowed to be behind a wall, linear.
+ *
+ * It equals the placed target rather than sitting under it: -3 dB is the dullest a warning is
+ * allowed to get, so the floor binds on every occluded sample and any deeper cut a future
+ * number asks for is refused here and taken out of the body instead. A floor below the target
+ * is decoration - it can never bind - which is what an earlier 0.6 was.
+ */
+const PLACED_FLOOR = 0.708;
+
 export const AUDIO_MIX = {
   master: 0.85,
   buses: { ambience: 0.16, footsteps: 0.6, monsters: 0.8, voice: 1, cues: 0.72 },
@@ -112,6 +122,14 @@ export class AudioEngine {
   private spaceValue: ReverbSpace = "corridor";
   /** 1 normally, less when the wind in the garage is covering the creatures. */
   private creatureMaskValue = 1;
+  /** Lowpass and level on the creature body, driven by whether a wall is in the way. */
+  private creatureFilter: BiquadFilterNode | null = null;
+  private creatureOcclusionGain: GainNode | null = null;
+  /** The placed cues get their own filter and trim: sharing the body's would send them down
+   *  the bus path as well and they would arrive twice. */
+  private placedFilter: BiquadFilterNode | null = null;
+  private placedOcclusionGain: GainNode | null = null;
+  private creatureOcclusionValue = 0;
   /** The gain every placed creature cue passes through, so the wind covers that route too. */
   private placedCreatureGain: GainNode | null = null;
   private spaceIndex = 0;
@@ -217,6 +235,41 @@ export class AudioEngine {
    * both ways: while it is blowing, the things that are coming are harder to hear. This is the
    * only bus it touches - his own sounds and the building's ambient are not covered by weather.
    */
+  /**
+   * How much a wall is between the player and a creature: 0 clear, 1 through a wall.
+   *
+   * This game had no occlusion at all - the panner is HRTF with a distance law and nothing
+   * else - so a creature behind a wall sounded exactly like one in the room, which is worse
+   * than silence because it teaches the player to distrust the bearing.
+   *
+   * Two numbers, because the body and the warning have different jobs. The body goes to -9 dB
+   * and a 1.6 kHz corner: at 3 dB a wall read as distance, and a wall that reads as distance
+   * is a lie about geometry. The placed cues - his stings, the wind-up, the departure - go to
+   * -3 dB, because at 0 a scare arrives from behind a wall as if it were in the room, and at
+   * -9 the player loses the bearing on the one thing that tells him he is about to die.
+   *
+   * PLACED_FLOOR is the one value in this system that is not tuned for atmosphere: the warning
+   * never drops below a level that is locatable on a phone speaker. If a future number would
+   * take it under, the floor wins and the body takes the rest of the cut instead.
+   */
+  setCreatureOcclusion(amount: number): void {
+    const ctx = this.ctx;
+    const filter = this.creatureFilter;
+    if (!ctx || !filter) return;
+    const clamped = Math.max(0, Math.min(1, amount));
+    if (Math.abs(clamped - this.creatureOcclusionValue) < 0.02) return;
+    this.creatureOcclusionValue = clamped;
+    const t = ctx.currentTime;
+    filter.frequency.setTargetAtTime(18000 * Math.pow(0.089, clamped), t, 0.3);
+    const placed = Math.max(PLACED_FLOOR, Math.pow(0.708, clamped));
+    this.placedOcclusionGain?.gain.setTargetAtTime(placed, t, 0.3);
+    this.placedFilter?.frequency.setTargetAtTime(18000 * Math.pow(0.089, clamped), t, 0.3);
+    // Whatever the placed path did not give up is taken out of the body, so the total cut the
+    // player hears never depends on which of the two paths a sound happens to travel.
+    const body = Math.pow(0.355, clamped) * (placed / Math.pow(0.708, clamped));
+    this.creatureOcclusionGain?.gain.setTargetAtTime(Math.min(1, body), t, 0.3);
+  }
+
   setCreatureMask(scale: number): void {
     const ctx = this.ctx;
     const channel = this.channels.get("monsters");
@@ -301,8 +354,23 @@ export class AudioEngine {
         gain.gain.value = this.creatureMaskValue;
         gain.connect(master);
         this.placedCreatureGain = gain;
+        // A placed creature cue is a warning as often as it is a scare - the wind-up and the
+        // departure are how the player learns he is about to die - so behind a wall it is
+        // dulled, never removed. This trim sits between the shared filter and the placed gain.
+        const pf = ctx.createBiquadFilter();
+        pf.type = "lowpass";
+        pf.frequency.value = 18000;
+        pf.Q.value = 0.6;
+        const occl = ctx.createGain();
+        occl.gain.value = 1;
+        node.connect(pf);
+        pf.connect(occl);
+        occl.connect(gain);
+        this.placedFilter = pf;
+        this.placedOcclusionGain = occl;
+      } else {
+        node.connect(this.placedFilter ?? this.placedCreatureGain);
       }
-      node.connect(this.placedCreatureGain);
     } else {
       node.connect(master);
     }
@@ -389,9 +457,26 @@ export class AudioEngine {
       duck.gain.value = 1;
       const send = ctx.createGain();
       send.gain.value = AUDIO_MIX.sends[name];
-      gain.connect(duck);
+      let tail: AudioNode = gain;
+      if (name === "monsters") {
+        // One filter and one trim for the creature body, between the bus and everything
+        // downstream, so a muffled creature also has a muffled tail rather than a dull body
+        // in a bright room.
+        const filter = ctx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.value = 18000;
+        filter.Q.value = 0.6;
+        const occl = ctx.createGain();
+        occl.gain.value = 1;
+        gain.connect(filter);
+        filter.connect(occl);
+        this.creatureFilter = filter;
+        this.creatureOcclusionGain = occl;
+        tail = occl;
+      }
+      tail.connect(duck);
       duck.connect(master);
-      gain.connect(send);
+      tail.connect(send);
       for (const space of this.spaces) send.connect(space.node);
       this.channels.set(name, { gain, duck, send });
     }
