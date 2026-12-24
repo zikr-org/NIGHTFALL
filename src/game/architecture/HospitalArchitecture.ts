@@ -300,6 +300,7 @@ function createBoxMesh(device: pc.GraphicsDevice, w: number, h: number, d: numbe
   mesh.setPositions(positions);
   mesh.setNormals(normals);
   mesh.setUvs(0, uvs);
+  mesh.setVertexStream(pc.SEMANTIC_TANGENT, tangents, 4);
   mesh.setIndices(indices);
   mesh.setVertexStream(pc.SEMANTIC_TANGENT, tangents, 4);
   mesh.update(pc.PRIMITIVE_TRIANGLES);
@@ -1945,6 +1946,29 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
  * corridor is 11 cells across and 86 down, where the ward slab's 2 m grid gave it two or three
  * vertices across the whole room.
  */
+/**
+ * Metres of floor per texture repeat on the corridor slab.
+ *
+ * It is 20, and it is an interim rather than the authored tile size, because no multiplier
+ * reproduces the pre-slab frame. Measured on the same 480x270 doorway frame, mean absolute Laplacian
+ * over the floor crop, against 4.08 for the kit box this replaces:
+ *
+ *   1 m per repeat   9.33   chips sub-pixel: television static, which is the regression reported
+ *   2 m per repeat   9.01   still static
+ *   8 m per repeat   6.81   reads as oil blotches, not terrazzo
+ *  12 m per repeat   5.67   still blotches
+ *  20 m per repeat   4.24   matches the metric, smooth, and the tile grid is gone
+ *
+ * So the UV multiplier is the lever but the pre-slab floor was not the same surface at a different
+ * scale: it came through the kit's batched path, which bakes UVs, and this slab is its own mesh
+ * outside that path. Twenty is the value that stops the floor aliasing until the corridor's surface
+ * is authored for this mesh - the materials lane is building a located wear layer on it and will set
+ * its own scale. Two ways back to the pre-slab look, both bigger than a number: put the slab through
+ * the kit's form() so it inherits the exact UV treatment and rejoins the batch, losing per-name
+ * addressability; or let the materials lane author the surface at the scale they want.
+ */
+const CORRIDOR_UV_METRES = 20;
+
 function buildCorridorFloor(
   app: pc.Application,
   material: pc.StandardMaterial,
@@ -1957,6 +1981,7 @@ function buildCorridorFloor(
   const rows = Math.max(2, Math.round((end * 2) / step));
   const positions: number[] = [];
   const normals: number[] = [];
+  const tangents: number[] = [];
   const uvs: number[] = [];
   const indices: number[] = [];
   for (let row = 0; row <= rows; row += 1) {
@@ -1965,7 +1990,11 @@ function buildCorridorFloor(
       const x = -halfWidth + (halfWidth * 2 * col) / cols;
       positions.push(x, 0, z);
       normals.push(0, 1, 0);
-      uvs.push(x, z);
+      // A tangent, because the kit's boxes carry one and a normal-mapped surface without it derives
+      // tangents from screen-space derivatives - which on a large flat plane at a grazing angle is
+      // exactly the speckle this slab had.
+      tangents.push(1, 0, 0, 1);
+      uvs.push(x / CORRIDOR_UV_METRES, z / CORRIDOR_UV_METRES);
     }
   }
   for (let row = 0; row < rows; row += 1) {
@@ -1977,6 +2006,53 @@ function buildCorridorFloor(
       indices.push(a, c, b, b, c, d);
     }
   }
+  // ---------------------------------------------------------------------------------
+  // The welds. Sheet vinyl comes in 2 m rolls, so a corridor floor is strips welded along their
+  // length, with a weld where a roll ends - and the weld is the most recognisable thing about the
+  // surface: it shades differently from the sheet either side, it holds dirt, and in an old
+  // building one of them has lifted. These are geometry, not a map, so they read at 480x270 with
+  // no texture at all: a 45 mm groove, 5 mm deep, two faces either side of the weld line.
+  const SEAM_HALF_WIDTH = 0.03;
+  const SEAM_DEPTH = 0.012;
+  const quad = (ax: number, ay: number, az: number, bx: number, by: number, bz: number, cx: number, cy: number, cz: number, dx: number, dy: number, dz: number): void => {
+    const base = positions.length / 3;
+    const ux = bx - ax, uy = by - ay, uz = bz - az;
+    const vx = cx - ax, vy = cy - ay, vz = cz - az;
+    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    const len = Math.hypot(nx, ny, nz) || 1;
+    nx /= len; ny /= len; nz /= len;
+    if (ny < 0) { nx = -nx; ny = -ny; nz = -nz; }
+    for (const [px, py, pz] of [[ax, ay, az], [bx, by, bz], [cx, cy, cz], [dx, dy, dz]] as Array<[number, number, number]>) {
+      positions.push(px, py, pz);
+      normals.push(nx, ny, nz);
+      tangents.push(1, 0, 0, 1);
+      uvs.push(px / CORRIDOR_UV_METRES, pz / CORRIDOR_UV_METRES);
+    }
+    // Both windings: a groove face is a sliver a few millimetres wide, and which way it faces is a
+    // coin toss that decides whether the weld exists at all. Two triangles of overdraw is cheaper
+    // than a floor with invisible welds in it.
+    indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    indices.push(base, base + 2, base + 1, base, base + 3, base + 2);
+  };
+  // A weld across the width every 2 m along the run, and one down the length at the 2 m roll edge.
+  // The fifth weld from the north end has lifted: it stands 2 mm proud instead of sinking, which is
+  // what a lifted weld looks like and is the one detail that says the floor has been down a while.
+  for (let i = 1; i * 2 < end * 2; i += 1) {
+    const z0 = -end + i * 2;
+    const lift = i === 4 ? 0.002 : -SEAM_DEPTH;
+    const y0 = top + 0.0004;
+    const y1 = top + lift;
+    quad(-halfWidth, y0, z0 - SEAM_HALF_WIDTH, halfWidth, y0, z0 - SEAM_HALF_WIDTH, halfWidth, y1, z0, -halfWidth, y1, z0);
+    quad(-halfWidth, y1, z0, halfWidth, y1, z0, halfWidth, y0, z0 + SEAM_HALF_WIDTH, -halfWidth, y0, z0 + SEAM_HALF_WIDTH);
+  }
+  {
+    const x0 = 0.1;
+    const y0 = top + 0.0004;
+    const y1 = top - SEAM_DEPTH;
+    quad(x0 - SEAM_HALF_WIDTH, y0, -end, x0 - SEAM_HALF_WIDTH, y0, end, x0, y1, end, x0, y1, -end);
+    quad(x0, y1, -end, x0, y1, end, x0 + SEAM_HALF_WIDTH, y0, end, x0 + SEAM_HALF_WIDTH, y0, -end);
+  }
+
   const mesh = new pc.Mesh(app.graphicsDevice);
   mesh.setPositions(positions);
   mesh.setNormals(normals);

@@ -121,6 +121,7 @@ function createTorchCookie(app: pc.Application): pc.Texture {
 export class FlashlightSystem {
   private readonly keyboard?: pc.Keyboard;
   private readonly beam: pc.Entity;
+  private nearField!: pc.Entity;
   private readonly statusElement = document.querySelector<HTMLElement>("#flashlight-status");
   private readonly toggleButton = document.querySelector<HTMLButtonElement>("#flashlight-action");
 
@@ -188,6 +189,30 @@ export class FlashlightSystem {
     this.beam.setLocalEulerAngles(90, 0, 0);
     camera.addChild(this.beam);
     this.beam.enabled = false;
+
+    // The near field. A torch held in a hand puts some light on the ground in front of the feet, and
+    // this one did not: the spot starts at the lens and points forward, so the first metre and a
+    // half of floor - the metre the player is about to step into - was outside its cone in every
+    // room in the building. Measured from the corridor's north end at eye height with the torch on,
+    // the near third of the frame sat at 18.7 mean with 20.2% of it below 15 while the far third sat
+    // at 25.7.
+    //
+    // A second, small, downward omni that travels with the camera, reaches 2 m, casts nothing and is
+    // deliberately weak. It is NOT a brighter torch: the forward cone is untouched, because the far
+    // end of the corridor is the mood and this is only for the floor under his feet. Its reach is the
+    // honest part - raise it and it stops being a torch and becomes a lamp.
+    this.nearField = new pc.Entity("PlayerNearFieldLight");
+    this.nearField.addComponent("light", {
+      type: "omni",
+      color: new pc.Color(0.82, 0.9, 1),
+      intensity: 1.5,
+      range: 2,
+      falloffMode: pc.LIGHTFALLOFF_LINEAR,
+      castShadows: false
+    });
+    this.nearField.setLocalPosition(0, -0.45, -0.25);
+    camera.addChild(this.nearField);
+    this.nearField.enabled = false;
 
     this.toggleButton?.addEventListener("click", this.handleCycle);
     this.refreshHud();
@@ -293,6 +318,9 @@ export class FlashlightSystem {
       }
     }
 
+    // The near field lives and dies with the beam, checked every frame so there is one place that
+    // decides whether the torch is on rather than four.
+    if (this.nearField) this.nearField.enabled = this.beam.enabled;
     this.refreshHud();
   }
 

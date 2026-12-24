@@ -22,6 +22,7 @@ const ROWS = [
   ["row-corridor-n",   [ 0.00, 0.00,  14.3], [ 0.00, 1.60,  14.3],   0, -2],
   ["row-corridor-m",   [ 0.00, 0.00,   0.0], [ 0.00, 1.60,   0.0],   0, -2],
   ["row-corridor-s",   [ 0.00, 0.00, -14.3], [ 0.00, 1.60, -14.3], 180, -2],
+  ["row-corridor-feet",[ 0.00, 0.00,  14.3], [ 0.00, 1.60,  14.3],   0, -25],
   ["row-laundry",      [-2.80,-3.20, -30.0], [-2.80,-1.60, -30.0], -90, -3],
   ["row-records",      [ 2.80,-3.20, -35.0], [ 2.80,-1.60, -35.0], -90, -3],
   ["row-control",      [ 5.80,-3.20, -46.0], [ 5.80,-1.60, -46.0], -90, -3],
@@ -31,6 +32,8 @@ const ROWS = [
 ];
 
 const ONLY = (process.env.ROWS_ONLY ?? "").split(",").filter(Boolean);
+const NEAR = process.env.NEAR_INTENSITY;   // override the near-field light for an A/B pair
+const SUFFIX = process.env.NAME_SUFFIX ?? "";
 const WANT = ONLY.length ? ROWS.filter((r) => ONLY.includes(r[0])) : ROWS;
 
 const browser = await launchGuarded({
@@ -58,6 +61,19 @@ await page.evaluate(() => {
     const el = document.getElementById(id);
     if (el) el.style.setProperty("display", "none", "important");
   }
+  // The chapter card and the objective line are interface, not scene, and the chapter system
+  // re-shows them after the level starts. A one-shot hide leaves a card in the frame - which is how
+  // one corridor row came back identical across two runs with different lights: the overlay was
+  // most of what was being measured.
+  const killCards = () => {
+    for (const el of document.querySelectorAll("#chapter-card, #story-overlay, #voice-line")) {
+      el.style.setProperty("display", "none", "important");
+      el.style.setProperty("visibility", "hidden", "important");
+      if ("hidden" in el) el.hidden = true;
+    }
+  };
+  killCards();
+  setInterval(killCards, 100);
   const nf = window.__nightfall;
   nf.followCamera.update = () => {};
   // The player mesh is hidden for the frame: a first-person camera with the body rendered is a body
@@ -68,12 +84,23 @@ await page.evaluate(() => {
   const fl = nf.flashlight;
   fl.acquire(); fl.setSuppressed(false); if (!fl.isOn) fl.cycle();
 });
+if (NEAR !== undefined) {
+  await page.evaluate((v) => { window.__nearOverride = v; }, Number(NEAR));
+  log(`near intensity ${NEAR}`);
+}
 log("ready");
 
 for (const [name, p, c, yaw, pitch] of WANT) {
   const info = await page.evaluate(({ p, c, yaw, pitch }) => {
     const nf = window.__nightfall;
+    for (const el of document.querySelectorAll("#chapter-card, #story-overlay, #voice-line")) {
+      el.style.setProperty("display", "none", "important");
+      el.style.setProperty("visibility", "hidden", "important");
+      if ("hidden" in el) el.hidden = true;
+    }
     if (nf.playerRig && nf.playerRig.root) nf.playerRig.root.enabled = false;
+    const near = nf.app.root.findByName("PlayerNearFieldLight");
+    if (near && near.light && window.__nearOverride !== undefined) near.light.intensity = window.__nearOverride;
     nf.player.setPosition(p[0], p[1], p[2]);
     nf.camera.setPosition(c[0], c[1], c[2]);
     nf.camera.setEulerAngles(pitch, yaw, 0);
@@ -81,7 +108,7 @@ for (const [name, p, c, yaw, pitch] of WANT) {
   }, { p, c, yaw, pitch });
   await new Promise((r) => setTimeout(r, 1400));
   for (let attempt = 1; attempt <= 3; attempt += 1) {
-    try { await page.screenshot({ path: `${OUT}/${name}.png`, captureBeyondViewport: false }); break; }
+    try { await page.screenshot({ path: `${OUT}/${name}${SUFFIX}.png`, captureBeyondViewport: false }); break; }
     catch (e) { log(`${name} shot ${attempt} failed: ${e.message}`); await new Promise((r) => setTimeout(r, 1500)); }
   }
   log(`${name} ${info}`);
