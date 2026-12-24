@@ -25,10 +25,12 @@ import puppeteer from "puppeteer-core";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { killStaleBrowsers } from "./browser-hygiene.mjs";
+killStaleBrowsers({ quiet: true });
 
 const RED = process.argv.includes("--red-case");
-const DIR = path.resolve("dist");
-const PORT = 4271;
+const DIR = path.resolve("dist-harness");
+const PORT = 4277;
 const TOLERANCE = 0.2;
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".wasm": "application/wasm", ".png": "image/png", ".webp": "image/webp", ".glb": "model/gltf-binary", ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".wav": "audio/wav", ".woff2": "font/woff2" };
 const server = createServer(async (req, res) => {
