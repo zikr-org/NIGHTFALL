@@ -173,3 +173,38 @@ shelving either side of a corridor. So the band is 22 to 25 with near-black at m
 is that the near-black share is a proxy for how much of the frame is unreadable: in a room this
 furnished at this mean, 42% is a furnished room, not a torch pool. What the proxy exists to catch is the
 other case - mean 10.3 with 78.2% below 15, which is a torch pool and nothing else.
+
+## Five shadow casters, and what that costs the picture
+
+The whole building has five shadow casters. Every other light in it is `castShadows: false`, which is
+the right default for a phone and the reason a room's lights are cheap - but it has a consequence that
+is not obvious until you try to use it: **a body cannot occlude a surface, so nothing in this game
+silhouettes anything.** Put a lamp on a wall behind a creature and the wall and the creature both come
+up until they are the same value; there is no shadow for the body to cast on the plaster. A building
+where nothing casts a shadow reads flat however good the textures are, and when "looks real" becomes a
+pass rather than a fault list, this number is the first one to look at.
+
+The cost of a sixth caster is one more shadow map at 1024 px per frame. It is a phone decision, not a
+room decision.
+
+## How to light something so it READS: measure the thing against what is behind it
+
+A lighting fix aimed at how something reads has to be measured on the contrast between the thing and
+whatever is directly behind it from the player's line of sight - plus the value of that background,
+because lifting the background destroys the contrast as surely as darkening the subject. Measuring the
+subject's own luminance is measuring the wrong thing, and it goes wrong in both directions.
+
+The garage's zombie, from the doorway, torch off, hide-and-show, four attempts:
+
+| attempt | creature | surface behind | contrast | reads as |
+| --- | --- | --- | --- | --- |
+| no lamp | 6.7 | 15.3 | 8.6 | a dark shape, not a tell |
+| lamp on the wall behind him, 0.35 | 23.9 | 16.9 | 7.0 | a pale smudge - lit his back |
+| lamp on the north wall behind him, 0.6 | 24.6 | 24.9 | 0.3 | gone - wall and body converged |
+| lamp in front of him, 0.5 over 5 m | 33.7 | 15.0 | 18.7 | a standing figure |
+
+His own luminance went 6.7 to 23.9 to 24.6 while he got less readable twice. What worked was lighting
+HIM and leaving the surface behind him where it was, and the mechanism is the range: he is 3.3 m from a
+5 m fitting and gets 0.17 of it, while the wall behind him is 5.6 m away and gets nothing at all. **A
+fitting whose range stops short of the background lights the subject and not the wall** - that is the
+reusable sentence, and it is worth more than the intensity.

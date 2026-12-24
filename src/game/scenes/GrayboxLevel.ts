@@ -830,7 +830,28 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   addWallAlongX(app, "Garage_RampBlock", -18.4, -9.2, -4.8, garageWall, colliders, UNDERCROFT_DROP);
 
   // One practical, over the ramp end, so the sky is not the only thing lighting the north half.
+  // The zombie stands at (-11.5, -3.2, -21.0), 4.72 m from this fitting, and whether the player can
+  // see him coming rests on the FALLOFF MODE here rather than on the intensity. Garage_Light is
+  // LINEAR: 0.45 over 11 m, and 1 - 4.72/11 = 0.57 at his standing point, about 0.26 of it. That is
+  // visible from the shutter, which is what the rule needs - nothing kills him without a tell he could
+  // perceive. Tidy this light to inverse-square, as an unlit corridor would invite, and it becomes
+  // 0.45 / 4.72^2 = 0.02: the creature is invisible in his own room and the rule is broken. If this
+  // room is ever relit, re-measure the creature's standing point before changing the mode.
   addCeilingLight(app, "Garage_Light", -8.0, -22.0, ceilingPanel, fittingIntensityFor("Garage_Light"), UNDERCROFT_DROP);
+  // The far corner the zombie stands in. From the doorway he measured 6.7 luma against a wall at 15.3 -
+  // 8.6 of contrast, a dark shape, which is not a tell a player can perceive and the rule is that
+  // nothing kills him without one. Two attempts to silhouette him failed for a mechanical reason: no
+  // fitting in this building casts shadows, so a body cannot occlude the wall behind it, and a lamp on
+  // that wall lit him and the plaster together until they converged (24.6 against 24.9). So this one
+  // lights HIM instead: it sits between the shutter and his standing point, at his height, and its
+  // range stops short of the far wall so the surface behind him stays as dark as it was. He reads as a
+  // lit shape against a dark room, which is the only version that works without a shadow caster.
+  gbox("Garage_CornerLamp_Housing", new pc.Vec3(-8.5, 1.00, -22.0), new pc.Vec3(0.16, 0.24, 0.16), garageSteel);
+  const cornerLamp = new pc.Entity("Garage_CornerLight");
+  cornerLamp.addComponent("light", { type: "point", color: new pc.Color(0.95, 0.86, 0.7), intensity: 0.5, range: 5, castShadows: false });
+  cornerLamp.setLocalPosition(-8.5, UNDERCROFT_DROP + 1.00, -22.0);
+  app.root.addChild(cornerLamp);
+
   // The crank. It is on the corridor side of the wall, not the garage side: he turns it standing in
   // the corridor with his back to the room he is about to walk into, which is the whole mistake.
   gbox("Garage_CrankHousing", new pc.Vec3(-1.94, 1.25, -26.15), new pc.Vec3(0.16, 0.3, 0.3), garageSteel);

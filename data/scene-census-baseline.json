@@ -1,6 +1,6 @@
 {
-  "entities": 1717,
-  "meshes": 1090,
+  "entities": 1719,
+  "meshes": 1091,
   "materials": {
     "Backpack_gen": 1,
     "Body3_gen": 3,
@@ -144,7 +144,7 @@
     "stalkerEye": 2,
     "stalkerSkin": 2,
     "stationLedger": 1,
-    "steel": 14,
+    "steel": 15,
     "steelMat": 1,
     "storyPaper": 13,
     "trolley": 1,
