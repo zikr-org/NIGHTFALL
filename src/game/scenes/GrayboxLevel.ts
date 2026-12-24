@@ -626,6 +626,47 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
     addBox(app, `Generator_Status_${x}`, new pc.Vec3(x, 1.55, -41.86), new pc.Vec3(0.62, 0.18, 0.05), generatorAccent);
   }
   addBox(app, "Generator_Control_Desk", new pc.Vec3(0, 0.65, -40.2), new pc.Vec3(2.2, 1.3, 0.75), desk, colliders);
+
+  // THE BODY OF THE ROOM. Two cabinets on a bare floor is machinery in a box: nothing in the frame
+  // says plant room rather than grey space. These are the parts that do the saying, all of them
+  // geometry and all of them from materials already in the room - no new light, no new texture, so
+  // the room's light budget does not move. Heights are relative to this storey's floor, like the rest
+  // of the block, and every piece is either something a plant room needs or the thing that carries it:
+  // a plinth for the sets to stand on, the trays their cables come down in, the pipes the coolant
+  // leaves through, and the two things a person would leave in the corner - oil and a fire point.
+  addBox(app, "Generator_Plinth", new pc.Vec3(0, 0.07, -43.0), new pc.Vec3(8.6, 0.14, 2.8), concrete);
+  addBox(app, "Generator_Plinth_Stripe", new pc.Vec3(0, 0.145, -41.58), new pc.Vec3(8.6, 0.01, 0.1), glow(new pc.Color(0.82, 0.48, 0.12)));
+  // Cable tray across the room, then a drop into each set: the cables have to come from somewhere.
+  addBox(app, "Generator_Tray_Main", new pc.Vec3(0, 3.02, -41.1), new pc.Vec3(8.4, 0.14, 0.26), trim);
+  for (const x of [-3.25, 3.25]) {
+    addBox(app, `Generator_Tray_Drop_${x}`, new pc.Vec3(x, 2.35, -42.2), new pc.Vec3(0.22, 1.3, 0.22), trim);
+    addBox(app, `Generator_Tray_Branch_${x}`, new pc.Vec3(x, 3.02, -42.9), new pc.Vec3(0.22, 0.12, 3.4), trim);
+  }
+  // Coolant out: two runs along the west wall on brackets, one high and one low, ending in a valve.
+  for (const [y, z0, z1] of [[2.45, -38.4, -47.9], [2.15, -38.4, -46.2]] as [number, number, number][]) {
+    addBox(app, `Generator_Pipe_${y}`, new pc.Vec3(-4.92, y, (z0 + z1) / 2), new pc.Vec3(0.13, 0.13, z0 - z1), trim);
+    for (const z of [z0 - 1.2, (z0 + z1) / 2, z1 + 1.0]) {
+      addBox(app, `Generator_PipeBracket_${y}_${z}`, new pc.Vec3(-4.99, y, z), new pc.Vec3(0.1, 0.2, 0.08), generatorMetal);
+    }
+  }
+  addBox(app, "Generator_Valve", new pc.Vec3(-4.9, 2.45, -47.9), new pc.Vec3(0.28, 0.28, 0.2), generatorMetal);
+  addBox(app, "Generator_ValveWheel", new pc.Vec3(-4.9, 2.45, -47.78), new pc.Vec3(0.34, 0.34, 0.05), trim);
+  // The corner a person would use: oil on a bunded tray, and a fire point by the door.
+  addBox(app, "Generator_BundTray", new pc.Vec3(3.75, 0.09, -47.5), new pc.Vec3(1.9, 0.18, 1.3), concrete);
+  for (const x of [3.15, 4.35]) {
+    addBox(app, `Generator_OilDrum_${x}`, new pc.Vec3(x, 0.63, -47.5), new pc.Vec3(0.6, 1.1, 0.6), generatorMetal);
+    addBox(app, `Generator_OilDrumRim_${x}`, new pc.Vec3(x, 1.14, -47.5), new pc.Vec3(0.64, 0.06, 0.64), trim);
+  }
+  addBox(app, "Generator_Extinguisher", new pc.Vec3(4.92, 1.05, -39.4), new pc.Vec3(0.18, 0.55, 0.18), glow(new pc.Color(0.58, 0.1, 0.08)));
+  addBox(app, "Generator_ExtinguisherBracket", new pc.Vec3(4.99, 1.3, -39.4), new pc.Vec3(0.06, 0.12, 0.26), generatorMetal);
+  // The distribution board on the west wall, with its conduit down to the plinth.
+  addBox(app, "Generator_Distribution", new pc.Vec3(-4.96, 1.65, -40.4), new pc.Vec3(0.1, 0.72, 0.52), generatorMetal);
+  addBox(app, "Generator_Distribution_Conduit", new pc.Vec3(-4.96, 0.9, -40.4), new pc.Vec3(0.07, 0.8, 0.07), trim);
+  // A louvred vent in the end wall: the room has a machine in it that needs air.
+  addBox(app, "Generator_Vent_Frame", new pc.Vec3(2.6, 2.3, -48.6), new pc.Vec3(1.7, 0.9, 0.09), generatorMetal);
+  for (let i = 0; i < 6; i += 1) {
+    addBox(app, `Generator_Vent_Slat_${i}`, new pc.Vec3(2.6, 1.98 + i * 0.13, -48.54), new pc.Vec3(1.58, 0.07, 0.05), trim);
+  }
   addBox(app, "Undercroft_CableTray", new pc.Vec3(0, UNDERCROFT_DROP + 3.05, -31), new pc.Vec3(0.24, 0.18, 12.5), trim);
   addBox(app, "Undercroft_WarningStripe_Left", new pc.Vec3(-1.84, UNDERCROFT_DROP + 0.025, -31), new pc.Vec3(0.08, 0.025, 12.2), glow(new pc.Color(0.82, 0.48, 0.12)));
   addBox(app, "Undercroft_WarningStripe_Right", new pc.Vec3(1.84, UNDERCROFT_DROP + 0.025, -31), new pc.Vec3(0.08, 0.025, 12.2), glow(new pc.Color(0.82, 0.48, 0.12)));
