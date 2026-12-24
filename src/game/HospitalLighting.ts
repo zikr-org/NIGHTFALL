@@ -7,11 +7,33 @@ import * as pc from "playcanvas";
  * a cone read as geometry rather than light, so there is nothing for Reduced Motion to calm.
  */
 
+/**
+ * The material every lamp plate in the building shares.
+ *
+ * It was emissive 1.0 at intensity 0.9 over a diffuse of 0.02 - a hole with a light behind it, not a
+ * lamp. At 480x270 that reads as a pure white disc with a halo three times its size, and in a dark
+ * corridor it is the first thing the eye goes to: the single most reliable greybox tell there is.
+ *
+ * A lamp reads as a lamp because you can see the fitting around the light. So the emissive comes down
+ * to a level bloom can still catch, and the diffuse comes up so the plate has a body of its own when
+ * nothing is shining on it. One place, every plate: this is a standard, not a per-lamp fix.
+ */
 function fixtureMaterial(): pc.StandardMaterial {
   const mat = new pc.StandardMaterial();
-  mat.diffuse = new pc.Color(0.02, 0.02, 0.02);
+  mat.diffuse = new pc.Color(0.42, 0.44, 0.42);
   mat.emissive = new pc.Color(1, 0.97, 0.9);
-  mat.emissiveIntensity = 0.9;
+  mat.emissiveIntensity = 0.3;
+  mat.update();
+  return mat;
+}
+
+/** The housing a lamp plate sits in: dark, and the thing that makes the light look fitted. */
+function housingMaterial(): pc.StandardMaterial {
+  const mat = new pc.StandardMaterial();
+  mat.diffuse = new pc.Color(0.16, 0.17, 0.17);
+  mat.gloss = 0.3;
+  mat.useMetalness = true;
+  mat.metalness = 0.3;
   mat.update();
   return mat;
 }
@@ -64,12 +86,40 @@ export function lightHospital(app: pc.Application): LightingPass {
   fill.setPosition(0, 2.2, -13.5);
   app.root.addChild(fill);
 
+  // The panel past the gate is 0.9 by 0.5 m and it used to carry the ceiling plates' material: a
+  // metre of emissive at the end of a dark corridor, which is the disc. It gets a housing, a
+  // separate face that is dimmer than a ceiling plate, and it stops being the brightest thing in
+  // the room. The fill above it was a light with nothing to explain it, so it gets a fitting too.
+  const housing = housingMaterial();
+  const farHousing = new pc.Entity("FarEnd_Panel_Housing");
+  farHousing.addComponent("render", { type: "box", material: housing });
+  farHousing.setPosition(0, 1.9, -14.88);
+  farHousing.setLocalScale(1.04, 0.62, 0.06);
+  app.root.addChild(farHousing);
+  fixtures.push(farHousing);
+
+  const panelFace = fixtureMat.clone();
+  panelFace.name = "farEndPanelFace";
+  panelFace.emissiveIntensity = 0.16;
+  panelFace.update();
   const farPanel = new pc.Entity("FarEnd_Panel");
-  farPanel.addComponent("render", { type: "box", material: fixtureMat });
-  farPanel.setPosition(0, 1.9, -14.85);
-  farPanel.setLocalScale(0.9, 0.5, 0.05);
+  farPanel.addComponent("render", { type: "box", material: panelFace });
+  farPanel.setPosition(0, 1.9, -14.84);
+  farPanel.setLocalScale(0.9, 0.5, 0.02);
   app.root.addChild(farPanel);
   fixtures.push(farPanel);
+
+  const fillHousing = new pc.Entity("FarEnd_Fill_Housing");
+  fillHousing.addComponent("render", { type: "box", material: housing });
+  fillHousing.setPosition(0, 2.3, -13.5);
+  fillHousing.setLocalScale(0.62, 0.1, 0.26);
+  app.root.addChild(fillHousing);
+  const fillFace = new pc.Entity("FarEnd_Fill_Face");
+  fillFace.addComponent("render", { type: "box", material: panelFace });
+  fillFace.setPosition(0, 2.245, -13.5);
+  fillFace.setLocalScale(0.54, 0.012, 0.2);
+  app.root.addChild(fillFace);
+  fixtures.push(fillHousing, fillFace);
 
   return {
     destroy(): void {
