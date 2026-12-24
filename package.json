@@ -30,7 +30,8 @@
     "check:placement": "node scripts/placement-guard.mjs",
     "check:creatures": "node scripts/creature-feet-guard.mjs",
     "check:geometry": "node scripts/model-geometry.mjs",
-    "check:props": "node scripts/prop-guard.mjs"
+    "check:props": "node scripts/prop-guard.mjs",
+    "check:objects": "node scripts/creature-objects.mjs public/models/*.glb"
   },
   "dependencies": {
     "@capacitor/android": "^8.7.1",

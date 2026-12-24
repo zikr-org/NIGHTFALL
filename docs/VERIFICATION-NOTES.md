@@ -392,3 +392,39 @@ Two of those are worth remembering and neither is a fault today:
 - The survivor is 44,402 - the heaviest model in the game and 27% of the whole set - for a model the
   player sees almost nothing of in first person. If frame time ever becomes the constraint on the
   phone, that is where the triangles are, and nobody would guess it.
+## An orphan mesh is invisible to every check that reads the scene graph
+
+The warden shipped for a day carrying two orphan meshes - entries in the GLB's meshes array that no node
+points at, named Cube and Cube.001. No node references them, so they have no transform, no parent and no
+place in the scene, and every scene-graph check passed them because they are not in the scene graph.
+Blender builds an object for an orphan on import, which is the only reason anyone saw them.
+
+So the check has to be at the FILE level or it does not exist: scripts/creature-objects.mjs fails a mesh
+with no material, a mesh with no skin and no material, a mesh carrying a default primitive name, and a
+mesh in the meshes array that no node references. It is a gate in the chain (check:objects).
+
+The standard for deleting one is the standard for any deletion: render the live file and the stripped
+file from the same camera with denoising off and require zero changed pixels. The warden's strip was
+0 of 288,000 pixels, empty difference bounding box.
+
+## A creature is only ever built on the live file, fetched fresh
+
+The stale-base rule, and it is the same fault as reading a stale remote-tracking ref: a model rebuilt on
+anything other than the live file silently reverts whatever landed after the copy was taken. Never build
+from a copy under /tmp; fetch the file fresh from the tree, and check the base's md5 in the build's own
+report.
+
+Landing order matters for the same reason: the warden's worksuit rebuild must land ON TOP of
+nf_warden_clean, never before it, or the orphan Cubes come back in the file that ships.
+
+## A frame is only a measurement of the scene if everything in it is the scene
+
+Four instrument faults today had the same shape - the measurement included something that was not the
+thing being measured - and the fourth was the harness itself: the chapter card and the objective line
+were in the frame, because the chapter system re-shows the card after load even when the harness hides
+the HUD. Two corridor rows came back identical across two different lights because the overlay was most
+of what was being measured.
+
+The checklist, and it belongs in the harness rather than in a note somebody reads: before a frame is
+kept, the HUD, the chapter card, the objective line, subtitles, damage vignettes and the player's own
+rig must all be off, and the frame must be looked at before any number taken from it is believed.
