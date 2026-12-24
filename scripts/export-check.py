@@ -55,8 +55,17 @@ def load(path):
 
 
 def norm_anim(name):
-    # exporter appends the armature name: Attack -> Attack_Human.rig.001
-    return re.sub(r'_[A-Za-z0-9_.]*rig[A-Za-z0-9_.]*$', '', name or '')
+    """Strip the armature suffix the exporter appends: Attack -> Attack_Human.rig.001.
+
+    Only the trailing segment may go. A regex greedy over underscores ate the
+    clip's own name as well - Patient_Gather_Human.rig.001 came back as Patient -
+    which is how the gate failed a file whose clips were all present.
+    """
+    parts = (name or '').split('_')
+    for i in range(len(parts) - 1, 0, -1):
+        if 'rig' in parts[i]:
+            return '_'.join(parts[:i])
+    return name or ''
 
 
 def summary(path):
