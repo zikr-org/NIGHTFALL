@@ -25,6 +25,9 @@ try {
   const all = await page.evaluate(() => window.__nightfall.monsters.models.definitions.map((d) => d.id));
   const only = process.argv.includes("--only") ? process.argv[process.argv.indexOf("--only") + 1].split(",") : null;
   const ids = only ? all.filter((id) => only.includes(id)) : all;
+  // One bearing at a time so a run fits inside a tool timeout: the bearings were chosen by
+  // hide-and-show and are known, so re-searching them every run is waste.
+  const bearingArg = process.argv.includes("--bearing") ? Number(process.argv[process.argv.indexOf("--bearing") + 1]) : null;
   console.log("shooting:", ids.join(", "));
   for (const id of ids) {
     const setup = await page.evaluate(async ({ id }) => {
@@ -56,6 +59,7 @@ try {
     }, { id });
     if (setup.error) { out[id] = setup; continue; }
     for (let a = 0; a < 4; a += 1) {
+      if (bearingArg !== null && a !== bearingArg) continue;
       await page.evaluate(async ({ a }) => {
         const nf = window.__nightfall; const pc = nf.pc;
         const wait = (ms) => new Promise((r) => setTimeout(r, ms));
