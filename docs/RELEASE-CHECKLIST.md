@@ -1,5 +1,30 @@
 # NIGHTFALL — Release Candidate QA Checklist
 
+## Before any cut: the automated gate, in this order
+
+Every one of these names the head it ran against. A cut is only offered when all of them pass at the
+same commit, and the commit hash goes to packaging with the numbers.
+
+1. **Boot the build at the head.** `npm run build`, then `node scripts/boot-check.mjs dist`. It fails on
+   any console error, page error, failed request or missing canvas. A build that compiles and will not
+   run is not a build - 24 Dec, the credits validator threw on a licence row and nothing loaded while
+   `npm run build` still exited 0.
+2. `npx tsc --noEmit`
+3. `npm run check:strings` - the Arabic register. New player-facing strings must be added to it
+   deliberately; the register count is reported with the gate.
+4. `npm run verify:content`
+5. `npm run check:rooms`, `check:geometry`, `check:objects`, `check:placement`, `check:creatures`
+6. `node scripts/scene-census.mjs --dir dist-harness --viewport 96x144` - a drop is a fault until a
+   person names it; growth is re-blessed deliberately with the baseline diff in the commit.
+7. Phone-shaped layout, numbers only: `node scripts/phone-probe.mjs dist 873 393` - nothing clipped, no
+   two HUD elements overlapping, no string overflowing its box.
+8. `git status` clean, `origin/main` re-read after a fetch, and the hash quoted in the report.
+
+Timing claims are counted in frames, not wall clock: see `scripts/lib/deterministic-step.mjs` and the
+timing section of `VERIFICATION-NOTES.md`. The software-rendered harness runs at under 0.5 fps, so
+nothing that depends on seconds can be observed there by waiting.
+
+
 Target: complete the manual QA gates below and record the tester/device/date before treating the current production release as fully QA-approved or promoting any subsequent release.
 
 ## Automated and deployment evidence
