@@ -251,7 +251,14 @@ assert.match(characterRig, /const length = isArm \? 0\.53 : 0\.4/, "Character le
 assert.match(characterRig, /Player_Left_Leg.*-0\.25/);
 assert.match(characterRig, /Stalker_Left_Leg.*-0\.25/);
 assert.match(characterRig, /new pc\.Vec3\(x, 0\.115, -0\.292\)/, "Facial details must face local -Z, the PlayCanvas lookAt direction.");
-assert.match(monsterModel, /eye\.enabled = motion === "hunt" \|\| motion === "scare"/, "The Stalker chase cue must remain, now that the antagonist renders the generated model through MonsterModelSystem.");
+// The generated eye cue was two emissive spheres parented to the head, and it was the only eyes
+// these creatures had until their models grew real ones. Then it was two yellow lamps on the
+// patient's jaw, and then - after being re-measured into her pupils - two spheres sitting at a spawn
+// point thirty metres from the head they were supposed to follow, with an empty AABB, because
+// nothing was transforming them. Every repair produced a new fault, because nothing needs it any
+// more. The guard now protects the deletion rather than the feature: a creature's eyes are its
+// model's, and a system that draws eyes for a model that already has them is the fault.
+assert.ok(!/buildEyes|eye\.enabled = motion/.test(monsterModel), "The generated eye cue is back. A creature's eyes belong to its model; do not draw a second pair.");
 assert.match(stalkerAi, /this\.stalker\.enabled = true/, "Reduced Motion must not hide an active Stalker.");
 assert.match(stalkerAi, /const hasAttackLineOfSight = this\.hasLineOfSight\(\)/, "Stalker attacks must require a clear line of sight.");
 // The reach and the impact margin became named constants when the chase was fixed. The guard
@@ -635,10 +642,10 @@ const creatureFiles = creatureUrls.map((url) => `public${url}`);
 for (const file of creatureFiles) assert.ok(existsSync(file), `A creature in the roster points at a model that is not in the tree: ${file}`);
 
 // The guard's premise, asserted here so it cannot go stale: the loader must still look the head up
-// by that exact name, and must still build two eyes on it. If either changes, this check is
-// testing a name nothing reads any more, and it says so instead of passing quietly.
+// by that exact name. If that changes, this check is testing a name nothing reads any more, and
+// it says so instead of passing quietly. The second half of the premise - that the loader built two
+// generated eyes on that bone - is gone with the cue itself.
 assert.match(monsterModel, /model\.findByName\("head"\)/, "MonsterModelSystem no longer resolves the head by the name this check verifies.");
-assert.match(monsterModel, /for \(const sign of \[-1, 1\]\)/, "MonsterModelSystem no longer builds two eyes, so the head bone is no longer the anchor for them.");
 
 const heads = spawnSync(process.execPath, ["scripts/head-bone.mjs", ...creatureFiles], { encoding: "utf8" });
 assert.strictEqual(heads.status, 0, `A creature has no bone named exactly "head", so it would ship without eyes:\n${heads.stderr}`);

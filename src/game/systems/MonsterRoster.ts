@@ -117,14 +117,10 @@ export interface MonsterDefinition {
   modelYawDeg?: number;
   /** Height of the eyes, used for line-of-sight and audio placement. */
   eyeHeight: number;
-  /** Eye position in the head bone's local space: the threat cue, not baked geometry. */
-  eyeLocal: { x: number; y: number; z: number };
   /**
    * Size of the generated eye in the head bone's local space, as a diameter. Defaults to the blank-face
    * value. A creature whose model carries its own eyeballs sets this to the pupil it has to sit inside.
    */
-  eyeScale?: { x: number; y: number; z: number };
-  eyeColor: [number, number, number];
   /** Multiplied with the atlas texture. The torch is bright; this keeps cloth off white. */
   tone: number;
   gait: MonsterGait;
@@ -161,8 +157,6 @@ export const STALKER: MonsterDefinition = {
     yaw: 0,
     scale: 1,
     eyeHeight: 1.8,
-    eyeLocal: { x: 0.042, y: 0.05, z: -0.1 },
-    eyeColor: [0.9, 0.1, 0.05],
     tone: 1.0,
     gait: {
       patrolSpeed: 1.5,
@@ -201,8 +195,6 @@ export const MONSTERS: MonsterDefinition[] = [
     yaw: 0,
     scale: 1,
     eyeHeight: 0.42,
-    eyeLocal: { x: 0.045, y: 0.0, z: -0.1 },
-    eyeColor: [0.95, 0.35, 0.05],
     tone: 1.2,
     gait: {
       patrolSpeed: 0.9,
@@ -241,8 +233,6 @@ export const MONSTERS: MonsterDefinition[] = [
     yaw: 180,
     scale: 1,
     eyeHeight: 2.1,
-    eyeLocal: { x: 0.04, y: 0.02, z: -0.09 },
-    eyeColor: [0.75, 0.85, 0.95],
     tone: 1.35,
     gait: {
       patrolSpeed: 0.8,
@@ -275,8 +265,6 @@ export const MONSTERS: MonsterDefinition[] = [
     yaw: 180,
     scale: 1,
     eyeHeight: 1.65,
-    eyeLocal: { x: 0.045, y: 0.097, z: -0.09 },
-    eyeColor: [0.85, 0.12, 0.1],
     tone: 1.05,
     gait: {
       patrolSpeed: 0.85,
@@ -309,10 +297,6 @@ export const MONSTERS: MonsterDefinition[] = [
     yaw: 250,
     scale: 1,
     eyeHeight: 1.6,
-    // Measured off her own iris meshes: y 0.096, z 0.132, cue 8 mm in front of them.
-    eyeLocal: { x: 0.042, y: 0.096, z: 0.14 },
-    eyeScale: { x: 0.011, y: 0.011, z: 0.011 },
-    eyeColor: [0.7, 0.65, 0.2],
     tone: 1.3,
     gait: {
       patrolSpeed: 0.6,
@@ -344,8 +328,6 @@ export const MONSTERS: MonsterDefinition[] = [
     yaw: 180,
     scale: 1,
     eyeHeight: 2.5,
-    eyeLocal: { x: 0.05, y: 0.02, z: -0.12 },
-    eyeColor: [1.0, 0.25, 0.05],
     tone: 1.7,
     gait: {
       patrolSpeed: 1.2,
@@ -385,8 +367,6 @@ export const MONSTERS: MonsterDefinition[] = [
     yaw: 90,
     scale: 1,
     eyeHeight: 1.7,
-    eyeLocal: { x: 0.03, y: 0.02, z: -0.09 },
-    eyeColor: [0.95, 0.85, 0.55],
     tone: 1.4,
     // The asset names its clips itself: idle1, walk, run, atack1. The misspelling is kept on
     // purpose - a renamed clip is a clip that does not play. death1, death2 and gethit exist in

@@ -45,8 +45,6 @@ interface LoadedMonster {
   anim: pc.AnimComponent;
   clips: string[];
   model: pc.Entity;
-  /** Threat cue: two emissive spheres on the head bone, off until the hunt. */
-  eyes: pc.Entity[];
   /** The head joint itself, when the rig has one: the presence and the stalker turn it. */
   head?: pc.Entity;
   /** Time accumulated between post-animation floor checks. */
@@ -65,9 +63,6 @@ const reducedMotion = (): boolean => document.documentElement.dataset.reducedMot
 
 /** Triangles one creature may spend before it stops being affordable in a browser scene. */
 export const TRIANGLE_BUDGET = 150000;
-
-/** Diameter of the generated eye for a creature whose model has no eyeballs of its own. */
-const DEFAULT_EYE_SCALE = { x: 0.052, y: 0.026, z: 0.024 };
 
 /**
  * Loads a generated monster GLB onto its entity and drives the clips by name.
@@ -211,10 +206,8 @@ export class MonsterModelSystem {
       const fallback = this.fallbacks.get(definition.id);
       if (fallback) fallback.enabled = false;
 
-      const eyes = this.buildEyes(model, definition);
-      const eyed = performance.now();
       const ms = (from: number, to: number): string => `${Math.round(to - from)}`;
-      console.info(`[monsters] ${definition.id} load cost: queued-to-ready ${ms(queued, ready)} ms, instantiate ${ms(ready, instantiated)}, material ${ms(instantiated, materialed)}, fit ${ms(materialed, fitted)}, anim ${ms(fitted, animated)}, eyes ${ms(animated, eyed)}`);
+      console.info(`[monsters] ${definition.id} load cost: queued-to-ready ${ms(queued, ready)} ms, instantiate ${ms(ready, instantiated)}, material ${ms(instantiated, materialed)}, fit ${ms(materialed, fitted)}, anim ${ms(fitted, animated)}`);
       const entry: LoadedMonster = {
         anim,
         clips: names,
@@ -228,7 +221,6 @@ export class MonsterModelSystem {
           }
           return [{ bone, euler: offset.euler, written: [0, 0, 0] as [number, number, number] }];
         }),
-        eyes,
         groundingElapsed: 0,
         groundingCorrections: 0,
         groundBaseY: model.getLocalPosition().y,
@@ -487,32 +479,6 @@ export class MonsterModelSystem {
     }
   }
 
-  /**
-   * Eyes are geometry that switches on, not baked faces: the face stays blank until
-   * the creature decides it has seen you, and then it has two points of light.
-   */
-  private buildEyes(model: pc.Entity, definition: MonsterDefinition): pc.Entity[] {
-    const head = model.findByName("head");
-    if (!head) return [];
-    const material = new pc.StandardMaterial();
-    material.diffuse = new pc.Color(0.02, 0.02, 0.02);
-    material.emissive = new pc.Color(definition.eyeColor[0], definition.eyeColor[1], definition.eyeColor[2]);
-    material.useLighting = false;
-    material.update();
-    const eyes: pc.Entity[] = [];
-    for (const sign of [-1, 1]) {
-      const eye = new pc.Entity(`${definition.id}_eye_${sign}`);
-      eye.addComponent("render", { type: "sphere", material });
-      eye.setLocalPosition(sign * definition.eyeLocal.x, definition.eyeLocal.y, definition.eyeLocal.z);
-      const eyeScale = definition.eyeScale ?? DEFAULT_EYE_SCALE;
-      eye.setLocalScale(eyeScale.x, eyeScale.y, eyeScale.z);
-      eye.enabled = false;
-      head.addChild(eye);
-      eyes.push(eye);
-    }
-    return eyes;
-  }
-
   /** True when the generated model is in the scene (not the greybox stand-in). */
   isModelLoaded(id: string): boolean {
     return this.loaded.has(id);
@@ -552,7 +518,6 @@ export class MonsterModelSystem {
     const calm = reducedMotion() ? 0.22 : 1;
     const rate = (motion === "idle" ? 1 : speed) * calm;
     entry.anim.speed = rate;
-    for (const eye of entry.eyes) eye.enabled = motion === "hunt" || motion === "scare";
     const layer = entry.anim.baseLayer;
     if (!layer) return;
     if (layer.activeState === clipName) return;

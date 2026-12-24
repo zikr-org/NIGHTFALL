@@ -1,6 +1,6 @@
 {
-  "entities": 1719,
-  "meshes": 1091,
+  "entities": 1705,
+  "meshes": 1077,
   "materials": {
     "Backpack_gen": 1,
     "Body3_gen": 3,
@@ -41,7 +41,6 @@
     "Nurse_Monitor_inset": 1,
     "ServicePassage_Light_hotMat": 19,
     "Shoes_gen": 1,
-    "Untitled": 10,
     "appliance": 3,
     "batteryProp": 6,
     "bedFrame": 15,
@@ -126,7 +125,6 @@
     "playerJacket": 7,
     "playerShirt": 6,
     "playerSkin": 6,
-    "presenceEye": 2,
     "presenceSkin": 2,
     "propEnamel": 5,
     "propFabric": 4,
@@ -141,7 +139,6 @@
     "skirting": 2,
     "skyGap": 1,
     "stainless": 34,
-    "stalkerEye": 2,
     "stalkerSkin": 2,
     "stationLedger": 1,
     "steel": 15,
@@ -169,5 +166,5 @@
     "yassin_trousers_m": 1,
     "zombieSkin": 2
   },
-  "names": 166
+  "names": 163
 }
