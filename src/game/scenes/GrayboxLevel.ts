@@ -461,6 +461,33 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   addBox(app, "Floor_Main", new pc.Vec3(0, -0.15, 0), new pc.Vec3(outerWallX * 2 + 0.3, 0.3, ROOM_END * 2 + 0.3), concrete);
   addBox(app, "Floor_Corridor", new pc.Vec3(0, 0.005, 0), new pc.Vec3(CORRIDOR_HALF_WIDTH * 2, 0.02, ROOM_END * 2), corridorFloor);
 
+  // THE CORRIDOR'S SURFACES, given something to catch light on. The walls are one flat plane of
+  // panels between a dado and a capping, the floor is one value, and the ceiling is one plane: at
+  // eye height the room the player spends most of the game in is three uninterrupted rectangles.
+  // These are geometry only - no material value is touched, which is the materials lane's - and each
+  // one is a real thing a hospital corridor has: a skirting at the floor junction, a joint between
+  // panels, a downstand every bay so the ceiling has a rhythm, and the equipment that hangs on a wall.
+  const CORRIDOR_BAYS = 6;
+  for (const side of [-1, 1]) {
+    const x = side * (CORRIDOR_HALF_WIDTH - 0.01);
+    addBox(app, `Corridor_Skirting_${side}`, new pc.Vec3(x, 0.07, 0), new pc.Vec3(0.03, 0.14, ROOM_END * 2), trim);
+    for (let i = 0; i < CORRIDOR_BAYS; i += 1) {
+      const z = -ROOM_END + ((i + 0.5) * (ROOM_END * 2)) / CORRIDOR_BAYS;
+      addBox(app, `Corridor_PanelJoint_${side}_${i}`, new pc.Vec3(x, 1.75, z), new pc.Vec3(0.02, 2.2, 0.06), trim);
+    }
+  }
+  for (let i = 1; i < CORRIDOR_BAYS; i += 1) {
+    const z = -ROOM_END + (i * (ROOM_END * 2)) / CORRIDOR_BAYS;
+    addBox(app, `Corridor_CeilingBeam_${i}`, new pc.Vec3(0, WALL_HEIGHT - 0.12, z), new pc.Vec3(CORRIDOR_HALF_WIDTH * 2, 0.24, 0.22), wall);
+  }
+  // What hangs on the wall: a hose reel by the ward door, an AED between two bays, a clock over the
+  // junction. Small boxes, but they are the only things in the corridor that break the wall's line.
+  addBox(app, "Corridor_HoseReel_Cabinet", new pc.Vec3(-(CORRIDOR_HALF_WIDTH - 0.12), 1.35, 6.0), new pc.Vec3(0.22, 0.6, 0.6), trim);
+  addBox(app, "Corridor_HoseReel_Drum", new pc.Vec3(-(CORRIDOR_HALF_WIDTH - 0.24), 1.35, 6.0), new pc.Vec3(0.06, 0.44, 0.44), glow(new pc.Color(0.55, 0.12, 0.1)));
+  addBox(app, "Corridor_AED_Cabinet", new pc.Vec3(CORRIDOR_HALF_WIDTH - 0.11, 1.45, -3.2), new pc.Vec3(0.2, 0.5, 0.4), trim);
+  addBox(app, "Corridor_AED_Face", new pc.Vec3(CORRIDOR_HALF_WIDTH - 0.22, 1.45, -3.2), new pc.Vec3(0.03, 0.34, 0.26), glow(new pc.Color(0.2, 0.6, 0.28)));
+  addBox(app, "Corridor_Clock", new pc.Vec3(0, 2.75, -9.0), new pc.Vec3(0.34, 0.34, 0.08), trim);
+
   // Corridor walls: three wards open off the left side, two off the right.
   addWallAlongZ(
     app,
