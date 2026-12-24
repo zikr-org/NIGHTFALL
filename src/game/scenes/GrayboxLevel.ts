@@ -1142,6 +1142,14 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   );
   const securityDoorCollider = colliders[colliders.length - 1];
 
+  // BACK UPSTAIRS. The linen store left the cursor a storey down, and this block - the ward
+  // dividers and every bed's collider box - was built while it was still there. Measured on the
+  // built scene: the four dividers at y -1.50 (foot -3.20) and all sixteen bed boxes at -2.95, a
+  // storey under the floor they belong to. The boxes are hidden, so nothing looked wrong; their
+  // COLLIDERS were the thing that was wrong, and a ward with its dividers and beds buried three
+  // metres underground is a ward the player walks through. Found by the placement guard, not by a
+  // frame, which is the whole reason the guard exists.
+  CURRENT_FLOOR_Y = 0;
   // Ward dividers.
   for (const z of [-5, 5]) {
     addWallAlongX(app, `Wall_DividerLeft_${z}`, z, -outerWallX, -corridorWallX, wall, colliders);

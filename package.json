@@ -26,7 +26,8 @@
     "head:bone": "node scripts/head-bone.mjs",
     "test:headbone": "node scripts/head-bone.test.mjs",
     "import:creature": "node scripts/import-creature.mjs",
-    "test:importcreature": "node scripts/import-creature.test.mjs"
+    "test:importcreature": "node scripts/import-creature.test.mjs",
+    "check:placement": "node scripts/placement-guard.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.7.1",
