@@ -191,7 +191,18 @@ export const MONSTERS: MonsterDefinition[] = [
     // -9.0 / -31 stood inside a 1 x 0.5 x 2.1 m collider in the laundry - a body inside a collider
     // cannot move or see, which is why it was measured hunting and travelling 0.00 m. -4.0 / -30 is
     // the clearest point in the room at this creature's radius and body band: 2 m of clearance.
-    spawn: { x: -4.0, y: -3.2, z: -30.0 },
+    // Clearance is not the only question, and it was the wrong one to answer alone: 1.2 m from the
+    // door is inside the player's face. At that range the frame edge cuts the crawler at the chest
+    // and a creature cut by the frame edge has no silhouette to read, so there is nothing to react
+    // to - only something already on you. Measured: 21.8 mean, 21.4% below 15, a body at your feet.
+    // -7.0 / -30 is 4.2 m in on the same axis and it is where the room reads him: head and
+    // shoulders dark against the lit counter, legs trailing toward the camera, 19.8 / 36.9%.
+    // Checked against every collider this time, not just the level source: the nearest solids are
+    // Laundry_Bed_C12 at (-8.5, -30.4), 1.0-1.5 m west, and Laundry_FoldingTable at (-6.4, -27.5),
+    // 1.75 m north, and nothing is in the body band. Three spawns in this building have now been
+    // wrong the same way - chosen from the level source without asking the colliders - so the
+    // collider check comes before the comment, not after it.
+    spawn: { x: -7.0, y: -3.2, z: -30.0 },
     yaw: 0,
     scale: 1,
     eyeHeight: 0.42,
