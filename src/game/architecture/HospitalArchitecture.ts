@@ -1776,8 +1776,17 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
 
   // The corridor floor is terrazzo, and it is a kit module like the rest: the old floor was a
   // primitive whose UVs run 0..1 per face, so a 30 m corridor stretched one tile over its length.
+  //
+  // It is now its own slab rather than a 2 cm kit box laid on the ward's floor. FLOOR_MAIN is one
+  // 18.3 by 30.3 m slab covering the ward and the corridor together, dressed by HospitalLook with a
+  // 2 m vertex grid - across a 3.8 m corridor that is two or three vertices, so the room the player
+  // spends the whole game walking down had a floor with nothing for a surface to vary along and read
+  // as a gradient with the torch falloff on it. This is the same vinyl surface at the same top level,
+  // subdivided at 0.35 m, as an entity of its own and out of the static batch, with a neutral colour
+  // stream so the materials lane can put a tile joint and a wear path into it by name.
   app.root.findByName("Floor_Corridor")?.destroy();
-  kit.piece("Floor_Corridor_Terrazzo", new pc.Vec3(half * 2, 0.02, end * 2), new pc.Vec3(0, 0.005, 0), mats.vinyl);
+  app.root.findByName("Floor_Corridor_Terrazzo")?.destroy();
+  buildCorridorFloor(app, mats.vinyl, half, end, 0.015, 0.35);
 
   // The pickups stop being glowing boxes: a torch looks like a torch.
   // A hide spot is a worn patch of the floor, not an object lying on it. The patch is a piece of
@@ -1924,4 +1933,62 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
       void level;
     }
   };
+}
+
+
+/**
+ * The corridor's own floor slab: a single subdivided plane, metres-UV so the terrazzo keeps the
+ * density the kit gave it. Geometry only - no colour stream, no cloned material, so the slab renders
+ * exactly as the kit box it replaces and the surface stays the materials lane's business.
+ *
+ * It exists because the corridor was sharing the ward's floor. The grid is the point: at 0.35 m the
+ * corridor is 11 cells across and 86 down, where the ward slab's 2 m grid gave it two or three
+ * vertices across the whole room.
+ */
+function buildCorridorFloor(
+  app: pc.Application,
+  material: pc.StandardMaterial,
+  halfWidth: number,
+  end: number,
+  top: number,
+  step: number
+): pc.Entity {
+  const cols = Math.max(2, Math.round((halfWidth * 2) / step));
+  const rows = Math.max(2, Math.round((end * 2) / step));
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+  for (let row = 0; row <= rows; row += 1) {
+    const z = -end + (end * 2 * row) / rows;
+    for (let col = 0; col <= cols; col += 1) {
+      const x = -halfWidth + (halfWidth * 2 * col) / cols;
+      positions.push(x, 0, z);
+      normals.push(0, 1, 0);
+      uvs.push(x, z);
+    }
+  }
+  for (let row = 0; row < rows; row += 1) {
+    for (let col = 0; col < cols; col += 1) {
+      const a = row * (cols + 1) + col;
+      const b = a + 1;
+      const c = a + cols + 1;
+      const d = c + 1;
+      indices.push(a, c, b, b, c, d);
+    }
+  }
+  const mesh = new pc.Mesh(app.graphicsDevice);
+  mesh.setPositions(positions);
+  mesh.setNormals(normals);
+  mesh.setUvs(0, uvs);
+  mesh.setIndices(indices);
+  mesh.update(pc.PRIMITIVE_TRIANGLES);
+  const entity = new pc.Entity("Floor_Corridor");
+  entity.setLocalPosition(0, top, 0);
+  entity.addComponent("render", { meshInstances: [new pc.MeshInstance(mesh, material)] });
+  // Out of the static batch: a surface has to be addressable to a mesh by name. One extra draw call
+  // is the whole cost.
+  if (entity.render) entity.render.batchGroupId = -1;
+  app.root.addChild(entity);
+  return entity;
 }

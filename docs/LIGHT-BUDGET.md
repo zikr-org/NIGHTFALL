@@ -233,8 +233,8 @@ the whole frame and the share of the frame below 15.
 
 | room | mean | below 15 | pose / note |
 | --- | --- | --- | --- |
-| ward | 22.1 | 32.3% | from its own door at x -2.05 on z -10, 0.70 m inside |
-| corridor | 31.3 | 46.6% | from its south end on the centreline at z -14.30, looking up the run |
+| ward | 21.8 | 43.8% | from its own door at x -2.05 on z -10, 0.70 m inside, player on the floor |
+| corridor | 17.4 | 38.7% | from its north end on the centreline at z 14.30, looking down the run |
 | laundry | 17.8 | 54.2% | five fittings in a 3+2 grid |
 | records | 21.8 | 31.8% | 0.70 m inside the opening at x 2.1 on RECORDS.doorZ -35 |
 | control | 23.6 | 37.0% | 0.70 m inside the opening at x 5.1 on CONTROL.doorZ -46 |
@@ -245,13 +245,17 @@ the whole frame and the share of the frame below 15.
 Two rows moved when the pose was taken to the actual opening, and both moved for the same reason -
 the earlier number was shot from inside the room, near its own fittings.
 
-- Ward: 32.2 mean and 24.4% from inside a bay at z -14, against 22.1 and 32.3% from its own door on
+- Ward: 32.2 mean and 24.4% from inside a bay at z -14, against 21.8 and 43.8% from its own door on
   the corridor wall at z -10. Ten points of mean were the camera standing under the ward's own
   lighting, not the room.
-- Corridor: 32.9 and 7.3% from inside the run looking down it, against 31.3 and 46.6% from its south
-  end. The mean barely moves; the near-black share goes up sixfold, because from the end the lit
-  middle is a small part of the frame and the foreground floor and side walls are dark. The 7.3% was
-  the best number in the table and it was the one most flattered by its pose.
+- Corridor: 32.9 and 7.3% from inside the run looking down it, against 17.4 and 38.7% from its north
+  end. The 7.3% was the best number in the table and it was the one most flattered by its pose.
+
+Both of those first corrections were then wrong in turn, for a second reason worth writing down: the
+player was placed at eye height instead of on the floor, so the player's own model stood in the frame.
+The ward read 22.1 and 32.3% with a limb filling half the frame, and the corridor's south end had a
+creature standing in the pose at z -12. A pose is only standard if the player is standing on the
+floor of the room being measured, and the frame has to be looked at before the number is believed.
 
 The garage row stays at 1.10 m on purpose. 1.10 m inside a 3.1 m shutter is the same geometry as
 0.70 m inside a 1 m door; moving the camera to 0.70 m to match the number rather than the opening
@@ -269,3 +273,25 @@ first: a creature read asleep, a room read from under a fitting, a probe pointed
 entity, a boundary count taken after an export, a frame difference that measured occlusion instead
 of appearance. The instrument was always the bug. The doorway pose is the fix for one of those, and
 it is the one thing here worth inheriting.
+
+## The pose standard, and the two rules it took four faults to learn
+
+A doorway row is only a row if all of this is true, and the run that takes it says so in its log:
+
+1. The player stands on that room's floor - not at eye height. Two rows were shot with the player
+   floating at 1.6 m, and the player's own model stood in the frame: the ward read 22.1 and 32.3%
+   with a limb across half of it, and the corridor's south end had a creature standing in the pose.
+2. The player mesh is hidden for the frame. A first-person camera with the body rendered is a body in
+   every frame you will ever take.
+3. The camera is 1.6 m above that room's floor, at the opening, with nothing between it and the room.
+4. The torch is on at the shipping value. It follows the camera, not the player: two frames with the
+   player 45 m apart came back identical to a tenth of a point.
+
+Every row names the pose it was taken at. A room longer than about 8 m cannot have one row: the
+corridor measured 17.4 mean and 38.7% below 15 from its north end, and the integration lane measured
+50.5 mean and 10.8% below 8 in the same corridor from its doorway with a lit creature in it. Both are
+honest and they differ by a factor of three, because a 30 m run is not one room's worth of light. Long
+rooms get the doorway row as the standard and a worst-point row beside it.
+
+The batch harness is scripts/shot-rows.mjs: every row in one pass, the pose standard applied in code,
+because the rows that were shot by hand were the rows that were wrong.
