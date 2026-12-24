@@ -478,3 +478,16 @@ the gap it is there to fill.
 
 Corollary for the verdict: a filled gap reads as a recess with a wall behind it, and a hole reads as
 black. Do not chase the hole's blackness with the fill; that is how a cavity becomes a hole again.
+
+## Timing is counted in frames, never in wall clock
+
+Measured on 24 Dec: the software-rendered harness fires requestAnimationFrame at **under 0.5 fps**. A
+chapter card on a 7.5 second game timer was still on screen after 30 real seconds, because the game had
+advanced about one second of game time. The card was never broken and the report that it stuck was a
+report about the harness.
+
+Every timing number this project designs against is a game second - the card's 7.5, the stalker's
+0.81 s fall and 0.65 s wind-up, the fear drain, the footstep cadence - and none of them can be observed
+by waiting in this harness. Use `scripts/lib/deterministic-step.mjs`: `stepFrames(page, 49)` advances
+49 frames at dt 1/60, which is 0.8167 s of game time, the same on any machine. A timing claim that does
+not name its dt and its frame count is a claim about the harness's frame rate and nothing else.
