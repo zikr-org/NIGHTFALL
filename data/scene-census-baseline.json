@@ -96,6 +96,7 @@
     "flashlight": 8,
     "flickerDiffuser": 1,
     "flightNosing": 30,
+    "floorCorridorSheet": 1,
     "floorService": 54,
     "floorVinyl": 1,
     "generatorAccent": 4,
@@ -150,7 +151,7 @@
     "trolley": 1,
     "utilityKey": 8,
     "utilityPanel": 4,
-    "vinyl": 2,
+    "vinyl": 1,
     "wallPaint": 87,
     "wardCurtain": 2,
     "wardHousing": 20,
@@ -169,5 +170,5 @@
     "yassin_trousers_m": 1,
     "zombieSkin": 2
   },
-  "names": 166
+  "names": 167
 }

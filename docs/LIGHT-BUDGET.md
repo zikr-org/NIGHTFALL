@@ -231,31 +231,31 @@ Every room measured in one pose: from the room's own opening, camera at eye heig
 floor, torch acquired and switched on at the shipping 1.8, nothing in front of the lens. Mean luma of
 the whole frame and the share of the frame below 15.
 
-| room | mean | below 15 | pose / note |
-| --- | --- | --- | --- |
-| ward | 21.8 | 43.8% | from its own door at x -2.05 on z -10, 0.70 m inside, player on the floor |
-| corridor | 17.4 | 38.7% | from its north end on the centreline at z 14.30, looking down the run |
-| laundry | 17.8 | 54.2% | five fittings in a 3+2 grid |
-| records | 21.8 | 31.8% | 0.70 m inside the opening at x 2.1 on RECORDS.doorZ -35 |
-| control | 23.6 | 37.0% | 0.70 m inside the opening at x 5.1 on CONTROL.doorZ -46 |
-| generator | 12.7 | 67.8% | five fittings; 0.70 m inside the opening at x 5.1 on the same z -46 |
-| undercroft | 20.2 | 37.6% | on the corridor centreline 1.4 m past its north opening |
-| garage | 21.7 | 31.8% | 1.10 m inside the 3.1 m shutter at x -2.1 on GARAGE_SHUTTER_Z -24.9 |
+| room | mean | below 15 | pose |
+| ward | 22.5 | 43.8% | door at x -2.05 on z -10, 0.70 m inside |
+| corridor, doorway (pitch -2) | 20.0 | 23.6% | north end, centreline z 14.30, looking down the run - the worst pose in the run |
+| corridor, mid (pitch -2) | 33.8 | 10.9% | centreline z 0, looking down the run |
+| corridor, south (pitch -2) | 52.7 | 22.8% | z -14.30 looking back up the run; a creature stands at z -12 in this pose |
+| corridor, look-down (pitch -25) | 21.4 | 26.8% | north end; the pose the near-field light is judged at |
+| laundry | 29.4 | 42.2% | 0.70 m inside x -2.1 on z -30, five fittings |
+| records | 21.1 | 35.6% | 0.70 m inside x 2.1 on z -35 |
+| control | 24.5 | 35.0% | 0.70 m inside x 5.1 on z -46 |
+| generator | 12.8 | 67.6% | 0.70 m inside x 5.1 on z -46, five fittings |
+| undercroft | 19.7 | 38.5% | centreline 1.4 m past its north opening |
+| garage | 22.6 | 27.8% | 1.10 m inside the 3.1 m shutter at x -2.1 on z -24.9 |
 
-Two rows moved when the pose was taken to the actual opening, and both moved for the same reason -
-the earlier number was shot from inside the room, near its own fittings.
+Every row was re-taken under the pose standard with the chapter card killed, so these supersede every
+earlier number in this file. What moved and why:
 
-- Ward: 32.2 mean and 24.4% from inside a bay at z -14, against 21.8 and 43.8% from its own door on
-  the corridor wall at z -10. Ten points of mean were the camera standing under the ward's own
-  lighting, not the room.
-- Corridor: 32.9 and 7.3% from inside the run looking down it, against 17.4 and 38.7% from its north
-  end. The 7.3% was the best number in the table and it was the one most flattered by its pose.
-
-Both of those first corrections were then wrong in turn, for a second reason worth writing down: the
-player was placed at eye height instead of on the floor, so the player's own model stood in the frame.
-The ward read 22.1 and 32.3% with a limb filling half the frame, and the corridor's south end had a
-creature standing in the pose at z -12. A pose is only standard if the player is standing on the
-floor of the room being measured, and the frame has to be looked at before the number is believed.
+- Laundry 17.8 / 54.2% -> 29.4 / 42.2%: the player had been placed at eye height rather than on the
+  floor, so the frame was partly the player's own model. The room did not change by a watt. It was on
+  every list today as a room that needed light, and it was already fine.
+- Ward 21.8 -> 22.5, records 21.8 -> 21.1, control 23.6 -> 24.5: under a point and a half. Those rows
+  happened to be right; they are now measured.
+- Corridor: one row cannot hold a 30 m run. The doorway pose reads 20.0 and the south end reads 52.7,
+  because the lit middle is a small part of the frame from the ends. The doorway row is the standard
+  and the worst-point row is the doorway one; the look-down pose exists because the floor under the
+  player's feet is below the frame at pitch -2, so pitch -2 cannot judge the near field.
 
 The garage row stays at 1.10 m on purpose. 1.10 m inside a 3.1 m shutter is the same geometry as
 0.70 m inside a 1 m door; moving the camera to 0.70 m to match the number rather than the opening

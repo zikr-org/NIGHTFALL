@@ -1787,7 +1787,21 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
   // stream so the materials lane can put a tile joint and a wear path into it by name.
   app.root.findByName("Floor_Corridor")?.destroy();
   app.root.findByName("Floor_Corridor_Terrazzo")?.destroy();
-  buildCorridorFloor(app, mats.vinyl, half, end, 0.015, 0.35);
+  // A plain sheet, not the terrazzo map. The map's content is 5 to 10 mm chips, and at 480x270 a
+  // 10 mm chip is one or two pixels: any scale that makes the chips big enough to see makes them too
+  // big to be chips. Measured at 1 m per repeat they are sub-pixel static, at 20 m per repeat they are
+  // oil blobs twenty times their authored size, and there is no value between those two where this
+  // map reads. So the corridor floor is one value with a soft sheen, and its structure is the welds
+  // cut into the mesh and the wear the materials lane lays on top. It also takes a texture off the
+  // phone's budget, and the slab's UVs stop mattering the moment there is no map to sample.
+  const corridorSheet = new pc.StandardMaterial();
+  corridorSheet.name = "floorCorridorSheet";
+  corridorSheet.diffuse = new pc.Color(0.34, 0.35, 0.34);
+  corridorSheet.useMetalness = true;
+  corridorSheet.metalness = 0;
+  corridorSheet.gloss = 0.34;
+  corridorSheet.update();
+  buildCorridorFloor(app, corridorSheet, half, end, 0.015, 0.35);
 
   // The pickups stop being glowing boxes: a torch looks like a torch.
   // A hide spot is a worn patch of the floor, not an object lying on it. The patch is a piece of
