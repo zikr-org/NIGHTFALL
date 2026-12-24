@@ -19,6 +19,7 @@ import { readFile, writeFile, mkdir, readdir } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { launchGuarded } from "./lib/browser-guard.mjs";
+import { measureDir } from "./model-geometry.mjs";
 
 const args = process.argv.slice(2);
 const dir = args[args.indexOf("--dir") + 1];
@@ -150,6 +151,23 @@ if (!settledAt) {
   process.exit(7);
 }
 console.log(`[census] settled at ${previous} (entity/mesh) after ${Math.round((Date.now() - settleFloor + 8000) / 100) / 10} s`);
+
+// Triangles, read off the shipped GLBs. A census that counts entities and meshes but not triangles
+// would have passed a 76-triangle garment without a murmur, which is exactly what happened.
+const modelsDir = path.join(dir, "models");
+const geo = existsSync(modelsDir) ? measureDir(modelsDir) : { rows: [], bad: [] };
+let geoTotal = 0;
+for (const g of geo.rows) {
+  geoTotal += g.tris;
+  console.log(`[census] geometry: ${g.file} ${g.tris} tris, ${g.verts} verts, ${g.meshes} meshes`);
+}
+console.log(`[census] geometry: ${geo.rows.length} model(s), ${geoTotal} triangles in total`);
+const geoFaults = [...geo.bad.map((b) => `${b.file} unreadable: ${b.message}`), ...geo.rows.filter((g) => g.tris === 0).map((g) => `${g.file} has 0 triangles`)];
+if (geoFaults.length) {
+  console.error(`[census] FAIL ${geoFaults.length} geometry fault(s):`);
+  for (const f of geoFaults) console.error(`  ${f}`);
+  process.exit(8);
+}
 
 const census = await page.evaluate(() => {
   const app = window.__nightfall.app;
