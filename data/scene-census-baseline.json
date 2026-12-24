@@ -1,6 +1,6 @@
 {
-  "entities": 1802,
-  "meshes": 1160,
+  "entities": 1891,
+  "meshes": 1249,
   "materials": {
     "(unnamed)": 4,
     "Backpack_gen": 1,
@@ -42,6 +42,7 @@
     "Nurse_Monitor_inset": 1,
     "ServicePassage_Light_hotMat": 26,
     "Shoes_gen": 1,
+    "Untitled": 89,
     "appliance": 3,
     "batteryProp": 6,
     "bedFrame": 15,
@@ -168,5 +169,5 @@
     "yassin_trousers_m": 1,
     "zombieSkin": 2
   },
-  "names": 165
+  "names": 166
 }
