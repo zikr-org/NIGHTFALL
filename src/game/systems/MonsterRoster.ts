@@ -119,6 +119,11 @@ export interface MonsterDefinition {
   eyeHeight: number;
   /** Eye position in the head bone's local space: the threat cue, not baked geometry. */
   eyeLocal: { x: number; y: number; z: number };
+  /**
+   * Size of the generated eye in the head bone's local space, as a diameter. Defaults to the blank-face
+   * value. A creature whose model carries its own eyeballs sets this to the pupil it has to sit inside.
+   */
+  eyeScale?: { x: number; y: number; z: number };
   eyeColor: [number, number, number];
   /** Multiplied with the atlas texture. The torch is bright; this keeps cloth off white. */
   tone: number;
@@ -304,7 +309,9 @@ export const MONSTERS: MonsterDefinition[] = [
     yaw: 250,
     scale: 1,
     eyeHeight: 1.6,
-    eyeLocal: { x: 0.042, y: 0.01, z: -0.085 },
+    // Measured off her own iris meshes: y 0.096, z 0.132, cue 8 mm in front of them.
+    eyeLocal: { x: 0.042, y: 0.096, z: 0.14 },
+    eyeScale: { x: 0.011, y: 0.011, z: 0.011 },
     eyeColor: [0.7, 0.65, 0.2],
     tone: 1.3,
     gait: {

@@ -66,6 +66,9 @@ const reducedMotion = (): boolean => document.documentElement.dataset.reducedMot
 /** Triangles one creature may spend before it stops being affordable in a browser scene. */
 export const TRIANGLE_BUDGET = 150000;
 
+/** Diameter of the generated eye for a creature whose model has no eyeballs of its own. */
+const DEFAULT_EYE_SCALE = { x: 0.052, y: 0.026, z: 0.024 };
+
 /**
  * Loads a generated monster GLB onto its entity and drives the clips by name.
  *
@@ -501,7 +504,8 @@ export class MonsterModelSystem {
       const eye = new pc.Entity(`${definition.id}_eye_${sign}`);
       eye.addComponent("render", { type: "sphere", material });
       eye.setLocalPosition(sign * definition.eyeLocal.x, definition.eyeLocal.y, definition.eyeLocal.z);
-      eye.setLocalScale(0.052, 0.026, 0.024);
+      const eyeScale = definition.eyeScale ?? DEFAULT_EYE_SCALE;
+      eye.setLocalScale(eyeScale.x, eyeScale.y, eyeScale.z);
       eye.enabled = false;
       head.addChild(eye);
       eyes.push(eye);
