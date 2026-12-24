@@ -21,6 +21,21 @@ things before the reading becomes a finding. Every rule below is a special case 
 Written after a night of faults that all had the same shape: a check that reported on something
 adjacent to the thing it claimed to check.
 
+## A guard that reads source as text fails on prose
+
+`verify:content` checks the patient's wake rule by regex over the roster source: `id: "patient"`
+followed within 1600 characters by `awakenRadius: 0`. A four-line comment explaining a measurement
+inside that entry pushed the pair past the window, and the gate failed with "The patient can still be
+woken by distance" - a behavioural fault that had not happened, caused by a comment.
+
+**The tell:** a content guard failing on an entry nobody changed behaviourally, in a commit whose
+diff is a comment.
+
+Fix when you meet it: shorten the comment, do not widen the window. The window is the guard's
+strength, and a guard that is widened the first time it is inconvenient stops being a guard. Record
+here that any long comment inside a roster entry with a positional guard will trip it, so the next
+person spends a minute instead of an hour.
+
 ## A mesh added to a skinned rig must be a root node with an identity transform
 
 The patient's new eyeballs were added as children of the armature, which carries a scale of 1.6837.
