@@ -67,11 +67,24 @@ try {
       if (nf.flashlight?.light) nf.flashlight.light.intensity = 2.4;
       nf.step(0, 1); await wait(20);
     }
+    // REMOVE the overlay nodes. Setting styles on them loses: the story card re-renders itself every
+    // frame and puts the element back with its own styles, which is why two frames came back as the
+    // card after a hide that ran last.
     for (const el of document.querySelectorAll("#chapter-card, #story-overlay, #voice-line, #hud, #objective, #subtitles, #interaction-prompt")) {
-      el.style.setProperty("display", "none", "important");
-      el.style.setProperty("visibility", "hidden", "important");
+      el.remove();
     }
-    return { bone: bone.name, boneAt: [+b.x.toFixed(2), +b.y.toFixed(2), +b.z.toFixed(2)], instances: insts.length, holders: holders.length, cameraAt: [+at.x.toFixed(2), +at.y.toFixed(2), +at.z.toFixed(2)] };
+    // THE CARD IS DRAWN ON THE CANVAS, NOT IN THE DOM. Removing the nodes left 0 in the document and
+    // the frame still came back as the card, because it is a PlayCanvas screen element. So: switch off
+    // every element component in the scene, which is the HUD, the chapter card, the objective line and
+    // the subtitles in one move.
+    // A STYLESHEET RULE WITH !IMPORTANT BEATS THE SYSTEM'S INLINE STYLE. Removing the nodes only made
+    // the container recreate them; the card is not a canvas element either (0 element components in
+    // the scene). A rule in a <style> tag survives both, and it is the lever the corridor rows needed.
+    let style = document.getElementById("frame-preflight-style");
+    if (!style) { style = document.createElement("style"); style.id = "frame-preflight-style"; document.head.appendChild(style); }
+    style.textContent = "#chapter-card, #story-overlay, #voice-line, #hud, #objective, #objective-line, #subtitles, #subtitle, #interaction-prompt, #damage-vignette { display: none !important; visibility: hidden !important; opacity: 0 !important; }";
+    const leftovers = document.querySelectorAll("#chapter-card").length;
+    return { overlaysLeft: leftovers, bone: bone.name, boneAt: [+b.x.toFixed(2), +b.y.toFixed(2), +b.z.toFixed(2)], instances: insts.length, holders: holders.length, cameraAt: [+at.x.toFixed(2), +at.y.toFixed(2), +at.z.toFixed(2)] };
   });
   console.log(`[iso] ${JSON.stringify(shot)}`);
   await page.screenshot({ path: "/downloads/hand-iso.png" });
