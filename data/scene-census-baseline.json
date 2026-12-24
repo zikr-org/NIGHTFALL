@@ -1,6 +1,6 @@
 {
-  "entities": 1801,
-  "meshes": 1159,
+  "entities": 1802,
+  "meshes": 1160,
   "materials": {
     "(unnamed)": 4,
     "Backpack_gen": 1,
@@ -64,6 +64,7 @@
     "chairMat": 1,
     "checkpoint": 12,
     "checkpointBody": 4,
+    "circuitPanelFace": 1,
     "circuitSwitch": 3,
     "collapsedShelf": 1,
     "companionBand": 3,
@@ -167,5 +168,5 @@
     "yassin_trousers_m": 1,
     "zombieSkin": 2
   },
-  "names": 164
+  "names": 165
 }
