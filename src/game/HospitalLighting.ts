@@ -33,34 +33,15 @@ export function lightHospital(app: pc.Application): LightingPass {
 
   for (const entity of practicals) {
     const position = (entity as pc.Entity).getPosition();
-    // Tighten each practical into a pool: the corridor should be bright under a fixture
-    // and genuinely dark between them, not evenly washed.
-    const practical = (entity as pc.Entity & { light: pc.LightComponent }).light;
-    // 1.5 over a 6.5 m range is what blew the wardrobe corner white: a point light 2.6 m above a
-    // floor at 0.42 albedo saturates it, and sRGB makes the last stop huge, so the floor read as
-    // paper instead of terrazzo. Measured on a plan view of the ward against the same frame with
-    // this light at zero, the light's own contribution was +150 of 255 on the floor beside the
-    // wardrobe and +0 at 3 m out, so the fix is the intensity, not the range - the range only
-    // trims a tail that is already dark. 0.75 still left the surface under the fixture at 246 of
-    // 255; 0.6 is the value that was measured to put it back under the clip and let the material
-    // read. A practical 2.6 m over white linen has very little headroom, which is why the number is
-    // low rather than the fixture being moved.
-    practical.range = 6.5;
-    // The corridor's own fittings were doing the torch's job. Measured at the spawn pose with the
-    // torch on against the same frame with it off: at the shipping 0.6 for these and 0.35 for the
-    // kit's corridor practicals, the torch adds 6% of the frame's mean and 13% of the wall's - the
-    // corridor was already lit before the player switched anything on. Scaled to 0.75 the torch's
-    // share rises to 9% of the frame, 19% of the walls and 38% of the mid floor, while the frame
-    // median only moves 27 to 20 and the near-black fraction 12.5% to 24.6%. Below that the
-    // corridor stops being walkable: at 0.6 the near-black fraction is 38.9%, at 0.5 it is 62%.
-    // The corridor keeps its own ceiling light, it just stops being the only thing you can see by.
-    // 0.45 was measured against a corridor whose fittings were buried three metres under the floor;
-    // with them back on their ceiling the same number lights the corridor evenly to the far end and
-    // makes the torch optional. 0.30 keeps the near fittings reading and lets the far end fall off.
-    // NOTE: this pass is a second source of truth for a fitting's intensity and range - the room
-    // table in RoomLighting.ts sets both and this overwrites them. They need to become one.
-    practical.intensity = entity.name.startsWith("CeilingLight_") ? 0.3 : 0.6;
-
+    // THE ROOM TABLE IS THE ONLY SOURCE. This pass used to set range 6.5 on every practical it
+    // matched and intensity to 0.3 for a CeilingLight_ and 0.6 for anything else, which overwrote
+    // what the level had already asked RoomLighting.ts for and left the generator room's own row
+    // dead: its fitting shipped at 0.6 from here while the table said 0.18 over 13 m. Two sources,
+    // one reader - the same shape as the eye cue and the storey cursor.
+    //
+    // Nothing here sets intensity or range any more. Every fitting keeps the value the level gave
+    // it, which comes from ROOM_LIGHTS through fittingIntensityFor and fittingRangeFor, so a room's
+    // number is stated in one place and the light budget can be read off that table.
     // Visible fixture plate just under the ceiling.
     const fixture = new pc.Entity("Light_Fixture");
     fixture.addComponent("render", { type: "box", material: fixtureMat });
