@@ -9,18 +9,37 @@ frame. None of the three was caught by anything except a person looking at a fra
 So this is the inventory: every class of object positioned by a number rather than by the floor under
 it, whether anything checks it, and what the check would have to read.
 
-| class | placed by | guard today | what the guard must read |
-| --- | --- | --- | --- |
-| pickups, story items, checkpoints | `addPickup` absolute position | **yes** - `__pickupFloorFails`, proven red on a floated battery and green restored | pickup world y against the floor of the room its x/z falls in |
-| creatures | `MonsterModelSystem.groundModel`, ground 0 | **in progress** - the guard exists and fires on all seven, but its feet measurement disagrees with the known 3.2 m lift, so it is not landable yet | the lowest SKINNED vertex against `spawn.y` from the roster |
-| walls, floors, ceilings | `addBox` plus the `CURRENT_FLOOR_Y` cursor | **no** | every box's y against the storey its room is on; the cursor is applied twice by any helper that also passes a base |
-| ceiling fittings and their bezels | `addCeilingLight`, `baseY` minus the cursor | **no** | the fitting's y against the ceiling of its room |
-| doors, shutters, lintels | door helpers, heights from `WALL_HEIGHT` | **no** | leaf bottom against the floor at its own z, which differs across a stair |
-| props and dressing | `Prop_*`, coordinates | **no** | the prop's base against the surface it stands on |
-| signs and wall panels | `Sign_*`, `Wall_Utility_Panel_*` | **no** | the panel's back against the wall plane it is mounted on |
-| companion | `CompanionRig` grounding | **partial** - logs a correction, does not fail | its feet against the floor, failing above a tolerance |
-| player spawn and feet | player rig position | **no** | spawn y against the floor of the room the player starts in |
-| the stalker | mounted at hip height, `-0.95` offset | **no** | its feet against the corridor floor |
+| class | placed by | guard today | red case | what the guard reads |
+| --- | --- | --- | --- | --- |
+| walls, floors, ceilings | `addBox` plus the `CURRENT_FLOOR_Y` cursor | **yes** - `npm run check:placement` (scripts/placement-guard.mjs) | **yes** - displaces one wall by 3.2 m and requires the failure | a wall's foot against the floor of the room that contains it |
+| ceiling fittings and their bezels | `addCeilingLight`, `baseY` minus the cursor | **yes** - same guard | **yes** - displaces one fitting by 3.2 m | the bezel against the ceiling directly above it, within 0.25 m |
+| pickups, story items, checkpoints | `addPickup` absolute position | **yes** - `__pickupFloorFails`, report-only, not a throw | **yes** - the generator battery floated to y 0.05 reported `["Pickup_Battery_Generator y=0.05 floor=-3.20"]`, restored reported `[]` | a pickup's world y against the floor of the room its x/z falls in |
+| signs and wall panels | `Sign_*`, `Wall_Utility_Panel_*` | **partial, by accident** - the `_panel_` filter catches them as walls | no | they are checked for standing on a floor, which is the wrong question for a panel bolted to a wall |
+| companion | `CompanionRig` grounding | **partial** - logs the correction it applies, never fails | no | its feet against the floor, failing above a tolerance |
+| creatures | `MonsterModelSystem` grounding, now the roster's own floor | **no** - fixed at HEAD, but nothing would notice it regressing | no | the model's feet against `spawn.y` from the roster |
+| doors, shutters, lintels | door helpers, heights from `WALL_HEIGHT` | **no** - `_lintel_` is caught as a wall, the leaves are not | no | leaf bottom against the floor at its own z, which changes across a stair |
+| props and dressing | `Prop_*`, coordinates | **no** | no | the prop's base against the surface it stands on |
+| player spawn and feet | player rig position | **no** | no | spawn y against the floor of the room the player starts in |
+| the stalker | mounted at hip height, `-0.95` offset | **no** | no | its feet against the corridor floor |
+
+The placement guard reads authored position and local scale from live entities, never mesh AABBs: in
+this harness a scaled box mesh reports its bounds with the scale applied twice, which is how a 9 m room
+measured 81 m. Rooms are resolved by containment, never by a name pattern - `ExitVestibule` matched
+"exit contains x" and `LinenStore` matched "store", and both were correct geometry reported as faults.
+
+It found a live fault on its first run: the linen store sets the storey cursor to the undercroft and
+never restores it, so four ward dividers and sixteen bed collider boxes sat a storey below their floor
+and the player walked through all of them.
+
+## Covered by nothing
+
+Five classes have no guard and no red case: creatures (fixed at HEAD, but unguarded), doors and
+shutters, props and dressing, the player's own feet, and the stalker. Signs and panels are checked by accident and by the
+wrong test, and the companion only prints what it corrected.
+
+Of those, the two that matter most are the creature (a creature off its floor is invisible and cannot
+reach, which is the one failure that looks like a clean result) and the player's feet (a spawn a storey
+out is either instantly obvious or, in a dark room, completely invisible).
 
 ## The three that would hurt most if they were wrong
 

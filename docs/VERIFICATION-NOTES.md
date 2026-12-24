@@ -287,3 +287,20 @@ geometry renders in. That is not a dark scene: it is a call whose signature or c
 the only reason it was not read as "no lights contribute" is that a scene with 84 enabled lights in
 it cannot have zero in every layer. Before a zero is evidence, check that the same enumeration
 returns a non-zero somewhere it must.
+
+## A sight reading compares a thing to its own background inside one frame, never one frame to another
+
+The re-taken warden frame read 72.3 at the chest with him present and 100.7 at the same pixel with him
+hidden. A frame-difference test reports that as the warden subtracting 28 units of brightness - he does
+not. He stands in a lit doorway, so removing him uncovers lit wall and the frame gets brighter. The
+difference measures what the creature OCCLUDES, and it understates him most exactly where he is most
+visible, which is the case the measurement exists to catch.
+
+The same error in the other direction is what made the zombie look acceptable: sampled against the frame
+he was absent from, he picks up the wall behind him as if it were his own value.
+
+The rule: sample the thing at its projected pixel, sample a ring around that pixel in the SAME frame, and
+compare those two numbers. The absent frame is only ever used to prove the thing is drawn at all, never
+to establish its brightness. Every instrument in this project that compares two frames - the tint probe,
+the pickup luma read, the material probes - is suspect on this basis until it is shown to be sampling
+inside one frame.
