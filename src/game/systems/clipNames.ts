@@ -23,6 +23,8 @@ const FAMILIES: Record<string, string[]> = {
 };
 
 /** The family a requested clip name belongs to, whichever word the caller used. */
+const GENERIC = new Set(["loop", "pose", "rest", "still", "wait", "sway", "breath", "breathe", "step", "move", "walk"]);
+
 const familyOf = (wanted: string): string[] => {
   const key = normalize(wanted);
   for (const [state, words] of Object.entries(FAMILIES)) {
@@ -84,6 +86,10 @@ function resolveOne(available: readonly string[], wanted: string): ClipResolutio
     if (hit) return { clip: hit, via: "synonym" };
   }
   for (const word of family) {
+    // Generic state words are only meaningful as a whole name: "loop" as a substring
+    // matches Crawler_Crawl_Loop for the idle state and every creature ends up idling
+    // in its own gait clip. The specific words still match as substrings.
+    if (GENERIC.has(word)) continue;
     const hit = available.find((clip) => normalize(clip).includes(word));
     if (hit) return { clip: hit, via: "partial" };
   }
