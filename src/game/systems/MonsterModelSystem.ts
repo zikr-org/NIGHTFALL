@@ -56,7 +56,7 @@ interface LoadedMonster {
   /** The model's local Y as the load-time grounding left it: the pose baseline. */
   groundBaseY: number;
   /** Bones this creature's posture table offsets after the animation has run. */
-  pose: { bone: pc.Entity; euler: [number, number, number]; applied: [number, number, number] }[];
+  pose: { bone: pc.Entity; euler: [number, number, number]; written: [number, number, number] }[];
   /** Where this body is in its own stride, for the roll and pitch overlay. */
   gaitPhase: number;
 }
@@ -226,7 +226,7 @@ export class MonsterModelSystem {
             console.warn(`[monsters] ${definition.id}: no bone "${offset.bone}" for its posture offset; that offset is skipped`);
             return [];
           }
-          return [{ bone, euler: offset.euler, applied: [0, 0, 0] as [number, number, number] }];
+          return [{ bone, euler: offset.euler, written: [0, 0, 0] as [number, number, number] }];
         }),
         eyes,
         groundingElapsed: 0,
@@ -624,19 +624,37 @@ export class MonsterModelSystem {
    * not one of the channels these clips animate; the spine chain is, so everything written there
    * inside update() is lost in the same frame.
    *
-   * Each offset stores the amount currently applied and removes it before the new one goes on, so
-   * a frame in which the animation did not rewrite the bone cannot accumulate it twice.
+   * THE OFFSET MUST BE RE-DERIVED FROM THE CLIP EVERY FRAME, NOT FROM WHAT WE WROTE LAST FRAME.
+   * The old version subtracted the amount it had recorded as applied. That is correct for a bone the
+   * clip does not touch, and wrong for every bone it does: the animation component rewrites an
+   * animated bone from the clip before this hook runs, so `current` is already the clip value, and
+   * `current - applied + euler` gives `clip - euler + euler` from the second frame onwards. The
+   * offset was present in frame 1 and cancelled in every frame after it, which reads exactly like
+   * "the posture system is not running".
+   *
+   * So each offset remembers the value it last WROTE, not the offset it applied. If the bone still
+   * holds that value, nothing has rewritten it since (a silent channel) and the recorded value has
+   * to come off before the clip value goes back on. If it holds anything else, the animation has
+   * written it and the current value is the clip value. Either way the result is clip + offset, on
+   * every frame, and a second call in the same frame cannot stack the offset twice.
    */
   applyPosture(): void {
+    const EPSILON = 1e-3;
     for (const entry of this.loaded.values()) {
       for (const offset of entry.pose) {
         const current = offset.bone.getLocalEulerAngles();
-        offset.bone.setLocalEulerAngles(
-          current.x - offset.applied[0] + offset.euler[0],
-          current.y - offset.applied[1] + offset.euler[1],
-          current.z - offset.applied[2] + offset.euler[2]
-        );
-        offset.applied = [offset.euler[0], offset.euler[1], offset.euler[2]];
+        const untouched =
+          Math.abs(current.x - offset.written[0]) < EPSILON &&
+          Math.abs(current.y - offset.written[1]) < EPSILON &&
+          Math.abs(current.z - offset.written[2]) < EPSILON;
+        const clipX = untouched ? current.x - offset.euler[0] : current.x;
+        const clipY = untouched ? current.y - offset.euler[1] : current.y;
+        const clipZ = untouched ? current.z - offset.euler[2] : current.z;
+        const x = clipX + offset.euler[0];
+        const y = clipY + offset.euler[1];
+        const z = clipZ + offset.euler[2];
+        offset.bone.setLocalEulerAngles(x, y, z);
+        offset.written = [x, y, z];
       }
     }
   }
