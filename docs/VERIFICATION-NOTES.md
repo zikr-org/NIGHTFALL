@@ -443,3 +443,38 @@ the harness kills the card on an interval.
 This is the most expensive instrument fault of the day, because it cost two days of a creature that was
 never broken: a lane read "unusable" off a frame and stopped building her. A creature is only unusable
 when a frame that contains nothing but the creature says so.
+
+## A frame whose exposure you have not calibrated cannot judge a value, a contrast or a material
+
+Three builds went into a geometry fix because the render said the patch would not darken. It would.
+The shot rig was a 60 W key against a dark world with a filmic view transform, which put the whole
+face in the shoulder of the tone curve, where a 9:1 albedo difference compresses to almost nothing.
+Measured on the frame that produced the verdict: panel RGB (81,77,74) against forehead (72,67,52) and
+(108,101,82) - the panel was never bright, and the material had been correct for two builds.
+
+The rule: never judge a colour, a contrast or a material from a frame whose exposure you have not
+calibrated. Set a Standard view transform, fix the light rig and record its numbers, and if a value
+"will not change", check the exposure before you rebuild the geometry. A rebuild is expensive and it
+is silent; a mis-exposed frame looks exactly like a real result.
+
+The instrument that ships with this rule is a shot script that sets its own exposure (Standard
+transform, key 7 W, fill 3 W, world 0.35 for a head at 0.75 m) and prints the values it used, so a
+later frame can be compared with it and a difference in the numbers can be attributed to the model.
+
+## A sheet placed behind the frontmost point of a curved surface is in front of it everywhere else
+
+A patch intended to sit inside a forehead was placed at the frontmost surface y plus a few
+millimetres, with a shallow quadratic to push its edges back. The forehead curves away from that
+frontmost point far faster than the patch did, so at the sides the patch came out in front of the
+skin and covered the brow as a plate with a hard edge. Two further builds moved it and made it worse
+in a new way: pulled back far enough to stop covering the brow, a corner poked through as a peg.
+
+The rule: an inset surface must be placed relative to the LOCAL surface under each of its own
+vertices, never relative to one extreme point of the surface it is hiding behind. Fit the local
+surface first - a least-squares quadratic over the vertices of the region, here 26 forehead vertices
+at 2.6 mm mean and 15 mm max residual - evaluate it at every patch vertex, and offset inward from
+that. Then the patch cannot stand proud anywhere the fit holds, and the only place it can be seen is
+the gap it is there to fill.
+
+Corollary for the verdict: a filled gap reads as a recess with a wall behind it, and a hole reads as
+black. Do not chase the hole's blackness with the fill; that is how a cavity becomes a hole again.
