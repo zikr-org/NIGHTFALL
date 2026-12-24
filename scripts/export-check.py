@@ -94,6 +94,7 @@ def summary(path):
         'materials_unused': sorted(m.get('name') for i, m in enumerate(mats) if i not in used),
         'meshes': sorted(meshes),
         'animations': sorted(norm_anim(a.get('name')) for a in j.get('animations', [])),
+        'animations_raw': sorted(a.get('name') or '' for a in j.get('animations', [])),
         'skin_joints': [len(s.get('joints', [])) for s in j.get('skins', [])],
         'nodes': len(j.get('nodes', [])),
     }
@@ -125,6 +126,12 @@ def main():
         print('new animations (expected, pass): %s' % ', '.join(new))
     print('animations: baseline %d, export %d, new %d, missing %d'
           % (len(a['animations']), len(b['animations']), len(new), len(lost)))
+    # The comparison above is on meaning, and it is the right comparison for pass or fail. The game
+    # does not compare meaning: clipNames.ts matches the literal string, so a clip whose suffix was
+    # applied twice - Attack_Human.rig.001_Human.rig.001 - normalises clean and is unresolvable in
+    # play. The raw names, both files, every run: one line that lets a person see it.
+    print('animations raw baseline: %s' % (a['animations_raw'],))
+    print('animations raw export:   %s' % (b['animations_raw'],))
 
     for k in ('materials_in_use', 'skin_joints'):
         if a[k] != b[k]:
