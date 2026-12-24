@@ -354,3 +354,28 @@ The number improved because the object stopped being counted, not because the ob
 Any measurement of a region is a measurement of what is in the region. When the thing being judged can
 move, measure the thing: project its own bounding box into the frame and take that region, and require
 it to be large enough to mean something before believing the number.
+## The harness renders fewer pixels than the phone, so it understates detail
+
+Read off the running build, not argued:
+
+    src/game/Game.ts:124-125   setCanvasFillMode(FILLMODE_FILL_WINDOW); setCanvasResolution(RESOLUTION_AUTO)
+
+    viewport 480x270, dpr 1        css canvas 480x270   backing store 480x270   maxPixelRatio 1
+    viewport 480x270, dpr 2        css canvas 480x270   backing store 480x270   maxPixelRatio 1
+    viewport 873x393, dpr 2.75     css canvas 873x393   backing store 873x393   maxPixelRatio 1
+
+The backing store is the CSS viewport and devicePixelRatio never multiplies it, because maxPixelRatio
+is 1. A 1080x2400 phone is about 873x393 in landscape, so the game renders 1.82x wider and 2.65x more
+pixels than the harness, and the panel upscales that.
+
+What follows, and it cuts both ways:
+
+- A detail that is invisible in a 480x270 frame is not invisible on the phone, it is marginal. A 2 px
+  chip in the harness is about 3.6 px on his screen. "I could not see it at 480x270" is a reason to
+  raise the harness or look at the phone case, never a reason to delete the detail.
+- Anything that reads as an artefact in the harness - static, a visible repeat, a seam - is worse on
+  his screen, not softer, because it survives the upscale.
+
+So judge artefacts in the harness and judge detail with the ratio in mind. The first version of this
+note said the opposite, from a portrait viewport, and would have had every lane authoring for a screen
+the game is not played on.
