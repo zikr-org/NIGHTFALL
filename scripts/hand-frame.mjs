@@ -32,6 +32,18 @@ try {
     for (let i = 0; i < 24; i += 1) { nf.step(1 / 60, 2); await wait(20); }
     try { nf.monsters.wake(id); } catch (e) {}
     for (let i = 0; i < 6; i += 1) { nf.step(1 / 60, 2); await wait(20); }
+    // FREEZE THE POSE. The mixer accumulates real delta time, so the clip sits somewhere different
+    // on every run and the hand's world position moves with it - 0.48 m between two runs of the same
+    // script. Pin the state's progress, step the component with a delta of zero, and the same build
+    // gives the same pose every time, which makes the position a constant worth placing a camera from.
+    // FREEZE THE POSE, and freeze it the way the frame is drawn. Pinning the state's progress and
+    // stepping with a zero delta gives a number that repeats exactly, but the app's own frame loop
+    // then advances the mixer again, so the camera aims at a pose the mesh is no longer in - the
+    // first frozen read put the hand at y 0.038 and the frame came back floor. Pausing the component
+    // stops the mixer itself, so the bone and the mesh stay in the same pose through the render.
+    const layer = entry.anim?.baseLayer;
+    if (entry.anim) { try { entry.anim.playing = false; } catch (e) { console.warn("[hand] pause", e); } }
+    for (let i = 0; i < 3; i += 1) { nf.step(1 / 60, 2); await wait(20); }
     const bones = [];
     const walk = (n) => { if (/hand|finger|wrist/i.test(n.name)) bones.push(n); for (const c of n.children) walk(c); };
     walk(entry.model);
@@ -40,6 +52,11 @@ try {
     const target = bones.find((b) => /^.*hand$/i.test(b.name)) ?? bones[0];
     const w = target.getWorldTransform().getTranslation(new pc.Vec3());
     window.__hand = { bone: target.name, pos: [w.x, w.y, w.z] };
+    // read it a second time after another zero step: if the freeze holds, the number does not move
+    // and again after another step: if the pause holds, the number does not move
+    nf.step(1 / 60, 2); await wait(20);
+    const again = target.getWorldTransform().getTranslation(new pc.Vec3());
+    window.__hand.again = [again.x, again.y, again.z];
     nf.followCamera.update = () => {};
     nf.player.setPosition(0, -60, 0);
     const fl = nf.flashlight;
@@ -47,34 +64,27 @@ try {
     for (const el of document.querySelectorAll("#chapter-card, #story-overlay, #voice-line, #hud")) {
       el.style.setProperty("display", "none", "important"); el.style.setProperty("visibility", "hidden", "important");
     }
-    return { bone: target.name, bones: bones.map((b) => b.name).slice(0, 12), pos: [+w.x.toFixed(2), +w.y.toFixed(2), +w.z.toFixed(2)] };
+    return { bone: target.name, state: layer?.activeState, paused: entry.anim ? entry.anim.playing === false : false, pos: [+w.x.toFixed(3), +w.y.toFixed(3), +w.z.toFixed(3)], again: [+again.x.toFixed(3), +again.y.toFixed(3), +again.z.toFixed(3)] };
   });
   console.log(`[hand] ${JSON.stringify(info)}`);
   if (info.error) { await browser.close(); server.close(); process.exit(2); }
-  // Eight directions at 0.45 m, and each one is shot twice - with her and without her - so the frame
-  // that actually contains the hand is chosen by pixels rather than by trusting an offset. The chair
-  // at the bedside blocked the first three attempts.
-  const R = 0.45;
-  const ANGLES = [];
-  for (let i = 0; i < 8; i += 1) {
-    const th = (i * Math.PI) / 4;
-    ANGLES.push([`a${i}`, [Math.cos(th) * R, 0.06, Math.sin(th) * R]]);
-  }
+  // Two angles at 1.0 m with an 18 degree lens - about 0.32 m of height, hand-sized. The first
+  // attempt orbited at 0.45 m and photographed the ward chair three times running, so the camera
+  // now stands back far enough that a chair cannot fill it.
+  const ANGLES = [["above", [0.30, 1.00, 0.30]], ["far", [0.85, 0.16, -0.55]]];
   for (const [name, off] of ANGLES) {
     await page.evaluate(async ({ off }) => {
       const nf = window.__nightfall; const pc = nf.pc; const wait = (ms) => new Promise((r) => setTimeout(r, ms));
       const h = window.__hand.pos;
-      for (let i = 0; i < 6; i += 1) {
+      try { if (nf.camera.setFov) nf.camera.setFov(18); } catch (e) {}
+      for (let i = 0; i < 4; i += 1) {
         nf.camera.setPosition(h[0] + off[0], h[1] + off[1], h[2] + off[2]);
         nf.camera.lookAt(new pc.Vec3(h[0], h[1], h[2]));
-        if (nf.flashlight?.light) nf.flashlight.light.intensity = 1.8;
+        if (nf.flashlight?.light) nf.flashlight.light.intensity = 2.2;
         nf.step(1 / 60, 2); await wait(25);
       }
     }, { off });
-    await page.screenshot({ path: `/downloads/hand-${name}-with.png` });
-    await page.evaluate(async () => { const nf = window.__nightfall; window.__hand.entry = window.__hand.entry; const e = nf.monsters.models.loaded.get("patient"); if (e) e.model.enabled = false; for (let i = 0; i < 2; i += 1) nf.step(1 / 60, 2); });
-    await page.screenshot({ path: `/downloads/hand-${name}-without.png` });
-    await page.evaluate(async () => { const nf = window.__nightfall; const e = nf.monsters.models.loaded.get("patient"); if (e) e.model.enabled = true; for (let i = 0; i < 2; i += 1) nf.step(1 / 60, 2); });
+    await page.screenshot({ path: `/downloads/hand-${name}.png` });
     console.log(`[hand] shot ${name}`);
   }
 } finally { await browser.close(); server.close(); }
