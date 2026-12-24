@@ -290,7 +290,8 @@ export class DhikrSystem {
     if (this.fill) this.fill.style.width = percent + "%";
     if (this.value) this.value.textContent = String(percent);
     if (this.track) this.track.setAttribute("aria-valuenow", String(percent));
-    if (this.mode) this.mode.textContent = "صوت مؤقت";
+    // A note for whoever reads the code, not a label on the player's screen.
+    if (this.mode) this.mode.dataset.voice = "temporary";
     if (this.status && !this.speaking) this.status.textContent = this.fear >= DHIKR_TUNING.calmThreshold ? "الصوت: هيتمتم" : "الصوت: ساكت";
   }
 }

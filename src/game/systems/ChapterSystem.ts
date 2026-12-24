@@ -57,6 +57,10 @@ export class ChapterSystem {
     if (this.lineEl) this.lineEl.textContent = beat.line;
     this.card.hidden = false;
     this.card.classList.add("is-shown");
+    // ONE OF THEM OWNS THE SCREEN. At 480x270 the card's paragraph and the vitals row were drawn
+    // through each other, because hiding #intro reflows the grid and lifts the vitals into the
+    // card's band. While the card is up the HUD's readings stand down, and they come back with it.
+    document.documentElement.dataset.cardShown = "true";
     this.remaining = CARD_SECONDS;
   }
 
@@ -65,5 +69,6 @@ export class ChapterSystem {
     if (!this.card) return;
     this.card.classList.remove("is-shown");
     this.card.hidden = true;
+    delete document.documentElement.dataset.cardShown;
   }
 }

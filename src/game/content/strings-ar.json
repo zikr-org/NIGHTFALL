@@ -1728,13 +1728,6 @@
       ]
     },
     {
-      "text": "صوت مؤقت",
-      "where": [
-        "index.html",
-        "src/game/systems/DhikrSystem.ts"
-      ]
-    },
-    {
       "text": "صوت مُولَّد",
       "where": [
         "src/game/systems/CompanionVoice.ts"
