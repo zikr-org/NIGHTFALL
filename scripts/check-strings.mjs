@@ -99,6 +99,42 @@ function scan(root) {
   return strings;
 }
 
+/**
+ * Source with comments blanked out, so a scan for prose reads code and not prose.
+ *
+ * The level prose rule matches any quoted run of three characters or more with a space in it and
+ * no Arabic, and it reads the file as text - so an apostrophe in a comment ("the room's light
+ * budget") pairs with the next apostrophe and the words between them are reported as a
+ * player-facing English string. That is a guard failing on its own input, the same fault as the
+ * content guard that read source as text. Comments are removed here, with a state machine so a
+ * `//` inside a string literal is not mistaken for a comment, and newlines are preserved so line
+ * numbers still point at the real line.
+ */
+function stripComments(text) {
+  let out = "";
+  let i = 0;
+  let quote = null;
+  while (i < text.length) {
+    const ch = text[i];
+    const next = text[i + 1];
+    if (quote) {
+      out += ch;
+      if (ch === "\\") { out += next ?? ""; i += 2; continue; }
+      if (ch === quote) quote = null;
+      i += 1;
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === "`") { quote = ch; out += ch; i += 1; continue; }
+    if (ch === "/" && next === "/") { while (i < text.length && text[i] !== "\n") { out += " "; i += 1; } continue; }
+    if (ch === "/" && next === "*") {
+      while (i < text.length && !(text[i] === "*" && text[i + 1] === "/")) { out += text[i] === "\n" ? "\n" : " "; i += 1; }
+      out += "  "; i += 2; continue;
+    }
+    out += ch; i += 1;
+  }
+  return out;
+}
+
 /** Latin-only strings in player-facing chrome: the class of leak that shipped English once. */
 function latinLeaks(root) {
   const leaks = [];
@@ -116,7 +152,7 @@ function latinLeaks(root) {
     // Interaction prompts are defined by the level: those are read by the player. Other
     // `prompt` fields in the codebase are internal names for audio zones and the like.
     if (!rel.startsWith("src/game/scenes/")) continue;
-    const text = readFileSync(file, "utf8");
+    const text = stripComments(readFileSync(file, "utf8"));
     for (const match of text.matchAll(/\bprompt\s*:\s*"([^"$]{3,})"/g)) {
       const value = match[1].trim();
       // Any prompt a level hands to the HUD has to be Arabic. A character-class test missed
