@@ -735,6 +735,11 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   addBox(app, "Laundry_Drain", new pc.Vec3(-6.6, 0.02, -31.7), new pc.Vec3(0.5, 0.02, 0.5), darkGlass);
   addCeilingLight(app, "Laundry_Light_One", -7.6, -28.4, ceilingPanel);
   addCeilingLight(app, "Laundry_Light_Two", -5.2, -31.8, ceilingPanel);
+  // The room is 9 by 6.8 m with two fittings across its middle, and from the door it measured 16.6 mean
+  // with 70.8% of the frame below 15: the south end, where the linen stacks are, was a torch pool and
+  // nothing else. A third fitting at that end rather than a brighter pair - at 0.22 the same pose gives
+  // 22.6 and 36.0%, so no single value satisfies both halves. This is coverage, not intensity.
+  addCeilingLight(app, "Laundry_Light_Three", -7.8, -32.6, ceilingPanel);
 
   // ---------------------------------------------------------------------------------
   // The garage. West of the undercroft corridor, north of the laundry, behind a roller
