@@ -32,7 +32,7 @@ try {
   const page = await browser.newPage();
   await page.setViewport({ width: VW, height: VH });
   await page.goto(`http://127.0.0.1:${PORT}/?ui=${Date.now()}`, { waitUntil: "domcontentloaded", timeout: 60000 });
-  await new Promise((r) => setTimeout(r, 7000));
+  await new Promise((r) => setTimeout(r, 12000));
   await page.mouse.click(Math.round(VW / 2), Math.round(VH * 0.75));
   await new Promise((r) => setTimeout(r, 2500));
   const early = await page.evaluate(rects);
@@ -40,7 +40,7 @@ try {
   await page.keyboard.down("w");
   await new Promise((r) => setTimeout(r, 1200));
   await page.keyboard.up("w");
-  await new Promise((r) => setTimeout(r, 8000));
+  await new Promise((r) => setTimeout(r, 2000));
   const late = await page.evaluate(rects);
   await page.screenshot({ path: `/downloads/ui-card-gone-${VW}x${VH}.png` });
   console.log(`[ui] early ${JSON.stringify(early)}`);

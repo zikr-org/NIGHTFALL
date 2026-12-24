@@ -1002,6 +1002,12 @@
       ]
     },
     {
+      "text": "المستشفى تحت الأرض",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
       "text": "المستشفى ده مقطوع عن الدنيا… لازم ألاقي مخرج.",
       "where": [
         "src/game/content/dhikrLines.ts"

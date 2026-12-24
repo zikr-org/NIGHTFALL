@@ -324,7 +324,10 @@ export const MONSTERS: MonsterDefinition[] = [
     modelUrl: "/models/warden.glb",
     // 9.1 / -45 sat inside a collider: measured 0 m of movement in all four directions.
     // 7.0 / -45 is the nearest clear point in the same room, measured at 2.98 m of travel.
-    spawn: { x: 7.0, y: -3.2, z: -45.0 },
+    // 7.0 / -45.0 stood 1.56 m inside the control-room door pose (5.80, -46.00): the player entered
+    // and was already inside him, a grey capsule filling the frame with nothing to act on. 4.6 m in
+    // and 0.8 m off the door axis, clear of the desk (ends z -44.8) and the switchgear (starts -46.9).
+    spawn: { x: 10.4, y: -3.2, z: -45.2 },
     yaw: 180,
     scale: 1,
     eyeHeight: 2.5,

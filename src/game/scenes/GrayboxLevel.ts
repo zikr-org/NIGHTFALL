@@ -662,7 +662,7 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   // a plinth for the sets to stand on, the trays their cables come down in, the pipes the coolant
   // leaves through, and the two things a person would leave in the corner - oil and a fire point.
   addBox(app, "Generator_Plinth", new pc.Vec3(0, 0.07, -43.0), new pc.Vec3(8.6, 0.14, 2.8), concrete);
-  addBox(app, "Generator_Plinth_Stripe", new pc.Vec3(0, 0.145, -41.58), new pc.Vec3(8.6, 0.01, 0.1), glow(new pc.Color(0.82, 0.48, 0.12)));
+  addBox(app, "Generator_Plinth_Stripe", new pc.Vec3(0, 0.145, -41.58), new pc.Vec3(8.6, 0.01, 0.1), insetMaterial(new pc.Color(0.52, 0.34, 0.11), "hazardOchre", 0.22));
   // Cable tray across the room, then a drop into each set: the cables have to come from somewhere.
   addBox(app, "Generator_Tray_Main", new pc.Vec3(0, 3.02, -41.1), new pc.Vec3(8.4, 0.14, 0.26), trim);
   for (const x of [-3.25, 3.25]) {
@@ -695,8 +695,8 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
     addBox(app, `Generator_Vent_Slat_${i}`, new pc.Vec3(2.6, 1.98 + i * 0.13, -48.54), new pc.Vec3(1.58, 0.07, 0.05), trim);
   }
   addBox(app, "Undercroft_CableTray", new pc.Vec3(0, UNDERCROFT_DROP + 3.05, -31), new pc.Vec3(0.24, 0.18, 12.5), trim);
-  addBox(app, "Undercroft_WarningStripe_Left", new pc.Vec3(-1.84, UNDERCROFT_DROP + 0.025, -31), new pc.Vec3(0.08, 0.025, 12.2), glow(new pc.Color(0.82, 0.48, 0.12)));
-  addBox(app, "Undercroft_WarningStripe_Right", new pc.Vec3(1.84, UNDERCROFT_DROP + 0.025, -31), new pc.Vec3(0.08, 0.025, 12.2), glow(new pc.Color(0.82, 0.48, 0.12)));
+  addBox(app, "Undercroft_WarningStripe_Left", new pc.Vec3(-1.84, UNDERCROFT_DROP + 0.025, -31), new pc.Vec3(0.08, 0.025, 12.2), insetMaterial(new pc.Color(0.52, 0.34, 0.11), "hazardOchre", 0.22));
+  addBox(app, "Undercroft_WarningStripe_Right", new pc.Vec3(1.84, UNDERCROFT_DROP + 0.025, -31), new pc.Vec3(0.08, 0.025, 12.2), insetMaterial(new pc.Color(0.52, 0.34, 0.11), "hazardOchre", 0.22));
   addCeilingLight(app, "Undercroft_Light_One", 0, -27, ceilingPanel, fittingIntensityFor("Undercroft_Light_One"), UNDERCROFT_DROP);
   addCeilingLight(app, "Undercroft_Light_Two", 0, -34, ceilingPanel, fittingIntensityFor("Undercroft_Light_Two"), UNDERCROFT_DROP);
   addCeilingLight(app, "Generator_Room_Light", 0, -43, ceilingPanel);
@@ -1063,7 +1063,7 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
     addScreen(app, `Control_CCTV_FeedLow_${index}`, new pc.Vec3(12.86, 1.32, z), new pc.Vec3(0.05, 0.5, 0.56), "x", -1, new pc.Color(0.05, 0.12, 0.12), 0.24);
   }
   addBox(app, "Control_CableTray", new pc.Vec3(9.1, 3.05, -45.0), new pc.Vec3(7.4, 0.18, 0.24), serviceRail);
-  addBox(app, "Control_WarningStripe", new pc.Vec3(9.1, 0.025, -42.4), new pc.Vec3(7.4, 0.025, 0.1), glow(new pc.Color(0.82, 0.48, 0.12)));
+  addBox(app, "Control_WarningStripe", new pc.Vec3(9.1, 0.025, -42.4), new pc.Vec3(7.4, 0.025, 0.1), insetMaterial(new pc.Color(0.52, 0.34, 0.11), "hazardOchre", 0.22));
   addCeilingLight(app, "Control_Light_One", 8.0, -43.4, ceilingPanel);
   addCeilingLight(app, "Control_Light_Two", 10.4, -46.8, ceilingPanel);
 
@@ -1115,7 +1115,7 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   // Hazard stripes leading to the door, a handrail down the near wall, and the door itself.
   for (const x of [-1.1, 1.1]) {
     // The stripes mark the landing, not the flight: a stripe painted down a stair is not a thing.
-    addBox(app, `ExitVestibule_Stripe_${x}`, new pc.Vec3(x, UNDERCROFT_DROP + 0.025, (EXIT.maxZ + EXIT_FLIGHT.top) / 2), new pc.Vec3(0.1, 0.025, EXIT.maxZ - EXIT_FLIGHT.top), glow(new pc.Color(0.82, 0.48, 0.12)));
+    addBox(app, `ExitVestibule_Stripe_${x}`, new pc.Vec3(x, UNDERCROFT_DROP + 0.025, (EXIT.maxZ + EXIT_FLIGHT.top) / 2), new pc.Vec3(0.1, 0.025, EXIT.maxZ - EXIT_FLIGHT.top), insetMaterial(new pc.Color(0.52, 0.34, 0.11), "hazardOchre", 0.22));
   }
   const vestibuleDressing: Array<[string, pc.Vec3, pc.Vec3]> = [
     // Broken at the store doorway: a rail through a door opening is something a player walks into.

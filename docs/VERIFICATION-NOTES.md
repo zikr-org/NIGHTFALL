@@ -491,3 +491,27 @@ Every timing number this project designs against is a game second - the card's 7
 by waiting in this harness. Use `scripts/lib/deterministic-step.mjs`: `stepFrames(page, 49)` advances
 49 frames at dt 1/60, which is 0.8167 s of game time, the same on any machine. A timing claim that does
 not name its dt and its frame count is a claim about the harness's frame rate and nothing else.
+
+## The instrument is part of the measurement: tonight's six
+
+Six readings in one evening were produced by an instrument rather than by the build, and every one of
+them would have been filed as a fault. They are collected here because the pattern is the lesson.
+
+1. **A harness that replaces `update()` also stops whatever `update()` was doing.** The creature
+   director loads models by proximity inside `update()`; the shot harness replaces `update()` with a
+   no-op to hold the creatures still, so no model ever loaded and four creatures were photographed as
+   their placeholder capsules. The fix is `monsters.loadAll()` before freezing, and the guard is a
+   count: two render children is a placeholder, six or more is a model. Refuse the frame below six.
+2. **The load check has to be about the thing you are photographing.** A wait at spawn proves nothing
+   about a creature three rooms away, because the loader is proximity-driven. Wait for the target.
+3. **A component's `enabled` is not the entity's.** A light component reports `enabled: true` under a
+   disabled parent entity, so "the torch is off" looked false when it was true. Read the entity.
+4. **A stale base is an instrument fault one layer up.** A worktree cut from a local branch that is
+   not on origin measured a build that is not the build. Fetch, cut from `origin/main` by name, and
+   print the base hash before any frame.
+5. **A 1x crop cannot diagnose a feature smaller than about ten pixels.** The top-centre line of the
+   boot frame was called two overlapping strings; it was one 9 px string with .22em tracking on a
+   box too narrow for it. Zoom or measure before naming a cause.
+6. **"I cannot find it by name" is not evidence that it is absent.** The architecture kit merges
+   everything into per-material `Arch_*` buckets, so a scene-graph name probe cannot find a dressed
+   object. Count triangles in the bucket, or measure the pixels.
