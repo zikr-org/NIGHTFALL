@@ -304,3 +304,27 @@ compare those two numbers. The absent frame is only ever used to prove the thing
 to establish its brightness. Every instrument in this project that compares two frames - the tint probe,
 the pickup luma read, the material probes - is suspect on this basis until it is shown to be sampling
 inside one frame.
+## The patient stops rendering entirely when no light casts shadows
+
+Measured on the harness at 480x270, the patient woken and frozen, camera pinned 3 m in front of her:
+
+    casters: 5, turned: 5, pinnedDelta: 0
+    every pixel outside her bounding box: byte-identical between the two shots (control max diff 0)
+    inside the box: 543 speckle pixels (>12 luma from a 3x3 median) with shadows on, 20 with shadows off
+    and the 20 are empty floor. She is not in the frame at all.
+
+So the shadow-off frame is not clean skin, it is her absence, and the number that looks like a fix is a
+missing creature. This is a known renderer fault, not tonight's job: with castShadows turned off on every
+caster in the scene, the patient is not drawn. Shadows are a player-facing setting on the target device,
+so a build that can be run with shadows off can run with her invisible.
+
+Two further attempts to isolate the bare-skin speckle are recorded here because they are instrument
+failures, not results. Setting shadowNormalBias 0 -> 0.08 on the same five casters produced frames
+byte-identical to the castShadows pair (md5 equal), so the change never reached the shader in that run.
+Pinning her host entity as well as her model kept her in frame but the pair then differed in 11,421
+pixels and the speckle count went the wrong way (196 -> 505), so it differed in something other than the
+bias. A pair is only evidence once the two frames are identical outside her box and she is in both.
+
+A 2x frame is not obtainable in this harness: with devicePixelRatio forced to 2 the graphics device still
+reports a canvas of [480, 270], so the screenshot is a 480x270 render upscaled and carries no more detail
+than the 1x frame. A larger CSS viewport leaves the canvas at 480x270 in the corner and the rest black.
