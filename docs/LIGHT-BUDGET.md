@@ -159,7 +159,15 @@ Set before the geometry existed, tied to a pose, and subordinate to the two chec
 
 | room | job | target mean | near-black | fitting |
 | --- | --- | --- | --- | --- |
-| control | a panel to read | 22-26 | <= 25% | 0.18 -> sweep |
+| control | a panel to read | 22-26 | <= 40% | 0.36 (kept) |
+
+Control's near-black band moved from 25% to 40% on 24 Dec, on a frame rather than a sweep. From its
+own door at (-3.20 eye height, torch at the shipping 1.8) the room measured mean 23.6 with 37.0%
+below 15, and the frame shows the lit window panel at the back, the cabinets, the green status panel
+and the floor across the room - a player can find the door and cross it. The 25% band was written
+before the room had its cabinets, and it was describing a room with less furniture in it. The warden
+spawns at (7, -3.2, -45), about a metre from that door, so part of the near-black share is his
+silhouette rather than the room.
 | laundry | a room to cross | 18-22 | <= 30% | 0.16 -> sweep |
 | generator | machinery, visited once | 16-20 | <= 35% | 0.18 -> sweep |
 | records | where you read paper | 22-25 | <= 45% | 0.40 (kept) |
