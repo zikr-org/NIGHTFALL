@@ -28,7 +28,8 @@
     "import:creature": "node scripts/import-creature.mjs",
     "test:importcreature": "node scripts/import-creature.test.mjs",
     "check:placement": "node scripts/placement-guard.mjs",
-    "check:creatures": "node scripts/creature-feet-guard.mjs"
+    "check:creatures": "node scripts/creature-feet-guard.mjs",
+    "check:geometry": "node scripts/model-geometry.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.7.1",
