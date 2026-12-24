@@ -1,7 +1,8 @@
 {
-  "entities": 1705,
-  "meshes": 1077,
+  "entities": 1738,
+  "meshes": 1110,
   "materials": {
+    "(unnamed)": 2,
     "Backpack_gen": 1,
     "Body3_gen": 3,
     "Control_CCTV_FeedLow_0_inset": 4,
@@ -93,7 +94,7 @@
     "flashlight": 8,
     "flickerDiffuser": 1,
     "flightNosing": 30,
-    "floorService": 52,
+    "floorService": 54,
     "floorVinyl": 1,
     "generatorAccent": 4,
     "glass": 2,
@@ -120,7 +121,7 @@
     "phong2": 1,
     "phong3": 1,
     "pickupBody": 13,
-    "pipe": 38,
+    "pipe": 55,
     "playerDetail": 8,
     "playerJacket": 7,
     "playerShirt": 6,
@@ -141,7 +142,7 @@
     "stainless": 34,
     "stalkerSkin": 2,
     "stationLedger": 1,
-    "steel": 15,
+    "steel": 27,
     "steelMat": 1,
     "storyPaper": 13,
     "trolley": 1,
@@ -166,5 +167,5 @@
     "yassin_trousers_m": 1,
     "zombieSkin": 2
   },
-  "names": 163
+  "names": 164
 }
