@@ -428,3 +428,18 @@ of what was being measured.
 The checklist, and it belongs in the harness rather than in a note somebody reads: before a frame is
 kept, the HUD, the chapter card, the objective line, subtitles, damage vignettes and the player's own
 rig must all be off, and the frame must be looked at before any number taken from it is believed.
+## A creature was written off as broken on a frame that was measuring an overlay
+
+The presence read 369 changed pixels on the sheet of 24 Dec and was parked as unusable - a fragment of
+legs, nothing that read as a creature. Nothing was done to her model afterwards. On the sheet taken
+against 6a27a31 at the same bearings she reads 3,503 changed pixels as a white-gowned figure standing in
+the corridor.
+
+The difference was the instrument, twice over: the pose had the player placed at eye height rather than
+on the room's floor, so his own body stood in the frame, and the chapter card was still up because the
+chapter system re-shows it after the harness hides the HUD. Both are now part of the pose standard and
+the harness kills the card on an interval.
+
+This is the most expensive instrument fault of the day, because it cost two days of a creature that was
+never broken: a lane read "unusable" off a frame and stopped building her. A creature is only unusable
+when a frame that contains nothing but the creature says so.
