@@ -55,13 +55,28 @@ export async function framePreflight(page, { targets = [], cameraProbe = [0, -60
     lines.push(`followCamera: ${followOk ? "disabled, camera held" : "STILL ACTIVE"} at ${held.x.toFixed(2)}, ${held.y.toFixed(2)}, ${held.z.toFixed(2)} (drift ${drift.toFixed(3)} m)`);
     if (!followOk) faults.push("the follow camera moved the camera");
 
-    // 2. THE PLAYER'S OWN BODY. It is drawn, it is third person, and it has been mistaken
-    // for a creature in a frame already.
-    let playerVisible = -1;
+    // 2. THE PLAYER'S OWN BODY. It is drawn, it is third person, and it has been mistaken for a
+    // creature in a frame already. nf.playerRig is the procedural RIG, not the body - the body is
+    // level.playerBody, which the handle does not expose - so this finds the body by name in the
+    // scene and hides it at the entity and at every mesh instance under it.
+    const playerRoots = [];
+    const collect = (e) => {
+      if (/^Player_Model$|^Player_Body$|^player$/i.test(e.name)) playerRoots.push(e);
+      for (const c of e.children) collect(c);
+    };
+    collect(nf.app.root);
+    if (typeof nf.playerRig?.setOpacity === "function") { try { nf.playerRig.setOpacity(0); } catch (e) {} }
+    for (const root of playerRoots) {
+      root.enabled = false;
+      const walk = (e) => {
+        if (e.render?.meshInstances) for (const mi of e.render.meshInstances) mi.visible = false;
+        for (const c of e.children) walk(c);
+      };
+      walk(root);
+    }
+    let playerVisible = 0;
     let playerNodes = 0;
-    try {
-      nf.playerRig.setOpacity(0);
-      const root = nf.playerRig.root;
+    for (const root of playerRoots) {
       const walk = (e) => {
         if (e.render?.meshInstances) for (const mi of e.render.meshInstances) {
           playerNodes += 1;
@@ -71,14 +86,10 @@ export async function framePreflight(page, { targets = [], cameraProbe = [0, -60
         for (const c of e.children) walk(c);
       };
       walk(root);
-      playerVisible = Math.max(0, playerVisible);
-    } catch (error) {
-      lines.push(`playerRig: could not hide it (${String(error).slice(0, 120)})`);
-      faults.push("the player's rig could not be hidden");
     }
-    const playerOk = playerVisible === 0;
-    lines.push(`playerRig: ${playerNodes} mesh instances, ${playerVisible} still visible after hide (${nf.playerRig?.isModelLoaded?.() ? "survivor model" : "primitive"})`);
-    if (!playerOk) faults.push("the player's body is still in frame");
+    const playerOk = playerRoots.length > 0 && playerVisible === 0;
+    lines.push(`playerRig: ${playerRoots.length} body entit${playerRoots.length === 1 ? "y" : "ies"} (${playerRoots.map((e) => e.name).join(", ") || "none found"}), ${playerNodes} mesh instances, ${playerVisible} still visible after hide`);
+    if (!playerOk) faults.push(playerRoots.length ? "the player's body is still in frame" : "no player body entity found to hide");
 
     // 3. THE OVERLAYS. Hidden, then read back: display none or visibility hidden on every
     // one that exists. A stylesheet that re-shows them is the fault this catches.
