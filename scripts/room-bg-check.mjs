@@ -26,6 +26,7 @@ import sharp from "sharp";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import { launchGuarded } from "./lib/browser-guard.mjs";
 
 const arg = (name, fallback) => {
   const i = process.argv.indexOf(`--${name}`);
@@ -90,7 +91,7 @@ if (!room) {
 fs.mkdirSync(DIR, { recursive: true });
 const file = path.join(DIR, `bg-${room.name}.png`);
 
-const browser = await puppeteer.launch({
+const browser = await launchGuarded({
   executablePath: "/usr/bin/google-chrome",
   headless: true,
   args: ["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage", "--enable-unsafe-swiftshader", "--use-gl=angle", "--use-angle=swiftshader", "--mute-audio"]

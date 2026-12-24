@@ -12,6 +12,7 @@ import { execFileSync, spawn } from "node:child_process";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { sweepStaleChrome } from "./lib/browser-guard.mjs";
 
 const PORT = Number(process.env.ROOM_CHECK_PORT ?? 5174);
 const DIR = process.env.ROOM_CHECK_DIR ?? "dist-harness";
@@ -60,11 +61,23 @@ try {
   // The check runs ASYNCHRONOUSLY, and that is not a style choice: execFileSync blocks this
   // process's event loop, and this process is also the HTTP server the check fetches the build from.
   // Synchronous here deadlocks - the child waits sixty seconds for a page that can never be served.
+  // Each pose child gets its own process group, so killing this process kills the
+  // browser too instead of leaving it orphaned. That is the leak: a harness killed by a
+  // timeout used to leave its Chrome behind, and the next run booted behind 88 of them.
   const run = (args) => new Promise((resolve) => {
-    const child = spawn(process.execPath, args, { stdio: "inherit" });
+    const child = spawn(process.execPath, args, { stdio: "inherit", detached: true });
+    const killGroup = () => {
+      try { process.kill(-child.pid, "SIGKILL"); } catch { /* already gone */ }
+    };
+    process.on("exit", killGroup);
+    process.on("SIGINT", killGroup);
+    process.on("SIGTERM", killGroup);
     child.on("close", (status) => resolve(status ?? 1));
     child.on("error", () => resolve(1));
   });
+  // Anything an earlier killed run left behind is swept before the first pose boots,
+  // because the run that leaks it can never clean up after itself.
+  sweepStaleChrome({ minAgeSeconds: 60 });
   let reported = 0;
   for (const pose of poses) {
     // Chrome from the previous pose is still exiting, and a launch that overlaps it loses the

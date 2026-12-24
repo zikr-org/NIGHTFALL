@@ -10,6 +10,7 @@
  */
 import puppeteer from "puppeteer-core";
 import fs from "node:fs";
+import { launchGuarded } from "./lib/browser-guard.mjs";
 
 const NAME = process.argv[2] ?? "arch";
 const SETUP = process.argv[3] ?? "";
@@ -24,7 +25,7 @@ const log = (line) => fs.appendFileSync("/tmp/shot.log", `${((Date.now() - start
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 log(`start ${NAME}`);
-const browser = await puppeteer.launch({
+const browser = await launchGuarded({
   executablePath: "/usr/bin/google-chrome",
   headless: true,
   args: [

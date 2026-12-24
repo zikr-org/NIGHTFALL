@@ -16,6 +16,7 @@
  * Usage: node scripts/placement-guard.mjs [--red-case]
  */
 import puppeteer from "puppeteer-core";
+import { launchGuarded } from "./lib/browser-guard.mjs";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
@@ -37,7 +38,7 @@ const server = createServer(async (req, res) => {
   catch { const b = await readFile(path.join(DIR, "index.html")); res.writeHead(200, { "content-type": "text/html" }); res.end(b); }
 });
 await new Promise((r) => server.listen(PORT, "127.0.0.1", r));
-const browser = await puppeteer.launch({ executablePath: "/usr/bin/google-chrome", headless: true, args: ["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage", "--enable-unsafe-swiftshader", "--use-gl=angle", "--use-angle=swiftshader", "--mute-audio"] });
+const browser = await launchGuarded({ executablePath: "/usr/bin/google-chrome", headless: true, args: ["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage", "--enable-unsafe-swiftshader", "--use-gl=angle", "--use-angle=swiftshader", "--mute-audio"] });
 let failed = false;
 try {
   const page = await browser.newPage();

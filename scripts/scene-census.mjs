@@ -18,6 +18,7 @@ import { createServer } from "node:http";
 import { readFile, writeFile, mkdir, readdir } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
+import { launchGuarded } from "./lib/browser-guard.mjs";
 
 const args = process.argv.slice(2);
 const dir = args[args.indexOf("--dir") + 1];
@@ -69,7 +70,7 @@ const server = createServer(async (req, res) => {
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const url = `http://127.0.0.1:${server.address().port}/`;
 
-const browser = await puppeteer.launch({
+const browser = await launchGuarded({
   executablePath: "/usr/bin/google-chrome", headless: true,
   args: ["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage", "--enable-unsafe-swiftshader", "--use-gl=angle", "--use-angle=swiftshader", "--mute-audio"]
 });
