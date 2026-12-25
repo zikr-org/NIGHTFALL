@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && npm run check:clipnames && vite build",
     "preview": "vite preview --host 0.0.0.0",
     "typecheck": "tsc --noEmit",
     "verify:content": "node scripts/verify-content.mjs",
@@ -32,7 +32,8 @@
     "check:geometry": "node scripts/model-geometry.mjs",
     "check:props": "node scripts/prop-guard.mjs",
     "check:objects": "node scripts/creature-objects.mjs public/models/*.glb",
-    "check:clips": "node scripts/clip-resolve-check.mjs"
+    "check:clips": "node scripts/clip-resolve-check.mjs",
+    "check:clipnames": "node scripts/clip-name-check.mjs --warn"
   },
   "dependencies": {
     "@capacitor/android": "^8.7.1",
