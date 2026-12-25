@@ -280,6 +280,14 @@ for (const file of process.argv.slice(2)) {
     : best), { extent: 0, clip: null, time: null, axes: null });
   void clipBounds;
 
+  // Where the body meets the floor, over every clip, in the model's own space. The player-visible
+  // question is not how far the skinned rest bounds sit from the authored ones - that compares two
+  // things nobody sees - but whether the creature's lowest drawn point is on the ground plane the
+  // game grounds him to, in every pose he actually plays. A creature authored with its feet on the
+  // origin reports 0.000 here; one whose body hangs below it reports negative and will be pushed up
+  // through the floor by the loader's own grounding, and one that floats reports positive.
+  const floorPose = perClip.reduce((worst, entry) => (entry.yMin < worst.yMin ? entry : worst),
+    { yMin: Infinity, clip: null, time: null });
   const restExtent = restBounds.max.map((value, axis) => value - restBounds.min[axis]);
   const authoredExtent = authored.max.map((value, axis) => value - authored.min[axis]);
   const restWorst = worstRadius(rest);
@@ -319,5 +327,7 @@ for (const file of process.argv.slice(2)) {
     `  check  skins ${skins}  restDelta [${[0, 1, 2].map((axis) => round(Math.abs(restBounds.min[axis] - authored.min[axis])
       + Math.abs(restBounds.max[axis] - authored.max[axis])))}]`
     + `  worstJointRadius ${round(clipWorst.radius)}  worstJoint ${clipWorst.joint}  widestClipExtent ${round(widest.extent)}  restExtent ${round(Math.max(...restExtent))}`
+    + `  floorY ${round(floorPose.yMin, 3)}  floorClip ${floorPose.clip ?? "none"}@${floorPose.time ?? 0}`
+    + `  restFloorY ${round(restBounds.min[1], 3)}`
   );
 }
