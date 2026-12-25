@@ -210,7 +210,11 @@ export const MONSTERS: MonsterDefinition[] = [
     gait: {
       patrolSpeed: 0.9,
       huntSpeed: 3.1,
-      idleClip: "Idle",
+      // "Idle" resolved to Idle_Human.rig.001 - a man standing still - and that is what he did
+      // between bursts the moment the clip names started reaching the anim component: a prone
+      // creature standing up whenever the player stopped moving. He has no standing pose. His
+      // idle is his own crawl loop, which is also his move and his hunt.
+      idleClip: "Crawl",
       moveClip: "Drag",
       huntClip: "Drag",
       scareClip: "Attack",
