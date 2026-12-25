@@ -545,3 +545,30 @@ The rules that would have caught all five, in the order they are cheap:
 4. Compare inside one run, never across two. Paired differences survive a noisy world; two
    absolutes taken minutes apart do not, and a 5 dB noise floor makes any ordering inside it a
    fiction.
+
+## Model files: no Blender round trip in the production tree
+
+Measured 25 Dec on the presence, as boot rates at one head and one variable at a time:
+
+| file | production boots |
+| --- | --- |
+| v34 as delivered (295a4f94) | 2 of 2 clean |
+| v34 + idle, byte surgery (81800938) | 2 of 2 clean |
+| v34 + idle + glide + hunt, byte surgery (22b3dcb8) | 2 of 2 clean |
+| v34 + idle, Blender re-export (f81eccc8) | 3 of 3 FAILED |
+| v34 + glide, Blender re-export (8567dcbc) | 2 of 2 FAILED |
+| all three, Blender re-export (9a7a3683) | 2 of 2 FAILED |
+
+Every Blender re-export fails the production container load with `e.getChild is not a function`
+while loading fine in the dev harness. The clip data and the clip count are not the trigger; the
+re-serialised container is. So: **a model that has been through Blender's importer and exporter
+does not go into the production tree, for any creature, whatever the gate says.** Add clips by
+byte surgery on a known-good ancestor - its JSON and BIN untouched, the new animations appended -
+and prove it with repeated production boots, never with a harness load and never with one boot.
+
+Two corollaries learned the same night:
+
+1. **A harness pass is not a build pass.** The two loaders differ, and the difference is exactly
+   where this class of fault lives.
+2. **One boot is not a result.** A single clean boot on a file that fails two of three times reads
+   as green; the number that means anything is the rate.
