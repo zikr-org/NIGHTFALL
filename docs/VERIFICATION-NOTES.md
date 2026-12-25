@@ -621,3 +621,37 @@ And the corollary this fault added:
 3. **A model that loads is not a model that renders.** The load callback can throw after the model
    is already in the scene, which leaves the primitive stand-in on top of a body nobody can see.
    The only proof a creature is itself is a frame of it, at 480x270, in the built game.
+
+## Creatures: what loads them, and what a creature frame is measuring
+
+Two instruments were burned in one night on a creature that was never there. Both faults are in
+the harness, not the game.
+
+### The loader is keyed on the player entity, and driven by update
+
+`MonsterDirector.loadNearby()` reads `this.player.getPosition()` - the player entity, not the
+camera - and runs only inside `update(dt)`. A creature loads when the player is inside its
+territory or within 26 m of it. So a harness that aims the camera and never moves the player, or
+that renders frames without stepping the simulation, will never load a nearby creature no matter
+how long it waits. `scripts/shot-rows.mjs` sets the player position and then the camera; a
+`capture.hold`-only harness does not, and both have been used in the same night.
+
+### Load is not instant, and the wait has to be measured in the engine
+
+Measured at b8db3c5, zombie, player at the garage door pose 9.5 m away:
+`[monsters] zombie load cost: queued-to-ready 9533 ms, instantiate 2, material 1, fit 0, anim 1`.
+Nine and a half seconds of wall clock to fetch and parse 1.29 MB, before any animation. A wait that
+ends before that shows the primitive stand-in and nothing else - which is indistinguishable, in a
+graph, from a creature that failed to load. When a creature is missing, read
+`monsters.models.failed` and the console, and give the load its measured time.
+
+There is no per-creature path that skips a load. All six director creatures come from one
+`createEntities(true)` and one `load()`. The zombie is the slowest to ready and the only one with
+several scene roots; he loads and grounds like the rest.
+
+### The primitive meshes are batched at build time
+
+The greybox stand-ins do not follow their entity. Disabling or moving `Monster_zombie` while he is
+still a primitive changes a frame by 0.0 luma across all 129,600 pixels, because the primitive was
+merged into a batch at build time. Any hide-test or move-test run on a creature before its model
+loads is measuring nothing at all.
