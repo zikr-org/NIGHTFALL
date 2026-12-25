@@ -1799,6 +1799,7 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
   for (const [index, [x, z]] of [[-3.3, -22.4], [-4.0, -22.4], [-3.3, -21.7]].entries()) {
     gp(`Garage_Drum_${index}`, [0.58, 0.88, 0.58], [x, 0.44, z], mats.propEnamel);
     gp(`Garage_Drum_Rim_${index}`, [0.62, 0.05, 0.62], [x, 0.905, z], mats.propSteel);
+    gp(`Garage_Drum_Band_${index}`, [0.6, 0.05, 0.6], [x, 0.62, z], mats.propSteel);
   }
   for (let index = 0; index < 3; index += 1) {
     gp(`Garage_Pallet_${index}`, [1.2, 0.14, 0.8], [-13.2, 0.07 + index * 0.15, -20.0], mats.propWood);
@@ -1806,12 +1807,42 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
   for (let index = 0; index < 4; index += 1) {
     gp(`Garage_Tyre_${index}`, [0.7, 0.2, 0.7], [-3.7, 0.1 + index * 0.21, -20.4], mats.propPlastic);
   }
-  gp("Garage_Bench_Top", [1.8, 0.06, 0.7], [-12.5, 0.9, -26.5], mats.propSteel);
+  // The bench read as two black slabs floating: a 60 mm top and a 40 mm shelf, two 60 mm legs, and
+  // nothing vertical on it above knee height, so the torch - which is at eye height - lit the wall
+  // behind it and never the bench itself. Everything below is geometry, and it is all vertical
+  // surface at eye height: a thicker top with an apron, four legs, a stretcher, a shelf lip, a
+  // backboard with a frame, and tools hung on it where the beam lands.
+  gp("Garage_Bench_Top", [1.8, 0.09, 0.72], [-12.5, 0.9, -26.5], mats.propSteel);
+  gp("Garage_Bench_Apron", [1.8, 0.12, 0.04], [-12.5, 0.815, -26.18], mats.propSteel);
   gp("Garage_Bench_Shelf", [1.8, 0.04, 0.6], [-12.5, 0.45, -26.5], mats.propSteel);
+  gp("Garage_Bench_ShelfLip", [1.8, 0.06, 0.03], [-12.5, 0.5, -26.22], mats.propSteel);
   for (const side of [-1, 1]) {
-    gp(`Garage_Bench_Leg_${side > 0 ? "A" : "B"}`, [0.06, 0.9, 0.06], [-12.5 + side * 0.82, 0.45, -26.5], mats.propSteel);
+    gp(`Garage_Bench_Leg_${side > 0 ? "A" : "B"}`, [0.08, 0.9, 0.08], [-12.5 + side * 0.82, 0.45, -26.5], mats.propSteel);
   }
+  gp("Garage_Bench_Stretcher", [1.6, 0.05, 0.05], [-12.5, 0.18, -26.22], mats.propSteel);
+  // The board a bench like this has behind it, and the tools on it: at eye height, so the torch
+  // beam crosses them at a steep angle instead of grazing them.
+  gp("Garage_Bench_Board", [1.8, 0.95, 0.03], [-12.5, 1.48, -26.82], mats.propWood);
+  gp("Garage_Bench_BoardFrame", [1.86, 1.01, 0.02], [-12.5, 1.48, -26.84], mats.propSteel);
+  gp("Garage_Tool_HammerShaft", [0.035, 0.3, 0.03], [-13.05, 1.42, -26.79], mats.propSteel);
+  gp("Garage_Tool_HammerHead", [0.14, 0.05, 0.045], [-13.05, 1.58, -26.79], mats.propSteel);
+  gp("Garage_Tool_WrenchShaft", [0.04, 0.28, 0.03], [-12.72, 1.45, -26.79], mats.propSteel);
+  gp("Garage_Tool_WrenchJaw", [0.09, 0.05, 0.03], [-12.72, 1.6, -26.79], mats.propSteel);
+  gp("Garage_Tool_Screwdriver", [0.03, 0.2, 0.03], [-12.4, 1.44, -26.79], mats.propSteel);
+  gp("Garage_Tool_ScrewdriverGrip", [0.05, 0.08, 0.04], [-12.4, 1.57, -26.79], mats.propEnamel);
+  gp("Garage_Tool_SawBlade", [0.4, 0.05, 0.02], [-11.95, 1.5, -26.79], mats.propSteel);
+  gp("Garage_Tool_SawGrip", [0.1, 0.09, 0.04], [-11.73, 1.5, -26.79], mats.propEnamel);
+  // A shelf over the bench with the parts that pile up on one.
+  gp("Garage_Bench_HighShelf", [1.8, 0.05, 0.32], [-12.5, 2.0, -26.68], mats.propSteel);
+  for (const side of [-1, 1]) {
+    gp(`Garage_Bench_HighShelf_Bracket_${side > 0 ? "A" : "B"}`, [0.04, 0.22, 0.26], [-12.5 + side * 0.8, 1.9, -26.7], mats.propSteel);
+  }
+  gp("Garage_Parts_Box_0", [0.24, 0.18, 0.2], [-13.1, 2.11, -26.7], mats.propEnamel);
+  gp("Garage_Parts_Box_1", [0.3, 0.14, 0.22], [-12.5, 2.09, -26.68], mats.propWood);
+  gp("Garage_Parts_Box_2", [0.18, 0.22, 0.18], [-11.95, 2.13, -26.7], mats.propEnamel);
   gp("Garage_Vice", [0.3, 0.22, 0.24], [-13.0, 1.04, -26.5], mats.propSteel);
+  gp("Garage_Vice_Jaw", [0.32, 0.06, 0.26], [-13.0, 1.18, -26.5], mats.propSteel);
+  gp("Garage_Vice_Handle", [0.44, 0.03, 0.03], [-13.0, 1.12, -26.36], mats.propSteel);
   gp("Garage_Bin", [0.42, 0.62, 0.42], [-3.1, 0.31, -26.3], mats.propEnamel);
   gp("Garage_Bin_Lid", [0.46, 0.05, 0.46], [-3.1, 0.645, -26.3], mats.propPlastic);
   gp("Garage_Jack", [0.7, 0.14, 0.34], [-9.7, 0.07, -25.7], mats.propSteel);
