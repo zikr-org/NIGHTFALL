@@ -108,6 +108,62 @@ for (const [name, p, c, yaw, pitch] of WANT) {
     nf.camera.setEulerAngles(pitch, yaw, 0);
     return `player ${p.join(",")} cam ${c.join(",")} @${yaw},${pitch} rig=${nf.playerRig && nf.playerRig.root ? nf.playerRig.root.enabled : "?"}`;
   }, { p, c, yaw, pitch });
+  // THE CREATURE COLUMN. A row is about a room, so it must say who, if anyone, is in it -
+  // named from the scene graph and not from the pose list. Two hours were spent on 24 Dec
+  // measuring "the stalker's suit" in a frame whose subject was the presence; the row knew
+  // the pose and never asked the graph what the camera was actually looking at.
+  // THE CREATURE COLUMN, AND A SETTLE WINDOW. A row is about a room, so it must say who, if
+  // anyone, is in it - named from the scene graph, never from the pose list. Two hours went on
+  // 24 Dec to measuring "the stalker's suit" in a frame whose subject was the presence, because
+  // the row knew the pose and never asked the graph what the camera was looking at.
+  //
+  // Creature loads are deferred and kicked in by distance, so a 1.4 s window makes every row a
+  // coin flip on whether a creature is in the room at all. The row now waits for the nearest
+  // creature within 8 m to have a loaded model, or gives up after SETTLE_SECONDS and says so.
+  // A row never hangs, and a row that gave up never looks like a clean room.
+  const SETTLE_SECONDS = Number(process.env.ROW_SETTLE_SECONDS ?? 8);
+  const census = () => {
+    const nf = window.__nightfall;
+    const cam = nf.camera.getPosition();
+    const seen = new Set();
+    const near = [];
+    const walk = (e, path, anc) => {
+      const eff = anc && e.enabled;
+      if (e.render && !seen.has(e.getGuid())) {
+        seen.add(e.getGuid());
+        if (/^Human\./.test(e.name) && eff) {
+          const p = e.getPosition();
+          const d = Math.hypot(p.x - cam.x, p.y - cam.y, p.z - cam.z);
+          if (d < 8) near.push({ path, name: e.name, d: Math.round(d * 100) / 100 });
+        }
+      }
+      e.children.forEach((c) => walk(c, `${path}/${c.name}`, eff));
+    };
+    nf.app.root.forEach((e) => walk(e, e.name, true));
+    near.sort((a, b) => a.d - b.d);
+    const seenOwner = new Set();
+    const uniq = [];
+    for (const n of near) {
+      const owner = n.path.split("/").slice(0, -1).join("/");
+      if (seenOwner.has(owner)) continue;
+      seenOwner.add(owner);
+      uniq.push(n);
+      if (uniq.length >= 3) break;
+    }
+    return uniq;
+  };
+  const settleStart = Date.now();
+  let creature = [];
+  let gaveUp = false;
+  for (;;) {
+    creature = await page.evaluate(census);
+    if (creature.length) break;
+    if ((Date.now() - settleStart) / 1000 >= SETTLE_SECONDS) { gaveUp = true; break; }
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  const waited = Math.round((Date.now() - settleStart) / 100) / 10;
+  const who = creature.length ? creature.map((c) => `${c.path} @${c.d}m`).join(" | ") : "none within 8 m";
+  log(`${name} creature: ${who} (waited ${waited}s${gaveUp ? ", GAVE UP" : ""})`);
   await new Promise((r) => setTimeout(r, 1400));
   for (let attempt = 1; attempt <= 3; attempt += 1) {
     try { await page.screenshot({ path: `${OUT}/${name}${SUFFIX}.png`, captureBeyondViewport: false }); break; }
