@@ -546,9 +546,47 @@ The rules that would have caught all five, in the order they are cheap:
    absolutes taken minutes apart do not, and a 5 dB noise floor makes any ordering inside it a
    fiction.
 
-## Model files: no Blender round trip in the production tree
+## Model files: a round trip is not free, and a clip name is not a path
 
-Measured 25 Dec on the presence, as boot rates at one head and one variable at a time:
+**Corrected 25 Dec, 12:00.** This section used to say that a Blender re-export breaks the
+production container loader. That is withdrawn: it was a correlation, and the cause was found the
+same day and is a different thing entirely.
+
+### What the error actually is
+
+`e.getChild is not a function` on a `glb-container` is not a container fault. The trace, from the
+built harness:
+
+```
+TypeError: e.getChild is not a function
+    at AnimController._getNodeFromPath
+    at AnimController.addAnimation
+    at AnimComponent.assignAnimation
+```
+
+PlayCanvas reads an animation state name as a **dot-separated path into its blend tree**. Blender
+names an action after the rig it belongs to, so a clip arrives as `Attack_Human.rig.001`;
+`assignAnimation` splits it into three segments, walks them, and calls `getChild` on a leaf
+`AnimNode`, which has no such method. Measured per clip on the three files that carry such names:
+
+| model | clips that assign | clips that throw |
+| --- | --- | --- |
+| presence | Attack, Presence_Idle_Loop, Presence_Glide_Loop, Presence_Hunt_Loop | Drag, Idle, Shamble |
+| crawler | Attack, Crawler_Crawl_Loop | Drag, Idle, Shamble |
+| patient | Attack, Patient_Lunge | Drag, Idle, Gather, Shuffle, Shamble |
+
+Replace the dots with underscores before assigning and all 19 clips assign with no error.
+`MonsterModelSystem` does exactly that, so the loader is immune now whatever a file is called.
+
+The reason this read as a *load* failure for two days: the throw happens inside the asset's load
+callback, and PlayCanvas reports an exception from a callback as
+`Failed to load resource [url-container]`. The asset never becomes ready, the model's entry is
+never set, and the primitive stand-in stays visible over a model that is already in the scene.
+A clean Blender export shipped as a greybox that way, twice, with every file-level gate green.
+
+### What the earlier boot-rate table does and does not show
+
+The 25 Dec table is kept below because the boots were real, but it does not isolate the exporter:
 
 | file | production boots |
 | --- | --- |
@@ -559,16 +597,27 @@ Measured 25 Dec on the presence, as boot rates at one head and one variable at a
 | v34 + glide, Blender re-export (8567dcbc) | 2 of 2 FAILED |
 | all three, Blender re-export (9a7a3683) | 2 of 2 FAILED |
 
-Every Blender re-export fails the production container load with `e.getChild is not a function`
-while loading fine in the dev harness. The clip data and the clip count are not the trigger; the
-re-serialised container is. So: **a model that has been through Blender's importer and exporter
-does not go into the production tree, for any creature, whatever the gate says.** Add clips by
-byte surgery on a known-good ancestor - its JSON and BIN untouched, the new animations appended -
-and prove it with repeated production boots, never with a harness load and never with one boot.
+Two variables moved together across those rows: whether the file went through Blender's importer
+and exporter, and what its clips were called. The failing files carried Blender action names with
+the rig in them; the byte-surgery files carried names without dots. The error text is now traced to
+the names, so the exporter column is not established by this table. Do not read it as one.
 
-Two corollaries learned the same night:
+### What stands on its own evidence
 
-1. **A harness pass is not a build pass.** The two loaders differ, and the difference is exactly
-   where this class of fault lives.
+**A no-op round trip is not free.** The `base.001` round trip - Blender in and straight back out,
+with nothing changed - added 960 vertices and 50 KB. So: do not put a production model through
+Blender for a change that can be made surgically. That rule is about bytes, not about loading.
+
+Two corollaries from the same night still hold:
+
+1. **A harness pass is not a build pass.** The dev and production container loaders differ, and
+   the difference is exactly where this class of fault lives.
 2. **One boot is not a result.** A single clean boot on a file that fails two of three times reads
-   as green; the number that means anything is the rate.
+   as green; the number that means anything is the rate over two or three boots, one variable at a
+   time.
+
+And the corollary this fault added:
+
+3. **A model that loads is not a model that renders.** The load callback can throw after the model
+   is already in the scene, which leaves the primitive stand-in on top of a body nobody can see.
+   The only proof a creature is itself is a frame of it, at 480x270, in the built game.
