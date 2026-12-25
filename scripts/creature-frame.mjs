@@ -44,13 +44,23 @@ try {
   await page.waitForFunction("window.__nightfall && window.__nightfall.player", { timeout: 150000, polling: 500 });
   const res = await page.evaluate(async ({ ID, CLIP, STEPS, DIST, FOV, STEP_BETWEEN }) => {
     const nf = window.__nightfall; const pc = nf.pc; const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    // Not every creature lives in nf.monsters.models: the stalker is level.stalker / nf.stalkerModel,
+    // because the director drives him directly. The home is a parameter rather than a special case,
+    // because the next creature with an unusual home will be the same problem.
     const models = nf.monsters.models; const def = models.definitions.find((d) => d.id === ID);
-    const p = def.spawn ?? { x: 0, y: 0, z: 0 };
+    const root = ID === "stalker" ? nf.stalkerRoot : null;
+    const p = def?.spawn ?? (root ? root.getPosition() : { x: 0, y: 0, z: 0 });
     nf.player.setPosition(p.x, (p.y ?? 0) + 0.9, p.z + 2.2);
     let entry = null; let meshes = 0;
     for (let i = 0; i < 40; i += 1) {
       await wait(250);
-      entry = models.loaded.get(ID) ?? null;
+      if (root) {
+        let anim = null;
+        root.forEach((n) => { if (!anim && n.anim) anim = n.anim; });
+        entry = { model: root, anim };
+      } else {
+        entry = models.loaded.get(ID) ?? null;
+      }
       if (!entry) continue;
       meshes = 0;
       entry.model.forEach((n) => { const r = n.render; if (r && r.meshInstances) for (const mi of r.meshInstances) if (mi.visible) meshes += 1; });
@@ -58,7 +68,7 @@ try {
     }
     if (!entry) return { error: "never loaded" };
     for (let i = 0; i < 6; i += 1) { nf.step(1 / 60, 2); await wait(15); }
-    try { nf.monsters.wake(ID); } catch (e) {}
+    if (!root) { try { nf.monsters.wake(ID); } catch (e) {} }
     for (let i = 0; i < 4; i += 1) { nf.step(1 / 60, 2); await wait(15); }
     const anims = entry.anim ? Object.keys(entry.anim.animationsMap ?? {}) : [];
     let played = null;
@@ -68,7 +78,8 @@ try {
       entry.anim.playing = false;
     }
     const heads = []; entry.model.forEach((n) => { if (/head/i.test(n.name || "")) heads.push(n); });
-    const head = heads[0];
+    // Never the staging parent: stalker_primitive_head is what a graph caught mid-attach shows.
+    const head = heads.find((n) => !/primitive/i.test(n.name || "")) ?? heads[0];
     const w = head ? head.getWorldTransform().getTranslation(new pc.Vec3()) : entry.model.getPosition();
     nf.followCamera.update = () => {};
     const fl = nf.flashlight; if (fl) { fl.acquire(); fl.setSuppressed(false); if (!fl.isOn) fl.cycle(); }
