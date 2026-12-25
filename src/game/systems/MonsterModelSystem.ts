@@ -198,7 +198,15 @@ export class MonsterModelSystem {
       const names: string[] = [];
       for (const clip of container.animations) {
         const track = clip.resource as pc.AnimTrack;
-        const name = track?.name || clip.name;
+        // PlayCanvas reads an animation state name as a dot-separated path into its blend tree:
+        // assignAnimation("Attack_Human.rig.001") walks three levels and calls getChild on a leaf
+        // AnimNode, which has no such method. The TypeError is thrown inside this load callback,
+        // and the asset system reports an exception from a callback as "Failed to load resource
+        // [url-container]" - so the asset never becomes ready, this file's entry is never set,
+        // and the primitive stand-in stays visible over a model that is already in the scene.
+        // That is how a clean Blender export shipped as a greybox. Sanitise the name once, here,
+        // so no exporter can reintroduce it by naming a clip after its own rig.
+        const name = (track?.name || clip.name).replace(/[.\/:]/g, "_");
         anim.assignAnimation(name, track);
         names.push(name);
       }
