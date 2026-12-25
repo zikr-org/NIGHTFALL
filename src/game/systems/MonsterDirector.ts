@@ -201,7 +201,14 @@ export class MonsterDirector {
       const position = entry.entity.getPosition();
       const dx = position.x - player.x;
       const dz = position.z - player.z;
-      if (dx * dx + dz * dz < 26 * 26) this.models.ensureLoaded(entry.definition.id);
+      // Radius alone is not enough: a checkpoint respawn or a scripted room entry can put the
+      // player next to a creature whose load has not started, and then the first thing he sees
+      // of it is the greybox stand-in at arm's length. The room a creature owns loads it too.
+      const territory = entry.definition.territory;
+      const inRoom = !!territory
+        && player.x >= territory.minX && player.x <= territory.maxX
+        && player.z >= territory.minZ && player.z <= territory.maxZ;
+      if (inRoom || dx * dx + dz * dz < 26 * 26) this.models.ensureLoaded(entry.definition.id);
     }
   }
 
