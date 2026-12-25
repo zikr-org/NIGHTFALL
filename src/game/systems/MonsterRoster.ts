@@ -376,9 +376,17 @@ export const MONSTERS: MonsterDefinition[] = [
     // belongs to is the one the incident report describes, the undercroft is one storey down so
     // it spawns at -3.2, and the way out is the open shutter the player walked in through.
     // Out of the ramp's footprint, which is solid from the floor up: he stood inside it, and a body
-    // inside a collider cannot move or see anything. -11.5 / -21.0 is clear floor between the ramp
-    // and the west wall, with the car to his south and the shutter to his east.
-    spawn: { x: -11.5, y: -3.2, z: -21.0 },
+    // inside a collider cannot move or see anything.
+    //
+    // -11.5 / -21.0 was clear floor but it was the wrong clear floor: from the garage door at
+    // (-2.80,-24.9) the sight line to it crosses the car body's footprint (x -10.6..-6.4,
+    // z -23.46..-21.74) at x -8.5, and the car's cabin spans y -2.08..-1.48, which is above the
+    // player's eye at -1.6. So the garage's monster was completely hidden at his own spawn in both
+    // torch states, in a chase room, with no warning of any kind.
+    // -9.0 / -23.9 is on the car's south side: the same sight line stays south of z -23.46 the whole
+    // way, so he is visible from the door with the car behind him, and he is still 0.44 m clear of
+    // the car's collider and 6.3 m from the door.
+    spawn: { x: -9.0, y: -3.2, z: -23.9 },
     territory: { minX: -14.1, maxX: -2.1, minZ: -27.0, maxZ: -18.0 },
     yaw: 90,
     scale: 1,
