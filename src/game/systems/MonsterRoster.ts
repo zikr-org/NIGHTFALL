@@ -438,7 +438,12 @@ export const MONSTERS: MonsterDefinition[] = [
       huntClip: "run",
       scareClip: "atack1",
       clipSpeedReference: 1.0,
-      footfallInterval: 1.1,
+      // His walk clip is 2.467 s at authored speed and he plays it at 0.8x, so one cycle in
+      // play is 3.083 s. 1.1 s was set once and never checked against his own clip: measured,
+      // his sound fired 2.8 times per cycle while the other six sit between 0.86 and 1.78 of
+      // theirs. His sound now follows his legs. He is the only creature in the roster whose
+      // clipSpeedReference is not his patrolSpeed, which is how the gap appeared.
+      footfallInterval: 3.083,
       turnRate: 1.5, acceleration: 2.4, bodyRoll: 7, bodyPitch: 6, bob: 0.03, bobRate: 1.2, sway: 0.04
     },
     trait: "relentless",

@@ -951,3 +951,20 @@ in the file, marked superseded: a row that was replaced is information, a row th
 The presence's suit, hair and shoes have no diffuse map bound and her glb carries two images, so there
 is nothing to bind; the fix is authoring maps, which is asset work. The row is parked behind the
 creature preload and the stalker, and its state is unfinished, not forgotten.
+
+## The zombie has no measured audible distance, and nobody should assume otherwise
+
+The audio lane's level tables cover six creatures: crawler, stalker, nurse, patient, warden and
+presence. The zombie is the seventh body in the roster and has never been in one of them, so there
+is no measured audible distance for him at any distance, through a wall or open. That is a gap in
+the measurement, not a fault in the build: his voice exists and his footsteps fire.
+
+Recorded here for one reason - so that "the garage was measured" is never assumed from the six
+rows that were. If a level question ever turns on the zombie's loudness, the measurement has to be
+taken before the answer means anything.
+
+His footstep cadence was wrong and is now fixed in the roster: `footfallInterval` 1.1 s against a
+3.083 s walk cycle in play, which fired his sound 2.8 times per stride. He is the only creature
+whose `clipSpeedReference` (1.0) is not his `patrolSpeed` (0.8), which is how the gap appeared -
+the interval had been set once and never checked against his own clip. The clip length (2.467 s at
+authored speed) is the audio lane's measurement; the two roster numbers are in the file.
