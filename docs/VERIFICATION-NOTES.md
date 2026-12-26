@@ -750,3 +750,15 @@ fill on a real GPU, so 1.5 was chosen as a cap that cannot hurt him rather than 
 a screenshot: 0.77 M pixels a frame against 1.37 M at 2, on an Adreno 610 driving 2400x1080. One cap,
 no adaptivity - an adaptive ratio that drops during a chase is a stutter at the moment the player needs
 a stable frame. His play is the measurement; if it stutters, the number goes down.
+
+## Visual rows decided before e0758db were judged at 786x354
+
+26 Dec. Until e0758db the game rendered at 786x354 on a phone and upscaled to the panel. From
+e0758db the scene target is 1178x530 at a DPR-2 device, three times the pixels. Every visual judgement
+made before that head - a soft edge accepted, a small feature called invisible, a texture called fine -
+was made at two thirds of the resolution the player now sees.
+
+Nothing is being re-opened wholesale for this. The rule is: a row decided before e0758db is re-judged
+the next time its room or model is touched for another reason, at the new size, rather than inherited.
+A row that survives the extra pixels stays; a row that was only true because the pixels were not there
+does not.

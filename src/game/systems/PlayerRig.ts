@@ -163,7 +163,23 @@ export function createPlayerBody(
       // Keep the model's own materials. A flat tint was the old behaviour and it throws
       // away the only surface detail a scanned or generated body has.
       for (const instance of meshInstancesOf(loaded)) {
-        if (instance.material instanceof pc.StandardMaterial) modelMaterials.push(instance.material);
+        if (instance.material instanceof pc.StandardMaterial) {
+          const material = instance.material;
+          // THE HAIR'S SPECULAR IS WHAT MAKES THE BACK OF THE HEAD A GREY MASS.
+          //
+          // Measured at 3.46 m behind the rig, torch on, 480x270, one value changed between frames:
+          // specular (1,1,1) reads as a pale grey patch brighter than the jacket collar under it;
+          // specular (0.4,0.4,0.4) drops the mass and leaves a sheen along the top edge where the light
+          // catches it, 543 pixels changed; specular (0,0,0) kills the sheen entirely, 485 pixels.
+          // 0.4 is the middle, and a real hair fibre's F0 is about 0.02-0.05, so under 1 is the
+          // physically defensible direction rather than a taste call. Gloss stays at 0.72 - moving it
+          // to 0.45 was already tried and bought glitter on the crown.
+          if (material.name === "Hair_gen") {
+            material.specular = new pc.Color(0.4, 0.4, 0.4);
+            material.update();
+          }
+          modelMaterials.push(material);
+        }
       }
       root.addChild(loaded);
       fitAndGround(loaded);
