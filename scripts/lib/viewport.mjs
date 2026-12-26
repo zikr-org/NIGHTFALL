@@ -20,3 +20,14 @@
  * (index.html sets viewport-fit=cover), so the live canvas is a little shorter than 393.
  */
 export const CAPTURE_VIEWPORT = { width: 873, height: 393 };
+
+/**
+ * The gates' size, which is deliberately NOT the capture size.
+ *
+ * check:placement and check:props ask whether a box touches a ceiling or a wall. Neither question
+ * is judged by eye, so neither needs the phone's pixel count - and at 873x393 they stopped fitting
+ * one command, which is worse than useless in a gate: a gate that only just fits its budget fails
+ * intermittently the next time anything gets slower. Geometry gates stay at the old size and stay
+ * fast. Anything a person looks at uses CAPTURE_VIEWPORT.
+ */
+export const GATE_VIEWPORT = { width: 480, height: 270 };

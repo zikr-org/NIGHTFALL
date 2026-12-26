@@ -677,3 +677,20 @@ Frames shot at 480x270 were 62% of the width he sees, which is why texture judge
 harsher than reality and not flattered. The portrait probes that still say 320x480 are portrait
 emulations with framing arithmetic tied to that size; they are not phone-size captures and have not been
 moved.
+
+## A gate with no input must not report a verdict
+
+check:placement and check:props both serve `dist-harness/index.html`. A `npm run build:harness` that is
+killed before vite writes the directory leaves that file absent, and both gates then exit 1 with ENOENT
+on it - the same exit code as a real geometry fault, and the only thing that separates them is one line
+of stderr. A gate that reports failure when its input is missing is a gate that will one day be believed.
+
+Both now check for the file before they start and print `MISSING: <path> is not there - run npm run
+build:harness first.` plus `[gate] MISSING input, no verdict`, then exit 3. 0 is a pass, 1 is a fault,
+3 is no verdict; nothing can mistake one for another.
+
+The same rule applies to the capture size. check:placement and check:props ask whether a box touches a
+ceiling or a wall, which is not judged by eye, so they stay at 480x270 (`GATE_VIEWPORT`) and stay inside
+one command's budget. Anything a person looks at uses `CAPTURE_VIEWPORT`, 873x393. A gate that only just
+fits its budget fails intermittently the next time anything gets slower, and an intermittent geometry
+gate is worse than no gate.

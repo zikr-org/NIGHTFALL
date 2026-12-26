@@ -15,10 +15,21 @@
  */
 import { launchGuarded, sweepStaleChrome } from "./lib/browser-guard.mjs";
 import { createServer } from "node:http";
+import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 sweepStaleChrome({ quiet: true });
 const DIR = path.resolve("dist-harness"); const PORT = 4311;
+
+// A gate with no input must not report a verdict. Without this, a killed build:harness leaves
+// dist-harness empty and the ENOENT below reads exactly like a geometry fault: same exit code, same
+// silence. MISSING and exit 3 are distinct from a pass (0) and a fault (1) on purpose.
+if (!existsSync(path.join(DIR, "index.html"))) {
+  console.error(`MISSING: ${DIR}/index.html is not there - run npm run build:harness first.`);
+  console.error("[gate] MISSING input, no verdict. This is not a pass and not a fault.");
+  process.exit(3);
+}
+
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".wasm": "application/wasm", ".png": "image/png", ".webp": "image/webp", ".glb": "model/gltf-binary", ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".wav": "audio/wav", ".woff2": "font/woff2" };
 const server = createServer(async (req, res) => { const rel = decodeURIComponent((req.url ?? "/").split("?")[0]); const file = path.join(DIR, rel === "/" ? "index.html" : rel); try { const b = await readFile(file); res.writeHead(200, { "content-type": types[path.extname(file)] ?? "application/octet-stream" }); res.end(b); } catch { const b = await readFile(path.join(DIR, "index.html")); res.writeHead(200, { "content-type": "text/html" }); res.end(b); } });
 await new Promise((r) => server.listen(PORT, "127.0.0.1", r));

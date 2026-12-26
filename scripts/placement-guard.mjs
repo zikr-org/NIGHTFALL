@@ -18,11 +18,22 @@
 import puppeteer from "puppeteer-core";
 import { launchGuarded } from "./lib/browser-guard.mjs";
 import { createServer } from "node:http";
+import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
 const RED = process.argv.includes("--red-case");
 const DIR = path.resolve("dist-harness");
+
+// A gate with no input must not report a verdict. Without this, a killed build:harness leaves
+// dist-harness empty and the ENOENT below reads exactly like a geometry fault: same exit code, same
+// silence. MISSING and exit 3 are distinct from a pass (0) and a fault (1) on purpose.
+if (!existsSync(path.join(DIR, "index.html"))) {
+  console.error(`MISSING: ${DIR}/index.html is not there - run npm run build:harness first.`);
+  console.error("[gate] MISSING input, no verdict. This is not a pass and not a fault.");
+  process.exit(3);
+}
+
 const PORT = 4269;
 const TOLERANCE = 0.25;
 /** Benign, by name of the CEILING the fitting hangs under, and by measurement rather than excuse. */
