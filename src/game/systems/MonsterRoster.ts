@@ -212,9 +212,14 @@ export const MONSTERS: MonsterDefinition[] = [
       huntSpeed: 3.1,
       // "Idle" resolved to Idle_Human.rig.001, a man standing still, so a prone creature stood up
       // between bursts. He has no standing pose: his idle is his own crawl loop.
-      idleClip: "Crawl",
-      moveClip: "Drag",
-      huntClip: "Drag",
+      // He crawls when he is unaware and scuttles when he is coming for you: the change of gait is
+      // the tell that he has noticed. Named exactly, because he now carries two clips of his own and
+      // the "prefer the creature's own clips" filter can no longer tell crawl from scuttle - "Drag"
+      // resolved to the MakeHuman drag clip the moment Crawler_Scuttle_Loop arrived beside
+      // Crawler_Crawl_Loop.
+      idleClip: "Crawler_Crawl_Loop",
+      moveClip: "Crawler_Crawl_Loop",
+      huntClip: "Crawler_Scuttle_Loop",
       scareClip: "Attack",
       clipSpeedReference: 0.9,
       footfallInterval: 1.5,
