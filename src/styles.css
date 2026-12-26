@@ -282,15 +282,18 @@ body { color: var(--ink); font-family: Inter, ui-sans-serif, system-ui, sans-ser
   transition: opacity .4s ease-out;
 }
 #hud-toast.is-fading { opacity: 0; }
+/* The dhikr line is the survivor murmuring, not an action. It reads as a subtitle at the
+   bottom edge of the frame, under the interaction card, so it never crosses the room the
+   player is looking at - and it hugs its words instead of stretching into a panel. */
 #voice-line {
+  order: 1;
+  align-self: center;
   max-width: min(560px, 100%);
-  padding: 8px 14px 6px;
-  border: 1px solid rgba(190, 178, 214, .26);
-  border-radius: 3px;
-  background: rgba(6, 9, 13, .72);
+  padding: 2px 10px;
   color: #efe9f4;
   text-align: center;
 }
+#interaction-prompt { order: 0; }
 #voice-text {
   display: block;
   direction: rtl;
@@ -686,7 +689,7 @@ html[data-high-contrast="true"] #inventory-panel { background: #000; }
   /* Keep the message lane clear of the virtual stick on the left. */
   #message-lane { padding-left: 136px; align-items: stretch; gap: 16px; }
   #hud-toast { text-align: start; }
-  #voice-line { padding: 6px 10px 5px; }
+  #voice-line { padding: 1px 8px; }
   #voice-text { font-size: 14px; }
   #interaction-prompt { padding: 8px 11px; text-align: center; }
 
