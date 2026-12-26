@@ -695,6 +695,24 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   );
   hiding = new HidingSystem(app, player, flashlight, refreshProgressHud);
 
+  /**
+   * Lifting him is a choice with a price and no bar: he walks slower and cannot run, and his feet
+   * land more often, which is the noise the crawler's threshold and the stalker's playerNoise
+   * already listen to. The body leaves the bed because it is being carried.
+   *
+   * A named function rather than a block inside the interaction callback, so the capture harness
+   * can drive it and read what the game does with it. Pressing E and calling this are the same
+   * code path; the only thing a probe skips is the key press.
+   */
+  const liftYassin = (): void => {
+    if (!yassinFound || yassinOutcome === "carried") return;
+    yassinOutcome = "carried";
+    if (yassinSeat.root) yassinSeat.root.enabled = false;
+    yassinSeat.anchor.enabled = false;
+    controller.setCarrying(true);
+    footsteps.setStrideScale(0.5);
+  };
+
   interactions = new InteractionSystem(app, camera, player, level.pickups, (target) => {
     if (target.kind === "interactive") {
       if (target.id === "garage-shutter") {
@@ -720,16 +738,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
           }
         }
       } else if (target.id === "yassin-carry") {
-        // Lifting him is a choice with a price and no bar: he walks slower and cannot run, and his
-        // feet land more often, which is the noise the crawler's threshold and the stalker's
-        // playerNoise already listen to. The body leaves the bed because it is being carried.
-        if (yassinFound && yassinOutcome !== "carried") {
-          yassinOutcome = "carried";
-          if (yassinSeat.root) yassinSeat.root.enabled = false;
-          yassinSeat.anchor.enabled = false;
-          controller.setCarrying(true);
-          footsteps.setStrideScale(0.5);
-        }
+        liftYassin();
       } else if (target.id === "lower-store-door") {
         if (companion.isPresent) {
           yassinFound = true;
@@ -1088,19 +1097,26 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   // never met him is not told about him.
   const YASSIN_CARRIED = "شلت ياسين. مشيت بالراحة، وسمعوني، وطلعنا.";
   const YASSIN_LEFT = "ياسين فضل جوه. أنا اللي قفلت الباب.";
+  /**
+   * The closing body for one of the three endings, with his outcome appended.
+   *
+   * A pure function so the text can be read without ending the run - the harness checks the line
+   * the player would be shown, which is the only part of the ending a probe can verify honestly.
+   */
+  function closingBody(alone: boolean, sheDied = false): string {
+    const body = !alone
+      ? VICTORY_BODY_WITH_HER
+      : sheDied ? VICTORY_BODY_ALONE : VICTORY_BODY_NEVER_FOUND;
+    // His outcome colours the close of whichever of the three the player reached; it is not a
+    // fourth ending, so it is appended and never replaces the body.
+    const yassin = yassinOutcome === "carried"
+      ? YASSIN_CARRIED
+      : yassinOutcome === "waiting" ? YASSIN_LEFT : "";
+    return yassin ? `${body} ${yassin}` : body;
+  }
   function applyEnding(alone: boolean, sheDied = false): void {
     if (victoryLine) victoryLine.textContent = alone ? ENDING_LINE_ALONE : ENDING_LINE;
-    if (victoryBody) {
-      const body = !alone
-        ? VICTORY_BODY_WITH_HER
-        : sheDied ? VICTORY_BODY_ALONE : VICTORY_BODY_NEVER_FOUND;
-      // His outcome colours the close of whichever of the three the player reached; it is not a
-      // fourth ending, so it is appended and never replaces the body.
-      const yassin = yassinOutcome === "carried"
-        ? YASSIN_CARRIED
-        : yassinOutcome === "waiting" ? YASSIN_LEFT : "";
-      victoryBody.textContent = yassin ? `${body} ${yassin}` : body;
-    }
+    if (victoryBody) victoryBody.textContent = closingBody(alone, sheDied);
   }
   applyEnding(false);
 
@@ -1445,6 +1461,20 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
         companion, companionVoice, companionRig: level.companionRig, linenDoor: level.linenDoor, openLinenDoor,
         stalkerRoot: level.stalker,
         characterRigs, playerRig: level.playerRig, stalkerModel, dhikr, hud, monsters, creatureLines, c12Call: c12, setShutter,
+        /**
+         * The store beat, for the capture harness: the same lift the reticle calls, the outcome it
+         * leaves behind, and the closing body that outcome produces. A probe can drive this without
+         * a key press, which is the one part of the interaction path it cannot reach.
+         */
+        yassin: {
+          lift: liftYassin,
+          outcome: () => yassinOutcome,
+          /** Harness only: put the outcome back to a state the probe wants to read a line for. */
+          setOutcome: (next: "unmet" | "waiting" | "carried" | "left") => { yassinOutcome = next; },
+          found: () => yassinFound,
+          setFound: (next: boolean) => { yassinFound = next; },
+          closingBody
+        },
         audio, footsteps, ambience, voice,
         /**
          * The C-12 call bell, for the panel at the nurses' station: ring() places it in the
