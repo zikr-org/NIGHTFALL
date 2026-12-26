@@ -402,7 +402,7 @@ export const MONSTERS: MonsterDefinition[] = [
   {
     id: "zombie",
     name: "الصاحي",
-    signature: "a wet cough that starts before the body does, then a bare heel on tile",
+    signature: "a wet cough that starts before the body does, then a bare heel on concrete",
     movement: "it gets up in stages, and every stage is a decision it has to make again",
     pathOrder: 4, // objective "fuse"
     modelUrl: "/models/zombie.glb",

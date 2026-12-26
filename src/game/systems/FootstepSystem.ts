@@ -35,7 +35,12 @@ export const SURFACE_ZONES: SurfaceZone[] = [
   { surface: "carpet", label: "records and isolation", minX: 2.1, maxX: 10.1, minZ: -37.5, maxZ: -31.8 },
   { surface: "carpet", label: "control sublevel", minX: 5.1, maxX: 13.1, minZ: -48.8, maxZ: -41.5 },
   { surface: "grating", label: "generator room", minX: -5.1, maxX: 5.1, minZ: -48.8, maxZ: -37.7 },
-  { surface: "tile", label: "exit vestibule", minX: -2.6, maxX: 2.6, minZ: -54.6, maxZ: -48.8 }
+  { surface: "tile", label: "exit vestibule", minX: -2.6, maxX: 2.6, minZ: -54.6, maxZ: -48.8 },
+  // The garage was the one room the table did not declare, so its floor was the default rather
+  // than a decision: right today, wrong the day anyone changes the default, and invisible from
+  // inside the room because you cannot hear the absence of a surface. Bounds are GrayboxLevel's
+  // own GARAGE rectangle and the surface is the one its floor slab is built from.
+  { surface: "concrete", label: "garage", minX: -14.1, maxX: -2.1, minZ: -27.0, maxZ: -18.0 }
 ];
 
 export function surfaceAt(x: number, z: number): FootSurface {

@@ -65,7 +65,7 @@ const AMP: Record<string, number> = {
    * The seventh creature, the one that was a person and is now up and walking. Not part of the
    * six-creature fairness pass; left at its measured trim.
    */
-  zombie: 0.5
+  zombie: 1.6
 };
 
 /**
@@ -570,11 +570,19 @@ export class MonsterVoices {
     // Measured with the first version of this, the sole was in the recipe and inaudible: he
     // still read as an 86 Hz body, which is the stalker at another pitch, so the slap is now
     // the loudest thing in the step and the body sits under it.
-    this.noise(out, 0.05, "bandpass", 1600, 2, 0.24, 0);
-    this.noise(out, 0.08, "bandpass", 760, 1.2, 0.07, 0.015);
-    this.tone(out, 64, heavy ? 0.16 : 0.12, "sine", 0.05, 46);
-    // The buckle again: bearing, not presence.
-    if (Math.random() < 0.55) this.tone(out, 2600 + Math.random() * 600, 0.05, "triangle", 0.05, 1800, 0.05);
+    // Measured through the phone chain, he was 14.5 dB under the room floor at 4 m and 22.6 under
+    // at 12 m: not quiet, absent. His whole step ran at 0.05 and 0.08 through a channel at AMP
+    // 0.5, against the crawler's 0.075 clicks through 7.8 - 27 dB of difference before distance.
+    // The sole is now the loudest thing in the step, in the band a handset carries, and the body
+    // sits under it so full-range listening still gets his weight. Concrete, not tile: the
+    // garage is where he lives.
+    // He is barefoot, and the geometry says so rather than my ear: the only mesh below waist
+    // height is the skin mesh (2,080 triangles for the whole body, no separate shoe, no cloth
+    // material under Y 0.97). So this is a bare heel on concrete, not a leather sole - the
+    // contact sits lower and softer than a sole would, and there is no buckle on him to tick.
+    this.noise(out, 0.3, "bandpass", 900, 1.6, 0.22, 0);
+    this.noise(out, 0.28, "bandpass", 520, 1.1, 0.09, 0.015);
+    this.tone(out, 64, heavy ? 0.16 : 0.12, "sine", 0.15, 46);
   }
 
   private seventhBreath(out: AudioNode): void {
