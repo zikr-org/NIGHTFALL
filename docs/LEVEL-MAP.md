@@ -48,7 +48,7 @@ The building is 26 spaces: 13 rooms, 9 corridors or passages, 3 thresholds and 1
 | Named in | Where | What the player can reach |
 |----------|-------|--------------------------|
 | C-12 | Night-shift log, transfer manifest, and the closing line of the game | Nothing. No door, no plate, no room anywhere carries that number. The bed it refers to is said to be in the laundry; the laundry has no bed in it either |
-| The garage below | Incident report: the main breaker was opened by hand from the garage | Nothing. There is no garage, and the breaker is in the control sublevel |
+| The garage below | Incident report: the main breaker was opened by hand from the garage | **The garage exists** (GARAGE bounds x -14.1..-2.1, z -27.0..-18.0, with its own ramp, shutter, car and breaker cabinet) and this row was stale until 26 Dec. The breaker it names does not: the main breaker is Control_BreakerPanel at (7.2, 1.5, -48.55) in the control sublevel, so the incident report's wording is what needs to change, not the building |
 | Isolation room 2 | Isolation card in records | One isolation bay exists (10) and nothing numbers it, so the number refers to a room that is not identified |
 | The service door | Handwritten note on the night-shift log | The security gate (5). It exists, and it is not signed as a service door |
 | The floor below | Transfer manifest | The undercroft (6, 7, 8, 9, 12, 13). It exists |
@@ -60,7 +60,11 @@ The building is 26 spaces: 13 rooms, 9 corridors or passages, 3 thresholds and 1
 - Corridors and passages: 3 - ward corridor, service passage, undercroft corridor.
 - Thresholds: 3 - the gate, the undercroft lintel, the vestibule doorway.
 - Sealed and unreachable: 1 - the right-hand ward at z 10.
-- Named in the fiction and not built: 2 places (C-12, the garage) and 1 number (isolation 2).
+- Named in the fiction and not built: 1 place (C-12) and 1 number (isolation 2). The garage was
+  listed here and is not missing - it is built, with its own zone in the footsteps table since
+  26 Dec; the map was the stale document. C-12 is left as unconfirmed on purpose: the architecture
+  builds that room with its own plate, but a scene-graph count of the cell came back nearly empty,
+  so nobody has established whether the room behind the name is there.
 
 Twelve of the thirteen rooms are on or beside the route; five of the six ward cells are optional and
 identical to each other; one ward cannot be entered at all.
