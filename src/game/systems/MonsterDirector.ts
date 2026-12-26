@@ -257,7 +257,12 @@ export class MonsterDirector {
 
       switch (entry.state) {
         case "asleep":
-          if (distance <= definition.behavior.awakenRadius) {
+          // A CREATURE CANNOT WAKE WITHOUT A BODY. Waking on distance alone meant a patroller could
+          // walk at the player with nothing drawn: the stand-in is a grey capsule and the model may
+          // still be parsing, so the first thing a player saw of a creature closing on them was a
+          // placeholder - or, if the stand-in were hidden, nothing at all. Distance and a loaded
+          // model together; the model is what makes the threat visible, so it gates the threat.
+          if (distance <= definition.behavior.awakenRadius && this.models.isModelLoaded(definition.id)) {
             this.enter(entry, "present");
             this.voices.cue(definition.id, "calm");
           }
