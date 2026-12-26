@@ -67,8 +67,8 @@ export const TRIANGLE_BUDGET = 150000;
 /**
  * Loads a generated monster GLB onto its entity and drives the clips by name.
  *
- * The primitive stand-in stays visible until the model is in the scene, so a missing
- * or broken GLB degrades to the old greybox enemy instead of an empty corridor.
+ * The primitive stand-in is built but hidden: a creature that has not parsed is simply not on
+ * screen yet, rather than standing in the room as a grey capsule.
  */
 export class MonsterModelSystem {
   private readonly loaded = new Map<string, LoadedMonster>();
@@ -132,7 +132,21 @@ export class MonsterModelSystem {
     this.load(definition, root, offsetY);
   }
 
-  /** A greybox body so the creature exists before, or instead of, its GLB. */
+  /**
+   * A greybox body, built and left OFF the screen.
+   *
+   * It used to stand in the room until the model parsed, and a grey capsule standing in the control
+   * room seven seconds after the title tap is the single strongest "this is unfinished" signal in
+   * the build: it reads as a placeholder, not as a creature. The guard is what makes hiding it
+   * safe - a creature cannot awaken before isModelLoaded, so the capsule was never protecting
+   * fairness, only pop-in, and a creature that appears when it is ready is ordinary in games.
+   *
+   * So it is built (the geometry stays for the failure path and for anything that measures the
+   * scene) and it is disabled. Nothing re-enables it except a parse that failed, which logs an
+   * error: a failed creature is then invisible AND inert, because the awaken check wants a model,
+   * so it cannot hunt the player from nowhere. An empty room is a bug in the build; an invisible
+   * hunter is a bug in the game.
+   */
   private buildFallback(root: pc.Entity, definition: MonsterDefinition): pc.Entity {
     const material = new pc.StandardMaterial();
     material.diffuse = new pc.Color(0.24, 0.23, 0.22);
@@ -153,6 +167,8 @@ export class MonsterModelSystem {
     head.setLocalPosition(0, height * 0.92, 0);
     head.setLocalScale(height * 0.13, height * 0.15, height * 0.13);
     holder.addChild(head);
+    // Off the screen from the first frame. See the note on buildFallback.
+    holder.enabled = false;
     return holder;
   }
 
@@ -165,7 +181,9 @@ export class MonsterModelSystem {
       const ready = performance.now();
       if (error || !asset?.resource) {
         this.failed.add(definition.id);
-        console.warn(`[monsters] ${definition.id}: model failed to load, keeping primitive`, error);
+        // The stand-in stays hidden on failure too. The creature is then invisible and inert -
+        // the awaken check wants a model - so this is an error, not a degradation.
+        console.error(`[monsters] ${definition.id}: model failed to load; the creature is invisible and cannot awaken`, error);
         return;
       }
       const container = asset.resource as pc.ContainerResource;
@@ -211,6 +229,8 @@ export class MonsterModelSystem {
         names.push(name);
       }
       const animated = performance.now();
+      // Already disabled at build time; kept as the one place that guarantees the stand-in is off
+      // if anything ever turns it on.
       const fallback = this.fallbacks.get(definition.id);
       if (fallback) fallback.enabled = false;
 

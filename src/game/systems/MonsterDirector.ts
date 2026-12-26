@@ -53,11 +53,16 @@ export class MonsterDirector {
   private readonly runtime: MonsterRuntime[] = [];
   private readonly models: MonsterModelSystem;
   private preloadOrder: string[] | null = null;
-  private preloadIndex = 0;
   /** When the first parse was kicked off, and when each creature's parse started. */
   private preloadStartedAt: number | null = null;
   private readonly preloadQueuedAt = new Map<string, number>();
   private readonly preloadLanded = new Set<string>();
+  /** Every creature whose parse has been started, in the order it was picked. */
+  private readonly preloadStarted = new Set<string>();
+  /** The one parse currently in flight, or null when the queue is free. */
+  private preloadInFlight: string | null = null;
+  /** When the player first stepped into each creature's room, ms after page load. */
+  private readonly arrivalAt = new Map<string, number>();
 
   /**
    * Apply every creature's posture offsets. Called from the prerender hook, not from update():
@@ -214,6 +219,7 @@ export class MonsterDirector {
    * handful of hitches spread across the first minute rather than a minute of nothing.
    */
   private preload(): void {
+    this.reportLanded();
     if (!this.models.deferredCount) return;
     if (!this.preloadOrder) {
       const player = this.player.getPosition();
@@ -235,16 +241,58 @@ export class MonsterDirector {
       console.info(`[preload] queue ${this.preloadOrder.join(" -> ")}`);
     }
     if (this.preloadStartedAt === null) this.preloadStartedAt = performance.now();
-    const current = this.preloadOrder[this.preloadIndex];
-    // Advance when the parse in flight has landed, or failed: a failed load that never advances
-    // would hold the whole queue behind it for the rest of the run.
-    if (current && (this.models.isModelLoaded(current) || this.models.hasFailed(current))) this.preloadIndex += 1;
-    const next = this.preloadOrder[this.preloadIndex];
-    if (next && !this.models.isModelLoaded(next)) {
-      if (!this.preloadQueuedAt.has(next)) this.preloadQueuedAt.set(next, performance.now());
+    // One parse at a time, and exactly one owner of that decision: loadNearby() no longer starts
+    // parses on its own. Two callers meant a player walking into a room could put a second parse
+    // in flight beside the queue's, which is the memory cost this queue exists to avoid.
+    if (this.preloadInFlight) {
+      const settled = this.models.isModelLoaded(this.preloadInFlight) || this.models.hasFailed(this.preloadInFlight);
+      if (!settled) {
+        this.reportLanded();
+        return;
+      }
+      this.preloadInFlight = null;
+    }
+    const next = this.nextToLoad();
+    if (next) {
+      this.preloadQueuedAt.set(next, performance.now());
+      this.preloadStarted.add(next);
+      this.preloadInFlight = next;
       this.models.ensureLoaded(next);
     }
     this.reportLanded();
+  }
+
+  /**
+   * Which creature parses next.
+   *
+   * Route order is the default, but it is a default and not a rule: the player can walk anywhere
+   * at any time, and if he walks into the garage while the patient is still parsing, the zombie is
+   * what he is about to meet, so the zombie is what goes next. The pick is the nearest creature
+   * that is either standing in the room the player is in or inside the same 26 m radius the old
+   * proximity load used; the route's next creature is the fallback when nothing is near.
+   *
+   * This is a priority change, not a concurrency change: still one parse in flight.
+   */
+  private nextToLoad(): string | null {
+    const order = this.preloadOrder;
+    if (!order) return null;
+    const player = this.player.getPosition();
+    let nearest: { id: string; d: number } | null = null;
+    for (const entry of this.runtime) {
+      const id = entry.definition.id;
+      if (this.preloadStarted.has(id)) continue;
+      const position = entry.entity.getPosition();
+      const d = Math.hypot(position.x - player.x, position.z - player.z);
+      const territory = entry.definition.territory;
+      const inRoom = !!territory
+        && player.x >= territory.minX && player.x <= territory.maxX
+        && player.z >= territory.minZ && player.z <= territory.maxZ;
+      if (!inRoom && d >= 26) continue;
+      if (!nearest || d < nearest.d) nearest = { id, d };
+    }
+    if (nearest) return nearest.id;
+    for (const id of order) if (!this.preloadStarted.has(id)) return id;
+    return null;
   }
 
   /**
@@ -271,9 +319,13 @@ export class MonsterDirector {
       const now = performance.now();
       const startedAt = this.preloadStartedAt;
       const queuedAt = this.preloadQueuedAt.get(id) ?? startedAt;
+      const arrival = this.arrivalAt.get(id);
       console.info(
-        `[preload] ${id} ${failed ? "FAILED, stand-in kept" : "ready"}: ${Math.round(now - queuedAt)} ms from its parse starting, `
+        `[preload] ${id} ${failed ? "FAILED, invisible and inert" : "ready"}: ${Math.round(now - queuedAt)} ms from its parse starting, `
         + `${Math.round(now - startedAt)} ms from the first parse (${this.preloadLanded.size}/${order.length})`
+        + (arrival === undefined
+          ? "; player has not entered its room yet"
+          : `; player entered its room at ${Math.round(arrival)} ms, so ready was ${arrival <= now ? "BEFORE" : "AFTER"} arrival by ${Math.round(Math.abs(now - arrival))} ms`)
       );
       if (this.preloadLanded.size === order.length) {
         console.info(
@@ -298,7 +350,10 @@ export class MonsterDirector {
       const inRoom = !!territory
         && player.x >= territory.minX && player.x <= territory.maxX
         && player.z >= territory.minZ && player.z <= territory.maxZ;
-      if (inRoom || dx * dx + dz * dz < 26 * 26) this.models.ensureLoaded(entry.definition.id);
+      // The queue owns every parse decision now (see nextToLoad), so this no longer starts one
+      // from here: it would put a second parse in flight beside the queue's. Kept as the read that
+      // says whether anything is close enough to preempt - the value is used by nextToLoad.
+      void inRoom; void (dx * dx + dz * dz < 26 * 26);
     }
   }
 
@@ -311,9 +366,36 @@ export class MonsterDirector {
     for (const entry of this.runtime) this.models.ensureLoaded(entry.definition.id);
   }
 
+  /**
+   * Note the moment the player first walks into a creature's room.
+   *
+   * This exists so the one question that decides the load path - is the model in before he can see
+   * it - is answered by a single line of text with both timestamps in it, instead of by a frame
+   * that a reader has to interpret. The arrival line prints whether the model was ready at that
+   * instant, and the creature's own ready line prints how long after the arrival it landed.
+   */
+  private noteArrivals(): void {
+    const player = this.player.getPosition();
+    const now = performance.now();
+    for (const entry of this.runtime) {
+      const id = entry.definition.id;
+      if (this.arrivalAt.has(id)) continue;
+      const territory = entry.definition.territory;
+      if (!territory) continue;
+      if (player.x < territory.minX || player.x > territory.maxX) continue;
+      if (player.z < territory.minZ || player.z > territory.maxZ) continue;
+      this.arrivalAt.set(id, now);
+      const ready = this.models.isModelLoaded(id);
+      console.info(
+        `[preload] ${id} arrival: player entered its room at ${Math.round(now)} ms after page load; model ${ready ? "ready" : "NOT ready"} at that instant`
+      );
+    }
+  }
+
   update(dt: number): void {
     this.loadNearby();
     this.preload();
+    this.noteArrivals();
     this.elapsed += dt;
     const playerPosition = this.player.getPosition();
     this.playerVelocity.copy(playerPosition).sub(this.lastPlayerPosition).mulScalar(1 / Math.max(dt, 1e-4));
