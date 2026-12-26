@@ -827,3 +827,19 @@ What to do, in this order:
    missing objects, `git status` is clean, and HEAD equals the remote head.
 
 A build from a tree git cannot read is not evidence of what shipped.
+
+## The FAST readback path returns a black buffer
+
+26 Dec. Every byte of a 480x270 `gl.readPixels` through the harness's FAST path is zero, proved with a
+positive control: move the camera and the FAST path still reads zero. So any FAST frame this project has
+produced is a black image, and no FAST frame is evidence.
+
+This is the most dangerous shape of instrument fault, because a black frame does not read as black. It
+reads as "the room is very dark" or "the subject is not in frame" - both plausible findings in a horror
+game - so it produces answers that look like answers. Every row in the environment table is a CDP surface
+capture, not FAST, so the table stands. Any judgement ever made from a FAST frame is void.
+
+(The same investigation disproved the bind-pose caveat that was nearly written here: with the camera held
+still, two frames two seconds apart differ on 2.4% of pixels, all inside the creature's projected rect -
+legs together and arms in on one, a stride with the arm swung out on the other. Animation is live in a
+frozen capture, and the legibility verdicts were made against a live pose.)
