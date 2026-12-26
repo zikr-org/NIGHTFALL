@@ -124,6 +124,24 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   });
   app.setCanvasFillMode(pc.FILLMODE_FILL_WINDOW);
   app.setCanvasResolution(pc.RESOLUTION_AUTO);
+  // HOW MANY PIXELS THE GAME ACTUALLY DRAWS. PlayCanvas sizes the canvas to its CSS size times
+  // maxPixelRatio, and that defaults to min(1, devicePixelRatio) - so the canvas was one pixel per
+  // CSS pixel and devicePixelRatio was never read anywhere in this tree. On a 2400x1080 panel that
+  // is 873x393 of canvas, 33% of the panel's linear resolution and 11% of its pixels, with the
+  // compositor upscaling the rest. Nobody chose that; it was an engine default under a tier system
+  // tuned around it.
+  //
+  // Capped at 1.5, not 2, and the cap is a JUDGEMENT, not a measurement: the only frame-time curve
+  // we have came off a software rasteriser (Chrome here is SwiftShader, see
+  // docs/VERIFICATION-NOTES.md) and cannot price fill on a real GPU. A Redmi Note 11 is an Adreno
+  // 610 driving 2400x1080; 1.5 is 0.77 M pixels a frame against 1.37 M at 2, and in a game where a
+  // dropped frame during a chase reads as a bug, the cheaper number wins until his play says
+  // otherwise.
+  //
+  // ONE CAP, NOT ADAPTIVE. A ratio that drops when frames run long is a stutter at the exact moment
+  // the player needs a stable frame, which is the moment a creature reaches them.
+  app.graphicsDevice.maxPixelRatio = Math.min(window.devicePixelRatio, 1.5);
+  app.setCanvasResolution(pc.RESOLUTION_AUTO);
   // Let the engine hand over a real frame time up to a quarter of a second. The default cap is
   // 0.1 s, which is ten frames a second: below that the engine itself shortens the step, and the
   // fixed-step loop in updateGame cannot put back time it was never given. The loop still caps its

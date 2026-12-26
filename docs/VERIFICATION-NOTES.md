@@ -722,3 +722,31 @@ Measured control, 26 Dec: check:placement and check:props run one after another 
 53.5 s, exit 0 both. The same two launched together never finished inside 115 s and were killed twice.
 Two software-rendered browsers contend for the same cores, and each takes roughly twice as long, so a
 parallel run looks like a hang. One gate per command, alone.
+
+## Every frame this project has captured was rasterised on a CPU
+
+Chrome in this box runs SwiftShader. There is no GPU here, so every screenshot, every luma reading,
+every "the room reads as a room" judgement in these notes was made on a software rasteriser.
+
+What that makes VALID: geometry, lighting, materials and post-processing are deterministic shader
+maths - the same arithmetic runs on SwiftShader and on an Adreno, and it is what every visual decision
+in this project has actually been made on. A frame shot here shows what the game draws.
+
+What that makes INVALID: anything about speed. A frame here costs 1300 ms at 400x225 and 8466 ms at
+800x450, and those are a CPU rasteriser's numbers, two orders of magnitude from a phone. The ratio
+between them is a property of SwiftShader's tile loop, not of a mobile GPU's fill rate.
+
+The rule: no lane quotes a frame time or an fps from this box as if it described his phone. If a
+number is needed about performance, it comes from the device or it is labelled a judgement.
+
+## The render cap is 1.5, and it is a judgement
+
+`Game.ts` sets `app.graphicsDevice.maxPixelRatio = Math.min(window.devicePixelRatio, 1.5)`. Before it,
+PlayCanvas's default of `min(1, devicePixelRatio)` pinned the canvas to one pixel per CSS pixel, so a
+DPR-2 device drew 25% of its panel and his DPR 2.75 phone drew 11%.
+
+The number is not measured. The only frame-time curve available came off SwiftShader and cannot price
+fill on a real GPU, so 1.5 was chosen as a cap that cannot hurt him rather than one that looks best in
+a screenshot: 0.77 M pixels a frame against 1.37 M at 2, on an Adreno 610 driving 2400x1080. One cap,
+no adaptivity - an adaptive ratio that drops during a chase is a stutter at the moment the player needs
+a stable frame. His play is the measurement; if it stutters, the number goes down.
