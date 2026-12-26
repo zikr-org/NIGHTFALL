@@ -1812,9 +1812,14 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
   // behind it and never the bench itself. Everything below is geometry, and it is all vertical
   // surface at eye height: a thicker top with an apron, four legs, a stretcher, a shelf lip, a
   // backboard with a frame, and tools hung on it where the beam lands.
-  gp("Garage_Bench_Top", [1.8, 0.09, 0.72], [-12.5, 0.9, -26.5], mats.propSteel);
-  gp("Garage_Bench_Apron", [1.8, 0.12, 0.04], [-12.5, 0.815, -26.18], mats.propSteel);
-  gp("Garage_Bench_Shelf", [1.8, 0.04, 0.6], [-12.5, 0.45, -26.5], mats.propSteel);
+  // The top and the shelf are timber, not steel: propSteel is `stainless`, a metal, and a metal
+  // surface lit by one torch at 3-10 m reads as a black silhouette - the frame showed a bench with
+  // a board, tools, a shelf and a vice, all of it structurally right and all of it dark. Timber is
+  // diffuse, so the same beam puts value on it, and a timber-topped bench with steel legs is what a
+  // maintenance garage actually has.
+  gp("Garage_Bench_Top", [1.8, 0.09, 0.72], [-12.5, 0.9, -26.5], mats.propWood);
+  gp("Garage_Bench_Apron", [1.8, 0.12, 0.04], [-12.5, 0.815, -26.18], mats.propWood);
+  gp("Garage_Bench_Shelf", [1.8, 0.04, 0.6], [-12.5, 0.45, -26.5], mats.propWood);
   gp("Garage_Bench_ShelfLip", [1.8, 0.06, 0.03], [-12.5, 0.5, -26.22], mats.propSteel);
   for (const side of [-1, 1]) {
     gp(`Garage_Bench_Leg_${side > 0 ? "A" : "B"}`, [0.08, 0.9, 0.08], [-12.5 + side * 0.82, 0.45, -26.5], mats.propSteel);
