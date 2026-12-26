@@ -52,6 +52,8 @@ export interface MonsterStatus {
 export class MonsterDirector {
   private readonly runtime: MonsterRuntime[] = [];
   private readonly models: MonsterModelSystem;
+  private preloadOrder: string[] | null = null;
+  private preloadIndex = 0;
 
   /**
    * Apply every creature's posture offsets. Called from the prerender hook, not from update():
@@ -194,6 +196,39 @@ export class MonsterDirector {
    * Nine GLB parses at startup cost most of a minute on a phone; a creature the player is a
    * corridor away from does not need its mesh until they are near it.
    */
+  /**
+   * Preload the whole roster in the background, nearest first, one parse at a time.
+   *
+   * The level is smaller than the 26 m radius loadNearby uses, so "load what is near" was almost
+   * always "load what is near right now": a player walked into a room and watched a grey capsule
+   * until the parse landed - 9.6 s for the patient and 26 s for the stalker on the box this was
+   * measured on. A bigger radius does not help when the level is smaller than the radius; the work
+   * has to start earlier instead.
+   *
+   * It does not delay the opening. The player starts exactly as before and this runs from update(),
+   * which only fires once the level is live. One parse is in flight at a time, so the cost is a
+   * handful of hitches spread across the first minute rather than a minute of nothing.
+   */
+  private preload(): void {
+    if (!this.models.deferredCount) return;
+    if (!this.preloadOrder) {
+      const player = this.player.getPosition();
+      this.preloadOrder = this.runtime
+        .map((entry) => {
+          const p = entry.entity.getPosition();
+          return { id: entry.definition.id, d: Math.hypot(p.x - player.x, p.z - player.z) };
+        })
+        .sort((a, b) => a.d - b.d)
+        .map((item) => item.id);
+    }
+    const current = this.preloadOrder[this.preloadIndex];
+    // Advance when the parse in flight has landed, or failed: a failed load that never advances
+    // would hold the whole queue behind it for the rest of the run.
+    if (current && (this.models.isModelLoaded(current) || this.models.hasFailed(current))) this.preloadIndex += 1;
+    const next = this.preloadOrder[this.preloadIndex];
+    if (next && !this.models.isModelLoaded(next)) this.models.ensureLoaded(next);
+  }
+
   private loadNearby(): void {
     if (!this.models.deferredCount) return;
     const player = this.player.getPosition();
@@ -223,6 +258,7 @@ export class MonsterDirector {
 
   update(dt: number): void {
     this.loadNearby();
+    this.preload();
     this.elapsed += dt;
     const playerPosition = this.player.getPosition();
     this.playerVelocity.copy(playerPosition).sub(this.lastPlayerPosition).mulScalar(1 / Math.max(dt, 1e-4));
