@@ -122,48 +122,57 @@ for (const [name, p, c, yaw, pitch] of WANT) {
   // creature within 8 m to have a loaded model, or gives up after SETTLE_SECONDS and says so.
   // A row never hangs, and a row that gave up never looks like a clean room.
   const SETTLE_SECONDS = Number(process.env.ROW_SETTLE_SECONDS ?? 8);
-  const census = () => {
+  // Two separate facts, because conflating them cost a decision: what is PLACED near this row's
+  // player position, from the roster's own spawn data, and separately whether its model is in the
+  // graph. The old census counted only entities named Human.* - a creature whose model has loaded -
+  // so "none within 8 m" could mean "the crawler is 4.2 m away and his model has not loaded yet",
+  // and it did, on 25 Dec, while the dotted clip names were still breaking the loader.
+  // Now "none" can only mean nothing is placed within the radius.
+  const RADIUS = Number(process.env.ROW_CREATURE_RADIUS ?? 8);
+  const census = (radius) => {
     const nf = window.__nightfall;
     const cam = nf.camera.getPosition();
-    const seen = new Set();
-    const near = [];
-    const walk = (e, path, anc) => {
-      const eff = anc && e.enabled;
-      if (e.render && !seen.has(e.getGuid())) {
-        seen.add(e.getGuid());
-        if (/^Human\./.test(e.name) && eff) {
-          const p = e.getPosition();
-          const d = Math.hypot(p.x - cam.x, p.y - cam.y, p.z - cam.z);
-          if (d < 8) near.push({ path, name: e.name, d: Math.round(d * 100) / 100 });
-        }
-      }
-      e.children.forEach((c) => walk(c, `${path}/${c.name}`, eff));
-    };
-    nf.app.root.forEach((e) => walk(e, e.name, true));
-    near.sort((a, b) => a.d - b.d);
-    const seenOwner = new Set();
-    const uniq = [];
-    for (const n of near) {
-      const owner = n.path.split("/").slice(0, -1).join("/");
-      if (seenOwner.has(owner)) continue;
-      seenOwner.add(owner);
-      uniq.push(n);
-      if (uniq.length >= 3) break;
+    const models = nf.monsters.models;
+    const placed = [];
+    for (const definition of models.definitions) {
+      const spawn = definition.spawn;
+      const d = Math.hypot(spawn.x - cam.x, spawn.z - cam.z);
+      const territory = definition.territory;
+      const inside = !!territory
+        && cam.x >= territory.minX && cam.x <= territory.maxX
+        && cam.z >= territory.minZ && cam.z <= territory.maxZ;
+      placed.push({ id: definition.id, d: Math.round(d * 100) / 100, inside, loaded: models.isModelLoaded(definition.id) });
     }
-    return uniq;
+    placed.sort((a, b) => a.d - b.d);
+    // Where the creature's entity actually is now, which for a patroller is not its spawn.
+    const live = [];
+    for (const definition of models.definitions) {
+      const entity = nf.monsters.entityFor(definition.id);
+      if (!entity) continue;
+      const p = entity.getPosition();
+      live.push({ id: definition.id, d: Math.round(Math.hypot(p.x - cam.x, p.z - cam.z) * 100) / 100, loaded: models.isModelLoaded(definition.id) });
+    }
+    live.sort((a, b) => a.d - b.d);
+    return { placed: placed.slice(0, 3), live: live.slice(0, 3), radius };
   };
   const settleStart = Date.now();
-  let creature = [];
+  let censusNow = null;
   let gaveUp = false;
   for (;;) {
-    creature = await page.evaluate(census);
-    if (creature.length) break;
+    censusNow = await page.evaluate(census, RADIUS);
+    const near = censusNow.placed.filter((c) => c.d <= censusNow.radius);
+    if (near.length && near.every((c) => c.loaded)) break;
     if ((Date.now() - settleStart) / 1000 >= SETTLE_SECONDS) { gaveUp = true; break; }
     await new Promise((r) => setTimeout(r, 500));
   }
   const waited = Math.round((Date.now() - settleStart) / 100) / 10;
-  const who = creature.length ? creature.map((c) => `${c.path} @${c.d}m`).join(" | ") : "none within 8 m";
-  log(`${name} creature: ${who} (waited ${waited}s${gaveUp ? ", GAVE UP" : ""})`);
+  const near = censusNow.placed.filter((c) => c.d <= censusNow.radius);
+  const placedText = near.length
+    ? near.map((c) => `${c.id} @${c.d}m${c.inside ? " inside its territory" : ""} model ${c.loaded ? "loaded" : "NOT loaded"}`).join(" | ")
+    : `nothing placed within ${censusNow.radius} m`;
+  const liveText = censusNow.live.map((c) => `${c.id} @${c.d}m${c.loaded ? "" : " (no model)"}`).join(" | ") || "no creature entities";
+  log(`${name} placed: ${placedText} (waited ${waited}s${gaveUp ? ", GAVE UP" : ""})`);
+  log(`${name} live:   ${liveText}`);
   await new Promise((r) => setTimeout(r, 1400));
   for (let attempt = 1; attempt <= 3; attempt += 1) {
     try { await page.screenshot({ path: `${OUT}/${name}${SUFFIX}.png`, captureBeyondViewport: false }); break; }
