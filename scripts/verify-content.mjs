@@ -153,11 +153,15 @@ assert.ok(game.includes("c12.update(dt)") && game.includes("if (escaped) c12.kil
 assert.ok(game.includes("النداء رجع لوحده") && game.includes("الغرفة C-12 // السماعة"),
   "The C-12 relight line or the handset note is missing.");
 assert.ok(objectives.includes('title: "دوّر على فيوز المحطة"'), "Undercroft objective is missing.");
-// Seven objectives plus one conditional one. The conditional step is the exit gate's
+// Eight objectives plus one conditional one. The conditional step is the exit gate's
 // explanation: it exists only after the player has tried the door and been told about the lower
-// store, so the list is seven until it is eight and the counter never lies about how many are
+// store, so the list is eight until it is nine and the counter never lies about how many are
 // left. Exactly one step may be conditional, or the list has two ways to grow and no rule.
-assert.equal((objectives.match(/title: "/g) ?? []).length, 8, "Expected seven objectives plus the conditional lower-store step.");
+// The eighth is the control room's main breaker, which is a step of its own and not folded into
+// "power": it shares no flag with the corridor's three switches, so a player stuck there is
+// stuck on one thing and the chain says which.
+assert.equal((objectives.match(/title: "/g) ?? []).length, 9, "Expected eight objectives plus the conditional lower-store step.");
+assert.ok(objectives.includes('title: "اسحب القاطع في غرفة التحكم"'), "The breaker step is missing from the chain.");
 assert.equal((objectives.match(/conditional: "/g) ?? []).length, 1, "Exactly one objective may be conditional.");
 assert.ok(objectives.includes('conditional: "yassin"'), "The conditional objective must be the lower-store door.");
 

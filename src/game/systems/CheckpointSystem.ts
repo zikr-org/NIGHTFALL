@@ -11,6 +11,8 @@ export interface CheckpointState {
   powerRestored: boolean;
   doorOpen: boolean;
   hasGeneratorFuse?: boolean;
+  /** The main breaker in the control sublevel has been pulled. Optional: older saves predate it. */
+  breakerThrown?: boolean;
   substationOnline?: boolean;
   /** Lilian: whether she was met, and whether this run lost her. Optional so v1 saves stay valid. */
   companionMet?: boolean;
@@ -67,6 +69,7 @@ export class CheckpointSystem {
       powerRestored: state.powerRestored,
       doorOpen: state.doorOpen,
       hasGeneratorFuse: state.hasGeneratorFuse ?? false,
+      breakerThrown: state.breakerThrown ?? false,
       substationOnline: state.substationOnline ?? false,
       companionMet: state.companionMet ?? false,
       companionDead: state.companionDead ?? false
@@ -121,6 +124,7 @@ export class CheckpointSystem {
       typeof data.powerRestored === "boolean" &&
       typeof data.doorOpen === "boolean" &&
       (data.hasGeneratorFuse === undefined || typeof data.hasGeneratorFuse === "boolean") &&
+      (data.breakerThrown === undefined || typeof data.breakerThrown === "boolean") &&
       (data.substationOnline === undefined || typeof data.substationOnline === "boolean") &&
       (data.companionMet === undefined || typeof data.companionMet === "boolean") &&
       (data.companionDead === undefined || typeof data.companionDead === "boolean");

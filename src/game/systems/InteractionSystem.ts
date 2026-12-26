@@ -42,7 +42,8 @@ export type PickupId =
   | "garage-shutter"
   | "c12-panel"
   | "c12-handset"
-  | "yassin-carry";
+  | "yassin-carry"
+  | "control-breaker";
 
 export type InteractionKind = "pickup" | "interactive";
 export interface PickupTarget {

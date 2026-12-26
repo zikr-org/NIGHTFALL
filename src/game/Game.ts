@@ -160,6 +160,22 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   const yassinSeat = placeYassin(app, UNDERCROFT_FLOOR_Y);
   // The lift is an interaction like any other, so there is no new UI and no new key: the reticle
   // finds him in the room, the prompt says what the verb is, and pressing it is the whole of it.
+  // The main breaker, which until now was geometry with a name on it: the room's own comment
+  // describes pulling the lever with the warden walking his circuit round you, and nothing in the
+  // game could pull it. The panel is the level's own box, so the reticle ray meets the thing it is
+  // aimed at rather than an invisible point in front of it.
+  const breakerPanel = app.root.findByName("Control_BreakerPanel") as pc.Entity | null;
+  if (breakerPanel) {
+    level.pickups.push({
+      id: "control-breaker",
+      entity: breakerPanel,
+      prompt: "اسحب القاطع",
+      radius: 1.3,
+      kind: "interactive"
+    });
+  } else {
+    console.warn("[breaker] Control_BreakerPanel not found; the control room has no breaker to pull");
+  }
   level.pickups.push({
     id: "yassin-carry",
     entity: yassinSeat.anchor,
@@ -295,7 +311,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   let completedSteps = 0;
   let previousStalkerState: StalkerState = "dormant";
   let wasHidden = false;
-  const progress = { hasUtilityKey: false, batteriesCollected: 0, hasGeneratorFuse: false, substationOnline: false };
+  const progress = { hasUtilityKey: false, batteriesCollected: 0, hasGeneratorFuse: false, breakerThrown: false, substationOnline: false };
 
   const objectives = new ObjectiveSystem();
   const chapters = new ChapterSystem();
@@ -355,6 +371,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       powerRestored: securityPuzzle?.powerRestored ?? false,
       gateOpen: securityPuzzle?.doorOpen ?? false,
       generatorFuseFound: progress.hasGeneratorFuse,
+      breakerThrown: progress.breakerThrown,
       substationOnline: progress.substationOnline,
       escaped,
       yassinRequired,
@@ -737,6 +754,24 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
             warning.textContent = "الحفظ فشل — كمّل بحرص";
           }
         }
+      } else if (target.id === "control-breaker") {
+        // One throw, and it stays thrown: the panel is a step the chain reads, not a toggle.
+        if (!progress.breakerThrown) {
+          progress.breakerThrown = true;
+          const tip = app.root.findByName("Control_BreakerLever_Tip");
+          if (tip) {
+            const p = tip.getPosition();
+            tip.setPosition(p.x, p.y - 0.14, p.z);
+          }
+          soundscape.playCueAt("power", target.entity.getPosition());
+          atmosphere.triggerFlicker(0.9);
+          const warning = document.querySelector<HTMLElement>("#threat-warning");
+          if (warning) { warning.hidden = false; warning.textContent = "القاطع اتسحب — المحطة بقت تستجيب"; }
+          refreshProgressHud();
+        } else {
+          const warning = document.querySelector<HTMLElement>("#threat-warning");
+          if (warning) { warning.hidden = false; warning.textContent = "القاطع مسحوب خلاص"; }
+        }
       } else if (target.id === "yassin-carry") {
         liftYassin();
       } else if (target.id === "lower-store-door") {
@@ -795,6 +830,12 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
         } else if (!progress.hasGeneratorFuse) {
           const warning = document.querySelector<HTMLElement>("#threat-warning");
           if (warning) { warning.hidden = false; warning.textContent = "الفيوز مش موجود — دوّر في غرفة المولّد"; }
+        } else if (!progress.breakerThrown) {
+          // The step has a slot in the chain and a line of its own, so a player who walks past the
+          // control room is told what he has not done and where it is, instead of pressing a console
+          // that silently does nothing.
+          const warning = document.querySelector<HTMLElement>("#threat-warning");
+          if (warning) { warning.hidden = false; warning.textContent = "القاطع لسه مرفوع — اسحبه في غرفة التحكم"; }
         } else {
           progress.substationOnline = true;
           soundscape.playCueAt("power", target.entity.getPosition());
@@ -1056,6 +1097,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     powerRestored: securityPuzzle?.powerRestored ?? false,
     doorOpen: securityPuzzle?.doorOpen ?? false,
     hasGeneratorFuse: progress.hasGeneratorFuse,
+    breakerThrown: progress.breakerThrown,
     substationOnline: progress.substationOnline,
     // Met, not present and not dead: the walk-away death kills her before he ever sees her, so
     // deriving this from her state is how the ending came to tell him about someone he never met.
@@ -1068,6 +1110,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     progress.hasUtilityKey = savedRun.hasUtilityKey;
     progress.batteriesCollected = savedRun.batteriesCollected;
     progress.hasGeneratorFuse = savedRun.hasGeneratorFuse ?? false;
+    progress.breakerThrown = savedRun.breakerThrown ?? false;
     progress.substationOnline = savedRun.substationOnline ?? false;
     health.restoreHealth(savedRun.health);
     flashlight.restoreState(savedRun.flashlightOwned, savedRun.flashlightCharge);

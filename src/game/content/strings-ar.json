@@ -329,6 +329,18 @@
       ]
     },
     {
+      "text": "اسحب القاطع",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
+      "text": "اسحب القاطع في غرفة التحكم",
+      "where": [
+        "src/game/systems/ObjectiveSystem.ts"
+      ]
+    },
+    {
       "text": "اسكت نداء C-12",
       "where": [
         "src/game/scenes/GrayboxLevel.ts"
@@ -904,6 +916,24 @@
     },
     {
       "text": "الفيوز مش موجود — دوّر في غرفة المولّد",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
+      "text": "القاطع اتسحب — المحطة بقت تستجيب",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
+      "text": "القاطع لسه مرفوع — اسحبه في غرفة التحكم",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
+      "text": "القاطع مسحوب خلاص",
       "where": [
         "src/game/Game.ts"
       ]

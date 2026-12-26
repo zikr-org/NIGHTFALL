@@ -5,6 +5,8 @@ export interface ObjectiveState {
   powerRestored: boolean;
   gateOpen: boolean;
   generatorFuseFound: boolean;
+  /** The main breaker in the control sublevel has been pulled. */
+  breakerThrown: boolean;
   substationOnline: boolean;
   escaped: boolean;
   /** He has tried the exit and been told what is behind the lower-store door. */
@@ -30,6 +32,7 @@ const STEPS: ObjectiveStep[] = [
   { id: "power", title: "رجّع الدايره. أزرق، أحمر، أخضر" },
   { id: "gate", title: "افتح بوابة الأمن" },
   { id: "fuse", title: "دوّر على فيوز المحطة" },
+  { id: "breaker", title: "اسحب القاطع في غرفة التحكم" },
   { id: "substation", title: "شغّل المحطة في غرفة المولّد" },
   { id: "escape", title: "افتح باب الطوارئ" },
   { id: "yassin", title: "افتح باب المخزن التحتي. فيه راجل جواه", conditional: "yassin" }
@@ -51,6 +54,7 @@ export class ObjectiveSystem {
       power: state.powerRestored,
       gate: state.gateOpen,
       fuse: state.generatorFuseFound,
+      breaker: state.breakerThrown,
       substation: state.substationOnline,
       escape: state.escaped,
       yassin: state.yassinOpened
