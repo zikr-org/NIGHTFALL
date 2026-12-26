@@ -60,6 +60,14 @@ export interface PickupTarget {
    * without changing the flow for the other thirty-seven, which is the whole point of the flag.
    */
   auto?: boolean;
+  /**
+   * The action has been taken and cannot be taken again.
+   *
+   * A target that is done stops being a target: no prompt, no button, nothing to press. A prompt
+   * that survives its own action is the game telling the player to do something it has already
+   * recorded as done, which reads as a broken button rather than as a finished step.
+   */
+  done?: boolean;
 }
 
 /**
@@ -93,6 +101,16 @@ export class InteractionSystem {
   private readonly interactButton = document.querySelector<HTMLButtonElement>("#interact-action");
   private readonly collected = new Set<PickupTarget>();
   private currentPickup: PickupTarget | null = null;
+  /**
+   * When the last action fired, so one press cannot fire two.
+   *
+   * update() runs once per fixed step and a frame can contain several steps, so a press seen by
+   * wasPressed() in the first step was still true in the next one and the handler ran twice: on the
+   * breaker that produced a prompt telling the player to pull it and a band telling him it was
+   * already pulled, in the same frame. 200 ms is longer than any press a hand makes and shorter than
+   * any deliberate second press.
+   */
+  private lastActionAt = 0;
   private pendingInteraction = false;
   private readonly handleInteract = (): void => { this.pendingInteraction = true; };
 
@@ -133,11 +151,13 @@ export class InteractionSystem {
   update(): void {
     this.currentPickup = this.findTarget();
     this.refreshPrompt();
-    const pressed = this.keyboard?.wasPressed(pc.KEY_E) ?? false;
+    const now = performance.now();
+    const pressed = (this.keyboard?.wasPressed(pc.KEY_E) ?? false) && now - this.lastActionAt > 200;
     // A target marked auto is read the moment it is under the reticle and in reach - no press.
     const shouldInteract = pressed || this.pendingInteraction || Boolean(this.currentPickup?.auto);
     this.pendingInteraction = false;
     if (shouldInteract && this.currentPickup) {
+      this.lastActionAt = now;
       const target = this.currentPickup;
       if ((target.kind ?? "pickup") === "pickup") {
         this.collected.add(target);
@@ -166,7 +186,7 @@ export class InteractionSystem {
     let bestScore = Number.POSITIVE_INFINITY;
 
     for (const target of this.pickups) {
-      if (this.collected.has(target) || !target.entity.enabled) continue;
+      if (this.collected.has(target) || target.done || !target.entity.enabled) continue;
 
       const targetPosition = target.entity.getPosition();
       const playerDistance = targetPosition.distance(playerPosition);

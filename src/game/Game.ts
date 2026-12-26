@@ -165,14 +165,16 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   // game could pull it. The panel is the level's own box, so the reticle ray meets the thing it is
   // aimed at rather than an invisible point in front of it.
   const breakerPanel = app.root.findByName("Control_BreakerPanel") as pc.Entity | null;
+  let breakerTarget: import("./systems/InteractionSystem").PickupTarget | null = null;
   if (breakerPanel) {
-    level.pickups.push({
+    breakerTarget = {
       id: "control-breaker",
       entity: breakerPanel,
       prompt: "اسحب القاطع",
       radius: 1.3,
       kind: "interactive"
-    });
+    };
+    level.pickups.push(breakerTarget);
   } else {
     console.warn("[breaker] Control_BreakerPanel not found; the control room has no breaker to pull");
   }
@@ -763,6 +765,8 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
             const p = tip.getPosition();
             tip.setPosition(p.x, p.y - 0.14, p.z);
           }
+          // Done, so the prompt stops offering a step that is behind him.
+          if (breakerTarget) breakerTarget.done = true;
           soundscape.playCueAt("power", target.entity.getPosition());
           atmosphere.triggerFlicker(0.9);
           const warning = document.querySelector<HTMLElement>("#threat-warning");
