@@ -174,7 +174,12 @@ export class AudioEngine {
     if (ctx.state !== "running") return false;
     if (!this.unlockedValue) {
       this.unlockedValue = true;
-      this.applyMasterGain(0.35);
+      // 0.35 here and 1 in the mute toggle were two answers to the same question, and the
+      // player could hear the disagreement: the mix arrived 9.1 dB quieter than the one they
+      // got after touching mute once. Measured, the limiter never took more than 0.33 dB at
+      // this level, so the quiet start was not protecting anything - it was just a value set
+      // once. Both paths now apply the full master.
+      this.applyMasterGain(1);
       this.emit();
     }
     return true;
