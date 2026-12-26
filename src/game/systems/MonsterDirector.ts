@@ -551,9 +551,35 @@ export class MonsterDirector {
    * in the retreat state, which refuses to walk a creature to a floor it cannot reach.
    */
   private leashPosition(entry: MonsterRuntime, position: pc.Vec3): number {
-    const dx = position.x - entry.definition.spawn.x;
-    const dz = position.z - entry.definition.spawn.z;
-    return Math.hypot(dx, dz);
+    // A route is a territory, so a routed creature is leashed to its round rather than to the point
+    // it started on. Measured from spawn, a leash of 9 m made every route longer than 9 m a lie: the
+    // presence owns 28 m of ward corridor, and with a round she walked it, noticed a player at 11 m,
+    // entered hunt, and was turned round by the leash at 15 m from her own spawn - so she oscillated
+    // between z -12.6 and z +2.2 and never pressed an approach. The six creatures with no route are
+    // unchanged: with an empty route this is exactly the spawn distance it always was.
+    const route = entry.route;
+    if (route.length === 0) {
+      const dx = position.x - entry.definition.spawn.x;
+      const dz = position.z - entry.definition.spawn.z;
+      return Math.hypot(dx, dz);
+    }
+    // Nearest point on the polyline, not nearest waypoint: a leg between two corners is as much her
+    // round as the corners are, and on the warden's 7 m circuit the legs are most of it.
+    let nearest = Infinity;
+    for (let i = 0; i < route.length; i += 1) {
+      const a = route[i];
+      const b = route[(i + 1) % route.length];
+      const abx = b.x - a.x;
+      const abz = b.z - a.z;
+      const lengthSq = abx * abx + abz * abz;
+      const t = lengthSq > 0
+        ? Math.max(0, Math.min(1, ((position.x - a.x) * abx + (position.z - a.z) * abz) / lengthSq))
+        : 0;
+      const px = a.x + abx * t;
+      const pz = a.z + abz * t;
+      nearest = Math.min(nearest, Math.hypot(position.x - px, position.z - pz));
+    }
+    return nearest;
   }
 
   private advance(entry: MonsterRuntime, target: pc.Vec3, speed: number, dt: number): void {
