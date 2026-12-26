@@ -1326,6 +1326,30 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   // Sprint 08: hospital visual pass — wall rails, conduits, bed details and workstation clutter.
   const rail = material(new pc.Color(0.24, 0.29, 0.31), 0.45);
   const porcelain = material(new pc.Color(0.62, 0.65, 0.62), 0.38);
+
+  // The drug cart. The night-shift log says «عربة الأدوية في محطة التمريض كانت مرتبة» and the room
+  // had no cart, so the document named something the player stands in the room and cannot see. It
+  // is also the object that makes a station read as worked-in rather than furnished: a trolley with
+  // a round's worth of kit on it. Two shelves and castors, and on the top shelf a tray, three
+  // bottles, a box and a dish, every piece 200 mm or more so it survives 480x270 at four metres.
+  // Standing between the desk and the counter on the station side, clear of the nurse's idle spot at
+  // (4.0, 0.85), clear of the cabinet, and off the line a player walks in on from the door.
+  addBox(app, "Station_DrugCart_Top", new pc.Vec3(6.2, 0.86, 1.3), new pc.Vec3(0.5, 0.03, 0.4), porcelain);
+  addBox(app, "Station_DrugCart_Low", new pc.Vec3(6.2, 0.45, 1.3), new pc.Vec3(0.5, 0.03, 0.4), porcelain);
+  for (const dx of [-0.22, 0.22]) {
+    for (const dz of [-0.17, 0.17]) {
+      addBox(app, `Station_DrugCart_Post_${dx}_${dz}`, new pc.Vec3(6.2 + dx, 0.45, 1.3 + dz), new pc.Vec3(0.03, 0.9, 0.03), porcelain);
+      addBox(app, `Station_DrugCart_Castor_${dx}_${dz}`, new pc.Vec3(6.2 + dx, 0.04, 1.3 + dz), new pc.Vec3(0.06, 0.08, 0.06), frame);
+    }
+  }
+  addBox(app, "Station_DrugCart_Tray", new pc.Vec3(6.15, 0.9, 1.3), new pc.Vec3(0.34, 0.03, 0.26), porcelain);
+  for (const [i, dz] of [-0.09, 0, 0.09].entries()) {
+    addBox(app, `Station_DrugCart_Bottle_${i}`, new pc.Vec3(6.02, 1.02, 1.3 + dz), new pc.Vec3(0.09, 0.24, 0.09), porcelain);
+  }
+  addBox(app, "Station_DrugCart_Box", new pc.Vec3(6.36, 0.98, 1.28), new pc.Vec3(0.22, 0.16, 0.18), desk);
+  addBox(app, "Station_DrugCart_Dish", new pc.Vec3(6.36, 0.93, 1.42), new pc.Vec3(0.2, 0.05, 0.14), porcelain);
+  addBox(app, "Station_DrugCart_Body", new pc.Vec3(6.2, 0.45, 1.3), new pc.Vec3(0.5, 0.9, 0.4), trim, colliders).enabled = false;
+
   addBox(app, "Corridor_Handrail_Left", new pc.Vec3(-corridorWallX + 0.2, 0.92, 0), new pc.Vec3(0.12, 0.1, 28), rail);
   addBox(app, "Corridor_Handrail_Right", new pc.Vec3(corridorWallX - 0.2, 0.92, 0), new pc.Vec3(0.12, 0.1, 28), rail);
   addBox(app, "Corridor_Ceiling_Conduit", new pc.Vec3(-1.35, 3.08, 0), new pc.Vec3(0.1, 0.1, 29), rail);

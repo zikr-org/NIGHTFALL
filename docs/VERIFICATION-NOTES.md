@@ -1,3 +1,15 @@
+## An instrument states where it was looking
+
+Three instruments failed in one day for the same reason and none of them was wrong about what it saw:
+
+- a capture that did not contain its subject (the pose was 0.7 m inside the doorway, facing out);
+- a frame judged at a distance the creature had not loaded at;
+- a scene-graph dump taken from outside the 26 m load radius that reported "model absent" as a fact.
+
+The rule: **a capture states the subject's projected screen rect; a dump states the player's distance to
+the subject; a frame judged against a load-dependent object states that the object was loaded. If the
+instrument does not say where it was looking, the reading is not evidence.**
+
 ## Before any rule: ask what the instrument would have to be able to do
 
 Six readings went wrong in one evening and not one of them was a wrong idea. Every one was a number
@@ -762,3 +774,35 @@ Nothing is being re-opened wholesale for this. The rule is: a row decided before
 the next time its room or model is touched for another reason, at the new size, rather than inherited.
 A row that survives the extra pixels stays; a row that was only true because the pixels were not there
 does not.
+
+## Colour, roughness and specular: what a material property means here
+
+Three facts that are cheap to write down and expensive to rediscover. Anyone who reads a
+`StandardMaterial` property out of the running scene and compares it to the number in the glb
+will "find" a gamma bug that is not there, and anyone who reads `gloss` as roughness will
+"find" an inversion that is not there either. Both were found and killed in one afternoon.
+
+1. **`baseColorFactor` is linear on the wire, and `material.diffuse` is sRGB in memory.**
+   The engine's glTF importer does `material.diffuse.set(r, g, b).gamma()`, and its exporter does
+   `baseColor.clone().linear()` to write the factor back. So a factor of 0.0176 in the file is
+   0.1412 on the material, and that is correct: the shader decodes it again when it shades.
+   Measured example: Hair_gen, authored 0.0176/0.0103/0.0070, reads 0.1412/0.1020/0.0784 live.
+   Do not "correct" it - doing so darkens every untextured surface in the game by up to eight times.
+
+2. **`gloss` holds roughness, and `glossInvert` is what makes that correct.** The importer sets
+   `material.gloss = pbrData.roughnessFactor` and `material.glossInvert = true`. The shader chunk
+   `getGlossiness()` starts at 1.0, multiplies by `material_gloss`, and then, under
+   `STD_GLOSS_INVERT`, does `dGlossiness = 1.0 - dGlossiness`. An authored roughness of 0.72
+   therefore shades at glossiness 0.28, which is the roughness the file asked for. Not an inversion.
+
+3. **The importer sets `material.specular` to white on every glTF material.** A surface with no
+   specular extension therefore gets a full white specular term. Where a surface reads as a broad
+   grey wash rather than a highlight - dark hair in a corridor is the measured case - that default is
+   the first thing to look at, and overriding it per material is a deliberate art choice rather than
+   a correction.
+
+A fourth, for anyone reading a creature's colour: the monster path multiplies every authored
+material by `0.95 * definition.tone`, and four of the seven roster tones put that multiplier above
+1.0 (presence 1.282, patient 1.235, zombie 1.330, warden 1.615). Above white the albedo map clips
+and the surface flattens, so a creature that reads as a slab may be reading that way because of the
+tone, not because of its texture.
