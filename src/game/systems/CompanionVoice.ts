@@ -49,7 +49,7 @@ const LINES: Record<CompanionLineId, CompanionLine> = {
     english: "I'm behind you."
   },
   light: {
-    arabic: "هشيل النور… خلي عينك على الممر.",
+    arabic: "هفضل قدامك… خلي نورك على الممر.",
     english: "I'll take the light… keep your eyes on the corridor."
   },
   leave: {

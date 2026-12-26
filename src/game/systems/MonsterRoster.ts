@@ -192,7 +192,7 @@ export const STALKER: MonsterDefinition = {
     trait: "patrol",
     behavior: { awakenRadius: 22, noticeRadius: 13, noticeCone: 180, huntRadius: 9, scareRadius: 1.7, resetRadius: 11 },
     threatLine: "الوحش شافك، اجري!",
-    scareLine: "بقى فوقك."
+    scareLine: "وقف قصادي. سمعت نفسه."
 };
 
 /** The five creatures the director roams through the level. The stalker is not one. */
@@ -251,7 +251,7 @@ export const MONSTERS: MonsterDefinition[] = [
     senses: "floor",
     behavior: { awakenRadius: 16, noticeRadius: 9, noticeCone: 180, huntRadius: 6.5, scareRadius: 1.3, resetRadius: 8 },
     threatLine: "في حاجة واطية جاية في الممر",
-    scareLine: "زحف على رجلك."
+    scareLine: "زحف لحد رجليّا ووقف."
   },
   {
     id: "presence",
@@ -321,8 +321,8 @@ export const MONSTERS: MonsterDefinition[] = [
     },
     trait: "patrol",
     behavior: { awakenRadius: 15, noticeRadius: 10, noticeCone: 70, huntRadius: 7, scareRadius: 1.5, resetRadius: 8 },
-    threatLine: "الممرضة بتلف على الغرف",
-    scareLine: "كانت واقفة ساكنة طول الوقت."
+    threatLine: "سمعت كعبين في العنبر.",
+    scareLine: "بصتلي ووقفت. الكعب فضل بيرن."
   },
   {
     id: "patient",
@@ -396,8 +396,8 @@ export const MONSTERS: MonsterDefinition[] = [
     // at the light, and it does not lose interest while it can see one.
     trait: "lure",
     behavior: { awakenRadius: 20, noticeRadius: 14, noticeCone: 110, huntRadius: 10, scareRadius: 2.0, resetRadius: 12 },
-    threatLine: "الغفير ساب المحطة",
-    scareLine: "حطّ إيده في الباب."
+    threatLine: "الغفير سمعك.",
+    scareLine: "وقف، والأرض لسه بترن."
   },
   {
     id: "zombie",
