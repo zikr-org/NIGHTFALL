@@ -1041,7 +1041,12 @@ function dressFloor(app: pc.Application, level: GrayboxScene, surface: Surface):
       normals.push(0, 1, 0);
       uvs.push(x / tile, z / tile);
       const shade = Math.min(1, Math.max(0, dirt(x, z) * (0.86 + 0.26 * drift(x, z)) * (1 + 0.10 * worn(x, z))));
-      colors.push(shade, shade, shade);
+      // Four components, not three: Mesh.setColors defaults to RGBA, and a three-component
+      // array handed to a four-component stream is read as three quarters of the vertices, which
+      // is the "COLOR has 120 vertices, which does not match already set streams with 160"
+      // assert. It also misaligned every shade on the floor by a third of a vertex and left the
+      // last quarter of the grid reading past the end of the array.
+      colors.push(shade, shade, shade, 1);
     }
   }
   for (let row = 0; row < rows; row += 1) {

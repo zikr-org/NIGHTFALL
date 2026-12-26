@@ -843,3 +843,22 @@ capture, not FAST, so the table stands. Any judgement ever made from a FAST fram
 still, two frames two seconds apart differ on 2.4% of pixels, all inside the creature's projected rect -
 legs together and arms in on one, a stride with the arm swung out on the other. Animation is live in a
 frozen capture, and the legibility verdicts were made against a live pose.)
+
+So before believing a frame, check its mtime. A capture that fails silently leaves the previous frame
+at that path, and a stale frame is indistinguishable from a new one - which is how three runs compared
+the same 11:03 PNG and nearly reported a creature as missing after a change that had never touched it.
+
+### Correction, 26 Dec: a hide test on a loaded creature does work
+
+The section above says the placeholder primitives are batched at build time and do not follow their
+entity, on the strength of a hide test and a move test that each changed a frame by 0.0 luma, byte
+identical. That is the signature of the black readback path, and the rule does not survive a
+measurement: with the nurse's model loaded, at the station ward door pose, moving `Monster_nurse` 60 m
+up changes 4,376 of 129,600 pixels (3.4%, max 28 levels) and every changed pixel sits inside her own
+rect, x 349-417. The primitive follows the entity. A 0.0 result from a hide test is either a black
+frame or a creature that was never in the frame; it is not evidence that the primitive is batched.
+Keep the tests, and check the frame's mtime first.
+
+A live dump at 91f94a3 settles the same question from the other side: of 24 creature render entities
+in the tree, every one has `batchGroupId` -1, and the two static groups hold 848 shell entities and 30
+dressing props, none of them a creature and none carrying a colour stream.
