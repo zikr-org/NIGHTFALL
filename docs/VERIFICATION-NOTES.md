@@ -806,3 +806,24 @@ material by `0.95 * definition.tone`, and four of the seven roster tones put tha
 1.0 (presence 1.282, patient 1.235, zombie 1.330, warden 1.615). Above white the albedo map clips
 and the surface flattens, so a creature that reads as a slab may be reading that way because of the
 tone, not because of its texture.
+
+## A corrupt object can be HEAD's own tree, and git will not tell you
+
+26 Dec. A failed `git add` left a corrupt loose object. The object git named was HEAD's tree itself, which
+means the commit existed and had been pushed, `git log` worked, `git status` reported a clean tree - and
+`git add` of the file I was trying to commit failed with an inflate error that scrolled past. The result:
+a working-tree change that source control did not have, and a build that read it. That is the silent
+divergence this file exists to catch, produced by git rather than by a lane.
+
+The second half is the part that makes it worse: deleting the objects git calls corrupt can delete HEAD's
+tree. It did here, and then `git log` still worked while `git show` said "bad tree object HEAD".
+
+What to do, in this order:
+1. `git fsck --connectivity-only` to characterise, and read what it names before touching anything.
+2. Restore from a fresh clone rather than deleting: clone the remote head into /tmp (depth 1, 14 s here),
+   then copy the clone's `.git/objects/pack/*` into the damaged repo's pack directory. That restored the
+   missing tree with no history risk.
+3. Then confirm, in one line each: `git cat-file -p HEAD^{tree}` succeeds, `git fsck` reports no corrupt or
+   missing objects, `git status` is clean, and HEAD equals the remote head.
+
+A build from a tree git cannot read is not evidence of what shipped.
