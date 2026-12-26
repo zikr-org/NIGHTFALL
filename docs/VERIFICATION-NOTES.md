@@ -908,3 +908,46 @@ This is the fifth instrument fault of the day and the same shape as the other fo
 answered a slightly different question than the one asked, and the answer looked like an answer. The
 others: a capture that did not contain its subject; a dump taken outside the 26 m load radius; a black
 readback read as darkness; a census that counted meshes while claiming to count creatures.
+
+### A census that looks for mesh names only sees the rigs it knows (26 Dec)
+
+The harness found creatures by looking for meshes named `Human.*`. Six of the seven are on that rig:
+stalker (`Human.male_casualsuit01`, `Human.short04`), crawler (`Human.male_casualsuit05`), presence
+(`Human.female_elegantsuit01`, `Human.long01`), nurse (`Human.female_casualsuit02`), patient
+(`Human.short01`, `gown`), warden (`Human.male_worksuit01`) - each with `Human.001` and `Human.shoes05`.
+
+The zombie is not. `zombie.glb` holds 73 nodes in 8 roots named `Zombie_Reference`, `Zombie_Hips`,
+`Zombie_LeftLeg` ... and `sborka_pod_uv_sdelannaya_*`, with zero `Human.*` nodes. It is also the only
+creature that is not a MakeHuman/MPFB2 body: `public/models/licences/register-r4.csv` records it as
+owner-supplied, author unnamed, no source URL, and the glb carries no author or licence string - only
+`"generator": "glTF-Transform v4.5.1"`.
+
+So the census reported the garage EMPTY three times while the zombie was loaded, enabled and standing
+at his roster spawn (-9, -3.2, -23.9), and that row came within one step of being written as "no
+creature here".
+
+Blast radius, stated plainly: one instrument was blind in one room. The table is not in doubt - every
+other row was shot with a census that could see its creature, and the garage row was re-shot from the
+zombie's proven spawn. "One instrument was blind in one room" and "the table is unreliable" are
+different statements, and only the first is true.
+
+Find a creature by identity instead: the entity is `Monster_<id>`, whether it is drawn is whether that
+entity has enabled render descendants, and where it stands is that entity's own position. That works
+for any rig. Two traps in the fix: this PlayCanvas build has no `getWorldPosition` on GraphNode, and
+`GraphNode.forEach` already visits every descendant, so recursing inside the callback lists each
+creature once per ancestor.
+
+### The room table as of 26 Dec: today's rows are the table
+
+Station ward and garage reproduce to the decimal (24.3/42.8 and 16.7/45.0; 25.1/15.0 and 22.8/16.4).
+Laundry's mean reproduces (22.1 and 18.0 then, 21.9 and 17.9 now) but its dark share does not (39.7%
+and 40.6% then, 29.5% and 30.4% now) because the pose changed, so the old dark share is unreproduced
+rather than deleted. The patient row does not reproduce at all (24.8/29.8 and 19.7/31.8 then;
+32.8/16.3 and 29.7/18.3 now) and is superseded by the row that carries a rect. Superseded rows stay
+in the file, marked superseded: a row that was replaced is information, a row that vanished is not.
+
+### The corridor torch-on row is unfinished because one creature is untextured
+
+The presence's suit, hair and shoes have no diffuse map bound and her glb carries two images, so there
+is nothing to bind; the fix is authoring maps, which is asset work. The row is parked behind the
+creature preload and the stalker, and its state is unfinished, not forgotten.
