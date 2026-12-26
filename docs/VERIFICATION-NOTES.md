@@ -694,3 +694,24 @@ ceiling or a wall, which is not judged by eye, so they stay at 480x270 (`GATE_VI
 one command's budget. Anything a person looks at uses `CAPTURE_VIEWPORT`, 873x393. A gate that only just
 fits its budget fails intermittently the next time anything gets slower, and an intermittent geometry
 gate is worse than no gate.
+
+## A delivered model file is checked against the CURRENT tree md5, not its ancestor
+
+The survivor is the most-seen object in the game and its md5 is a value a later lane can silently undo.
+It has already happened twice in one morning: two model files arrived built on pre-rename ancestors, and
+the only thing that caught them was byte surgery done by hand after the fact.
+
+So the rule, and it is a rule rather than a note: before a delivered model file is applied, hash the file
+in the tree. If the delivered file's ancestor is not that hash, it goes back to the lane. It does not go
+through surgery here, and it does not get three-way merged - a model whose ancestry is not the current
+tree is a model nobody can describe.
+
+Current bases, taken at the head named beside them:
+
+  public/models/nf_survivor_arberry.glb  c8db6553acc17ced974491eeb8d348ce  3,580,116 B  (fe0588c, hair final)
+  replaced 2fbc27eefff13dc89806e368d61e85f7  2,891,756 B  (the pre-hair survivor)
+
+The hair build is a straight file replacement, not a patch: nodes and skin byte-identical to its
+ancestor, 13 materials with none added, the 56-joint skin and all 13 animations unchanged. Changed: the
+hair primitive's vertex positions, recomputed normals, COLOR_0 removed, and a second primitive on the
+hair mesh (the scalp shell, 496 verts, 792 tris). Hair_gen roughness stays 0.72.
