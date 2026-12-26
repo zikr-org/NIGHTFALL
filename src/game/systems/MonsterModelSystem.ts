@@ -412,6 +412,23 @@ export class MonsterModelSystem {
   private applyMaterial(model: pc.Entity, container: pc.ContainerResource, definition: MonsterDefinition): void {
     const instances = this.collectInstances(model);
 
+    // THE WARDEN'S HOOD IS OFF, AND THE HEAD UNDER IT READS.
+    //
+    // NF_Hood is a 32 cm cap over the crown, not a hood over the head: it spans y 1.815 to 2.352
+    // against a body that tops out at 2.303, which is why his face shows below its rim. Its diffuse
+    // map is 768x768 with a mean of 9.1/7.4/6.4 out of 255 and a brightest texel of 25 - twenty-five
+    // levels of range in the entire image - and at 8x it is soft blotches with no weave, seam or
+    // crease. Lifting it the 12 to 19 times needed to reach a readable albedo gives a mottled brown
+    // cap with nothing in it, which was measured and rejected. Hidden, the head underneath reads as
+    // a pale skull with hair and a face against the worksuit collar, which is a thing the player can
+    // be afraid of; a black box where a head should be is not.
+    //
+    // Hidden rather than deleted on purpose: the mesh stays in the file, so a proper hood can replace
+    // a hidden surface without re-importing and re-hashing the glb.
+    for (const instance of instances) {
+      if (instance.material && instance.material.name === "NF_Hood") instance.visible = false;
+    }
+
     // A model dropped in from an asset store arrives with its own PBR set - albedo, normal,
     // roughness and metalness, often an emissive. Replacing that with a flat tint is what makes
     // a downloaded creature look worse than the generated one, so the authored materials are
