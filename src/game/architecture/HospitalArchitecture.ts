@@ -1156,7 +1156,13 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
     // The ward door carries no doorway label: its room code is a plate at 2.62 on the corridor
     // face, added below. A ward letter and a room code on one frame would be two names for one
     // room, and this door is the one the ending leans on.
-    labels: { 1: ["مخزن البياض"] }
+    //
+    // It said «مخزن البياض» - the linen store's name - on the nurses' station's own door, so the
+    // corridor told the player a lie about the room behind it. The linen store is the undercroft at
+    // z -29.4 where Lilian waits and it has its own geometry. A function plate, not a letter: the
+    // ward letters A and B belong to the left wall and C-12 is a code on the right, so a third
+    // letter on one room of an already-named side is how the wrong name happened.
+    labels: { 1: ["محطة التمريض"] }
   });
 
   // The end walls the player sees down the corridor.
