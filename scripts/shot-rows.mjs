@@ -46,16 +46,21 @@ const browser = await launchGuarded({
 const page = await browser.newPage();
 page.on("pageerror", (e) => log(`PAGEERROR ${e.message}`));
 page.on("console", (m) => log(`C_${m.type().toUpperCase()} ${m.text()}`));
-await page.setViewport({ width: 480, height: 270, deviceScaleFactor: 1 });
+await page.setViewport({ width: 873, height: 393, deviceScaleFactor: 1 });
 await page.setCacheEnabled(false);
 await page.goto(`http://localhost:${PORT}/?rows=${Date.now()}`, { waitUntil: "domcontentloaded", timeout: 120000 });
 
-let ready = false;
-for (let i = 0; i < 90; i += 1) {
-  const s = await page.evaluate(() => ({ h: Boolean(window.__nightfall), m: Boolean(window.__nightfall && window.__nightfall.monsters) }));
-  if (s.h && s.m) { ready = true; break; }
-  await new Promise((r) => setTimeout(r, 1000));
-}
+// ONE round trip, polled inside the page. Every page.evaluate here queues behind a software render
+// loop that draws 1.5x the pixels since the render cap went in, so a Node-side poll of one evaluate
+// per second was 90 round trips a row before the first frame was even taken.
+const ready = await page.evaluate(async (limitSeconds) => {
+  const start = Date.now();
+  for (;;) {
+    if (window.__nightfall && window.__nightfall.monsters) return true;
+    if ((Date.now() - start) / 1000 >= limitSeconds) return false;
+    await new Promise((r) => setTimeout(r, 500));
+  }
+}, 120);
 if (!ready) { log("NOT READY"); await browser.close(); process.exit(2); }
 
 await page.evaluate(() => {
@@ -155,17 +160,47 @@ for (const [name, p, c, yaw, pitch] of WANT) {
     live.sort((a, b) => a.d - b.d);
     return { placed: placed.slice(0, 3), live: live.slice(0, 3), radius };
   };
-  const settleStart = Date.now();
-  let censusNow = null;
-  let gaveUp = false;
-  for (;;) {
-    censusNow = await page.evaluate(census, RADIUS);
-    const near = censusNow.placed.filter((c) => c.d <= censusNow.radius);
-    if (near.length && near.every((c) => c.loaded)) break;
-    if ((Date.now() - settleStart) / 1000 >= SETTLE_SECONDS) { gaveUp = true; break; }
-    await new Promise((r) => setTimeout(r, 500));
-  }
-  const waited = Math.round((Date.now() - settleStart) / 100) / 10;
+  const settled = await page.evaluate(async ({ radius, seconds }) => {
+    const nf = window.__nightfall;
+    const cam = nf.camera.getPosition();
+    const models = nf.monsters.models;
+    const census = (r) => {
+      const placed = [];
+      for (const definition of models.definitions) {
+        const spawn = definition.spawn;
+        const d = Math.hypot(spawn.x - cam.x, spawn.z - cam.z);
+        const territory = definition.territory;
+        const inside = !!territory
+          && cam.x >= territory.minX && cam.x <= territory.maxX
+          && cam.z >= territory.minZ && cam.z <= territory.maxZ;
+        placed.push({ id: definition.id, d: Math.round(d * 100) / 100, inside, loaded: models.isModelLoaded(definition.id) });
+      }
+      placed.sort((a, b) => a.d - b.d);
+      const live = [];
+      for (const definition of models.definitions) {
+        const entity = nf.monsters.entityFor(definition.id);
+        if (!entity) continue;
+        const q = entity.getPosition();
+        live.push({ id: definition.id, d: Math.round(Math.hypot(q.x - cam.x, q.z - cam.z) * 100) / 100, loaded: models.isModelLoaded(definition.id) });
+      }
+      live.sort((a, b) => a.d - b.d);
+      return { placed: placed.slice(0, 3), live: live.slice(0, 3), radius: r };
+    };
+    const start = Date.now();
+    let now = census(radius);
+    let gaveUp = false;
+    for (;;) {
+      const near = now.placed.filter((c) => c.d <= now.radius);
+      if (near.length && near.every((c) => c.loaded)) break;
+      if ((Date.now() - start) / 1000 >= seconds) { gaveUp = true; break; }
+      await new Promise((r) => setTimeout(r, 500));
+      now = census(radius);
+    }
+    return { censusNow: now, waited: Math.round((Date.now() - start) / 100) / 10, gaveUp };
+  }, { radius: RADIUS, seconds: SETTLE_SECONDS });
+  const censusNow = settled.censusNow;
+  const waited = settled.waited;
+  const gaveUp = settled.gaveUp;
   const near = censusNow.placed.filter((c) => c.d <= censusNow.radius);
   const placedText = near.length
     ? near.map((c) => `${c.id} @${c.d}m${c.inside ? " inside its territory" : ""} model ${c.loaded ? "loaded" : "NOT loaded"}`).join(" | ")
