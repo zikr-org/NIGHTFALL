@@ -439,11 +439,13 @@ export const MONSTERS: MonsterDefinition[] = [
       scareClip: "atack1",
       clipSpeedReference: 1.0,
       // His walk clip is 2.467 s at authored speed and he plays it at 0.8x, so one cycle in
-      // play is 3.083 s. 1.1 s was set once and never checked against his own clip: measured,
-      // his sound fired 2.8 times per cycle while the other six sit between 0.86 and 1.78 of
-      // theirs. His sound now follows his legs. He is the only creature in the roster whose
-      // clipSpeedReference is not his patrolSpeed, which is how the gap appeared.
-      footfallInterval: 3.083,
+      // play is 3.083 s. Counted off the rig by forward kinematics, each foot reaches its
+      // lowest point exactly once in that cycle: it is a two-step walk, not a single step, so
+      // one sound per step is 1.542 s. At 0.8 m/s that is a footstep every 1.23 m, which is a
+      // shamble a player can track by ear. The old 1.1 s was set once and never checked: it
+      // fired 2.8 times per cycle. He is the only creature whose clipSpeedReference is not his
+      // patrolSpeed, which is how the gap appeared.
+      footfallInterval: 1.542,
       turnRate: 1.5, acceleration: 2.4, bodyRoll: 7, bodyPitch: 6, bob: 0.03, bobRate: 1.2, sway: 0.04
     },
     trait: "relentless",
