@@ -89,6 +89,21 @@ export interface MonsterDefinition {
   signature: string;
   /** One line for the docs and the report. */
   movement: string;
+  /**
+   * Where this creature sits on the chapter's intended path.
+   *
+   * The number is the index of the objective that first takes the player into the creature's room,
+   * in ObjectiveSystem.ts's chain order, and each entry names that objective id beside it. The
+   * preload queue follows this and not distance from the spawn point: nearest-first is the wrong
+   * key, because the player does not visit the level in distance order. He beelines the objectives,
+   * and the warden in the control room - the far end of the building - is in front of him while the
+   * laundry at the near end is still untouched.
+   *
+   * Objective ids and not their wording: "key" and "substation" survive a rewrite of the chain's
+   * prose, "the part where he finds the key" does not. Distance stays as the tie-break inside one
+   * step, so two creatures on the same leg load the nearer one first.
+   */
+  pathOrder: number;
   modelUrl: string;
   /** Spawn point in level space; y is the floor. */
   /**
@@ -152,6 +167,7 @@ export const STALKER: MonsterDefinition = {
     name: "الوحش",
     signature: "wet bare feet, one dragging behind the other, over a sub-bass breath",
     movement: "long slow stride, shoulders high, head tilted as if listening",
+    pathOrder: 3, // objective "gate"
     modelUrl: "/models/stalker.glb",
     spawn: { x: 0, z: -21.2 },
     yaw: 0,
@@ -186,6 +202,7 @@ export const MONSTERS: MonsterDefinition[] = [
     name: "الزاحف",
     signature: "nails clicking on tile, then a wet body dragging itself forward",
     movement: "low crawl on long arms, legs dragging, spine ridge first in the beam",
+    pathOrder: 4, // objective "fuse"
     modelUrl: "/models/crawler.glb",
     // -6.6 / -31 is clear but boxed in: measured 2.4 m of travel before an obstacle stopped
     // it, so the burst pattern never got room to read. -9.0 / -31 crosses the room
@@ -241,6 +258,7 @@ export const MONSTERS: MonsterDefinition[] = [
     name: "الحاضر",
     signature: "no footsteps at all, only a rising tone that beats against itself",
     movement: "glides, robe to the floor, arms hanging, never appears to take a step",
+    pathOrder: 2, // objective "power"
     modelUrl: "/models/presence.glb",
     // The far end of the ward corridor, which is where its document puts it: the player comes out
     // of a ward, it is already there, and it is closer every time he looks away. It used to stand
@@ -278,6 +296,7 @@ export const MONSTERS: MonsterDefinition[] = [
     name: "الممرضة",
     signature: "two heel clicks, a pause that lasts too long, two more",
     movement: "upright and starched, a step-hitch-step with a dead stop in the middle",
+    pathOrder: 1, // objective "key"
     modelUrl: "/models/nurse.glb",
     spawn: { x: 5.0, z: 1.5 },
     // The ward she works in, and not one metre of the corridor beyond its door. When her round
@@ -310,6 +329,7 @@ export const MONSTERS: MonsterDefinition[] = [
     name: "المريض",
     signature: "a shuffle with one foot dragging, and a moan that falls in pitch",
     movement: "hunched shamble, uneven four-beat, head lolling to one side",
+    pathOrder: 2, // objective "power"
     modelUrl: "/models/patient.glb",
     // Bed 2 in ward C, where his chart is (-6.9, -8.6). He used to stand in the ward at the other
     // end of the corridor, nineteen metres from the bed the documents put him in, so the chart
@@ -346,6 +366,7 @@ export const MONSTERS: MonsterDefinition[] = [
     name: "الغفير",
     signature: "a sub-bass thud, chain drag, and a horn that is not a voice",
     movement: "too upright and too wide, a heavy plant on every step, shoulders rolling",
+    pathOrder: 5, // objective "substation"
     modelUrl: "/models/warden.glb",
     // 9.1 / -45 sat inside a collider: measured 0 m of movement in all four directions.
     // 7.0 / -45 is the nearest clear point in the same room, measured at 2.98 m of travel.
@@ -383,6 +404,7 @@ export const MONSTERS: MonsterDefinition[] = [
     name: "الصاحي",
     signature: "a wet cough that starts before the body does, then a bare heel on tile",
     movement: "it gets up in stages, and every stage is a decision it has to make again",
+    pathOrder: 4, // objective "fuse"
     modelUrl: "/models/zombie.glb",
     // The garage, between the columns and the car. It used to stand in the undercroft corridor,
     // which made it a second thing on the walked route with nothing to explain it. The room it

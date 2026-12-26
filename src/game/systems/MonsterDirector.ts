@@ -54,6 +54,10 @@ export class MonsterDirector {
   private readonly models: MonsterModelSystem;
   private preloadOrder: string[] | null = null;
   private preloadIndex = 0;
+  /** When the first parse was kicked off, and when each creature's parse started. */
+  private preloadStartedAt: number | null = null;
+  private readonly preloadQueuedAt = new Map<string, number>();
+  private readonly preloadLanded = new Set<string>();
 
   /**
    * Apply every creature's posture offsets. Called from the prerender hook, not from update():
@@ -197,7 +201,7 @@ export class MonsterDirector {
    * corridor away from does not need its mesh until they are near it.
    */
   /**
-   * Preload the whole roster in the background, nearest first, one parse at a time.
+   * Preload the whole roster in the background, in chapter path order, one parse at a time.
    *
    * The level is smaller than the 26 m radius loadNearby uses, so "load what is near" was almost
    * always "load what is near right now": a player walked into a room and watched a grey capsule
@@ -213,20 +217,71 @@ export class MonsterDirector {
     if (!this.models.deferredCount) return;
     if (!this.preloadOrder) {
       const player = this.player.getPosition();
+      // Path order first, distance second. The queue is the chapter's intended route, not the
+      // straight line from where the player happens to be standing: he walks the objectives, so a
+      // creature on the far end of that route has to be ready before one he will not pass for
+      // another few minutes. Two creatures on the same leg still load the nearer one first.
       this.preloadOrder = this.runtime
         .map((entry) => {
           const p = entry.entity.getPosition();
-          return { id: entry.definition.id, d: Math.hypot(p.x - player.x, p.z - player.z) };
+          return {
+            id: entry.definition.id,
+            order: entry.definition.pathOrder,
+            d: Math.hypot(p.x - player.x, p.z - player.z),
+          };
         })
-        .sort((a, b) => a.d - b.d)
+        .sort((a, b) => a.order - b.order || a.d - b.d)
         .map((item) => item.id);
+      console.info(`[preload] queue ${this.preloadOrder.join(" -> ")}`);
     }
+    if (this.preloadStartedAt === null) this.preloadStartedAt = performance.now();
     const current = this.preloadOrder[this.preloadIndex];
     // Advance when the parse in flight has landed, or failed: a failed load that never advances
     // would hold the whole queue behind it for the rest of the run.
     if (current && (this.models.isModelLoaded(current) || this.models.hasFailed(current))) this.preloadIndex += 1;
     const next = this.preloadOrder[this.preloadIndex];
-    if (next && !this.models.isModelLoaded(next)) this.models.ensureLoaded(next);
+    if (next && !this.models.isModelLoaded(next)) {
+      if (!this.preloadQueuedAt.has(next)) this.preloadQueuedAt.set(next, performance.now());
+      this.models.ensureLoaded(next);
+    }
+    this.reportLanded();
+  }
+
+  /**
+   * Log when each creature's model is in, and when the last one lands.
+   *
+   * This is the measurement the phone has to produce, not this box: a software renderer's frame
+   * times say nothing about his device, but "elapsed from the first parse to all six ready" is a
+   * number the build can print on his hardware. Both anchors are logged - from its own parse
+   * starting, and from the first parse starting - and `performance.now()` is milliseconds since
+   * page load, so the final line can be compared against a boot timeline without guessing.
+   *
+   * A creature that failed to parse counts as landed: the queue must not wait on it, and a failure
+   * that is silently missing from the total would make the total a lie.
+   */
+  private reportLanded(): void {
+    const order = this.preloadOrder;
+    if (!order || this.preloadStartedAt === null) return;
+    for (const id of order) {
+      if (this.preloadLanded.has(id)) continue;
+      const ready = this.models.isModelLoaded(id);
+      const failed = this.models.hasFailed(id);
+      if (!ready && !failed) continue;
+      this.preloadLanded.add(id);
+      const now = performance.now();
+      const startedAt = this.preloadStartedAt;
+      const queuedAt = this.preloadQueuedAt.get(id) ?? startedAt;
+      console.info(
+        `[preload] ${id} ${failed ? "FAILED, stand-in kept" : "ready"}: ${Math.round(now - queuedAt)} ms from its parse starting, `
+        + `${Math.round(now - startedAt)} ms from the first parse (${this.preloadLanded.size}/${order.length})`
+      );
+      if (this.preloadLanded.size === order.length) {
+        console.info(
+          `[preload] all ${order.length} creatures settled at ${Math.round(now)} ms after page load, `
+          + `${Math.round(now - startedAt)} ms after the first parse began`
+        );
+      }
+    }
   }
 
   private loadNearby(): void {
