@@ -984,3 +984,30 @@ the last run's mess. Check `uptime` and the load average before blaming the buil
 went 77 s at 14:00 and 106 s at 19:26 on the same tree is the box degrading, not the code. On this
 2 GB box a load average above about 10 with kswapd0 busy means swap thrashing, and a 480x270 frame
 will not finish inside a 118 s command window however warm the cache is.
+
+### Name a frame after what it is, and after the run that made it
+
+26 Dec, and the example is the person who wrote the mtime rule above. A 1.8 m close-up of the presence
+was shot, inspected and cropped, and then a later run in the same session wrote its own frame to the
+same path (`row-corridor-on.png`) and the close-up was gone. The crops survived only because they had
+been saved under another name. The mtime rule catches a frame that did not update; it does not catch a
+frame that updated over something still needed.
+
+So a captured frame's filename carries what it is and which run made it, and a run never writes to a
+name that a previous run's evidence already occupies. A rule written by the person best placed to
+follow it slipped inside four hours, which is the argument for a mechanism rather than a habit.
+
+### The CDP capture path can hang; read the canvas in the app's own postrender hook
+
+26 Dec, on a box at load average 0.00 with 1.7 GB free: `Page.captureScreenshot` - the CDP surface
+capture behind every row of the environment table - stopped returning. It hung past 40 s a frame where
+it had taken 10-13 s that morning, and two runs were killed on it. It is not the game: the app's frame
+counter advanced and the scene was rendering.
+
+Working path: from inside the page, read `document.querySelector("canvas").toDataURL("image/png")` in a
+handler on the app's `postrender` event and write the PNG from the page. 18-23 s a frame, reliable, no
+compositor round trip. It lives in `scripts/pairs.mjs` behind `CANVAS_SHOT=1`.
+
+If a capture times out, check the box before concluding the game is broken - and note that slow is not
+the same as loaded: this box was running at twice its morning cost with a load average of 0.00, while a
+different box that could not produce a frame at all was thrashing at load 12.
