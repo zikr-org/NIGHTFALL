@@ -325,8 +325,10 @@ export const MONSTERS: MonsterDefinition[] = [
       patrolSpeed: 0.6,
       huntSpeed: 2.2,
       idleClip: "Idle",
-      moveClip: "Shamble",
-      huntClip: "Shamble",
+      // She shuffles her ward and limps when she comes for you - the limp is the tell, and at
+      // 480x270 it is carried by the knee and the pelvis rather than by the whole body.
+      moveClip: "Patient_Shuffle_Loop",
+      huntClip: "Patient_Limp_Loop",
       scareClip: "Attack",
       clipSpeedReference: 0.6,
       footfallInterval: 1.9,
