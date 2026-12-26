@@ -290,8 +290,15 @@ export class MonsterDirector {
       if (!inRoom && d >= 26) continue;
       if (!nearest || d < nearest.d) nearest = { id, d };
     }
-    if (nearest) return nearest.id;
-    for (const id of order) if (!this.preloadStarted.has(id)) return id;
+    if (nearest) {
+      console.info(`[preload] pick ${nearest.id}: ${Math.round(nearest.d)} m from the player, ahead of the route`);
+      return nearest.id;
+    }
+    for (const id of order) {
+      if (this.preloadStarted.has(id)) continue;
+      console.info(`[preload] pick ${id}: route order, nothing unloaded within 26 m of the player`);
+      return id;
+    }
     return null;
   }
 
@@ -381,9 +388,15 @@ export class MonsterDirector {
       const id = entry.definition.id;
       if (this.arrivalAt.has(id)) continue;
       const territory = entry.definition.territory;
-      if (!territory) continue;
-      if (player.x < territory.minX || player.x > territory.maxX) continue;
-      if (player.z < territory.minZ || player.z > territory.maxZ) continue;
+      const position = entry.entity.getPosition();
+      const near = Math.hypot(position.x - player.x, position.z - player.z) <= 26;
+      const inRoom = !!territory
+        && player.x >= territory.minX && player.x <= territory.maxX
+        && player.z >= territory.minZ && player.z <= territory.maxZ;
+      // Some creatures - the warden among them - have no territory: they own a room by where they
+      // stand, not by a footprint. For those, "arrived" is the same 26 m the proximity pick uses,
+      // so the arrival line exists for every creature and not only for the ones with a footprint.
+      if (!inRoom && !near) continue;
       this.arrivalAt.set(id, now);
       const ready = this.models.isModelLoaded(id);
       console.info(
