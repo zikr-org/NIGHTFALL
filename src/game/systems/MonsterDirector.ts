@@ -332,7 +332,7 @@ export class MonsterDirector {
         + `${Math.round(now - startedAt)} ms from the first parse (${this.preloadLanded.size}/${order.length})`
         + (arrival === undefined
           ? "; player has not entered its room yet"
-          : `; player entered its room at ${Math.round(arrival)} ms, so ready was ${arrival <= now ? "BEFORE" : "AFTER"} arrival by ${Math.round(Math.abs(now - arrival))} ms`)
+          : `; player entered its room at ${Math.round(arrival)} ms, so ready was ${now <= arrival ? "BEFORE" : "AFTER"} arrival by ${Math.round(Math.abs(now - arrival))} ms`)
       );
       if (this.preloadLanded.size === order.length) {
         console.info(
