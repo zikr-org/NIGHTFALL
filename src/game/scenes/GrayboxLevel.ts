@@ -762,6 +762,31 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   for (const [index, z] of [-27.0, -27.5, -28.0].entries()) {
     addBox(app, `Laundry_LinenStack_${index}`, new pc.Vec3(-7.3 + index * 0.9, 0.94, z), new pc.Vec3(0.62, 0.2, 0.42), linen);
   }
+  // A linen cupboard, and the reason it is here rather than against a wall: the crawler reads with
+  // the torch OFF only because the pale bed top sits 1.5 m behind him, and a horizontal top at
+  // 0.64 m carries him from the door stance and no other. A vertical pale face at eye height carries
+  // him from every stance in the room, which is the same lesson the garage bench taught from the
+  // other direction. Free-standing, 0.9 m behind his spawn on the door axis, so the face that
+  // carries him is the face the door looks at.
+  const rackPale = laundryBedLinen;
+  addBox(app, "Laundry_LinenCupboard_Back", new pc.Vec3(-7.9, 0.95, -30.2), new pc.Vec3(0.05, 1.9, 1.4), rackPale);
+  for (const z of [-30.88, -29.52]) {
+    addBox(app, `Laundry_LinenCupboard_Side_${z}`, new pc.Vec3(-7.6, 0.95, z), new pc.Vec3(0.6, 1.9, 0.04), frame, colliders);
+  }
+  for (const y of [0.05, 0.65, 1.25, 1.87]) {
+    addBox(app, `Laundry_LinenCupboard_Shelf_${y}`, new pc.Vec3(-7.6, y, -30.2), new pc.Vec3(0.6, 0.03, 1.36), frame);
+  }
+  // The bottom bay is filled to 550 mm, not left open: the crawler is a floor creature and his legs
+  // were crossing a dark void under the lowest shelf, so half of him had nothing to be a silhouette
+  // against. Folded linen stacked to knee height puts pale behind every part of him from the door.
+  for (const [index, z] of [-30.65, -30.2, -29.75].entries()) {
+    addBox(app, `Laundry_LinenCupboard_Bulk_${index}`, new pc.Vec3(-7.6, 0.3, z), new pc.Vec3(0.5, 0.5, 0.38), rackPale);
+  }
+  for (const [shelf, y] of [0.65, 1.25, 1.87].entries()) {
+    for (const [index, z] of [-30.65, -30.2, -29.75].entries()) {
+      addBox(app, `Laundry_LinenCupboard_Fold_${shelf}_${index}`, new pc.Vec3(-7.6, y + 0.12, z), new pc.Vec3(0.5, 0.24, 0.38), rackPale);
+    }
+  }
   // Carts and a chute.
   addBox(app, "Laundry_Cart_A", new pc.Vec3(-8.6, 0.42, -32.6), new pc.Vec3(1.1, 0.84, 1.8), frame, colliders);
   addBox(app, "Laundry_Cart_A_Load", new pc.Vec3(-8.6, 0.95, -32.6), new pc.Vec3(1.0, 0.24, 1.7), linen);
