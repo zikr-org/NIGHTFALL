@@ -287,16 +287,19 @@ export class MonsterVoices {
         // Bearing, not presence: something on his kit that ticks in the 1.5-4 kHz band the
         // head can actually shadow. Quiet, and only on some steps, so it locates him without
         // announcing him - his 30-45 Hz body gives distance and no direction at all.
-        // Measured on the phone chain he was 4.8 dB under the room floor at 7 m in the open,
-        // with no wall involved: his body is a 58 Hz sine and a 420 Hz lowpass, and that
-        // chain has a 450 Hz highpass, a -9 dB shelf at 200 and only +2.5 at 2.5 kHz. He was
-        // being filtered out, not turned down, so this is band and not level. The tick is now
-        // on every step instead of 60% of them, Q 2.5 instead of 6 (a narrow filter passed a
-        // sixth of an octave and threw most of a 45 ms click away), and loud enough to clear
-        // a phone speaker at the distance he can reach you from. The 58 Hz body and the
-        // 420 Hz slap are untouched, so full-range listening keeps the weight.
-        this.noise(out, 0.11, "bandpass", 2800 + Math.random() * 700, 2.5, 0.06, 0.02);
-        this.tone(out, 2400 + Math.random() * 500, 0.05, "triangle", 0.03, 1700, 0.02);
+        // A boot on a hard floor, in the band a phone speaker lives in. Measured, he was
+        // 4.8 dB under the room floor at 7 m in the open with no wall involved: his body is a
+        // 58 Hz sine and a 420 Hz lowpass, and that chain has a 450 Hz highpass and a -9 dB
+        // shelf at 200, so he was filtered out rather than turned down. The boot is two
+        // events rather than one: the crack of the sole landing, then the scuff of it
+        // dragging after. That shape is what keeps him a man in boots instead of a set of
+        // nails, which is what the crawler is, in the same octave.
+        // Set by measurement, not by ear: his channel runs at AMP 2.6 against the crawler's
+        // 7.8, because on a full-range chain his 58 Hz body carries him. On a phone that body
+        // is gone, so the band has to carry the whole creature, and the boot is loud on a
+        // phone because a boot is loud in a room.
+        this.noise(out, 1.0, "bandpass", 1750 + Math.random() * 200, 2.2, 0.05);
+        this.noise(out, 0.66, "bandpass", 1150 + Math.random() * 250, 1.4, 0.13, 0.045);
         break;
       }
       case "crawler": {
@@ -353,6 +356,14 @@ export class MonsterVoices {
         this.noise(out, 0.16, "lowpass", 220, 0.9, 0.16);
         this.metal(out, 0.06, 0.14);
         if (Math.random() < 0.5) this.tone(out, 1900 + Math.random() * 900, 0.06, "triangle", 0.05, 1400, 0.18);
+        // A 2.3 m creature should be felt through the floor, and measured he was 10.7 dB
+        // under the room floor on a phone in the open, which is a voice problem rather than a
+        // mix problem: 42 Hz and a 220 Hz lowpass are both under the handset's range. His
+        // weight arrives in the band as a slow low-mid fall rather than an attack - the only
+        // creature in that octave whose shape is a fall, so he cannot be taken for the
+        // stalker's boot or the crawler's nails.
+        this.noise(out, 0.34, "bandpass", 880, 1.1, 0.3);
+        this.tone(out, 620, 0.34, "sine", 0.12, 420, 0.02);
         break;
       default:
         break;
