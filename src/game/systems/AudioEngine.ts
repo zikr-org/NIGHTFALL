@@ -266,7 +266,13 @@ export class AudioEngine {
     this.placedFilter?.frequency.setTargetAtTime(18000 * Math.pow(0.089, clamped), t, 0.3);
     // Whatever the placed path did not give up is taken out of the body, so the total cut the
     // player hears never depends on which of the two paths a sound happens to travel.
-    const body = Math.pow(0.355, clamped) * (placed / Math.pow(0.708, clamped));
+    // The corner above is what makes a wall sound like a wall; it already costs a 3 kHz
+    // tell 12 dB on its own. The gain on top of it was -9 dB and measured, that turned a
+    // muffle into a deletion: at 7 m through one wall the crawler sat 9 dB under the room
+    // and every creature in the game went with him, because a corridor has corners. -4 dB
+    // keeps a wall a wall and leaves the player a muffled thing they cannot place, which is
+    // the rule: never killed by something they could not see or hear coming.
+    const body = Math.pow(0.631, clamped) * (placed / Math.pow(0.708, clamped));
     this.creatureOcclusionGain?.gain.setTargetAtTime(Math.min(1, body), t, 0.3);
   }
 

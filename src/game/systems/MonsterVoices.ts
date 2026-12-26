@@ -287,10 +287,16 @@ export class MonsterVoices {
         // Bearing, not presence: something on his kit that ticks in the 1.5-4 kHz band the
         // head can actually shadow. Quiet, and only on some steps, so it locates him without
         // announcing him - his 30-45 Hz body gives distance and no direction at all.
-        if (Math.random() < 0.6) {
-          this.noise(out, 0.05, "bandpass", 2900 + Math.random() * 700, 6, 0.045, 0.02);
-          this.tone(out, 2400 + Math.random() * 500, 0.05, "triangle", 0.022, 1700, 0.02);
-        }
+        // Measured on the phone chain he was 4.8 dB under the room floor at 7 m in the open,
+        // with no wall involved: his body is a 58 Hz sine and a 420 Hz lowpass, and that
+        // chain has a 450 Hz highpass, a -9 dB shelf at 200 and only +2.5 at 2.5 kHz. He was
+        // being filtered out, not turned down, so this is band and not level. The tick is now
+        // on every step instead of 60% of them, Q 2.5 instead of 6 (a narrow filter passed a
+        // sixth of an octave and threw most of a 45 ms click away), and loud enough to clear
+        // a phone speaker at the distance he can reach you from. The 58 Hz body and the
+        // 420 Hz slap are untouched, so full-range listening keeps the weight.
+        this.noise(out, 0.11, "bandpass", 2800 + Math.random() * 700, 2.5, 0.06, 0.02);
+        this.tone(out, 2400 + Math.random() * 500, 0.05, "triangle", 0.03, 1700, 0.02);
         break;
       }
       case "crawler": {
@@ -304,6 +310,12 @@ export class MonsterVoices {
           this.noise(out, 0.075, "bandpass", 2600 + Math.random() * 1300, 2.5, 0.045, i * (0.045 + Math.random() * 0.02));
         }
         this.noise(out, 0.14, "lowpass", 620, 1.2, 0.4, clicks * 0.05);
+        // His clicks are the highest tell in the game and the occlusion corner sits at
+        // 1602 Hz, so one wall took the whole step: measured at 7 m through a wall he fell
+        // from 8 dB over the room to 9 dB under it. This band is the same drag heard through
+        // the floor rather than the air, and it is what a wall leaves behind. It sits under
+        // the clicks in the open, so the identity does not change.
+        this.noise(out, 0.055, "bandpass", 1250, 1.6, 0.09, clicks * 0.04);
         break;
       }
       case "presence":
@@ -397,12 +409,15 @@ export class MonsterVoices {
         this.noise(out, 0.07, "bandpass", 2800, 2.5, 0.14, 0.05);
         break;
       case "crawler":
-        // Seven nails, same rhythm, wider filter: Q 10 on a 20 ms click at 3100 Hz was
-        // measured at -7.6 dB below the room floor four metres away - a tell that was not
-        // playing. Q 2.5 and 45 ms is the same sound with the energy kept.
-        for (let i = 0; i < 7; i += 1) {
-          this.noise(out, 0.07, "bandpass", 3100, 2.5, 0.045, i * 0.035);
-        }
+        // He does not make a new sound when he notices you: he stops. The old notice was
+        // seven clicks at 3100 Hz, which was his own footfall with the body taken out -
+        // measured 2.2 dB quieter than his walking and inside a decibel of it in band, so
+        // the warning arrived as more of the sound it was warning about.
+        // This is the drag ending and the breath going in. Neither is part of his gait, and
+        // both sit under the 1602 Hz occlusion corner, so a wall cannot erase the warning
+        // even when it erases the walk.
+        this.noise(out, 0.1, "bandpass", 1250, 1.1, 0.26);
+        this.noise(out, 0.055, "highpass", 1900, 0.7, 0.17, 0.1);
         break;
       case "presence":
         this.tone(out, 196, 2.4, "sine", 0.075, 780);
