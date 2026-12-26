@@ -1240,8 +1240,15 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
 
     // The held breath drains while it is held and refills while it is not. Once it is empty the
     // hold stops doing anything until he lets go and takes it back.
+    const wasHolding = breathActive();
     if (holdingBreath && breathLeft > 0) breathLeft = Math.max(0, breathLeft - dt / BREATH_HOLD_SECONDS);
     else if (!holdingBreath) breathLeft = Math.min(1, breathLeft + dt / BREATH_REFILL_SECONDS);
+    // Running out while the key is still down has to say so: the line written on keydown cannot know
+    // that the meter emptied three seconds later, and a player holding a spent breath needs to be
+    // told that it is spent rather than that it is working.
+    if (wasHolding && !breathActive() && statusLine && !controllingCompanion) {
+      statusLine.textContent = "خلاص نفسك — سيب B وارجع خده";
+    }
     const breath = {
       stamina: controller.stamina,
       exhausted: controller.isExhausted,
@@ -1546,7 +1553,9 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
           left: () => breathLeft,
           holding: breathActive,
           /** Harness only: set the hold without a key press. */
-          set: (down: boolean) => { holdingBreath = down; }
+          set: (down: boolean) => { holdingBreath = down; },
+          /** Harness only: put the meter where a probe needs it, so the empty branch is reachable. */
+          setLeft: (value: number) => { breathLeft = Math.max(0, Math.min(1, value)); }
         },
         yassin: {
           lift: liftYassin,
