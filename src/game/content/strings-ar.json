@@ -2,24 +2,6 @@
   "note": "Approved player-facing Arabic. Change this file deliberately, in the same commit as the string.",
   "strings": [
     {
-      "text": "شيله",
-      "where": [
-        "src/game/Game.ts"
-      ]
-    },
-    {
-      "text": "شلت ياسين. مشيت بالراحة، وسمعوني، وطلعنا.",
-      "where": [
-        "src/game/Game.ts"
-      ]
-    },
-    {
-      "text": "ياسين فضل جوه. أنا اللي قفلت الباب.",
-      "where": [
-        "src/game/Game.ts"
-      ]
-    },
-    {
       "text": "03:14 — نداء الغرفة C-12 اشتغل لوحده. الغرفة فاضية من ساعة ما نقلوا سريرها لتحت. فصلت النداء من اللوحة، لكنه رجع بعد دقايق. مع النداء التالت، حد رد عليه من جوه الأوضة، والمولد وقف في نفس اللحظة.\\n\\nملاحظة بخط اليد: محدش يفتح باب الخدمة قبل ما الأمن يرجع.",
       "where": [
         "src/game/Game.ts"
@@ -607,6 +589,12 @@
       ]
     },
     {
+      "text": "الجراج // القاطع",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
       "text": "الجرعة… الجرعة فاتت.",
       "where": [
         "src/game/content/dhikrLines.ts"
@@ -830,6 +818,12 @@
       ]
     },
     {
+      "text": "الغرفة C-12 // السماعة",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
       "text": "الغسيل",
       "where": [
         "src/game/architecture/HospitalArchitecture.ts"
@@ -864,6 +858,48 @@
       "text": "الفريسة الهادية",
       "where": [
         "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
+      "text": "الفصل ١ // العنابر",
+      "where": [
+        "src/game/content/storyBeats.ts"
+      ]
+    },
+    {
+      "text": "الفصل ٢ // الأمن",
+      "where": [
+        "src/game/content/storyBeats.ts"
+      ]
+    },
+    {
+      "text": "الفصل ٣ // تحت الأرض",
+      "where": [
+        "src/game/content/storyBeats.ts"
+      ]
+    },
+    {
+      "text": "الفصل ٤ // الغسيل",
+      "where": [
+        "src/game/content/storyBeats.ts"
+      ]
+    },
+    {
+      "text": "الفصل ٥ // الأرشيف والعزل",
+      "where": [
+        "src/game/content/storyBeats.ts"
+      ]
+    },
+    {
+      "text": "الفصل ٦ // غرفة التحكم",
+      "where": [
+        "src/game/content/storyBeats.ts"
+      ]
+    },
+    {
+      "text": "الفصل ٧ // باب الطوارئ",
+      "where": [
+        "src/game/content/storyBeats.ts"
       ]
     },
     {
@@ -1001,6 +1037,18 @@
       ]
     },
     {
+      "text": "المخزن التحتي // الباب",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
+      "text": "المخزن التحتي // سرير ١",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
       "text": "المخزن التحتي جنب الباب. فيه راجل ورا باب مقفول. مش هخرج وأنا سايبه.",
       "where": [
         "src/game/Game.ts"
@@ -1053,12 +1101,6 @@
       "text": "الممرضة",
       "where": [
         "src/game/content/dhikrLines.ts",
-        "src/game/systems/MonsterRoster.ts"
-      ]
-    },
-    {
-      "text": "سمعت كعبين في العنبر.",
-      "where": [
         "src/game/systems/MonsterRoster.ts"
       ]
     },
@@ -1304,15 +1346,21 @@
       ]
     },
     {
+      "text": "بصتلي ووقفت. الكعب فضل بيرن.",
+      "where": [
+        "src/game/systems/MonsterRoster.ts"
+      ]
+    },
+    {
       "text": "بطاريات",
       "where": [
         "src/game/systems/InventorySystem.ts"
       ]
     },
     {
-      "text": "وقف قصادي. سمعت نفسه.",
+      "text": "بطاقة عزل // الأرشيف",
       "where": [
-        "src/game/systems/MonsterRoster.ts"
+        "src/game/Game.ts"
       ]
     },
     {
@@ -1389,6 +1437,12 @@
       ]
     },
     {
+      "text": "تسجيل صيانة // المولّد",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
       "text": "تسمع الحركة",
       "where": [
         "src/game/content/dhikrLines.ts"
@@ -1396,6 +1450,12 @@
     },
     {
       "text": "تفريغ تسجيل من موبايل، مش من دفتر الصيانة. الراجل بيقول إن المولّد بيفصل مع الكلام، مش مع أي حمل. كل مرة كان حد يتكلم، النور كان بيقع في نفس اللحظة. بيقول إنه سجّل صوته هو قبل ما يمشي.",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
+      "text": "تقرير حادثة // المحطة",
       "where": [
         "src/game/Game.ts"
       ]
@@ -1431,6 +1491,12 @@
       ]
     },
     {
+      "text": "جدول الوردية // محطة التمريض",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
       "text": "جوعك",
       "where": [
         "src/game/content/dhikrLines.ts"
@@ -1446,12 +1512,6 @@
       "text": "حسّ بيك — بيقرّب",
       "where": [
         "src/game/systems/StalkerAISystem.ts"
-      ]
-    },
-    {
-      "text": "وقف، والأرض لسه بترن.",
-      "where": [
-        "src/game/systems/MonsterRoster.ts"
       ]
     },
     {
@@ -1537,6 +1597,12 @@
       "where": [
         "index.html",
         "src/game/systems/SecurityPuzzleSystem.ts"
+      ]
+    },
+    {
+      "text": "دفتر الدخول // عنبر C",
+      "where": [
+        "src/game/Game.ts"
       ]
     },
     {
@@ -1643,6 +1709,30 @@
       ]
     },
     {
+      "text": "سجل أمن // غرفة التحكم",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
+      "text": "سجل الوردية الليلية // محطة التمريض",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
+      "text": "سجل مكالمات الاستقبال // محطة التمريض",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
+      "text": "سجل نقل // الغسيل",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
       "text": "سرير ٢ بيعتذر كل مرة ينده على الوردية. النهاردة اعتذر تلات مرات على النداء اللي هو مش عامله.\\n\\nطلب الباب يفضل مفتوح شوية، وقال إنه بيسمع حد بيعدّي في الممر وبيرجع، ومش عايز يقفل عليه.\\n\\nالساعة ٠٢:٤٠، السرير فاضي، والشرشفة مطوية، والباب مفتوح زي ما هو طلبه.",
       "where": [
         "src/game/Game.ts"
@@ -1650,6 +1740,12 @@
     },
     {
       "text": "سمعت الزعيق. وهو لسه بيقوم.",
+      "where": [
+        "src/game/systems/MonsterRoster.ts"
+      ]
+    },
+    {
+      "text": "سمعت كعبين في العنبر.",
       "where": [
         "src/game/systems/MonsterRoster.ts"
       ]
@@ -1737,6 +1833,18 @@
       "text": "شفت ده؟ … ده مش عيان. العيان مش بيمشي كده.",
       "where": [
         "src/game/systems/CompanionVoice.ts"
+      ]
+    },
+    {
+      "text": "شلت ياسين. مشيت بالراحة، وسمعوني، وطلعنا.",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
+      "text": "شيله",
+      "where": [
+        "src/game/Game.ts"
       ]
     },
     {
@@ -1952,12 +2060,6 @@
     },
     {
       "text": "كان مستني حد يعدي.",
-      "where": [
-        "src/game/systems/MonsterRoster.ts"
-      ]
-    },
-    {
-      "text": "بصتلي ووقفت. الكعب فضل بيرن.",
       "where": [
         "src/game/systems/MonsterRoster.ts"
       ]
@@ -2179,6 +2281,12 @@
       ]
     },
     {
+      "text": "ملاحظة عامل الغسيل // الغسيل",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
       "text": "ممر الخدمة",
       "where": [
         "src/game/systems/CheckpointSystem.ts"
@@ -2230,6 +2338,30 @@
     },
     {
       "text": "نايتفول",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "نايتفول // المستشفى",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "نايتفول // باب الطوارئ",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "نايتفول // مين عمل اللعبة",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
+      "text": "نايتفول // ورقة من الملف",
       "where": [
         "index.html"
       ]
@@ -2326,9 +2458,33 @@
       ]
     },
     {
+      "text": "ورقة مراقبة // عنبر A، سرير ٢",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
+      "text": "ورقة مريض // عنبر A",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
       "text": "وصّل الكهربا لشبكة الطوارئ",
       "where": [
         "src/game/scenes/GrayboxLevel.ts"
+      ]
+    },
+    {
+      "text": "وقف قصادي. سمعت نفسه.",
+      "where": [
+        "src/game/systems/MonsterRoster.ts"
+      ]
+    },
+    {
+      "text": "وقف، والأرض لسه بترن.",
+      "where": [
+        "src/game/systems/MonsterRoster.ts"
       ]
     },
     {
@@ -2393,6 +2549,12 @@
     },
     {
       "text": "ياسين ح. — ٢٠ — اتسجل ١١/١٢، عنبر C، سرير ٤.\\nاتنقل ١٤/١٢ للمخزن التحتي. باسم: س. فهمي.\\nمفيش خروج مسجل. ومفيش شهادة وفاة.\\n\\nليليان قريت الشيفرة بصوت عالي مرتين. المرة التانية كانت أهدى من الأولى.",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
+      "text": "ياسين فضل جوه. أنا اللي قفلت الباب.",
       "where": [
         "src/game/Game.ts"
       ]

@@ -57,7 +57,12 @@ function walk(path, out = []) {
 function arabicStrings(file) {
   const text = readFileSync(file, "utf8");
   const found = new Map();
-  const CODEY = /[;{}=]|=>|\bconst\b|\bpc\.|\bnew\b|\/\//;
+  // No `//` here. This test runs on the VALUE of a string literal, so a double slash inside one
+  // is text, not a comment marker: seventeen story-note titles in Game.ts read «... // عنبر A» and
+  // the slash test was silently dropping every one of them, which is how two wrong ward letters and
+  // an invented room number survived a gate whose whole job was to catch them. Comments are
+  // excluded by the line test below instead, where the slashes really are outside quotes.
+  const CODEY = /[;{}=]|=>|\bconst\b|\bpc\.|\bnew\b/;
   const add = (value) => {
     const cleaned = value.replace(/\s+/g, " ").trim();
     if (cleaned.length === 0 || cleaned.length > 400) return;
@@ -73,6 +78,10 @@ function arabicStrings(file) {
     }
     // A line of a multi-line template literal carries Arabic with no quotes around it.
     if (!matched && ARABIC.test(line)) {
+      // An unquoted line carrying Arabic is either a template-literal continuation or a comment.
+      // A comment is not player-facing text, so it is skipped here - by its own first characters,
+      // where a double slash is a comment and not part of a string.
+      if (/^\s*(\/\/|\/\*|\*)/.test(line)) continue;
       const trimmed = line.replace(/^\s*\*?\s*/, "").replace(/\s*[,;]\s*$/, "");
       add(trimmed);
     }
