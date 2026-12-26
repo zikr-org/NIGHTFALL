@@ -715,3 +715,10 @@ The hair build is a straight file replacement, not a patch: nodes and skin byte-
 ancestor, 13 materials with none added, the 56-joint skin and all 13 animations unchanged. Changed: the
 hair primitive's vertex positions, recomputed normals, COLOR_0 removed, and a second primitive on the
 hair mesh (the scalp shell, 496 verts, 792 tris). Hair_gen roughness stays 0.72.
+
+## Do not run two SwiftShader gates in parallel
+
+Measured control, 26 Dec: check:placement and check:props run one after another finished in 55.9 s and
+53.5 s, exit 0 both. The same two launched together never finished inside 115 s and were killed twice.
+Two software-rendered browsers contend for the same cores, and each takes roughly twice as long, so a
+parallel run looks like a hang. One gate per command, alone.
