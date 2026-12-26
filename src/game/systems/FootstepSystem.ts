@@ -55,6 +55,7 @@ export class FootstepSystem {
   private leftFoot = true;
   private lastSurface: FootSurface = "concrete";
   private enabled = true;
+  private strideScale = 1;
 
   constructor(private readonly engine: AudioEngine) {}
 
@@ -64,6 +65,18 @@ export class FootstepSystem {
 
   setEnabled(enabled: boolean): void {
     this.enabled = enabled;
+  }
+
+  /**
+   * Shorten the stride, which shortens the interval between footfalls at the same speed.
+   *
+   * Carrying a body is carried by the feet: the same distance covered in shorter steps is both
+   * slower and louder, and both of those are things the creatures already listen to. A stride
+   * scale of 0.5 against a walk speed of 0.72 puts the interval at 0.69 of normal - about 30%
+   * shorter, which is what the design asked for - without a second timer anywhere.
+   */
+  setStrideScale(scale: number): void {
+    this.strideScale = Math.max(0.2, Math.min(2, scale));
   }
 
   /** Drop the accumulated distance, e.g. after a teleport, so he does not fire a step on arrival. */
@@ -79,7 +92,7 @@ export class FootstepSystem {
       return;
     }
     const sprint = Math.max(0, Math.min(1, sprintAmount));
-    const stride = WALK_STRIDE + (SPRINT_STRIDE - WALK_STRIDE) * sprint;
+    const stride = (WALK_STRIDE + (SPRINT_STRIDE - WALK_STRIDE) * sprint) * this.strideScale;
     this.stride += speed * dt;
     if (this.stride < stride) return;
     this.stride -= stride;

@@ -157,7 +157,16 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   app.scene.fog.end = GAME_CONFIG.fogEnd;
 
   const level = createGrayboxLevel(app);
-  placeYassin(app, UNDERCROFT_FLOOR_Y);
+  const yassinSeat = placeYassin(app, UNDERCROFT_FLOOR_Y);
+  // The lift is an interaction like any other, so there is no new UI and no new key: the reticle
+  // finds him in the room, the prompt says what the verb is, and pressing it is the whole of it.
+  level.pickups.push({
+    id: "yassin-carry",
+    entity: yassinSeat.anchor,
+    prompt: "شيله",
+    radius: 1.2,
+    kind: "interactive"
+  });
   dressHospital(app, level);
   // The corridor shell: modular walls, door sets, ceiling grid and signage.
   console.info("[arch] build start");
@@ -301,6 +310,15 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   let interactions: InteractionSystem | null = null;
   let escaped = false;
   let yassinFound = false;
+  /**
+   * What became of him, which is the room's whole outcome.
+   *
+   * "unmet" is before the door opens; "waiting" is a man sitting on the last bed while the player
+   * decides; "carried" is the promise kept at a cost; "left" is the door closing on him. yassinFound
+   * stays underneath as the flag the objective chain already reads - this is the part that says
+   * what happened, and it is the only thing the closing line consults.
+   */
+  let yassinOutcome: "unmet" | "waiting" | "carried" | "left" = "unmet";
   /** He has tried the exit and been told to open the lower-store door. */
   let yassinRequired = false;
   /** When the exit warning went up, so a second press can be told from a hurried double-tap. */
@@ -701,9 +719,21 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
             warning.textContent = "الحفظ فشل — كمّل بحرص";
           }
         }
+      } else if (target.id === "yassin-carry") {
+        // Lifting him is a choice with a price and no bar: he walks slower and cannot run, and his
+        // feet land more often, which is the noise the crawler's threshold and the stalker's
+        // playerNoise already listen to. The body leaves the bed because it is being carried.
+        if (yassinFound && yassinOutcome !== "carried") {
+          yassinOutcome = "carried";
+          if (yassinSeat.root) yassinSeat.root.enabled = false;
+          yassinSeat.anchor.enabled = false;
+          controller.setCarrying(true);
+          footsteps.setStrideScale(0.5);
+        }
       } else if (target.id === "lower-store-door") {
         if (companion.isPresent) {
           yassinFound = true;
+          yassinOutcome = "waiting";
           companionVoice.say("yassin");
           // THE DOOR OPENS. It used to be disabled, moved away and its collider parked outside
           // the level, so that nobody had to look at an empty room - and the room is not empty
@@ -1049,14 +1079,27 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   const victoryLine = document.querySelector<HTMLElement>("#victory-line");
   const victoryBody = document.querySelector<HTMLElement>("#victory-body");
   const VICTORY_BODY_WITH_HER = "باب الطوارئ اتفتح. المستشفى سكت وراك.";
-  const VICTORY_BODY_ALONE = "باب الطوارئ اتفتح. طلعت لوحدي، واللي كان معايا فضل جوه.";
-  const VICTORY_BODY_NEVER_FOUND = "باب الطوارئ اتفتح. طلعت لوحدي، والباب قفل على اللي جوه.";
+  // The old line said he came out alone and then the next sentence said the two of them came out,
+  // which is a contradiction rather than tension. It now says he came out without her, which is
+  // what the ending is actually about.
+  const VICTORY_BODY_ALONE = "باب الطوارئ اتفتح. طلعت من غيرها، واللي كان معايا فضل جوه.";
+  const VICTORY_BODY_NEVER_FOUND = "باب الطوارئ اتفتح. طلعت من غيرها، والباب قفل على اللي جوه.";
+  // What became of the man in the store. Never shown when the door was never opened: a player who
+  // never met him is not told about him.
+  const YASSIN_CARRIED = "شلت ياسين. مشيت بالراحة، وسمعوني، وطلعنا.";
+  const YASSIN_LEFT = "ياسين فضل جوه. أنا اللي قفلت الباب.";
   function applyEnding(alone: boolean, sheDied = false): void {
     if (victoryLine) victoryLine.textContent = alone ? ENDING_LINE_ALONE : ENDING_LINE;
     if (victoryBody) {
-      victoryBody.textContent = !alone
+      const body = !alone
         ? VICTORY_BODY_WITH_HER
         : sheDied ? VICTORY_BODY_ALONE : VICTORY_BODY_NEVER_FOUND;
+      // His outcome colours the close of whichever of the three the player reached; it is not a
+      // fourth ending, so it is appended and never replaces the body.
+      const yassin = yassinOutcome === "carried"
+        ? YASSIN_CARRIED
+        : yassinOutcome === "waiting" ? YASSIN_LEFT : "";
+      victoryBody.textContent = yassin ? `${body} ${yassin}` : body;
     }
   }
   applyEnding(false);

@@ -1,7 +1,7 @@
 import * as pc from "playcanvas";
 import { GAME_CONFIG } from "../config";
 import { BoxCollider, depenetrate, resolveMovement } from "./Collision";
-import { MoveInput, MoveState, createMoveState, stepMovement } from "./MovementModel";
+import { MOVE_TUNING, MoveInput, MoveState, MoveTuning, createMoveState, stepMovement } from "./MovementModel";
 import type { TouchControls } from "./TouchControls";
 
 /**
@@ -15,6 +15,19 @@ export class PlayerController {
   private readonly keyboard: pc.Keyboard;
   private readonly state: MoveState = createMoveState();
   private readonly input: MoveInput = { forward: 0, strafe: 0, sprint: false };
+  /**
+   * What he is carrying, as a movement cost. Null is an empty pair of hands.
+   *
+   * Carrying Yassin is not a stamina drain or a bar: it is the legs. Walk speed x0.72 and no
+   * sprint, because the two things the creatures listen to are how fast he moves and how often
+   * his feet land, and both of those are the same system that already exists.
+   */
+  private carrying = false;
+  private readonly carryTuning: MoveTuning = {
+    ...MOVE_TUNING,
+    walkSpeed: MOVE_TUNING.walkSpeed * 0.72,
+    sprintMultiplier: 1
+  };
   private moving = false;
   private running = false;
   private speedValue = 0;
@@ -91,6 +104,15 @@ export class PlayerController {
     this.player.setPosition(this.position);
   }
 
+  /** He picks a body up, or puts it down. */
+  setCarrying(carrying: boolean): void {
+    this.carrying = carrying;
+  }
+
+  get isCarrying(): boolean {
+    return this.carrying;
+  }
+
   /** Stops the character where it stands, for hiding or death. */
   halt(): void {
     this.state.vx = 0;
@@ -115,9 +137,11 @@ export class PlayerController {
 
     this.input.forward = clamp(keyboardForward + (stick?.forward ?? 0), -1, 1);
     this.input.strafe = clamp(keyboardStrafe + (stick?.strafe ?? 0), -1, 1);
-    this.input.sprint = shift || (stick?.sprint ?? false);
+    // Sprint is off while he is carrying someone: not slowed, unavailable. A man with another man
+    // over his shoulder does not get to choose to run.
+    this.input.sprint = this.carrying ? false : (shift || (stick?.sprint ?? false));
 
-    const step = stepMovement(this.state, this.input, dt, this.cameraYaw());
+    const step = stepMovement(this.state, this.input, dt, this.cameraYaw(), this.carrying ? this.carryTuning : MOVE_TUNING);
     this.speedValue = step.speed;
     this.sprintAmountValue = step.sprintAmount;
     this.staminaValue = step.stamina;

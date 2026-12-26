@@ -24,10 +24,23 @@ const DOOR = { x: -2.52, z: -50.8 };
 
 export interface YassinSeat {
   root: pc.Entity | null;
+  /**
+   * Where he sits, as a point in the room that exists whether or not his model ever loads.
+   *
+   * The body is a model and the model is a fetch; a pickup target needs a position from the first
+   * frame, so the interaction that lifts him is anchored here and not to the model.
+   */
+  anchor: pc.Entity;
 }
 
 export function placeYassin(app: pc.Application, floorY: number): YassinSeat {
-  const seat: YassinSeat = { root: null };
+  const anchor = new pc.Entity("Yassin_Anchor");
+  // Chest height, not the floor. The reticle picks what is nearest the view axis as well as what
+  // is near, and an interaction point on the floor 0.9 m below the eye at a metre away sits about
+  // 42 degrees under the crosshair - far enough that a pickup across the room outranked it.
+  anchor.setPosition(BED.edgeX, floorY + 1.0, BED.z);
+  app.root.addChild(anchor);
+  const seat: YassinSeat = { root: null, anchor };
   if (!YASSIN_MODEL_URL) return seat;
 
   const root = new pc.Entity("Yassin");
