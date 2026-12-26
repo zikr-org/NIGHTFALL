@@ -4,8 +4,7 @@ A map of what exists in the level, not what the story route touches. Every space
 geometry in `src/game/scenes/GrayboxLevel.ts` unless it says otherwise. Coordinates are level space,
 metres, y = 0 at the floor.
 
-The building is 26 spaces: 12 rooms, 9 corridors or passages, 3 thresholds, 1 sealed ward and 1 door
-with no room behind it.
+The building is 26 spaces: 13 rooms, 9 corridors or passages, 3 thresholds and 1 sealed ward.
 
 ## The critical path, in the order the player meets it
 
@@ -25,7 +24,7 @@ with no room behind it.
 | 12 | Generator room (chapter 6 approach) | x +-5.1, z -48.8..-37.7 | Two generator cabinets with status lights, a control desk, one ceiling light | Yes |
 | 13 | Control sublevel (chapter 6) | east of the generator room, x 5.1..13.1, z -48.8..-41.5 | Desk, three monitors, chair, two switchgear cabinets, the camera board and the breaker | Yes, through a doorway at z -46 |
 | 14 | Exit vestibule (chapter 7) | x +-2.6, z -54.6..-48.8 | Hazard stripes, handrail, hose reel, the door leaf and bar, the lit exit sign, two ceiling lights | Yes |
-| 15 | Lower store | a door at x -1.7, z -48.6, beside the exit | A 1.15 m leaf with a sign, a prompt, and no room behind it. Yassin is behind this door | The door, yes. The room does not exist. |
+| 15 | Lower store | x -7.6..-2.6, z -52.8..-48.8, entered by a door in its east wall at x -2.6, z -50.8, beside the exit vestibule | 5.0 by 4.0 m of store room: floor, ceiling, three walls and a door head, stacked beds against the west wall, a made-up bed, and Yassin on the floor beside the last bed | Yes - through the door the ending asks the player to open |
 
 ## Spaces that exist and are not on the story route
 
@@ -56,13 +55,12 @@ with no room behind it.
 
 ## The count, plainly
 
-- Rooms: 12 - six ward cells, laundry, records, isolation bay, linen store, generator room, control
-  sublevel, exit vestibule.
+- Rooms: 13 - six ward cells, laundry, records, isolation bay, linen store, generator room, control
+  sublevel, exit vestibule, lower store.
 - Corridors and passages: 3 - ward corridor, service passage, undercroft corridor.
 - Thresholds: 3 - the gate, the undercroft lintel, the vestibule doorway.
 - Sealed and unreachable: 1 - the right-hand ward at z 10.
-- A door with no room behind it: 1 - the lower store.
 - Named in the fiction and not built: 2 places (C-12, the garage) and 1 number (isolation 2).
 
-Eleven of the twelve rooms are on or beside the route; five of the six ward cells are optional and
+Twelve of the thirteen rooms are on or beside the route; five of the six ward cells are optional and
 identical to each other; one ward cannot be entered at all.
