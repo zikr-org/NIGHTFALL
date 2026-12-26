@@ -337,9 +337,13 @@ export class MonsterVoices {
         this.tone(out, 44, 0.6, "sine", 0.05, 34, 0.05);
         break;
       case "nurse":
-        this.noise(out, 0.14, "bandpass", 1750, 6, 0.035);
+        // Q 6 passed a sixth of an octave, which on a phone speaker is most of a 35 ms tap
+        // thrown away. Measured she was 1.3 dB over the room at 7 m. Q 3 and more level keeps
+        // her two soft taps - the shape stays hers, two events 220 ms apart, nothing sliding
+        // and nothing falling.
+        this.noise(out, 0.4, "bandpass", 1750, 3, 0.035);
         this.tone(out, 420, 0.06, "triangle", 0.05, 300);
-        this.noise(out, 0.1, "bandpass", 1500, 6, 0.035, 0.22);
+        this.noise(out, 0.28, "bandpass", 1500, 3, 0.035, 0.22);
         break;
       case "patient":
         // One foot drags, four uneven beats, and it never pauses: the moan slides down and
@@ -347,6 +351,12 @@ export class MonsterVoices {
         this.noise(out, 0.11, "lowpass", 900, 0.8, 0.34);
         this.tone(out, 88, 0.55, "sawtooth", 0.035, 54);
         this.tone(out, 132, 0.7, "sine", 0.012, 96, 0.18);
+        // His drag in the band a phone carries. Measured he was 0.2 dB over the room at 7 m on
+        // a handset, which is the same hole the stalker and the warden had: everything he owns
+        // is under 900 Hz. The shape is a slide rather than a tap, because the thing that is
+        // wrong with him is a foot that does not lift - a broad 900-1500 Hz smear over 300 ms
+        // that no other creature makes.
+        this.noise(out, 0.19, "bandpass", 1150, 0.9, 0.3, 0.05);
         break;
       case "warden":
         // The plant lands first, the chain catches up a beat later, so the room feels him
