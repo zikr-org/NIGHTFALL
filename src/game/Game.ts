@@ -209,6 +209,27 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     console.info("[debug] ending walk: companion forced present, the lower-store door branch can run");
   }
   const monsters = new MonsterDirector(app, player, camera, level.colliders, audio, voice);
+  /**
+   * The presence walks her own corridor.
+   *
+   * Her territory is 29 m of ward corridor and she stands at the south end of it, so she owned a
+   * rectangle she never entered: a player coming in from the north was 27 m away, outside her
+   * 14 m wake radius, and nothing happened there at all. She has a round now - end to end, at her
+   * own patrol speed - so walking the corridor is what brings her into range. Her territory and
+   * her wake radius are unchanged: the point is that she arrives, not that her reach grows. Hunt
+   * and retreat are untouched, so the round is where she goes when nothing else is happening, not
+   * a state that makes her blind.
+   *
+   * Why this cannot make the ward unwinnable: her scare fires only when the player is looking at
+   * her (trait "gaze"), and no director creature damages health - only the stalker's own system
+   * calls takeDamage. A patroller here can frighten a player who sees her; she cannot kill one who
+   * does not, and she cannot camp a doorway the player has to pass through unseen.
+   */
+  const PRESENCE_CORRIDOR = [
+    { x: 0, z: -14.2 },
+    { x: 0, z: 14.2 }
+  ];
+  monsters.route("presence", PRESENCE_CORRIDOR, { loop: true });
   // There is one stalker: the antagonist the AI drives, wearing the generated model. It is
   // not one of the director's roaming creatures, so it is mounted here rather than spawned.
   // The entity's origin is at hip height for the AI, so the model sits 0.95 m lower inside it.
