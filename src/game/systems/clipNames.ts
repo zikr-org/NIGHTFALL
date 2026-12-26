@@ -14,11 +14,15 @@ const FAMILIES: Record<string, string[]> = {
   // for the way the body moves rather than for the state it is in - a crawl, a stride, a shuffle,
   // a glide. Every one of those has to resolve to "move" or the new clip loads and is never played.
   move: [
-    "walk", "move", "crawl", "locomotion", "patrol", "stalk", "slither", "shamble", "stride",
+    // "stalk" was in this list and had to come out: the stalker's own clip is Stalker_Prowl_Loop,
+    // "stalk" is a substring of "stalker", and so the own-clip preference claimed his prowl for his
+    // MOVE the moment it landed - his walk replaced by his hunt gait, the opposite of the tell. A
+    // word that is a substring of a creature's name cannot live in a family list.
+    "walk", "move", "crawl", "locomotion", "patrol", "slither", "shamble", "stride",
     "shuffle", "limp", "drag", "creep", "scuttle", "gallop", "lurch", "glide", "drift", "float",
     "gait", "step"
   ],
-  hunt: ["chase", "hunt", "run", "jog", "pursue", "sprint", "charge", "lunge", "approach", "rush", "bolt", "dart", "sprintloop"],
+  hunt: ["chase", "hunt", "run", "jog", "pursue", "sprint", "charge", "lunge", "approach", "rush", "bolt", "dart", "sprintloop", "prowl", "stalk"],
   scare: ["scare", "scream", "shout", "roar", "strike", "grab", "kill", "hit", "attack", "bite", "lash", "swipe", "slam"]
 };
 

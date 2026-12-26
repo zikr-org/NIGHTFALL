@@ -163,7 +163,9 @@ export const STALKER: MonsterDefinition = {
       huntSpeed: 3.6,
       idleClip: "Idle",
       moveClip: "Shamble",
-      huntClip: "Shamble",
+      // He shambles when he is walking and creeps when he is coming: the prowl is the hunt clip, so
+      // the change of gait is the tell that he has noticed you. Move stays his Shamble.
+      huntClip: "Stalker_Prowl_Loop",
       scareClip: "Attack",
       clipSpeedReference: 1.5,
       footfallInterval: 1.15,
@@ -256,8 +258,10 @@ export const MONSTERS: MonsterDefinition[] = [
       patrolSpeed: 0.8,
       huntSpeed: 1.9,
       idleClip: "Idle",
-      moveClip: "Shamble",
-      huntClip: "Shamble",
+      // Her own walk, not the inherited Shamble: she patrols the north corridor now, and a route
+      // walked on a clip that was never meant for it is a figure skating down a ward.
+      moveClip: "Presence_Walk_Loop",
+      huntClip: "Presence_Glide_Loop",
       scareClip: "Attack",
       clipSpeedReference: 0.8,
       footfallInterval: 2.6,
@@ -288,8 +292,9 @@ export const MONSTERS: MonsterDefinition[] = [
       patrolSpeed: 0.85,
       huntSpeed: 2.6,
       idleClip: "Idle",
-      moveClip: "Shamble",
-      huntClip: "Shamble",
+      // She shuffles her round and limps when she is coming.
+      moveClip: "Nurse_Shuffle_Loop",
+      huntClip: "Nurse_Limp_Loop",
       scareClip: "Attack",
       clipSpeedReference: 0.85,
       footfallInterval: 1.6,
@@ -354,8 +359,9 @@ export const MONSTERS: MonsterDefinition[] = [
       patrolSpeed: 1.2,
       huntSpeed: 3.0,
       idleClip: "Idle",
-      moveClip: "Shamble",
-      huntClip: "Shamble",
+      // He limps on his round and strides when he hunts: he stops pretending he is damaged.
+      moveClip: "Warden_Limp_Loop",
+      huntClip: "Warden_Stride_Loop",
       scareClip: "Attack",
       clipSpeedReference: 1.2,
       footfallInterval: 1.35,
