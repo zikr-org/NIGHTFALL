@@ -29,7 +29,12 @@ const CATCH_RADIUS = 1.35;
 const WALK_SPEED = 1.75;
 const CATCH_UP_SPEED = 3.1;
 const KEEP_DISTANCE = 1.7;
-const TELEPORT_DISTANCE = 11;
+// She teleports when she is further than this. It has to sit UNDER the exit's wait distance
+// (Game.ts:800, which refuses the exit while she is 10 m or more away), because between the two
+// numbers there was a band where the door would not open and she would not snap: a player standing
+// at the exit with the store already found had neither the exit nor the insist-and-leave branch,
+// and would read that as a soft-lock. 9.5 m closes the band; the exit's branch order is untouched.
+const TELEPORT_DISTANCE = 9.5;
 const SILENT_RADIUS = 6;
 const QUIET_RADIUS = 14;
 
