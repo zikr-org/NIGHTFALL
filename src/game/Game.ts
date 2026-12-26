@@ -661,7 +661,16 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     () => {
       soundscape.playCueAt("gate", level.securityDoor.getPosition());
       atmosphere.triggerFlicker(1.6);
-      stalkerAI.start();
+      // The six in the roster cannot awaken without a model (the awaken check wants isModelLoaded),
+      // but this one is started by the puzzle rather than by the director, so the same rule has to
+      // be written here. A stalker still parsing is fine - his mesh arrives and the AI is already
+      // running - but one whose parse FAILED would hunt the player invisibly, and nobody would
+      // ever learn the level got easier. So a failed parse skips the sighting and says so.
+      if (stalkerModel.hasFailed(STALKER.id)) {
+        console.error("[stalker] model failed to parse; the first sighting is skipped rather than hunting invisibly");
+      } else {
+        stalkerAI.start();
+      }
       dhikr.notify("first-sighting");
     },
     refreshProgressHud
