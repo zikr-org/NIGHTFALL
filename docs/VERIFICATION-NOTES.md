@@ -862,3 +862,49 @@ Keep the tests, and check the frame's mtime first.
 A live dump at 91f94a3 settles the same question from the other side: of 24 creature render entities
 in the tree, every one has `batchGroupId` -1, and the two static groups hold 848 shell entities and 30
 dressing props, none of them a creature and none carrying a colour stream.
+
+## Creature tone multiplier: measured, and it does not affect the picture
+
+The monster tone in `MonsterModelSystem.applyMaterial` is `0.95 * definition.tone`, which puts four of
+seven creatures above white in sRGB: presence 1.282, patient 1.235, zombie 1.330, warden 1.615. The
+theory was that above white the albedo map clips and the surface flattens, and that clamping the
+multiplier to 1.0 would restore the map's variation.
+
+It does not. Measured on the warden at commit e0758db, camera 2.60 m from `warden_primitive`, +1.30
+height, 2 deg down, torch on, one page load, warm-up shot first (the model node does not exist until
+the player is within 26 m and the parse has run):
+
+| arm | materials | frame | mean/255 | sd | share under 15 |
+| as-is 1.615 | 7 @ 1.615 | gs-asis.png | 29.6 | 20.6 | 21.8% |
+| clamped to 1.0 | 7 @ 1.000, emissive 0 | gy-clamp1.png | 29.8 | 20.6 | 21.4% |
+| clamped + emissive 0.07 | 7 @ 1.000, emissive 0.070 | gy-clamp1emi.png | 37.0 | 30.2 | 20.0% |
+
+The first two rows are a fair comparison: same camera, same room, warden in the same place. Mean moves
++0.2, standard deviation moves 0.0, share under 15 moves -0.4 points. At 4x the head crops are
+indistinguishable. **The tone multiplier is not what drives the creature's appearance.** No tone change
+goes in, and every creature row measured at the current tones stands as measured.
+
+**The third arm is invalid and the emissive question is unmeasured.** The warden walks: he moved from
+x 9.56 to x 7.55 between the second and third shots, and the camera, which was anchored to him, followed
+him into a doorway. Its mean 37.0 and sd 30.2 are the new viewpoint, not the emissive. Answering it
+needs a camera at an absolute world position rather than one anchored to a walking creature.
+
+Method note for whoever repeats this: the clamp must rebuild each material colour with
+`m.diffuse.constructor`; `pc` is not exposed on the debug handle, so `new pc.Color(...)` throws and the
+whole setup silently aborts, producing a frame identical to the unclamped one.
+
+## A mesh instance's visibility flag does not tell you whether anything draws
+
+26 Dec. A probe found 38 body nodes across two hierarchies all reporting `visible`, and nearly filed "the
+player is drawn twice". The reading was wrong: `meshInstance.visible` is the per-instance flag and stays
+true when the entity that owns the instance is disabled. The code settles it - PlayerRig hides the greybox
+primitives with `part.enabled = false` on GLB load, and is deliberately loud when the GLB fails so a
+greybox survivor cannot pass for a working build. One body, one shadow.
+
+The rule: a visibility flag on a mesh instance does not tell you whether anything draws; test the entity's
+enabled state.
+
+This is the fifth instrument fault of the day and the same shape as the other four: the instrument
+answered a slightly different question than the one asked, and the answer looked like an answer. The
+others: a capture that did not contain its subject; a dump taken outside the 26 m load radius; a black
+readback read as darkness; a census that counted meshes while claiming to count creatures.
