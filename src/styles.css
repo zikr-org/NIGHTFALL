@@ -284,9 +284,12 @@ body { color: var(--ink); font-family: Inter, ui-sans-serif, system-ui, sans-ser
 #hud-toast.is-fading { opacity: 0; }
 /* The dhikr line is the survivor murmuring, not an action. It reads as a subtitle at the
    bottom edge of the frame, under the interaction card, so it never crosses the room the
-   player is looking at - and it hugs its words instead of stretching into a panel. */
+   player is looking at - and it hugs its words instead of stretching into a panel.
+   Its slot is reserved whether or not he is speaking: the interaction card must not jump
+   when he murmurs, least of all while he is being hunted and reading that card. */
 #voice-line {
   order: 1;
+  min-height: 26px;
   align-self: center;
   max-width: min(560px, 100%);
   padding: 2px 10px;
@@ -294,6 +297,12 @@ body { color: var(--ink); font-family: Inter, ui-sans-serif, system-ui, sans-ser
   text-align: center;
 }
 #interaction-prompt { order: 0; }
+/* The reserved slot holds the same shape while the line is empty, so the card above it
+   keeps its place. */
+#voice-line[hidden] { display: block; visibility: hidden; }
+/* The warning and the card are one column now, so they cannot land on the same band. The
+   warning is a state and sits above the action it belongs to. */
+#threat-warning { width: 100%; }
 #voice-text {
   display: block;
   direction: rtl;
@@ -689,7 +698,7 @@ html[data-high-contrast="true"] #inventory-panel { background: #000; }
   /* Keep the message lane clear of the virtual stick on the left. */
   #message-lane { padding-left: 136px; align-items: stretch; gap: 16px; }
   #hud-toast { text-align: start; }
-  #voice-line { padding: 1px 8px; }
+  #voice-line { padding: 1px 8px; min-height: 24px; }
   #voice-text { font-size: 14px; }
   #interaction-prompt { padding: 8px 11px; text-align: center; }
 
