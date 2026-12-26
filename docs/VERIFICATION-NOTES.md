@@ -1011,3 +1011,16 @@ compositor round trip. It lives in `scripts/pairs.mjs` behind `CANVAS_SHOT=1`.
 If a capture times out, check the box before concluding the game is broken - and note that slow is not
 the same as loaded: this box was running at twice its morning cost with a load average of 0.00, while a
 different box that could not produce a frame at all was thrashing at load 12.
+
+### 480x270 cannot hold three HUD bands; that is the camera, not the HUD
+
+26 Dec. The harness capture size is 480x270. Once the threat warning, the interaction card and the
+dhikr line became one flex column - so they can never share a band - the column is 125 px tall and the
+grid's rows total 310 px in a 270 px window. The voice line then reads past the bottom edge, at
+102-112% of frame height, in any frame shot at that size.
+
+It is not a HUD fault and there is nothing to chase: no phone is 480 px wide in landscape. The same
+layout at 640x360 with a coarse pointer holds with nothing clipped - warning above, card at 75.8-85.1%,
+voice line at 89.5-96.7% - and that is the size that describes a player. So do not shrink gaps or
+padding to fit the capture size; shoot the frame at a phone landscape size instead, and read the
+480x270 frame as evidence about everything except the bottom band.
