@@ -1533,6 +1533,12 @@
       ]
     },
     {
+      "text": "حابس نفسك — الصوت مش بيوصله · سيب B عشان تتنفس",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
       "text": "حسبي الله لا إله إلا هو عليه توكلت وهو رب العرش العظيم",
       "where": [
         "src/game/content/dhikrLines.ts"
@@ -1602,6 +1608,12 @@
       "text": "خطوات ورا البوابة",
       "where": [
         "src/game/systems/StalkerAISystem.ts"
+      ]
+    },
+    {
+      "text": "خلاص نفسك — سيب B وارجع خده",
+      "where": [
+        "src/game/Game.ts"
       ]
     },
     {

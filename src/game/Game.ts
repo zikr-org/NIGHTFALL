@@ -1056,15 +1056,37 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   };
   const toggleControl = (): void => setControl(!controllingCompanion);
 
-  // Her verb: hold still and stop breathing. Sound detection stops; sight does not.
+  /**
+   * The survivor's verb: hold still and stop breathing.
+   *
+   * The bible gives the stalker one answer - held breath - and until now that verb belonged to
+   * Lilian: it only armed while the player was controlling her. So the creature that hunts the
+   * survivor, and the only one in the game that can kill him, had no answer attached to him at all.
+   * The key now holds whichever body is being controlled: his breath by default, hers while she is
+   * driven. Sight is not affected, only sound - the stalker hears him, and it does not see less.
+   *
+   * It is a short resource and not a toggle: about four and a half seconds, refilling in six. A
+   * hold that costs nothing is a crouch button, and a hold you can keep for a whole room is a
+   * switch that turns the stalker off.
+   */
+  const BREATH_HOLD_SECONDS = 4.5;
+  const BREATH_REFILL_SECONDS = 6;
   let holdingBreath = false;
+  let breathLeft = 1;
+  const breathActive = (): boolean => holdingBreath && breathLeft > 0;
   const breathKey = (down: boolean) => (event: KeyboardEvent): void => {
     if (event.code !== "KeyB") return;
-    holdingBreath = down && controllingCompanion;
-    if (statusLine && controllingCompanion) {
-      statusLine.textContent = holdingBreath
-        ? "ماسكة نفسها — الصوت مش بيوصلها · سيب B عشان تتنفس"
-        : "بتمشي بليليان — مش معاها كشاف ومش بتعرف تجري · TAB للرجوع";
+    holdingBreath = down;
+    if (statusLine) {
+      if (controllingCompanion) {
+        statusLine.textContent = breathActive()
+          ? "ماسكة نفسها — الصوت مش بيوصلها · سيب B عشان تتنفس"
+          : "بتمشي بليليان — مش معاها كشاف ومش بتعرف تجري · TAB للرجوع";
+      } else if (holdingBreath) {
+        statusLine.textContent = breathActive()
+          ? "حابس نفسك — الصوت مش بيوصله · سيب B عشان تتنفس"
+          : "خلاص نفسك — سيب B وارجع خده";
+      }
     }
   };
   const handleBreathDown = breathKey(true);
@@ -1216,11 +1238,16 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     if (previousStalkerState === "chase" && stalkerState !== "chase") dhikr.notify("safe");
     previousStalkerState = stalkerState;
 
+    // The held breath drains while it is held and refills while it is not. Once it is empty the
+    // hold stops doing anything until he lets go and takes it back.
+    if (holdingBreath && breathLeft > 0) breathLeft = Math.max(0, breathLeft - dt / BREATH_HOLD_SECONDS);
+    else if (!holdingBreath) breathLeft = Math.min(1, breathLeft + dt / BREATH_REFILL_SECONDS);
     const breath = {
       stamina: controller.stamina,
       exhausted: controller.isExhausted,
       stumbling: controller.isStumbling,
-      warning: controller.breathWarning
+      warning: controller.breathWarning,
+      holding: breathActive()
     };
     const playerPosition = player.getPosition();
     chapters.update(dt, playerPosition.x, playerPosition.z);
@@ -1293,7 +1320,9 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
         playerHidden: hiding?.isHidden ?? false,
         playerRunning: controller.isRunning,
         flashlightOn: flashlight.isOn,
-        playerNoise: dhikr.noiseFactor * (inWind(player.getPosition()) ? 0.6 : 1)
+        // Held breath is the answer to the stalker: the noise floor drops to the minimum the
+        // stalker will ever act on, which is the same as being out of earshot while it lasts.
+        playerNoise: (breathActive() ? 0.05 : 1) * dhikr.noiseFactor * (inWind(player.getPosition()) ? 0.6 : 1)
       });
       characterRigs.update(dt, controller.isMoving, controller.isRunning);
       // The body decides how the survivor looks: procedural pivots today, an imported
@@ -1513,6 +1542,12 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
          * leaves behind, and the closing body that outcome produces. A probe can drive this without
          * a key press, which is the one part of the interaction path it cannot reach.
          */
+        breath: {
+          left: () => breathLeft,
+          holding: breathActive,
+          /** Harness only: set the hold without a key press. */
+          set: (down: boolean) => { holdingBreath = down; }
+        },
         yassin: {
           lift: liftYassin,
           outcome: () => yassinOutcome,
