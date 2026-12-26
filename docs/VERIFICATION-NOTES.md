@@ -968,3 +968,19 @@ His footstep cadence was wrong and is now fixed in the roster: `footfallInterval
 whose `clipSpeedReference` (1.0) is not his `patrolSpeed` (0.8), which is how the gap appeared -
 the interval had been set once and never checked against his own clip. The clip length (2.467 s at
 authored speed) is the audio lane's measurement; the two roster numbers are in the file.
+
+## Two instrument rules from a day of failed capture runs
+
+**A pkill pattern can match the shell that issues it.** `pkill -9 -f "[v]ite preview"` killed the
+shell running the capture command, because that shell's own command line contained the literal text
+the pattern matches. The bracket trick protects the pkill process from matching itself; it does
+nothing for the parent, whose argv holds the whole script. Build the pattern from a variable
+(`V=$(printf 'vit%s' 'e preview')`) so the literal never appears in the calling command line. A run
+that dies instantly with no output and exit -1 is this, not the harness.
+
+**Reap before you measure.** A killed run leaves chrome children unreaped (PPID 1, state defunct),
+and they keep the machine loaded after the process that made them is gone, so the next run measures
+the last run's mess. Check `uptime` and the load average before blaming the build: a page load that
+went 77 s at 14:00 and 106 s at 19:26 on the same tree is the box degrading, not the code. On this
+2 GB box a load average above about 10 with kswapd0 busy means swap thrashing, and a 480x270 frame
+will not finish inside a 118 s command window however warm the cache is.
