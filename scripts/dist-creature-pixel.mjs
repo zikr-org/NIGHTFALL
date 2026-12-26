@@ -15,12 +15,12 @@ await new Promise((r) => server.listen(PORT, "127.0.0.1", r));
 const browser = await puppeteer.launch({ executablePath: "/usr/bin/google-chrome", headless: true, args: ["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage", "--enable-unsafe-swiftshader", "--use-gl=angle", "--use-angle=swiftshader", "--mute-audio"] });
 const diff = async (a, b) => {
   const [pa, pb] = await Promise.all([sharp(a).greyscale().raw().toBuffer(), sharp(b).greyscale().raw().toBuffer()]);
-  let n = 0, maxd = 0, minx = 1e9, miny = 1e9, maxx = -1, maxy = -1; const w = 480;
+  let n = 0, maxd = 0, minx = 1e9, miny = 1e9, maxx = -1, maxy = -1; const w = 873;
   for (let i = 0; i < pa.length; i += 1) { const d = Math.abs(pa[i] - pb[i]); if (d > 4) { n += 1; if (d > maxd) maxd = d; const x = i % w, y = (i / w) | 0; if (x < minx) minx = x; if (x > maxx) maxx = x; if (y < miny) miny = y; if (y > maxy) maxy = y; } }
   return { changedPx: n, pct: +(100 * n / pa.length).toFixed(2), maxDelta: maxd, bbox: maxx >= 0 ? [minx, miny, maxx - minx + 1, maxy - miny + 1] : null };
 };
 try {
-  const page = await browser.newPage(); await page.setViewport({ width: 480, height: 270 });
+  const page = await browser.newPage(); await page.setViewport({ width: 873, height: 393 });
   await page.goto(`http://127.0.0.1:${PORT}/?debug`, { waitUntil: "domcontentloaded", timeout: 45000 });
   await page.waitForFunction("window.__nfDebug && window.__nfDebug.app", { timeout: 45000 });
   await new Promise((r) => setTimeout(r, 6000));

@@ -655,3 +655,25 @@ The greybox stand-ins do not follow their entity. Disabling or moving `Monster_z
 still a primitive changes a frame by 0.0 luma across all 129,600 pixels, because the primitive was
 merged into a batch at build time. Any hide-test or move-test run on a creature before its model
 loads is measuring nothing at all.
+
+## The capture size is the phone's size, and it was never chosen
+
+Every capture script shot at 480x270 for two days. That number was never a decision: it was the first
+viewport typed into a probe and then copied into 43 of them. It matters because the game does not render
+at device resolution either, so the frames were smaller than the thing they were judging.
+
+The game's render size, traced through the tree: `Game.ts:126` sets `pc.RESOLUTION_AUTO`, which sizes the
+canvas backing store to the canvas's CSS size times PlayCanvas's `maxPixelRatio`, and that defaults to 1
+(engine: `Math.min(1, window.devicePixelRatio)`). Nothing in `src` raises it. `RenderQuality.ts:377` then
+sets `frame.rendering.renderTargetScale` from the tier (1.0 high, 0.9 balanced, 0.8 low), and a phone
+starts on balanced (`RenderQuality.ts:153`).
+
+His panel is 1080x2400 at about DPR 2.75, so landscape CSS is 873x393 and that is the canvas; balanced
+draws the scene at about 785x354 and the compositor upscales to 2400x1080. That is a third of the panel's
+linear resolution, and 11% of its pixels.
+
+So the harness now shoots at 873x393 (`scripts/lib/viewport.mjs` holds the number and this derivation).
+Frames shot at 480x270 were 62% of the width he sees, which is why texture judgements made on them were
+harsher than reality and not flattered. The portrait probes that still say 320x480 are portrait
+emulations with framing arithmetic tied to that size; they are not phone-size captures and have not been
+moved.
