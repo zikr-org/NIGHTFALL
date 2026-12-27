@@ -741,6 +741,29 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   addWallAlongX(app, "Laundry_WallNorth", LAUNDRY.maxZ, LAUNDRY.minX, LAUNDRY.maxX, wall, colliders);
   addWallAlongX(app, "Laundry_WallSouth", LAUNDRY.minZ, LAUNDRY.minX, LAUNDRY.maxX, wall, colliders);
   addWallAlongZ(app, "Laundry_WallWest", LAUNDRY.minX, LAUNDRY.minZ, LAUNDRY.maxZ, [], wall, colliders);
+  // The linen chute, as the object the room was missing rather than as a route. It cannot be a
+  // route: the laundry is an undercroft room, its floor is on the corridor's own level, and there
+  // is no storey above it to drop a duct from - the only thing over its ceiling slab is void. So
+  // this is a closed duct in the west wall: a dark mouth, a steel collar, the lip the linen runs
+  // over and a leaf standing open. No collider, nothing on the other side of the wall, and it
+  // faces the room, which is all the story needs from it.
+  // It sits at the north end of the west wall, not behind a washer: the machines are 1.5 m wide on
+  // a 2 m pitch, so the gaps between them are 0.5 m and a 0.6 m hatch does not fit in one, and a
+  // hatch behind a machine is a hatch nobody sees.
+  const chuteZ = -27.0;
+  // The wall's inner face is x -10.95, so the mouth is built PROUD of it: a dark plate 5 cm out
+  // with a steel collar around it. A plate set into the wall would be buried inside the wall box
+  // and read as nothing at all, which is what the first attempt did.
+  addBox(app, "Laundry_Chute_Mouth", new pc.Vec3(-10.90, 1.40, chuteZ), new pc.Vec3(0.03, 0.52, 0.52), darkGlass);
+  addBox(app, "Laundry_Chute_Frame_Top", new pc.Vec3(-10.88, 1.69, chuteZ), new pc.Vec3(0.06, 0.06, 0.64), serviceRail);
+  addBox(app, "Laundry_Chute_Frame_Bottom", new pc.Vec3(-10.88, 1.11, chuteZ), new pc.Vec3(0.06, 0.06, 0.64), serviceRail);
+  addBox(app, "Laundry_Chute_Frame_North", new pc.Vec3(-10.88, 1.40, chuteZ + 0.29), new pc.Vec3(0.06, 0.58, 0.06), serviceRail);
+  addBox(app, "Laundry_Chute_Frame_South", new pc.Vec3(-10.88, 1.40, chuteZ - 0.29), new pc.Vec3(0.06, 0.58, 0.06), serviceRail);
+  // The lip the linen runs over, inside the mouth, so it reads as a chute and not as a window.
+  addBox(app, "Laundry_Chute_Lip", new pc.Vec3(-10.87, 1.13, chuteZ), new pc.Vec3(0.05, 0.03, 0.46), trim);
+  // Leaf standing open on the north jamb, so the dark mouth is visible instead of a shut door.
+  addBox(app, "Laundry_Chute_Leaf", new pc.Vec3(-10.62, 1.40, chuteZ + 0.36), new pc.Vec3(0.03, 0.52, 0.52), appliance, undefined, new pc.Vec3(0, 82, 0));
+  addBox(app, "Laundry_Chute_Handle", new pc.Vec3(-10.40, 1.40, chuteZ + 0.30), new pc.Vec3(0.03, 0.14, 0.03), trim);
 
   // Three washer drums against the west wall: housing, a round glass door facing the room,
   // a control strip and a folded stack on top, so the fronts read as machines.
