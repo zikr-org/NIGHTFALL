@@ -550,7 +550,9 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       patientDoorSeconds = 0;
       return;
     }
-    patient.setPosition(hinge.x - 0.6, at.y, at.z);
+    // Held AT THE DOOR, not at the wall beside it: clamping x alone let him stand 0.9 m north of
+    // the opening, so when the gate opened he walked into a wall panel and stopped there.
+    patient.setPosition(hinge.x - 0.6, at.y, doorZ);
     patientDoorSeconds += dt;
     if (patientDoorSeconds >= PATIENT_DOOR_SECONDS) {
       patientDoorSeconds = 0;
