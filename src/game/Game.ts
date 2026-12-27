@@ -1074,25 +1074,65 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   let holdingBreath = false;
   let breathLeft = 1;
   const breathActive = (): boolean => holdingBreath && breathLeft > 0;
+  /**
+   * The one place the hold changes state, so the key and the dock button cannot drift apart.
+   *
+   * The lines are device-neutral on purpose: they used to say «سيب B», which is an instruction to
+   * a device he is not holding. On his phone the only way to reach this verb is the button below,
+   * and a line that names a key is a line that tells him the game was built for someone else.
+   */
+  const setHoldingBreath = (down: boolean): void => {
+    holdingBreath = down;
+    if (!statusLine) return;
+    if (controllingCompanion) {
+      statusLine.textContent = breathActive()
+        ? "ماسكة نفسها — الصوت مش بيوصلها · سيبه وارجع خده"
+        : "بتمشي بليليان — مش معاها كشاف ومش بتعرف تجري · TAB للرجوع";
+    } else if (holdingBreath) {
+      statusLine.textContent = breathActive()
+        ? "حابس نفسك — الصوت مش بيوصله · سيبه وارجع خده"
+        : "خلاص نفسك — سيبه وارجع خده";
+    }
+  };
   const breathKey = (down: boolean) => (event: KeyboardEvent): void => {
     if (event.code !== "KeyB") return;
-    holdingBreath = down;
-    if (statusLine) {
-      if (controllingCompanion) {
-        statusLine.textContent = breathActive()
-          ? "ماسكة نفسها — الصوت مش بيوصلها · سيب B عشان تتنفس"
-          : "بتمشي بليليان — مش معاها كشاف ومش بتعرف تجري · TAB للرجوع";
-      } else if (holdingBreath) {
-        statusLine.textContent = breathActive()
-          ? "حابس نفسك — الصوت مش بيوصله · سيب B عشان تتنفس"
-          : "خلاص نفسك — سيب B وارجع خده";
-      }
-    }
+    setHoldingBreath(down);
   };
   const handleBreathDown = breathKey(true);
   const handleBreathUp = breathKey(false);
   window.addEventListener("keydown", handleBreathDown);
   window.addEventListener("keyup", handleBreathUp);
+  /**
+   * The dock button for the breath, and it is a HOLD, not a tap.
+   *
+   * The verb is a hold: press and keep pressing, release to take the breath back. A tap that
+   * toggled would be a different mechanic wearing the same name, and the dock already has a toggle
+   * for the torch, so the difference would be invisible until it mattered. Pointer capture keeps
+   * the release reliable when the thumb slides off the button mid-hold, which on a phone is how a
+   * hold usually ends.
+   */
+  const breathButton = document.querySelector<HTMLButtonElement>("#breath-action");
+  if (breathButton) {
+    const pressBreath = (event: PointerEvent): void => {
+      event.preventDefault();
+      try {
+        breathButton.setPointerCapture(event.pointerId);
+      } catch {
+        // A capture that fails still leaves the hold working; it only costs the slide-off release.
+      }
+      breathButton.dataset.holding = "true";
+      setHoldingBreath(true);
+    };
+    const releaseBreath = (): void => {
+      delete breathButton.dataset.holding;
+      setHoldingBreath(false);
+    };
+    breathButton.addEventListener("pointerdown", pressBreath);
+    breathButton.addEventListener("pointerup", releaseBreath);
+    breathButton.addEventListener("pointercancel", releaseBreath);
+    breathButton.addEventListener("lostpointercapture", releaseBreath);
+    breathButton.addEventListener("contextmenu", (event) => event.preventDefault());
+  }
   const handleSwitchKey = (event: KeyboardEvent): void => {
     if (event.code !== "Tab") return;
     event.preventDefault();
@@ -1247,7 +1287,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     // that the meter emptied three seconds later, and a player holding a spent breath needs to be
     // told that it is spent rather than that it is working.
     if (wasHolding && !breathActive() && statusLine && !controllingCompanion) {
-      statusLine.textContent = "خلاص نفسك — سيب B وارجع خده";
+      statusLine.textContent = "خلاص نفسك — سيبه وارجع خده";
     }
     const breath = {
       stamina: controller.stamina,
