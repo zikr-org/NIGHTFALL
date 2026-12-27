@@ -502,6 +502,62 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     if (inGarage(player.getPosition())) wakeFighter();
     if (shutterTarget) shutterTarget.prompt = closed ? "افتح الباب الحديد" : "اقفل الباب الحديد";
   };
+  // The Patient's answer: a door. He drags at it for twenty seconds of simulated time and then
+  // comes through, so the player buys distance rather than safety, and he keeps knowing where the
+  // player is throughout - not forgetting is what he is.
+  const PATIENT_DOOR_SECONDS = 20;
+  let wardDoorClosed = false;
+  let patientDoorSeconds = 0;
+  let slamNoiseRemaining = 0;
+  const wardDoorTarget = level.pickups.find((entry) => entry.id === "ward-door");
+  const setWardDoor = (closed: boolean): void => {
+    wardDoorClosed = closed;
+    level.wardDoorHinge.setLocalEulerAngles(0, closed ? 0 : -95, 0);
+    const hinge = level.wardDoorHinge.getPosition();
+    if (closed) {
+      level.wardDoorCollider.min.set(hinge.x - 0.16, hinge.y, hinge.z);
+      level.wardDoorCollider.max.set(hinge.x + 0.16, hinge.y + 2.4, hinge.z + 1.8);
+      soundscape.playCue("door-slam");
+      // Loud, and loud is the price: every creature within earshot turns at it. The door buys
+      // distance from the Patient and pays for it with whatever else is awake to hear it.
+      monsters.hearNoise(new pc.Vec3(hinge.x, hinge.y + 1.2, hinge.z + 0.9), 16);
+      slamNoiseRemaining = 2.5;
+    } else {
+      level.wardDoorCollider.min.set(0, -100, 0);
+      level.wardDoorCollider.max.set(0, -99, 0);
+      soundscape.playCue("hinge");
+    }
+    if (wardDoorTarget) wardDoorTarget.prompt = closed ? "افتح باب العنبر" : "اقفل باب العنبر";
+  };
+
+  /**
+   * The Patient at a shut door: he reaches it, drags at it, and comes through when his time is up.
+   * He is held rather than blocked, because nothing in the director's steering reads a collider -
+   * a shut door with no gate is a door he walks through while the player watches it stop him.
+   */
+  const holdPatientAtWardDoor = (dt: number): void => {
+    if (!wardDoorClosed) {
+      patientDoorSeconds = 0;
+      return;
+    }
+    const patient = monsters.entityFor("patient");
+    if (!patient) return;
+    const hinge = level.wardDoorHinge.getPosition();
+    const at = patient.getPosition();
+    const doorZ = hinge.z + 0.9;
+    const onWardSide = at.x < hinge.x && at.x > hinge.x - 3.4 && Math.abs(at.z - doorZ) < 1.7;
+    if (!onWardSide) {
+      patientDoorSeconds = 0;
+      return;
+    }
+    patient.setPosition(hinge.x - 0.6, at.y, at.z);
+    patientDoorSeconds += dt;
+    if (patientDoorSeconds >= PATIENT_DOOR_SECONDS) {
+      patientDoorSeconds = 0;
+      setWardDoor(false);
+    }
+  };
+
   /** The garage and the corridor the wind reaches: the stretch between the shutter and laundry. */
   const inWind = (position: pc.Vec3): boolean =>
     !shutterClosed && position.x >= -14.5 && position.x <= 2.0 && position.z >= -30.5 && position.z <= -17.5;
@@ -736,6 +792,8 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     if (target.kind === "interactive") {
       if (target.id === "garage-shutter") {
         setShutter(!shutterClosed);
+      } else if (target.id === "ward-door") {
+        setWardDoor(!wardDoorClosed);
       } else if (target.id === "c12-panel") {
         c12.silence();
       } else if (target.id === "linen-door") {
@@ -1369,7 +1427,9 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
         flashlightOn: flashlight.isOn,
         // Held breath is the answer to the stalker: the noise floor drops to the minimum the
         // stalker will ever act on, which is the same as being out of earshot while it lasts.
-        playerNoise: (breathActive() ? 0.05 : 1) * dhikr.noiseFactor * (inWind(player.getPosition()) ? 0.6 : 1)
+        // A slam is the loudest thing he can do, and it is loud for the two and a half seconds
+        // after it: the door buys distance from the Patient and pays for it in noise.
+        playerNoise: (breathActive() ? 0.05 : 1) * dhikr.noiseFactor * (inWind(player.getPosition()) ? 0.6 : 1) * (slamNoiseRemaining > 0 ? 3 : 1)
       });
       characterRigs.update(dt, controller.isMoving, controller.isRunning);
       // The body decides how the survivor looks: procedural pivots today, an imported
@@ -1415,7 +1475,11 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       };
       // The presence and the stalker keep their face on the player; nothing else about them moves.
       monsters.setLookTarget(player.getPosition());
-      if (!blackout.active) monsters.update(dt);
+      if (!blackout.active) {
+        monsters.update(dt);
+        holdPatientAtWardDoor(dt);
+      }
+      if (slamNoiseRemaining > 0) slamNoiseRemaining = Math.max(0, slamNoiseRemaining - dt);
     }
   };
 

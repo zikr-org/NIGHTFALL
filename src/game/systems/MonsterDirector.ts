@@ -196,6 +196,26 @@ export class MonsterDirector {
   }
 
   /** Where the tracked heads look. The presence and the stalker turn their head; nothing else moves. */
+  /**
+   * A sound the player made, at a place and with a reach.
+   *
+   * The director's senses are distance, sight and the player's own footfall, so a door slammed
+   * across a room is nothing to it until this is called. Creatures within the radius go to notice,
+   * which is the state the machine already has: they turn, they hunt, and a territory still stops
+   * them at its own line. Deliberately not an investigate-the-point behaviour - there is no such
+   * state, and inventing one for one verb would be a bigger change than the verb needs.
+   */
+  hearNoise(position: pc.Vec3, radius: number): void {
+    for (const entry of this.runtime) {
+      if (entry.frozen) continue;
+      if (entry.state === "scare" || entry.state === "hunt" || entry.state === "notice") continue;
+      if (entry.entity.getPosition().distance(position) > radius) continue;
+      this.enter(entry, "notice");
+      this.dispatch("nightfall:monster-notice", entry.definition, entry.definition.threatLine);
+      this.voices.cue(entry.definition.id, "notice");
+    }
+  }
+
   setLookTarget(target: pc.Vec3 | null): void {
     this.models.setLookTarget(target);
   }

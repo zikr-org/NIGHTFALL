@@ -377,6 +377,12 @@
       ]
     },
     {
+      "text": "افتح باب العنبر",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
       "text": "افتح باب المخزن التحتي. فيه راجل جواه",
       "where": [
         "src/game/systems/ObjectiveSystem.ts"
@@ -496,6 +502,13 @@
       "text": "اقفل الورقة",
       "where": [
         "index.html"
+      ]
+    },
+    {
+      "text": "اقفل باب العنبر",
+      "where": [
+        "src/game/Game.ts",
+        "src/game/scenes/GrayboxLevel.ts"
       ]
     },
     {

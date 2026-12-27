@@ -27,6 +27,11 @@ export interface GrayboxScene {
   linenDoorLeaf: pc.Entity;
   linenDoorCollider: BoxCollider;
   linenShelf: pc.Entity;
+  /** Ward C's door: the hinge the leaf swings on, the leaf, and the collider that makes it a wall. */
+  wardDoor: PickupTarget;
+  wardDoorHinge: pc.Entity;
+  wardDoorLeaf: pc.Entity;
+  wardDoorCollider: BoxCollider;
   lowerStoreDoor: pc.Entity;
   /** The garage shutter leaf and its collider: the only way in, and the wind's on/off switch. */
   garageShutter: pc.Entity;
@@ -1382,6 +1387,46 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   addBox(app, "Ward_Curtain_Rail", new pc.Vec3(-5.2, 2.65, 0.15), new pc.Vec3(0.08, 0.08, 3.8), rail);
   addBox(app, "Ward_Curtain_Left", new pc.Vec3(-5.2, 1.55, 1.45), new pc.Vec3(0.07, 2.15, 1.1), material(new pc.Color(0.24, 0.32, 0.34), 0.95));
   addBox(app, "Ward_Curtain_Right", new pc.Vec3(-5.2, 1.55, -1.15), new pc.Vec3(0.07, 2.15, 1.1), material(new pc.Color(0.2, 0.28, 0.3), 0.95));
+
+  // Ward C's door. The Patient cannot be lost and never stops, and the bible's answer to him is
+  // that the player closes a door on him - which needs a door to close. Ward C is the ward at
+  // z -10, the one he wakes in, and its corridor opening has had no leaf since it was built.
+  // The curtains stay: they are inside the ward, this is the doorway.
+  const WARD_C = -10;
+  const wardDoorHinge = new pc.Entity("WardC_Door_Hinge");
+  wardDoorHinge.setLocalPosition(-corridorWallX, CURRENT_FLOOR_Y, WARD_C - DOOR_WIDTH / 2);
+  app.root.addChild(wardDoorHinge);
+  const wardDoorLeaf = addBox(
+    app,
+    "WardC_Door_Leaf",
+    new pc.Vec3(-corridorWallX, DOOR_HEIGHT / 2, WARD_C),
+    new pc.Vec3(0.08, DOOR_HEIGHT - 0.05, DOOR_WIDTH - 0.05),
+    material(new pc.Color(0.19, 0.2, 0.21), 0.55),
+    colliders
+  );
+  const wardDoorCollider = colliders[colliders.length - 1];
+  // Parented to the hinge so the leaf swings rather than sliding: a 1.8 m leaf has nowhere to
+  // slide to inside a 0.3 m wall. Its local z runs from the hinge jamb into the opening.
+  wardDoorHinge.addChild(wardDoorLeaf);
+  wardDoorLeaf.setLocalPosition(0, DOOR_HEIGHT / 2, DOOR_WIDTH / 2);
+  wardDoorLeaf.setLocalEulerAngles(0, 0, 0);
+  // It starts open, swung into the ward, so the route through this doorway is the route it has
+  // always been and nothing already verified moves.
+  wardDoorHinge.setLocalEulerAngles(0, -95, 0);
+  // An open door is not a wall: the collider is parked until it is shut, the way the shutter's is.
+  wardDoorCollider.min.set(0, -100, 0);
+  wardDoorCollider.max.set(0, -99, 0);
+  // The handle is the target, not the leaf: the leaf is inside the ward while the door stands
+  // open, and the player closes this door from the CORRIDOR while running away from the ward.
+  const wardDoorHandle = addBox(
+    app,
+    "WardC_Door_Handle",
+    // Proud of the wall, not sunk into it: the first handle sat half inside the wall's inner face
+    // and the wall took the ray, so the target was there in the level and unreachable in the game.
+    new pc.Vec3(-corridorWallX + 0.27, 1.2, WARD_C - DOOR_WIDTH / 2 + 0.16),
+    new pc.Vec3(0.07, 0.26, 0.1),
+    material(new pc.Color(0.34, 0.31, 0.26), 0.4)
+  );
   for (const z of [-10, 0, 10]) {
     addBox(app, `Wall_Pipe_Vertical_${z}`, new pc.Vec3(-corridorWallX - 0.06, 1.6, z + 2.0), new pc.Vec3(0.11, 3.0, 0.11), rail);
     addBox(app, `Wall_Utility_Panel_${z}`, new pc.Vec3(corridorWallX - 0.04, 1.48, z - 2.0), new pc.Vec3(0.08, 0.62, 0.48), porcelain);
@@ -2047,6 +2092,15 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   };
   pickups.push(linenDoor);
 
+  const wardDoor: PickupTarget = {
+    id: "ward-door",
+    entity: wardDoorHandle,
+    prompt: "اقفل باب العنبر",
+    radius: 2.0,
+    kind: "interactive"
+  };
+  pickups.push(wardDoor);
+
   const camera = new pc.Entity("ThirdPersonCamera");
   camera.addComponent("camera", {
     // Near-black, not black. The clear colour is what shows where a room has a hole in it, and at
@@ -2122,7 +2176,7 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
 
   return {
     player, camera, colliders, cameraBlockers, pickups, securityDoor, securityDoorCollider, stalker, playerRig, playerBody, horrorLight, switches,
-    companion, companionRig, linenDoor, linenDoorLeaf, linenDoorCollider, linenShelf, linenShelfCollider, lowerStoreDoor, c12Panel, c12Face, garageShutter, garageShutterCollider, garageShutterClosedY, garageShutterOpenY, garageShutterClosedHeight, garageShutterOpenHeight, lowerStoreDoorCollider,
+    companion, companionRig, linenDoor, linenDoorLeaf, linenDoorCollider, linenShelf, linenShelfCollider, wardDoor, wardDoorHinge, wardDoorLeaf, wardDoorCollider, lowerStoreDoor, c12Panel, c12Face, garageShutter, garageShutterCollider, garageShutterClosedY, garageShutterOpenY, garageShutterClosedHeight, garageShutterOpenHeight, lowerStoreDoorCollider,
     materials: { wall, floor: corridorFloor, concrete, trim }
   };
 }

@@ -43,7 +43,8 @@ export type PickupId =
   | "c12-panel"
   | "c12-handset"
   | "yassin-carry"
-  | "control-breaker";
+  | "control-breaker"
+  | "ward-door";
 
 export type InteractionKind = "pickup" | "interactive";
 export interface PickupTarget {
