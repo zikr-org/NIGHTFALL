@@ -1075,3 +1075,14 @@ recess in a box wall is not a recess; it is a hole in a box you cannot see into.
 
 Both cases have the same tell: the geometry or the arithmetic was right and the picture disagreed, and
 the picture was the evidence. Build it, then look at what it built.
+
+### A timed UI element on this box is timed in simulated seconds, not wall seconds
+
+27 Dec. PlayCanvas clamps dt to `app.maxDeltaTime`, 0.1 s, before the game's update sees it. So a
+`CARD_SECONDS = 7.5` chapter card is 7.5 s of the player's life at 30-60 fps where the clamp never bites,
+and about 37 s of wall time on a box running at two frames a second. Measured here: the opening card was
+still up 39.5 s after it appeared, which is the clamp and this box, not a card that fails to dismiss.
+
+This is the timed equivalent of the black readback. Before concluding that a timed element never expires,
+check the frame rate the timer is being fed - and if you need the real number, read the constant and the
+clamp rather than the wall clock.
