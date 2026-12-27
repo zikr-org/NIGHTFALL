@@ -1049,7 +1049,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     companion.setPlayerControlled(asCompanion);
     if (statusLine) {
       statusLine.textContent = asCompanion
-        ? "بتمشي بليليان — مش معاها كشاف ومش بتعرف تجري · TAB للرجوع"
+        ? "بتمشي بليليان — مش معاها كشاف ومش بتعرف تجري · ارجع بزرار التبديل"
         : "بتمشي بليل";
     }
     refreshSwitchButton();
@@ -1087,7 +1087,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     if (controllingCompanion) {
       statusLine.textContent = breathActive()
         ? "ماسكة نفسها — الصوت مش بيوصلها · سيبه وارجع خده"
-        : "بتمشي بليليان — مش معاها كشاف ومش بتعرف تجري · TAB للرجوع";
+        : "بتمشي بليليان — مش معاها كشاف ومش بتعرف تجري · ارجع بزرار التبديل";
     } else if (holdingBreath) {
       statusLine.textContent = breathActive()
         ? "حابس نفسك — الصوت مش بيوصله · سيبه وارجع خده"
