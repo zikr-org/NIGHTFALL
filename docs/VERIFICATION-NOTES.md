@@ -1064,3 +1064,14 @@ path. `Page.captureScreenshot` hung past 40 s on the night of 26 Dec and returne
 morning on a fresh box at load 0.31, same code, same viewport, same call. The night's note that the
 postrender hook had closed the page was wrong in the direction that makes the tool look broken - the page
 died under the screenshot, not under the hook.
+
+### What you built is not what you think you built until something renders it
+
+27 Dec, the same lesson as the rect rule above in a different material. The laundry's linen chute was
+built with its dark mouth 4 cm inside the wall. The wall is a solid box, so the mouth was swallowed
+whole and the frame rendered as a pale panel with a border around it - it read as a notice board, and
+nothing in the source said so. Moving the mouth 5 cm proud of the inner face fixed it in one move. A
+recess in a box wall is not a recess; it is a hole in a box you cannot see into.
+
+Both cases have the same tell: the geometry or the arithmetic was right and the picture disagreed, and
+the picture was the evidence. Build it, then look at what it built.
