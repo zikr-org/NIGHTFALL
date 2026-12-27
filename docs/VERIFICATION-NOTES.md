@@ -1048,3 +1048,19 @@ inside of a wall, so the level's colliders are not visible to that query. The sh
 would work, not built: read the depth buffer at the subject's centre pixel and compare it against the
 subject's own distance, with a positive control (an unobstructed pose and an obstructed one) proving the
 read can tell them apart. Until that exists, look at the frame.
+
+### The postrender hook cannot see the HUD, and the hang was the box
+
+27 Dec. The postrender/canvas path above is the right instrument for a scene row and the wrong one for a
+HUD row, and the distinction is not obvious until it wastes a window: the HUD is DOM, laid out over the
+canvas and outside it, so `canvas.toDataURL` returns the corridor with no HUD on it at all. Two frames
+from the same boot prove it - the canvas read is a clean 640x360 render of the corridor and nothing else,
+the page screenshot of the same moment carries the chapter card, the interaction card and the dhikr line.
+
+So: scene evidence, canvas read. HUD evidence, page screenshot.
+
+And the correction that matters for the next diagnosis: a page screenshot that hangs is the box, not the
+path. `Page.captureScreenshot` hung past 40 s on the night of 26 Dec and returned in 29.1 s the next
+morning on a fresh box at load 0.31, same code, same viewport, same call. The night's note that the
+postrender hook had closed the page was wrong in the direction that makes the tool look broken - the page
+died under the screenshot, not under the hook.
