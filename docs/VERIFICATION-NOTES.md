@@ -1024,3 +1024,27 @@ layout at 640x360 with a coarse pointer holds with nothing clipped - warning abo
 voice line at 89.5-96.7% - and that is the size that describes a player. So do not shrink gaps or
 padding to fit the capture size; shoot the frame at a phone landscape size instead, and read the
 480x270 frame as evidence about everything except the bottom band.
+
+### A projected rect proves the subject is in front of the camera, not that it is visible
+
+27 Dec, and this one explains a class of bad frame rather than a single one. The presence was pinned at
+(0, 0, -13) and the camera set to (1.0, 1.6, -10.0), yaw 0, pitch -3. The harness reported her projected
+centre [173,170] at 118 px, VALID - in frame, comfortably over the 15 px floor. The frame at that point
+is the inside of a wall, with her behind it.
+
+The camera was not the problem, and that was measured rather than assumed: the scene has exactly two
+camera objects, `nf.camera.camera` and `systems.camera[0]` (ThirdPersonCamera), both project her to the
+same point at the same depth (2.83 m), the camera entity sits at (1.0, 1.6, -10.0) with the player at
+(1.0, 0, -10.0). The pose was inside the ward door recess. The projection was arithmetically correct and
+the picture was still worthless.
+
+So a rect is a projection test. It says the subject is in front of the camera and large enough; it says
+nothing about occlusion. A row whose rect is VALID and whose frame does not show the subject is VOID,
+not passed, and the frame is the evidence - not the rect.
+
+An automatic occlusion test is NOT available through the physics system: `rigidbody.raycastFirst` from
+the camera to the subject returns no hit at all, at the very pose where the frame is unambiguously the
+inside of a wall, so the level's colliders are not visible to that query. The shape of a check that
+would work, not built: read the depth buffer at the subject's centre pixel and compare it against the
+subject's own distance, with a positive control (an unobstructed pose and an obstructed one) proving the
+read can tell them apart. Until that exists, look at the frame.
