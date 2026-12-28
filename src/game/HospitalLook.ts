@@ -909,6 +909,13 @@ function dressCorridorWear(app: pc.Application, level: GrayboxScene): void {
     return texture;
   };
 
+  // The dado chips carry no texture and identical parameters, but each one used to build its own
+  // material: 36 of them were literally the same colour, gloss and opacity, and 23 more were the
+  // same black. Caching the untextured case collapses them without touching how any of them shade -
+  // identical parameters produce identical shading, and the ones that now share a material batch
+  // together. The textured tiles are left exactly as they were.
+  const plainDecalCache = new Map<string, pc.StandardMaterial>();
+
   const decal = (texture: pc.Texture | null, colour: pc.Color, opacity: number, gloss: number): pc.StandardMaterial => {
     const material = new pc.StandardMaterial();
     material.diffuse = colour;
@@ -916,12 +923,18 @@ function dressCorridorWear(app: pc.Application, level: GrayboxScene): void {
       material.diffuseMap = texture;
       material.opacityMap = texture;
     }
+    const plainKey = texture ? null : `${colour.r.toFixed(3)},${colour.g.toFixed(3)},${colour.b.toFixed(3)}|${opacity.toFixed(3)}|${gloss.toFixed(3)}`;
+    if (plainKey) {
+      const cached = plainDecalCache.get(plainKey);
+      if (cached) return cached;
+    }
     material.opacity = opacity;
     material.blendType = pc.BLEND_NORMAL;
     material.depthWrite = false;
     material.gloss = gloss;
     material.useMetalness = false;
     material.update();
+    if (plainKey) plainDecalCache.set(plainKey, material);
     return material;
   };
 

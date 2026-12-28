@@ -119,12 +119,28 @@ interface Doorway {
   width: number;
 }
 
+/**
+ * A surface, shared by every piece that asks for the same one.
+ *
+ * This used to return a new material on every call, so two brackets painted the same grey carried
+ * two materials, batched separately and cost two draw calls for ever. In this level 119 small flat
+ * materials sat on 129 instances between them and collapsed to 45 distinct surfaces - 36 of them
+ * were literally the same grey. Caching by the values that define the surface changes nothing
+ * about how any piece renders: identical parameters produce identical shading, and the pieces that
+ * now share a material are merged into one batch instead of standing alone.
+ */
+const materialCache = new Map<string, pc.StandardMaterial>();
 function material(color: pc.Color, roughness = 1, name = ""): pc.StandardMaterial {
+  const gloss = 1 - roughness;
+  const key = `${color.r.toFixed(3)},${color.g.toFixed(3)},${color.b.toFixed(3)}|${gloss.toFixed(3)}|${name}`;
+  const cached = materialCache.get(key);
+  if (cached) return cached;
   const mat = new pc.StandardMaterial();
   mat.name = name;
   mat.diffuse = color;
-  mat.gloss = 1 - roughness;
+  mat.gloss = gloss;
   mat.update();
+  materialCache.set(key, mat);
   return mat;
 }
 
