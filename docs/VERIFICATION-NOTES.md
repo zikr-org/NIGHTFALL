@@ -1086,3 +1086,15 @@ still up 39.5 s after it appeared, which is the clamp and this box, not a card t
 This is the timed equivalent of the black readback. Before concluding that a timed element never expires,
 check the frame rate the timer is being fed - and if you need the real number, read the constant and the
 clamp rather than the wall clock.
+
+### The hinge does not read back what it was set to
+
+28 Dec. `setLocalEulerAngles` on the ward door's hinge is a snap, not a lerp, so the open pose is one
+frame wide and cannot be caught part-way. It also does not read back what it was given: the level sets
+the hinge to -95 and reading the same hinge inside the same page returns **-85**. Set it to 0 and it
+reads 0. Reproduced deliberately, setting and reading in one call, so it is the property and not a
+stale pose.
+
+What this means for probes: the open pose reads -85 in every series and the closed pose reads 0, and
+**no probe may treat -85 as "partly open"**. Read the door as a binary - 0 or not 0 - and if a number
+between the two ever appears, it is a reading to investigate rather than a door caught mid-swing.

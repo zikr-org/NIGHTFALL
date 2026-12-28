@@ -9,7 +9,7 @@ owns, and where it lives. The last column of the table is the one the environmen
 | 2 | الزاحف | laundry | yes |
 | 3 | الحاضر | the ward corridor | yes |
 | 4 | الممرضة | nurses' station, answers the C-12 call | yes |
-| 5 | المريض | ward C, bed 2 | yes |
+| 5 | المريض | ward A, bed 2 | yes |
 | 6 | الغفير | control sublevel | yes |
 | 7 | الصاحي | garage | yes, built |
 
@@ -100,10 +100,10 @@ then to where he went.
 cannot lose, so the fear is arithmetic: how many rooms can he put between them before he needs
 to be somewhere.
 
-**The situation.** Ward C, bed 2, where the observation chart is. He takes the chart off the bed
+**The situation.** Ward A, bed 2, where the observation chart is. He takes the chart off the bed
 and it stands up at the far end of the ward, and it is still coming when he is two rooms away.
 
-**Where.** Ward C, built. Bed 2 and the chart are already placed.
+**Where.** Ward A, built. Bed 2 and the chart are already placed.
 
 ## 6. الغفير, the Warden
 
