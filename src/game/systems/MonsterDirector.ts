@@ -59,8 +59,25 @@ export class MonsterDirector {
   private readonly preloadLanded = new Set<string>();
   /** Every creature whose parse has been started, in the order it was picked. */
   private readonly preloadStarted = new Set<string>();
-  /** The one parse currently in flight, or null when the queue is free. */
-  private preloadInFlight: string | null = null;
+  /** The parses currently in flight. See ROSTER_PARALLEL for why it is not one. */
+  private readonly preloadInFlight = new Set<string>();
+  /**
+   * How many roster parses may be in flight at once.
+   *
+   * One was the rule, and the reason was memory: the queue exists so nine GLB parses do not all
+   * land in the scene at startup. That reason still holds at nine. It does not hold at the six
+   * this game ships, and the cost of one is not memory but the whole opening: measured on the box,
+   * the first parse started at boot and took 37.2 s because it ran alongside the level's prop bake
+   * (131k triangles, 29 baked GLBs), and the parses that ran after the bake took 2.2-6.3 s each.
+   * A single in-flight parse cannot fill the bake's waiting gaps, so the queue's tail - and with
+   * the roster gate, the player's wait - is set by the slowest thing in the pipeline.
+   *
+   * Three at a time is a deliberate bound, not a measured optimum: the six models together are
+   * 150k triangles and their textures are 384-768 px, so three of them decode in a fraction of
+   * what the level itself holds, and the bound keeps a ninth model (the failure path this queue
+   * was written for) from arriving all at once.
+   */
+  private static readonly ROSTER_PARALLEL = 3;
   /** When the player first stepped into each creature's room, ms after page load. */
   private readonly arrivalAt = new Map<string, number>();
 
@@ -289,22 +306,19 @@ export class MonsterDirector {
       console.info(`[preload] queue ${this.preloadOrder.join(" -> ")}`);
     }
     if (this.preloadStartedAt === null) this.preloadStartedAt = performance.now();
-    // One parse at a time, and exactly one owner of that decision: loadNearby() no longer starts
-    // parses on its own. Two callers meant a player walking into a room could put a second parse
-    // in flight beside the queue's, which is the memory cost this queue exists to avoid.
-    if (this.preloadInFlight) {
-      const settled = this.models.isModelLoaded(this.preloadInFlight) || this.models.hasFailed(this.preloadInFlight);
-      if (!settled) {
-        this.reportLanded();
-        return;
-      }
-      this.preloadInFlight = null;
+    // Exactly one owner of the parse decision: loadNearby() no longer starts parses on its own.
+    // Two callers meant a player walking into a room could put a second parse in flight beside the
+    // queue's. The queue now runs a bounded number of its own parses at once instead (see
+    // ROSTER_PARALLEL), which is the same single owner with more of the pipeline's gaps used.
+    for (const id of [...this.preloadInFlight]) {
+      if (this.models.isModelLoaded(id) || this.models.hasFailed(id)) this.preloadInFlight.delete(id);
     }
-    const next = this.nextToLoad();
-    if (next) {
+    while (this.preloadInFlight.size < MonsterDirector.ROSTER_PARALLEL) {
+      const next = this.nextToLoad();
+      if (!next) break;
       this.preloadQueuedAt.set(next, performance.now());
       this.preloadStarted.add(next);
-      this.preloadInFlight = next;
+      this.preloadInFlight.add(next);
       this.models.ensureLoaded(next);
     }
     this.reportLanded();
