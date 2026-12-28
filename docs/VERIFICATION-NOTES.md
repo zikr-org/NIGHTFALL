@@ -1098,3 +1098,23 @@ stale pose.
 What this means for probes: the open pose reads -85 in every series and the closed pose reads 0, and
 **no probe may treat -85 as "partly open"**. Read the door as a binary - 0 or not 0 - and if a number
 between the two ever appears, it is a reading to investigate rather than a door caught mid-swing.
+
+### A teleported player is not a player
+
+28 Dec. The fighter was reported as standing still with the player behind the car: 0.09 m in eight
+seconds, forced into hunt, against 2.2 m in one and a half seconds with a clear line. It was an
+instrument fault, and a bad one, because it was reported as a gameplay hole and put at the top of a
+lane before anyone asked whether the player could stand there.
+
+The position was (-8.0, -21.0), the pocket between the car's north face and the ramp's first step.
+A flood fill of the garage floor at 0.1 m for a 0.34 m body, from the garage door, reaches 6,015
+cells and that pocket is not one of them: the slot is 0.84 m wide and the two columns at its ends
+close it to 0.1 m and 0.3 m. Nothing that walks can get in, so nothing the fighter does there is a
+fault.
+
+The honest test is the same series at a reachable position with the same blocked line, (-6.0, -22.0):
+the creature closes 3.55 m to 1.92 m and scares, on the tree without any fix at all.
+
+**Before a position is used in a probe, flood-fill the floor from where the player enters and check
+that the cell is in the reachable set.** A player set down by `setPosition` stands wherever the probe
+puts him; the game's own player can only stand where he can walk.
