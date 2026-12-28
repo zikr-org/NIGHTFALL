@@ -79,6 +79,8 @@ export interface ArchitectureMaterials {
   stainless: pc.StandardMaterial;
   doorLeaf: pc.StandardMaterial;
   doorFrame: pc.StandardMaterial;
+  /** The frame band as it has to read in a dark corridor: pale, and faintly self-lit. */
+  doorBand: pc.StandardMaterial;
   glass: pc.StandardMaterial;
   ceilingTile: pc.StandardMaterial;
   ceilingTee: pc.StandardMaterial;
@@ -188,6 +190,19 @@ export function createArchitectureMaterials(palette: SpacePalette): Architecture
   glass.blendType = pc.BLEND_NORMAL;
   glass.update();
 
+  // THE FRAME BAND IS THE ONE THING THAT HAS TO READ WITHOUT LIGHT. The corridor practical is 0.26
+  // and the ward doors sit in the dark, so a pale band at 0.72 diffuse renders black however wide it
+  // is - measured, the architrave was built and invisible, and only turned up when it was given an
+  // emissive probe material. A faint self-lit value is the cheap way to buy an edge: no light, no
+  // draw call, the same trick the room wash uses. It is a band, not the door - the leaf stays dark,
+  // which is the corridor's design.
+  const doorBand = new pc.StandardMaterial();
+  doorBand.name = "doorBand";
+  doorBand.diffuse = new pc.Color(0.62, 0.64, 0.6);
+  doorBand.emissive = new pc.Color(0.1, 0.105, 0.098);
+  doorBand.emissiveIntensity = 1;
+  doorBand.update();
+
   return {
     // Pale institutional paint above the dado, a grubbier painted plaster.
     wallPaint: surfaceMaterial(palette.wall, 0.12, 0.02, "wallPaint"),
@@ -198,6 +213,7 @@ export function createArchitectureMaterials(palette: SpacePalette): Architecture
     stainless,
     doorLeaf: surfaceMaterial(palette.doorLeaf, 0.28, 0.02, "doorLeaf"),
     doorFrame: surfaceMaterial(palette.frame, 0.34, 0.02, "doorFrame"),
+    doorBand,
     glass,
     ceilingTile: surfaceMaterial(new pc.Color(0.6, 0.6, 0.57), 0.08, 0.02, "ceilingTile"),
     // The grid is the brightest thing in the room if it is left white: dull it to a painted tee.
@@ -800,12 +816,19 @@ class Kit {
     // a slab of void 1.5 m to the player's left, and it survived hiding the frame, the leaf and the
     // glass batches, because there was nothing there to hide - it was the opening. Six thin boxes
     // per doorway, merged into the same batch as the rest of the frame, so it costs no draw call.
+    // WIDER ON A PHONE, because a phone is where it has to read. The band was 9 cm and stood 1.2 cm
+    // proud: at 4.5 m from the corridor practical that is about two pixels of a 640-wide frame, which
+    // is a line nobody sees, and the shut leaf beside it stays a rectangle of void. At 20 cm on the
+    // cheap path it subtends five or six and the opening has an edge. Same batch, same material, no
+    // draw call, and the desktop path keeps the narrow moulding it was tuned with.
+    const architrave = this.detail === "cheap" ? 0.2 : 0.09;
+
     for (const side of [-1, 1]) {
       const offset = inward * side * (wallThickness / 2 + 0.012);
       for (const edge of [-1, 1]) {
-        put("Door_Architrave", door.center + edge * (half + 0.045), offset, (doorHeight + 0.09) / 2, 0.09, doorHeight + 0.09, 0.024, this.mats.doorFrame);
+        put("Door_Architrave", door.center + edge * (half + architrave / 2), offset, (doorHeight + architrave) / 2, architrave, doorHeight + architrave, 0.024, this.mats.doorBand);
       }
-      put("Door_Architrave_Head", door.center, offset, doorHeight + 0.045, door.width + 0.18, 0.09, 0.024, this.mats.doorFrame);
+      put("Door_Architrave_Head", door.center, offset, doorHeight + architrave / 2, door.width + architrave * 2, architrave, 0.024, this.mats.doorBand);
     }
 
     // The leaf hangs off a hinge at one jamb, so an open door reads as a door that opens.
