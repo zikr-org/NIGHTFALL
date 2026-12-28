@@ -1118,3 +1118,17 @@ the creature closes 3.55 m to 1.92 m and scares, on the tree without any fix at 
 **Before a position is used in a probe, flood-fill the floor from where the player enters and check
 that the cell is in the reachable set.** A player set down by `setPosition` stands wherever the probe
 puts him; the game's own player can only stand where he can walk.
+
+### Reading a flag back proves the flag, not the pixels
+
+28 Dec. A door leaf was ruled out as the object filling a doorway by hiding its batch and watching the
+slab survive the frame. The hide was checked the careful way - the batch entity's `enabled` read back
+`[true, true]` before, `[false, false]` while hidden, `[true, true]` after - and the conclusion was
+still wrong: these are **batch groups**, and disabling the node does not remove its mesh instances
+from the batch, so the leaf kept rendering with its node switched off.
+
+The identity was settled in one call by `pc.Picker` - `new pc.Picker(app, 640, 360)`, `prepare(camera,
+app.scene)`, `getSelection(x, y, w, h)` - which named `Arch_doorLeaf` at the exact pixels and needs no
+frames at all.
+
+**A visibility test has to change the pixels. A flag that says "hidden" is a fact about the flag.**

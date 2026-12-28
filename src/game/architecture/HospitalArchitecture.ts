@@ -792,14 +792,20 @@ class Kit {
     put("Door_Lining_Head", door.center, 0, doorHeight - 0.02, door.width, 0.04, jambDepth, this.mats.doorFrame);
 
     // Architrave on both faces: the flat band a real frame is trimmed with.
-    if (this.detail === "full") {
-      for (const side of [-1, 1]) {
-        const offset = inward * side * (wallThickness / 2 + 0.012);
-        for (const edge of [-1, 1]) {
-          put("Door_Architrave", door.center + edge * (half + 0.045), offset, (doorHeight + 0.09) / 2, 0.09, doorHeight + 0.09, 0.024, this.mats.doorFrame);
-        }
-        put("Door_Architrave_Head", door.center, offset, doorHeight + 0.045, door.width + 0.18, 0.09, 0.024, this.mats.doorFrame);
+    //
+    // NOT GATED ON DETAIL. It was, and that made every doorway in the building a hole on a phone
+    // and a door on a desktop - `installHospitalArchitecture` passes `detail = mobile ? "cheap" :
+    // "full"`, so the one surface that tells the eye an opening is a door was the one surface a
+    // phone never got. Found in the first frame of a 640x360 boot: the ward doorway at z 10 read as
+    // a slab of void 1.5 m to the player's left, and it survived hiding the frame, the leaf and the
+    // glass batches, because there was nothing there to hide - it was the opening. Six thin boxes
+    // per doorway, merged into the same batch as the rest of the frame, so it costs no draw call.
+    for (const side of [-1, 1]) {
+      const offset = inward * side * (wallThickness / 2 + 0.012);
+      for (const edge of [-1, 1]) {
+        put("Door_Architrave", door.center + edge * (half + 0.045), offset, (doorHeight + 0.09) / 2, 0.09, doorHeight + 0.09, 0.024, this.mats.doorFrame);
       }
+      put("Door_Architrave_Head", door.center, offset, doorHeight + 0.045, door.width + 0.18, 0.09, 0.024, this.mats.doorFrame);
     }
 
     // The leaf hangs off a hinge at one jamb, so an open door reads as a door that opens.
@@ -815,6 +821,21 @@ class Kit {
     const leafSize = alongX ? new pc.Vec3(leafWidth, leafHeight, leafThickness) : new pc.Vec3(leafThickness, leafHeight, leafWidth);
     const leafOffset = alongX ? new pc.Vec3(leafCentre, leafHeight / 2, 0) : new pc.Vec3(0, leafHeight / 2, leafCentre);
     this.swing(this.mats.doorLeaf, leafSize, hinge, openAngle, leafOffset);
+
+    // A SHUT DOOR HAS TO READ AS A DOOR AT 0.26 OF CORRIDOR LIGHT. The third ward's leaf stands
+    // 1.5 m from where the player starts, and with nothing in the room pointing at it a flat leaf
+    // is pure black - the first frame of a 640x360 boot was a slab of void beside him. What catches
+    // light in a real corridor is not the face, it is the edge and the furniture: a band along the
+    // free edge in the frame's own pale material, and a bar through the leaf at hand height that
+    // takes the practical from both sides. Two boxes per leaf, both in the batches that already
+    // exist, so no draw call and no light. Lifting the whole leaf surface would have turned every
+    // door in the building grey, which is why it is the edge and the handle instead.
+    const rimSize = alongX ? new pc.Vec3(0.03, leafHeight, leafThickness + 0.024) : new pc.Vec3(leafThickness + 0.024, leafHeight, 0.03);
+    const rimOffset = alongX ? new pc.Vec3(leafWidth - 0.015, leafHeight / 2, 0) : new pc.Vec3(0, leafHeight / 2, leafWidth - 0.015);
+    this.swing(this.mats.doorFrame, rimSize, hinge, openAngle, rimOffset);
+    const barSize = alongX ? new pc.Vec3(0.13, 0.03, leafThickness + 0.10) : new pc.Vec3(leafThickness + 0.10, 0.03, 0.13);
+    const barOffset = alongX ? new pc.Vec3(leafWidth - 0.16, 1.05, 0) : new pc.Vec3(0, 1.05, leafWidth - 0.16);
+    this.swing(this.mats.stainless, barSize, hinge, openAngle, barOffset);
 
     // Vision panel, kick plate and push plate live on the leaf so they swing with it.
     const panelY = 1.62;
@@ -1141,7 +1162,7 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
     doors: CORRIDOR.wardCenters.map((center) => ({ center, width: CORRIDOR.doorWidth })),
     open: [1],
     rail: true,
-    labels: { 0: ["عنبر A"], 1: ["عنبر B"] }
+    labels: { 0: ["عنبر A"], 1: ["عنبر B"], 2: ["عنبر C"] }
   });
   kit.wallRun({
     axis: "z",
