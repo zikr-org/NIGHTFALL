@@ -1348,7 +1348,12 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   addBox(app, "Station_Cabinet", new pc.Vec3(3.6, 1.1, 2.9), new pc.Vec3(1.2, 2.2, 0.5), trim, colliders);
 
   // Corridor clutter: a gurney to walk around and a supply trolley.
-  addBox(app, "Gurney", new pc.Vec3(-0.85, 0.4, 6.5), new pc.Vec3(0.95, 0.8, 1.9), frame, colliders);
+  // 0.2 m further west than it stood, and the difference is the whole corridor. Its collider's east
+  // face sat 0.38 m off the centre line; a player body is 0.4, so holding forward from the spawn
+  // walked him into the corner and stopped him dead - 36 s of holding forward, no movement, in the
+  // dark, with the flashlight already behind him. A gurney to walk round is dressing; a gurney that
+  // is 2 cm too close to the walking line is a wall nobody can see.
+  addBox(app, "Gurney", new pc.Vec3(-1.05, 0.4, 6.5), new pc.Vec3(0.95, 0.8, 1.9), frame, colliders);
   addBox(app, "Trolley", new pc.Vec3(0.9, 0.45, -6.2), new pc.Vec3(0.7, 0.9, 0.7), trim, colliders);
 
   // Sprint 08: hospital visual pass — wall rails, conduits, bed details and workstation clutter.
@@ -1462,7 +1467,11 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
       app,
       "Pickup_Flashlight",
       "flashlight",
-      new pc.Vec3(0.65, 0.48, 9.1),
+      // On the walking line, not beside it. It stood 0.65 m east of the centre line, so a player who
+      // did what the opening card invites - walk - passed it at 1.5 m and lost the prompt before he
+      // ever saw it, in an unlit corridor where it is the only light he has. Its own glow is the
+      // glint; what it needed was to be where he walks.
+      new pc.Vec3(0.05, 0.48, 9.1),
       new pc.Vec3(0.62, 0.16, 0.18),
       glow(new pc.Color(0.9, 0.68, 0.24)),
       new pc.Color(1, 0.62, 0.22),
