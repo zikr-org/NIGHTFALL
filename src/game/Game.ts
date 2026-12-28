@@ -542,6 +542,14 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     }
     const patient = monsters.entityFor("patient");
     if (!patient) return;
+    // Only a Patient who is actually after him drags at the door. A sleeping one used to open it
+    // too - he was placed near the door and the countdown ran, so a shut door in an empty ward
+    // came open on its own twenty seconds later.
+    const patientState = monsters.status.find((entry) => entry.id === "patient")?.state ?? "asleep";
+    if (patientState !== "hunt" && patientState !== "notice") {
+      patientDoorSeconds = 0;
+      return;
+    }
     const hinge = level.wardDoorHinge.getPosition();
     const at = patient.getPosition();
     const doorZ = hinge.z + 0.9;
