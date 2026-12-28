@@ -1027,6 +1027,7 @@
     {
       "text": "اللعبة جاهزة — دوس عشان تتحكم",
       "where": [
+        "src/game/Game.ts",
         "src/main.ts"
       ]
     },
@@ -1440,7 +1441,8 @@
     {
       "text": "بيحمّل…",
       "where": [
-        "index.html"
+        "index.html",
+        "src/game/Game.ts"
       ]
     },
     {
@@ -2000,6 +2002,12 @@
     },
     {
       "text": "عنبر B",
+      "where": [
+        "src/game/architecture/HospitalArchitecture.ts"
+      ]
+    },
+    {
+      "text": "عنبر C",
       "where": [
         "src/game/architecture/HospitalArchitecture.ts"
       ]

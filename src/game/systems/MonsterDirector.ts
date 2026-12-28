@@ -117,6 +117,34 @@ export class MonsterDirector {
     }
   }
 
+  /**
+   * True when every creature in the roster is either in the scene or has failed to parse.
+   *
+   * This is the load gate the game waits on before it hands the player control. A creature's
+   * presence is decided by its parse - the stand-in is built hidden and a creature cannot awaken
+   * without a model - so "the room is ready" and "the roster is parsed" are the same question. The
+   * measured fault this answers: on the box, the nurse's model landed 37.3 s after the player
+   * entered her room, and the four creatures behind her in the queue landed 3.0-6.6 s after the
+   * player entered theirs. A room entered inside that window is a room with nothing in it, and the
+   * creature then appears at its anchor while the player is already looking.
+   */
+  get rosterReady(): boolean {
+    return this.runtime.every((entry) =>
+      this.models.isModelLoaded(entry.definition.id) || this.models.hasFailed(entry.definition.id));
+  }
+
+  /**
+   * Run the parse queue without running the game.
+   *
+   * The queue is advanced from update(), which is inside the simulation - so a game that waits for
+   * the roster before its first simulated step would wait forever. This is the one call the game
+   * makes while it is still loading, and it is the same preload() the loop calls, so the queue
+   * order, the preemption and the logging are unchanged.
+   */
+  pumpLoads(): void {
+    this.preload();
+  }
+
   /** Exposed for the capture harness and for main's wiring. */
   get status(): MonsterStatus[] {
     return this.runtime.map((entry) => ({

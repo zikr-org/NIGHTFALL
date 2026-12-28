@@ -103,14 +103,22 @@ that covers the world.
 Fix: skip any instance whose extents are not finite and sane before the union, and reject the row rather
 than clamping it - a clamped box is a measurement of nothing.
 
-## A creature that is asleep is not drawn
+## A creature that is asleep IS drawn - this entry used to say the opposite
 
-Measured on the presence: placed at a known point, its world position read back unchanged one frame
-later, and the frame with the creature enabled byte-identical to the frame with it hidden. Its state was
-`asleep`. The model is not rendered until the director wakes it, which is correct behaviour and means a
-creature outside the player's awaken radius measures as invisible no matter where the camera is.
+CORRECTED 28 Dec. The old entry here said an asleep creature is not rendered, on the strength of two
+byte-identical frames and a state column reading `asleep`. That is wrong on the delivered tree: the
+zombie stood drawn at its anchor while its state read `asleep`, in a frame taken at the same pose. The
+two identical frames were a measurement of a creature that was not in view, not of a creature that was
+not drawn - the same instrument fault as the rest of this file, and it survived here for days because it
+explained the wrong thing neatly.
 
-**The tell:** two frames identical to the byte, and a state column that says `asleep`.
+What is true: a creature's BODY is drawn as soon as its model has parsed, whatever its state; what the
+state decides is whether it moves. The preload runs one parse at a time from inside the simulation and
+only after the player has control, so a room entered early is empty and the creature appears at its
+anchor while the player is already looking at the place it should have been.
+
+**The tell:** a state column that says `asleep` and a body that is visible anyway. Do not read `asleep`
+as "not there" - read `modelLoaded` and the parse queue.
 
 Consequence for any sight or readability measurement: place the PLAYER, not just the camera, and carry
 the creature's state into the row. A row that cannot be woken is a row about the wake path, not about

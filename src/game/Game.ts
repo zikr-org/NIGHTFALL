@@ -211,6 +211,8 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   // The creatures' own lines. The director has always dispatched them; nothing listened.
   const creatureLines = new CreatureLines();
   let paused = false;
+  /** True once the roster has been parsed and control has been handed over. */
+  let rosterAnnounced = false;
   const menu = new MenuSystem((value) => { paused = value; });
   const performance = new PerformanceMonitorSystem();
   const player = level.player;
@@ -1558,6 +1560,28 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     hud.update();
     // After the HUD, so a line this system is holding for the lane can take it the moment it clears.
     creatureLines.update();
+    // NOBODY IS IN THE BUILDING YET, SO THE PLAYER DOES NOT WALK INTO IT.
+    //
+    // A creature's presence is decided by its model parse, not by the level: the stand-in is built
+    // hidden, and a creature cannot awaken without a model. The parse queue is one at a time, so a
+    // room can be entered while its creature is still unparsed, and the creature then appears at
+    // its anchor seconds later - measured on the box at 37.3 s for the nurse and 3.0-6.6 s for the
+    // four behind her in the queue. That is the fault: a monster that materialises in a room the
+    // player has already looked round.
+    //
+    // The queue runs from update(), which is inside the simulation, so this pumps it directly
+    // while control is held. The gate costs the tail of the queue at the moment of the tap and
+    // buys the one thing a horror room cannot be without: everything that should be in it is in it
+    // on the first frame the player can move.
+    if (!monsters.rosterReady) {
+      monsters.pumpLoads();
+      if (statusLine) statusLine.textContent = "بيحمّل…";
+      return;
+    }
+    if (!rosterAnnounced) {
+      rosterAnnounced = true;
+      if (statusLine) statusLine.textContent = "اللعبة جاهزة — دوس عشان تتحكم";
+    }
     // The pause menu stops the simulation but not the HUD or the renderer.
     if (paused) return;
     let remaining = Math.min(dt, MAX_FRAME_SIM);
