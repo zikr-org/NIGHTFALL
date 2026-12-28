@@ -1140,3 +1140,20 @@ app.scene)`, `getSelection(x, y, w, h)` - which named `Arch_doorLeaf` at the exa
 frames at all.
 
 **A visibility test has to change the pixels. A flag that says "hidden" is a fact about the flag.**
+
+### A DOM read is not evidence of pixels, and a screenshot is not evidence of DOM state
+
+28 Dec. A capture was posed on a wall with the opening card stepped away: `document.body.innerText`
+read at the moment of the capture said the card was gone, and the frame came back with the card
+squarely over the thing being measured. Both readings were taken at the same pose, seconds apart, and
+they disagreed about the most visible object in the scene.
+
+The rule is the same one that cost the afternoon on the batch flag, one layer up: **the DOM tells you
+what the DOM thinks, the frame tells you what was drawn, and neither is evidence about the other.** A
+capture that matters has to be checked in the pixels it produced - and a state read that matters has to
+be checked against the pixels too. When the two disagree, that disagreement is the finding, not an
+inconvenience to be explained away.
+
+Practical: before any capture used as evidence, take one throwaway frame first and look at it, then
+pose and shoot. The throwaway is what catches the card, the overlay, the loading line and the stale
+HUD that a state read will happily report as absent.

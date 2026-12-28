@@ -909,8 +909,6 @@ function dressCorridorWear(app: pc.Application, level: GrayboxScene): void {
     return texture;
   };
 
-  const decalMaterials = new Map<string, pc.StandardMaterial>();
-
   const decal = (texture: pc.Texture | null, colour: pc.Color, opacity: number, gloss: number): pc.StandardMaterial => {
     const material = new pc.StandardMaterial();
     material.diffuse = colour;
@@ -918,19 +916,12 @@ function dressCorridorWear(app: pc.Application, level: GrayboxScene): void {
       material.diffuseMap = texture;
       material.opacityMap = texture;
     }
-    // Bucketed to 0.05 and cached, so a hundred patches share a handful of materials instead of one
-    // each. Worst case a decal is 0.025 off the opacity it was authored with, on a 0.16-0.46 range.
-    const bucketed = Math.round(opacity / 0.05) * 0.05;
-    const key = `${texture ? "tex" : "none"}|${bucketed.toFixed(2)}|${gloss}`;
-    const cached = decalMaterials.get(key);
-    if (cached) return cached;
-    material.opacity = bucketed;
+    material.opacity = opacity;
     material.blendType = pc.BLEND_NORMAL;
     material.depthWrite = false;
     material.gloss = gloss;
     material.useMetalness = false;
     material.update();
-    decalMaterials.set(key, material);
     return material;
   };
 
@@ -944,14 +935,6 @@ function dressCorridorWear(app: pc.Application, level: GrayboxScene): void {
     app.root.addChild(entity);
   };
 
-  // ONE GRIME TEXTURE, NOT SIXTY. Every tile decal used to build its own 128x64 canvas and its own
-  // material, so 96 wall patches cost 96 materials and 96 draw calls to draw 384 vertices between
-  // them. The materials differed in two things only: the opacity scalar, and which random streak
-  // pattern they carried. The pattern is now shared and the opacity is bucketed, so the whole run of
-  // decals arrives as a handful of materials. The cost is that the same streak pattern repeats along
-  // the wall - which is why this ships with a before and after frame of the same wall and not with a
-  // claim that nobody will notice.
-  const sharedGrime = grime(1000);
   for (const side of [-1, 1]) {
     const x = side * (HALF_WIDTH - 0.015);
     const yaw = side < 0 ? 90 : -90;
@@ -963,7 +946,7 @@ function dressCorridorWear(app: pc.Application, level: GrayboxScene): void {
         new pc.Vec3(x, TILE_TOP / 2, z),
         [1.02, TILE_TOP],
         yaw,
-        decal(sharedGrime, new pc.Color(0.42, 0.40, 0.36), weight, 0.18)
+        decal(grime(1000 + segment * 7 + side), new pc.Color(0.42, 0.40, 0.36), weight, 0.18)
       );
     }
   }
