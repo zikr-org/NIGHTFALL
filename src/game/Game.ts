@@ -455,10 +455,24 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
    * following the player through the building.
    */
   let fighterAwake = false;
+  /**
+   * The fighter's rise window: the one thing the player can do about him.
+   *
+   * He cannot be fought and he cannot be outrun inside the garage, so the answer the bible gives
+   * is "not being in the room when it is upright" - which is only a verb if being upright takes
+   * time. He gets up in stages, and this is the first of them: woken, on his feet, facing the
+   * player, and not yet moving. Three and a half seconds is enough to cross the garage floor to
+   * the shutter and not enough to do anything else.
+   */
+  const FIGHTER_RISE_SECONDS = 3.5;
+  let fighterRiseRemaining = 0;
   const wakeFighter = (): void => {
     if (fighterAwake) return;
     fighterAwake = true;
     monsters.wake("zombie");
+    monsters.freeze("zombie", "idle");
+    fighterRiseRemaining = FIGHTER_RISE_SECONDS;
+    soundscape.playCue("notice");
   };
   /** The garage, read from the creature's own territory so the box exists in one place only. */
   const inGarage = (position: pc.Vec3): boolean => {
@@ -1488,6 +1502,12 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       if (!blackout.active) {
         monsters.update(dt);
         holdPatientAtWardDoor(dt);
+      }
+      // The rise ends by itself, and it ends in the world rather than in a HUD line: the player
+      // hears the roar, sees him stand, and has until then to be somewhere else.
+      if (fighterRiseRemaining > 0) {
+        fighterRiseRemaining -= dt;
+        if (fighterRiseRemaining <= 0) monsters.unfreeze("zombie");
       }
       if (slamNoiseRemaining > 0) slamNoiseRemaining = Math.max(0, slamNoiseRemaining - dt);
     }
