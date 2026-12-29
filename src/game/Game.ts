@@ -144,6 +144,24 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   // the player needs a stable frame, which is the moment a creature reaches them.
   app.graphicsDevice.maxPixelRatio = Math.min(window.devicePixelRatio, 1.5);
   app.setCanvasResolution(pc.RESOLUTION_AUTO);
+  // THE CANVAS IS SIZED ONCE UNLESS SOMEBODY SIZES IT AGAIN. PlayCanvas 2.6 registers no window
+  // resize listener of its own - there is no addEventListener("resize") anywhere in its bundle -
+  // and nothing in this tree called app.resizeCanvas(), so the canvas kept the size it was given
+  // at start for the rest of the run. Rotate the phone and the canvas stays at the old
+  // orientation's size: a fixed-width block in an RTL document then sits at the inline start, so
+  // the game shows as a panel in the top-right corner of the screen with the rest black. That is
+  // what three lanes photographed tonight from three directions, and it is one cause.
+  //
+  // Debounced, because a rotation fires resize on every frame of the gesture and each call
+  // reallocates the drawing buffer: on a Mali-G57 or an Adreno 610 a burst of allocations is a
+  // stall, and a stall during a rotation is the same "the game broke" in a different costume. 150
+  // ms after the last event is one resize per rotation.
+  let resizeTimer = 0;
+  const handleWindowResize = (): void => {
+    window.clearTimeout(resizeTimer);
+    resizeTimer = window.setTimeout(() => app.resizeCanvas(), 150);
+  };
+  window.addEventListener("resize", handleWindowResize);
   // Let the engine hand over a real frame time up to a quarter of a second. The default cap is
   // 0.1 s, which is ten frames a second: below that the engine itself shortens the step, and the
   // fixed-step loop in updateGame cannot put back time it was never given. The loop still caps its
@@ -1903,6 +1921,8 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
 
   return {
     destroy() {
+      window.removeEventListener("resize", handleWindowResize);
+      window.clearTimeout(resizeTimer);
       newRunButton?.removeEventListener("click", handleNewRun);
       closeStoryButton?.removeEventListener("click", closeStory);
       interactions?.destroy();
