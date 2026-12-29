@@ -147,7 +147,14 @@ export interface MonsterDefinition {
    * "floor" is the crawler's: it hears through the surface it lies on, so walking is loud and
    * standing still is silent, and it does not look up. A floor reader has no cone and no line of
    * sight - a wall does not stop a footfall - and it loses a player who stops moving, which is the
-   * only defence against it and the whole reason the laundry floor is wet.
+   * whole reason the laundry floor is wet.
+   *
+   * The floor is not the only sense a floor reader has, and this roster was written as if it were.
+   * The crawler also sees, short and only in light: about three metres, and nothing at all in the
+   * dark. So standing still is not the defence by itself. Standing still in the dark is, because
+   * then she is deaf to the room and blind to the beam at the same time; standing still in the
+   * light is not, and a creature that could be beaten by one input in every room was a pause button
+   * wearing a face. Two senses, each with its own counter, is what makes her a creature.
    */
   senses?: "floor";
   behavior: MonsterBehavior;
@@ -292,6 +299,12 @@ export const MONSTERS: MonsterDefinition[] = [
       // It does not walk at all: no bob, no sway, and it turns as if it were being aimed.
       turnRate: 0.584375, acceleration: 2.2, bodyRoll: 0, bodyPitch: 2, bob: 0, bobRate: 0.4, sway: 0
     },
+    // There is no warning lead here to measure, and that is the design rather than a gap. It closes
+    // only while nobody is looking at it, so it is already standing behind him before anything can
+    // be heard - its whole voice sits between 196 and 780 Hz, where a phone speaker gives back
+    // almost nothing. The cue is his own turn: the scare fires on the frame he looks at it. Every
+    // other creature in this roster is measured from the first thing a player can perceive to the
+    // moment it can reach him; this one is measured from the turn, because the turn is the cue.
     trait: "gaze",
     behavior: { awakenRadius: 14, noticeRadius: 11, noticeCone: 180, huntRadius: 8, scareRadius: 1.8, resetRadius: 9 },
     threatLine: "الهوا اتغيّر",
