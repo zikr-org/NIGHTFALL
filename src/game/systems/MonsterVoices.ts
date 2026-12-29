@@ -59,7 +59,19 @@ const AMP: Record<string, number> = {
   crawler: 7.8,
   presence: 2.2,
   nurse: 6.24,
-  patient: 4.65,
+  /**
+   * +4 dB in two steps on 29 Dec, both from measurement rather than impression, because his warning
+   * is the only thing carrying his approach when the player has his back turned.
+   *
+   * First +3 (4.65 -> 6.57): with the room floor measured in its own state and his cue with the
+   * ambience bus muted, he sat 3.4 dB over the floor broadband at nine metres, which is a warning
+   * that only holds in a quiet room.
+   *
+   * Then +1 (6.57 -> 7.37): measured at his channel tap with the gain ramp settled, his quietest
+   * beat at nine metres sat at -21.6 dBFS against the room's loud moments at -26.7, and the rule is
+   * that every beat clears the room's p90 by 6 dB. He now reads -20.9 and inside it.
+   */
+  patient: 7.37,
   warden: 1.73,
   /**
    * The seventh creature, the one that was a person and is now up and walking. Not part of the

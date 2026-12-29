@@ -162,11 +162,17 @@ export class RoomAmbience {
     bed.extra.gain.setTargetAtTime(on ? 1 : 0.35, ctx.currentTime, 1.2);
   }
 
-  start(): void {
+  /**
+   * Build the beds. Returns whether the room is running, and says so honestly: it used to return
+   * nothing and set `started` before it had built anything, so a call made a frame too early left
+   * the building silent for the whole session with nothing to retry. A caller that gets false must
+   * call again - Game.ts holds the player's control until it gets true.
+   */
+  start(): boolean {
     const ctx = this.engine.context;
     const bus = this.engine.bus("ambience");
-    if (!ctx || !bus || this.started) return;
-    this.started = true;
+    if (this.started) return true;
+    if (!ctx || !bus) return false;
     for (const bed of ["corridor", "ward", "service", "undercroft", "laundry", "records", "control", "generator", "vestibule"] as AmbienceBed[]) {
       const gain = ctx.createGain();
       gain.gain.value = 0;
@@ -176,6 +182,8 @@ export class RoomAmbience {
       this.beds.set(bed, entry);
     }
     this.setPower(this.powerOn);
+    this.started = true;
+    return true;
   }
 
   update(dt: number, position: { x: number; z: number }): void {

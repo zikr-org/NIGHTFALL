@@ -1423,9 +1423,11 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     const stalkerDistance = player.getPosition().distance(level.stalker.getPosition());
 
     // His voice is not an input: it starts once audio is live and then follows his state.
-    if (!voiceStarted && soundscape.isReady) {
+    // The room has to be up before he has control: a building that fades its own tone in ten
+    // seconds into play is worse than one that was never silent. ambience.start() now reports
+    // whether it actually built the beds, so this retries until it does instead of assuming once.
+    if (!voiceStarted && soundscape.isReady && ambience.start()) {
       voiceStarted = true;
-      ambience.start();
       void voice.preload();
       dhikr.notify("start");
     }
