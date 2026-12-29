@@ -1123,6 +1123,14 @@ fault.
 The honest test is the same series at a reachable position with the same blocked line, (-6.0, -22.0):
 the creature closes 3.55 m to 1.92 m and scares, on the tree without any fix at all.
 
+Third case, 29 Dec: the warden was reported as unable to approach - 10.4,-45.20 to 10.4,-45.14 in
+four seconds of hunt - from a player at (10.4, -39.2). The control room is z -48.8..-41.5, so that
+player stood two metres north of the room's own wall. On a flood-filled cell inside the room he
+closes 5.87 -> 1.99 m in three seconds and scares, with a clear line AND with the desk
+(7.6..11.2 x, -44.8..-43.6 z) across the line: 7.67 m and 6.78 m travelled respectively. The
+steering was never broken. Every one of the three cases in this entry was a player standing
+somewhere no player can stand.
+
 **Before a position is used in a probe, flood-fill the floor from where the player enters and check
 that the cell is in the reachable set.** A player set down by `setPosition` stands wherever the probe
 puts him; the game's own player can only stand where he can walk.
