@@ -231,7 +231,14 @@ export function registerProblems(modelsDir) {
   const byFile = new Map();
   for (const record of records) {
     const key = fileKey(record.file);
-    if (!key) { problems.push(`Licence row for ${record.title} has no file name.`); continue; }
+    // A "source" row is an upstream pack we BUILD from - an animation library, for instance - and
+    // it ships no file of its own, so it has no name to be unique by. It still needs its licence
+    // and its URL, which the checks below enforce; what it does not need is a file in public/models.
+    if (!key) {
+      if (record.status === "source") continue;
+      problems.push(`Licence row for ${record.title} has no file name.`);
+      continue;
+    }
     byFile.set(key, record);
   }
 

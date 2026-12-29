@@ -39,3 +39,6 @@ jobs:
 
       - name: Verify gameplay content and release assets
         run: npm run verify:content
+
+      - name: Verify the licence register
+        run: npm run check:register

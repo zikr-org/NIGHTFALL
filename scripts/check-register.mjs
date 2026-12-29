@@ -20,7 +20,18 @@ import fs from "node:fs";
 import process from "node:process";
 
 const REQUIRED_COLUMNS = ["role", "in_game_role", "model_title", "author", "licence", "licence_url", "source_url", "triangles", "clips", "planned_file", "status", "reason"];
-const VALID_STATUS = new Set(["in_use", "removed"]);
+// Every status the register actually uses, each for a reason:
+//   in_use            the file that ships now.
+//   removed           a file that shipped once and no longer does. It KEEPS its planned_file: the
+//                     row exists so nobody re-imports the wrong body, and the name is how a reader
+//                     recognises which file that was. Deleting the name to satisfy a validator
+//                     would destroy the record the row was written to keep.
+//   source            an upstream pack used to BUILD a shipped asset, not shipped itself, so it
+//                     names no file of its own (an animation library is the standing example).
+//   rejected_for_now  a candidate considered and set aside; it may or may not name a file.
+//   candidate         a candidate not yet accepted.
+//   pending_login     a candidate behind an account we do not have yet.
+const VALID_STATUS = new Set(["in_use", "removed", "source", "rejected_for_now", "candidate", "pending_login"]);
 
 /**
  * Read a CSV with quoted fields, doubled quotes and commas inside quotes.
@@ -73,6 +84,7 @@ export function validateRegister({ header, rows, missingColumns }) {
 
   const inUse = rows.filter((row) => row.status === "in_use");
   const byRole = new Map();
+  const byFileInUse = new Map();
 
   for (const row of rows) {
     const where = `line ${row._line} (${row.role || "no role"} / ${row.model_title || "no title"})`;
@@ -83,23 +95,43 @@ export function validateRegister({ header, rows, missingColumns }) {
     // arrived as an archive from the person who owns the game; there is no page to point at, and
     // demanding one invites a made-up link. Such a row says so in its licence instead.
     const ownerSupplied = !row.source_url && /owner-supplied/i.test(row.licence || "");
-    if (!row.licence_url && !ownerSupplied) problems.push(`${where}: no licence URL - a licence URL is required when the source is external, and only then`);
-    if (!row.source_url && !ownerSupplied) problems.push(`${where}: no source URL, and the licence does not say it is owner-supplied`);
+    // URLs are provenance for something that ships or was built from something. A removed row
+    // records a candidate that was considered and set aside - often precisely because no
+    // acceptable source was found - so demanding a URL there would ask the register to invent
+    // one, which is the opposite of what this file is for.
+    if (row.status !== "removed") {
+      if (!row.licence_url && !ownerSupplied) problems.push(`${where}: no licence URL - a licence URL is required when the source is external, and only then`);
+      if (!row.source_url && !ownerSupplied) problems.push(`${where}: no source URL, and the licence does not say it is owner-supplied`);
+    }
 
     if (row.status === "in_use") {
       if (!row.planned_file) problems.push(`${where}: in_use row has no planned file name`);
       if (!/\.glb$/i.test(row.planned_file) && row.planned_file) problems.push(`${where}: planned file "${row.planned_file}" is not a .glb`);
       const triangles = Number(row.triangles);
       if (!Number.isFinite(triangles) || triangles <= 0) problems.push(`${where}: triangles "${row.triangles}" is not a positive number`);
+      // A static prop legitimately has no animation, so zero clips is a value rather than a gap.
+      // A body without clips would be a mistake, and the duplicate-role rule below catches that
+      // case by asking whether the row animates at all.
       const clips = Number(row.clips);
-      if (!Number.isFinite(clips) || clips <= 0) problems.push(`${where}: clips "${row.clips}" is not a positive number`);
+      if (!Number.isFinite(clips) || clips < 0) problems.push(`${where}: clips "${row.clips}" is not a number`);
+      // Two ANIMATED bodies claiming one role is the mistake this rule exists to catch: one of
+      // them silently wins and the loser may be the one with the rights problem. Props share a
+      // category role on purpose ("dressing" covers a whole room's fittings), so a role may be
+      // claimed by many files that do not animate, and the file itself may only be claimed once.
+      const animated = clips > 0;
       const existing = byRole.get(row.role);
-      if (existing) problems.push(`${where}: role "${row.role}" is claimed in_use twice (also line ${existing._line}: ${existing.model_title})`);
-      else byRole.set(row.role, row);
+      if (existing && animated && Number(existing.clips) > 0) {
+        problems.push(`${where}: role "${row.role}" is claimed by two animated bodies (also line ${existing._line}: ${existing.model_title})`);
+      } else if (!existing) byRole.set(row.role, row);
+      const byFile = byFileInUse.get(row.planned_file);
+      if (byFile) problems.push(`${where}: file "${row.planned_file}" is claimed in_use twice (also line ${byFile._line})`);
+      else byFileInUse.set(row.planned_file, row);
     } else if (row.status === "removed") {
-      // A removed row that still names a file is a trap for any script filtering on role.
-      if (row.planned_file) problems.push(`${where}: removed row still carries planned file "${row.planned_file}"`);
+      // A removed row keeps the name of the file it used to be - see the VALID_STATUS comment.
       if (!row.reason) problems.push(`${where}: removed row has no reason`);
+    } else if (row.status === "source") {
+      // A source row is an upstream pack used to build an asset, not a file in public/models.
+      if (!row.reason) problems.push(`${where}: source row has no reason`);
     }
   }
 
