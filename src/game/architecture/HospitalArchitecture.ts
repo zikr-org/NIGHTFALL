@@ -865,14 +865,23 @@ class Kit {
     const panelSize = alongX ? new pc.Vec3(0.34, 0.5, leafThickness + 0.006) : new pc.Vec3(leafThickness + 0.006, 0.5, 0.34);
     this.swing(this.mats.glass, panelSize, hinge, openAngle, alongX ? new pc.Vec3(leafCentre, panelY, 0) : new pc.Vec3(0, panelY, leafCentre));
 
-    if (this.detail === "full") {
-      const kickSize = alongX ? new pc.Vec3(leafWidth - 0.08, 0.22, leafThickness + 0.006) : new pc.Vec3(leafThickness + 0.006, 0.22, leafWidth - 0.08);
-      this.swing(this.mats.stainless, kickSize, hinge, openAngle, alongX ? new pc.Vec3(leafCentre, 0.14, 0) : new pc.Vec3(0, 0.14, leafCentre));
-      const plateSize = alongX ? new pc.Vec3(0.14, 0.24, leafThickness + 0.02) : new pc.Vec3(leafThickness + 0.02, 0.24, 0.14);
-      this.swing(this.mats.stainless, plateSize, hinge, openAngle, alongX ? new pc.Vec3(leafCentre, 1.05, 0) : new pc.Vec3(0, 1.05, leafCentre));
-      const roseSize = alongX ? new pc.Vec3(0.05, 0.05, leafThickness + 0.05) : new pc.Vec3(leafThickness + 0.05, 0.05, 0.05);
-      this.swing(this.mats.stainless, roseSize, hinge, openAngle, alongX ? new pc.Vec3(leafCentre + 0.32, 1.02, 0) : new pc.Vec3(0, 1.02, leafCentre + 0.32));
-    }
+    // KICK PLATE, PUSH PLATE AND ROSE ON BOTH PATHS. They were gated on detail === "full", which is
+    // the same mistake the architrave made: the phone is the only target that matters, and these are
+    // the three pieces that make a leaf read as a door rather than a slab - a pale band low down that
+    // catches the practical, a plate at hand height and the lever it belongs to. Three boxes on a
+    // leaf that already swings, merged into the stainless batch that already exists, so no draw call
+    // and no light. A leaf at 4.5 m in the corridor is 40% of the frame: it has to have a bottom.
+    // Stainless is dark at 0.26 of corridor light: the first version of this put the kick plate and
+    // the push plate on the leaf in stainless and they read as two black holes punched in a black
+    // slab, which is worse than the flat leaf it replaced. The architrave already proved the fix -
+    // a faint self-lit value reads as metal catching light without a light - so the two plates that
+    // have to read use the same band material, and only the rose stays stainless.
+    const kickSize = alongX ? new pc.Vec3(leafWidth - 0.08, 0.22, leafThickness + 0.006) : new pc.Vec3(leafThickness + 0.006, 0.22, leafWidth - 0.08);
+    this.swing(this.mats.doorBand, kickSize, hinge, openAngle, alongX ? new pc.Vec3(leafCentre, 0.14, 0) : new pc.Vec3(0, 0.14, leafCentre));
+    const plateSize = alongX ? new pc.Vec3(0.14, 0.24, leafThickness + 0.02) : new pc.Vec3(leafThickness + 0.02, 0.24, 0.14);
+    this.swing(this.mats.doorBand, plateSize, hinge, openAngle, alongX ? new pc.Vec3(leafCentre, 1.05, 0) : new pc.Vec3(0, 1.05, leafCentre));
+    const roseSize = alongX ? new pc.Vec3(0.05, 0.05, leafThickness + 0.05) : new pc.Vec3(leafThickness + 0.05, 0.05, 0.05);
+    this.swing(this.mats.stainless, roseSize, hinge, openAngle, alongX ? new pc.Vec3(leafCentre + 0.32, 1.02, 0) : new pc.Vec3(0, 1.02, leafCentre + 0.32));
 
     if (label) {
       // A plate on the wall beside the door, facing into the room.
