@@ -60,7 +60,12 @@ export const ROOM_LIGHTS: Record<RoomId, RoomLight> = {
   // while its fitting comes up.
   service: { lit: true, fittingIntensity: 0.35, panelEmissive: 0.4, fittingRange: 8 },
   // Everything below here is torch-lit. The fitting is enough to find the bed, not to read it.
-  ward: { lit: false, fittingIntensity: 0.12, panelEmissive: 0.04, fittingRange: 11 },
+  // 0.30, not 0.12. The ward had the same fitting density as the corridor - one per 11.5 m2 against
+  // one per 11 m2 - at a quarter of the intensity, so the room the player walks through most was the
+  // darkest thing in the building after two stores. A ward should be dimmer than a corridor; it
+  // should not be a different order of dark. 0.30 is a little over half the corridor's 0.48 and is
+  // the number chosen for the room rather than inherited from a fall-through.
+  ward: { lit: false, fittingIntensity: 0.3, panelEmissive: 0.06, fittingRange: 11 },
   undercroft: { lit: false, fittingIntensity: 0.16, panelEmissive: 0.04, fittingRange: 13 },
   laundry: { lit: false, fittingIntensity: 0.14, panelEmissive: 0.04, fittingRange: 13 },
   // Below the ward on purpose: a room with no windows and no reason to be lit is the one room where

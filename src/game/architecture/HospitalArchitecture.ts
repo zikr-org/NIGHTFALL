@@ -1264,10 +1264,16 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
   // of what it delivers at 1 m: the ceiling came out lit in three pools with black stripes between
   // them. A practical every second fitting - 6 m apart with a 9 m range - overlaps the pools
   // without touching intensity, which would only blow the panels harder.
+  // ONE FITTING EVERY 6 m, NOT EVERY 3 m. Ten fittings at 3 m with an 8 m range overlapped into a
+  // single even wash from wall to wall: no pool, no falloff, no dark stretch, which is exactly what
+  // a flat greybox looks like. The corridor now has rhythm - a pool under each fitting, a falloff
+  // between them - at the same total light: ten fittings at 0.26 is 2.60, six at 0.43 is 2.58. At
+  // balanced only two shadow casters are affordable and the torch takes one, so a fitting every 3 m
+  // could never have had a shadow under it anyway; every 6 m is the spacing the budget can render.
   let practicals = 0;
-  for (let z = end - 3; z > -end + 1; z -= 3) {
+  for (let z = end - 3; z > -end + 1; z -= 6) {
     kit.luminaire(new pc.Vec3(0, ceilingY - 0.01, z));
-    if (practicals % 2 === 0) {
+    if (practicals % 1 === 0) {
       const lamp = new pc.Entity(`Corridor_Practical_${z}`);
       lamp.addComponent("light", {
         type: "point",
@@ -1275,7 +1281,7 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
         // 0.26, from 0.35, with the level's own CeilingLight_* taken to 0.45 in HospitalLighting:
         // together that is the 0.75 scale in the measurement there, where the torch stops being a
         // detail on an already-lit corridor and starts being the thing that shows you what is ahead.
-        intensity: 0.26,
+        intensity: 0.43,
         range: Math.max(9, fittingRangeFor(lamp.name)),
         castShadows: false
       });

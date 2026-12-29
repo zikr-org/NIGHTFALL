@@ -62,8 +62,6 @@ export function dressHospital(app: pc.Application, level: GrayboxScene): number 
   const ceilingPanel = flat(new pc.Color(0.34, 0.36, 0.37), 0.1);
   const frame = flat(new pc.Color(0.16, 0.2, 0.21), 0.4);
   const metal = flat(new pc.Color(0.32, 0.35, 0.37), 0.55);
-  const mattress = flat(new pc.Color(0.55, 0.58, 0.56), 0.1);
-  const linen = flat(new pc.Color(0.42, 0.45, 0.47), 0.05);
   const plastic = flat(new pc.Color(0.24, 0.3, 0.32), 0.35);
   const paper = flat(new pc.Color(0.62, 0.62, 0.58), 0.05);
   const bag = flat(new pc.Color(0.55, 0.42, 0.22), 0.2);
@@ -114,30 +112,6 @@ export function dressHospital(app: pc.Application, level: GrayboxScene): number 
   }
 
   // 4. Props. Each one is a couple of boxes, all merged by the batcher.
-  const bed = (x: number, z: number, yaw: number): void => {
-    const e = new pc.Vec3(0, yaw, 0);
-    d.box("Bed_Frame", new pc.Vec3(x, 0.42, z), new pc.Vec3(1.0, 0.12, 2.1), metal, e);
-    d.box("Bed_Leg", new pc.Vec3(x, 0.2, z - 0.9), new pc.Vec3(0.9, 0.4, 0.08), metal, e);
-    d.box("Bed_Leg", new pc.Vec3(x, 0.2, z + 0.9), new pc.Vec3(0.9, 0.4, 0.08), metal, e);
-    d.box("Bed_Mattress", new pc.Vec3(x, 0.55, z), new pc.Vec3(0.92, 0.16, 1.95), mattress, e);
-    d.box("Bed_Pillow", new pc.Vec3(x, 0.66, z - 0.72), new pc.Vec3(0.55, 0.12, 0.34), linen, e);
-    d.box("Bed_Headboard", new pc.Vec3(x, 0.75, z + 1.02), new pc.Vec3(1.0, 0.7, 0.08), frame, e);
-    placed += 6;
-  };
-  bed(-4.6, -9.2, 90);
-  bed(-4.6, -7.0, 90);
-  bed(4.6, -1.2, -90);
-
-  const dripStand = (x: number, z: number): void => {
-    d.cylinder("Drip_Pole", new pc.Vec3(x, 1.0, z), 0.025, 2.0, metal);
-    d.cylinder("Drip_Base", new pc.Vec3(x, 0.04, z), 0.24, 0.08, metal);
-    d.box("Drip_Bag", new pc.Vec3(x + 0.05, 1.72, z), new pc.Vec3(0.16, 0.3, 0.07), bag);
-    placed += 3;
-  };
-  dripStand(-3.4, -9.2);
-  dripStand(-3.4, -7.0);
-  dripStand(3.6, -1.2);
-
   // Wheelchair by the ward door.
   d.box("Chair_Seat", new pc.Vec3(3.1, 0.5, 2.4), new pc.Vec3(0.5, 0.08, 0.5), plastic);
   d.box("Chair_Back", new pc.Vec3(3.1, 0.85, 2.66), new pc.Vec3(0.5, 0.6, 0.07), plastic);
