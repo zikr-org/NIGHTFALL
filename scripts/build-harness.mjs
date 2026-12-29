@@ -11,6 +11,7 @@
 import { execFileSync, spawn } from "node:child_process";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
+import { writeFileSync } from "node:fs";
 import path from "node:path";
 import { sweepStaleChrome } from "./lib/browser-guard.mjs";
 
@@ -22,6 +23,26 @@ const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
 // verify-content.mjs asserts that the debug harness never reaches the production bundle. Writing
 // the harness build into dist/ made that assertion fail - correctly - the first time this ran.
 execFileSync(process.execPath, ["node_modules/vite/bin/vite.js", "build", "--mode", "harness", "--outDir", DIR, "--emptyOutDir"], { stdio: "inherit" });
+
+// THE STAMP. A frame is evidence about one head and no other, and dist-harness is a directory
+// anybody can copy: it was untracked, unstamped, and every lane that shot from a copy of it was
+// photographing whatever head last ran this script. So the build writes the head it was built from
+// into the output, next to the bundle, and probes are expected to read it and print it. A build
+// with a dirty tree says so, because a frame of a dirty tree is a frame of a tree that exists
+// nowhere else.
+{
+  let head = "unknown";
+  try {
+    head = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+    const dirty = execFileSync("git", ["status", "--porcelain", "--untracked-files=no"], { encoding: "utf8" }).trim();
+    if (dirty) head += "-dirty";
+  } catch {
+    head = "unknown";
+  }
+  const stamped = `${head}\nbuilt ${new Date().toISOString()}\n`;
+  writeFileSync(path.join(DIR, "HEAD.txt"), stamped);
+  console.log(`[harness] stamped ${path.join(DIR, "HEAD.txt")}: ${head}`);
+}
 
 const server = createServer(async (req, res) => {
   const rel = decodeURIComponent(req.url.split("?")[0]);
