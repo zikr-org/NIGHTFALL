@@ -1165,3 +1165,48 @@ inconvenience to be explained away.
 Practical: before any capture used as evidence, take one throwaway frame first and look at it, then
 pose and shoot. The throwaway is what catches the card, the overlay, the loading line and the stale
 HUD that a state read will happily report as absent.
+
+## Six instrument faults from one night of corridor work
+
+Each of these produced a confident wrong answer, and each is cheap to avoid once it is named.
+
+**1. A frame that does not say what drew it.** Every frame this project shot for weeks was taken
+without recording the tier, and the renderer's own frame-budget guard drops the tier to `low` within
+seconds in software rendering. So every frame was a low frame, and settings quoted from them were
+settings the frame never used. Two builds that differed only in a balanced-tier value produced
+byte-identical images, which read as "the change is invisible" and meant "the change never ran".
+Every capture line now prints `{"tier","css","canvas","dpr"}`. A frame that cannot say what drew it is
+not evidence about anything.
+
+**2. `undefined` against a bitmask is a confident zero.** `meshInstance.shaderDefs` is not a public
+property in this engine build; it returns `null`, and `null & SHADERDEF_VCOLOR` is `0`. That read was
+reported as "the vertex-colour define is off" and it was wrong - the real field is the private
+`_shaderDefs` and the bit was set. Check that the field you are reading exists before you trust its
+value.
+
+**3. A darkening probe cannot work on a dark surface.** The same vertex-colour term was tested by
+writing 0.06 against 1.0 into it, on a floor that was already near black: both branches produced
+near-black pixels, nine pixels changed, and the null result was read as "the term does not render".
+Re-run as a brightening probe, 6.0 against 0.2, the same term changed 61,654 pixels. Probe a dark
+surface by making it brighter, never darker.
+
+**4. A failed run leaves the last frame in place.** A probe run died on a refused connection and the
+copy step picked up the previous run's PNG; it read as "no change". The run must print its own capture
+line before anything is copied, and the copied file's mtime must be the run's.
+
+**5. A name-based scene dump cannot see batched geometry.** `piece()` takes a name and discards it,
+baking each piece into a per-material bucket, so a dump by name finds nothing and the geometry is
+there by design. An empty name dump means "not named", never "not built".
+
+**6. A patch cut from a stale base re-applies finished work.** A floor patch cut from a base that
+predated a door-hardware commit carried that commit's hunk again as if it were new: it would have
+installed a second kick plate and a second push plate at the same coordinates, and nothing would have
+thrown. Base every patch on current `origin/main` and read the diff for hunks that are not yours.
+
+## The cylinder test flags wall-mounted fixtures
+
+A creature or checkpoint standing 12 cm proud of a wall is inside the wall's skin at a 0.34 m radius,
+and a swept test reports it as "inside geometry". Checkpoints are wall-mounted buttons, and
+`CheckpointSystem.save` records the player's own position rather than a fixed spawn, so a flagged
+checkpoint cannot strand him. Before filing a level fault from this instrument, ask whether the thing
+being tested is something that stands on the floor or something bolted to a wall.
