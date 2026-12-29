@@ -97,8 +97,14 @@ export const MOVE_TUNING: MoveTuning = {
   turnRateSprint: 3.13,
   sprintRampIn: 0.45,
   sprintRampOut: 0.32,
-  deadzone: 0.14,
-  responseExponent: 1.2,
+  // A 58 px thumbstick with a 14% dead zone and a 1.2 curve put the whole walk-to-run band in
+  // the last 8 px: half deflection was 0.63 m/s against a 1.70 m/s walk, and 30 px of travel
+  // moved him at a third of his pace. 0.10 and 0.85 give 0.35 / 0.56 / 0.88 / 1.19 / 1.48 across
+  // 14 / 20 / 30 / 40 / 50 px, measured in scripts/camera-feel-sim.mts. Both numbers shape the
+  // 0..1 magnitude only - the speed is that shape times walkSpeed - so a change to the walk speed
+  // rescales the whole curve instead of breaking it.
+  deadzone: 0.10,
+  responseExponent: 0.85,
   sprintMinInput: 0.35,
   facingMinSpeed: 0.13,
   staminaDrain: 0.18,

@@ -173,6 +173,22 @@ run(1.2, (t) => {
 console.log(`\nturn to face right from standing: 90 deg in ${turnSeconds === null ? "never" : turnSeconds.toFixed(2) + " s"} at ${MOVE_TUNING.turnRateWalk} rad/s`);
 input.strafe = 0;
 
+// --- analog stick: thumb travel to speed, and that the shape survives a walk-speed change
+{
+  const R = 58;
+  const speedAt = (px: number, walkSpeed: number): number => {
+    const tuning = { ...MOVE_TUNING, walkSpeed };
+    const st = createMoveState(0);
+    let out = 0;
+    for (let i = 0; i < 90; i += 1) out = stepMovement(st, { forward: px / R, strafe: 0, sprint: false }, 1 / 60, 0, tuning).speed;
+    return out;
+  };
+  console.log(`\nthumb travel on the ${R} px stick -> walk speed (dead zone ${MOVE_TUNING.deadzone}, curve ${MOVE_TUNING.responseExponent}):`);
+  for (const px of [8, 14, 20, 30, 40, 50, 58]) {
+    console.log(`  ${String(px).padStart(2)} px   ${speedAt(px, MOVE_TUNING.walkSpeed).toFixed(2)} m/s   (at a 1.45 m/s walk: ${speedAt(px, 1.45).toFixed(2)} m/s)`);
+  }
+}
+
 // --- touch look at 873x393
 input.forward = 0;
 input.sprint = false;
