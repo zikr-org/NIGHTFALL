@@ -489,6 +489,13 @@ export interface WallSpec {
   /** Stainless crash rail along the corridor. */
   rail?: boolean;
   labels?: Record<number, string[]>;
+  /**
+   * Cut the door openings out of the wall and build nothing in them. A room's face of a wall that
+   * another run has already dressed on the far side needs the opening, not a second lining, leaf,
+   * kick plate and lever in the same hole: two door sets in one opening is two doors, and the
+   * previous version of this project shipped exactly that on the corridor leaf.
+   */
+  noDoorSet?: boolean;
 }
 
 const SKIRT = { base: 0.11, chamfer: 0.03, thickness: 0.055 };
@@ -993,10 +1000,12 @@ class Kit {
       }
     }
 
-    doors.forEach((door, index) => {
-      const open = (spec.open ?? []).includes(index);
-      this.doorSet(spec, door, open, spec.labels?.[index]);
-    });
+    if (!spec.noDoorSet) {
+      doors.forEach((door, index) => {
+        const open = (spec.open ?? []).includes(index);
+        this.doorSet(spec, door, open, spec.labels?.[index]);
+      });
+    }
   }
 
   /**
@@ -1360,6 +1369,54 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
   wallServices(1, [-10, 0]);
   wallServices(-1, [-10, 0, 10]);
 
+  // THE STATION'S FURNITURE WAS THE NEXT SET OF BOXES, and it is the first thing the player sees
+  // walking into the station ward: two 2.6 m slabs, one 1.1 m high and one 1.8 m high, with no
+  // edge, no top detail and no kick. Joinetry reads by its EDGES - a worktop that oversails the
+  // carcass with a nosing under it, a front panel set back beneath, a shadow gap where the top
+  // meets the panel, and a plinth held back from the floor - and none of that is geometry the
+  // phone cannot afford: it is eleven more boxes in materials the room already has.
+  for (const name of ["Station_Desk", "Station_Counter"]) {
+    const node = app.root.findByName(name) as pc.Entity | null;
+    if (node && node.render) node.render.enabled = false;
+  }
+  const joineryTop = mats.capping;
+  const joineryPanel = mats.propEnamel;
+  const joineryPlinth = mats.skirting;
+  // Desk: 2.6 x 1.1 x 1.0 at (5.2, 0.55, 0).
+  kit.piece("Station_Desk_Plinth", new pc.Vec3(2.44, 0.1, 0.84), new pc.Vec3(5.2, 0.05, 0), joineryPlinth);
+  kit.piece("Station_Desk_Carcass", new pc.Vec3(2.56, 0.9, 0.96), new pc.Vec3(5.2, 0.6, 0), joineryPanel);
+  kit.piece("Station_Desk_Shadow", new pc.Vec3(2.52, 0.014, 0.9), new pc.Vec3(5.2, 1.045, 0), joineryPlinth);
+  kit.piece("Station_Desk_Top", new pc.Vec3(2.74, 0.06, 1.12), new pc.Vec3(5.2, 1.09, 0), joineryTop);
+  kit.piece("Station_Desk_Nose_Long_A", new pc.Vec3(2.74, 0.028, 0.028), new pc.Vec3(5.2, 1.062, -0.56), joineryTop);
+  kit.piece("Station_Desk_Nose_Long_B", new pc.Vec3(2.74, 0.028, 0.028), new pc.Vec3(5.2, 1.062, 0.56), joineryTop);
+  kit.piece("Station_Desk_Nose_End_A", new pc.Vec3(0.028, 0.028, 1.12), new pc.Vec3(3.83, 1.062, 0), joineryTop);
+  kit.piece("Station_Desk_Nose_End_B", new pc.Vec3(0.028, 0.028, 1.12), new pc.Vec3(6.57, 1.062, 0), joineryTop);
+  // Counter: 2.6 x 1.8 x 0.45 at (5.2, 0.9, 1.9), a tall unit with its face toward the desk.
+  kit.piece("Station_Counter_Plinth", new pc.Vec3(2.44, 0.1, 0.3), new pc.Vec3(5.2, 0.05, 1.9), joineryPlinth);
+  kit.piece("Station_Counter_Carcass", new pc.Vec3(2.56, 1.6, 0.41), new pc.Vec3(5.2, 0.9, 1.9), joineryPanel);
+  kit.piece("Station_Counter_Shadow", new pc.Vec3(2.58, 0.014, 0.42), new pc.Vec3(5.2, 1.75, 1.9), joineryPlinth);
+  kit.piece("Station_Counter_Top", new pc.Vec3(2.74, 0.06, 0.56), new pc.Vec3(5.2, 1.79, 1.9), joineryTop);
+  // The face frame: two stiles and a mid rail, standing 2 cm proud of the carcass on the desk side.
+  kit.piece("Station_Counter_Stile_A", new pc.Vec3(0.07, 1.6, 0.02), new pc.Vec3(3.98, 0.9, 1.675), joineryTop);
+  kit.piece("Station_Counter_Stile_B", new pc.Vec3(0.07, 1.6, 0.02), new pc.Vec3(6.42, 0.9, 1.675), joineryTop);
+  kit.piece("Station_Counter_Rail", new pc.Vec3(2.56, 0.07, 0.02), new pc.Vec3(5.2, 1.0, 1.675), joineryTop);
+
+  // THE LEVEL'S WARD BEDS STOP RENDERING WHERE THE KIT BUILDS ITS OWN. GrayboxLevel lays two beds
+  // per ward cell as a frame, a deck and a linen slab, and the kit builds a real bed at the same
+  // coordinates: castors, posts, side and end rails, a deck, a mattress standing proud of it, head
+  // and foot boards and a chart board. Both were drawing, which is why the beds read as pale slabs
+  // with legs - the detailed bed was inside the simple one. The render is switched off and the
+  // entity kept: those entities own the colliders the player walks into and the level's own checks
+  // measure them, and destroying them hung the page once.
+  let bedsHidden = 0;
+  for (const node of [...app.root.find((entity: pc.GraphNode) => /^Bed_(Left|Right)(Back|Front)_/.test(entity.name))]) {
+    const entity = node as pc.Entity;
+    if (!entity.render) continue;
+    entity.render.enabled = false;
+    bedsHidden += 1;
+  }
+  if (bedsHidden > 0) console.info(`[architecture] hid ${bedsHidden} greybox ward bed(s) the kit replaces`);
+
   // Ceiling field, fittings, services.
   const rect = { minX: -half, maxX: half, minZ: -end, maxZ: end };
   kit.ceiling(rect, ceilingY);
@@ -1584,6 +1641,34 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
       maxZ: cell.centre + wardHalf
     };
     kit.ceiling(wardRect, ceilingY);
+    // THE WARD'S WALLS WERE STILL THE LEVEL'S BOXES, and that is the whole difference between this
+    // room and the corridor. wallRun lays skirting, a tiled dado, its capping and a painted upper
+    // wall on ONE face, and until now the only faces that had it were the corridor's: so the
+    // corridor read as a hospital and every room off it read as a diagram of one. Each cell now
+    // gets its own three sides clad, plus the ward face of the corridor wall, which is the bare
+    // back of the corridor's run.
+    //
+    // The corridor side is cut for the door and builds no door set of its own (noDoorSet): the
+    // corridor's run already put a lining, a leaf, a kick plate and a lever in that opening, and a
+    // second set would be two doors in one hole. The lining is 0.3 m deep, so it reads from this
+    // side of the opening as well, which is what a lined reveal looks like.
+    const innerX = cell.side * wardInnerX;
+    const outerX = cell.side * wardOuterX;
+    const spanFrom = Math.min(innerX, outerX);
+    const spanTo = Math.max(innerX, outerX);
+    const cellFrom = cell.centre - wardHalf;
+    const cellTo = cell.centre + wardHalf;
+    const divider = wardHalf + CORRIDOR.wallThickness / 2;
+    kit.wallRun({
+      axis: "z", at: innerX, from: cellFrom, to: cellTo, inward: cell.side, height: CORRIDOR.wallHeight,
+      doors: cell.lit ? [{ center: cell.centre, width: CORRIDOR.doorWidth }] : [],
+      noDoorSet: true
+    });
+    kit.wallRun({ axis: "z", at: outerX, from: cellFrom, to: cellTo, inward: cell.side === 1 ? -1 : 1, height: CORRIDOR.wallHeight, doors: [] });
+    // The two dividers, each clad from this cell's side. The neighbouring cell clads the other
+    // face, which is why a divider between two wards is two runs and not one box with two skins.
+    kit.wallRun({ axis: "x", at: cell.centre - divider, from: spanFrom, to: spanTo, inward: 1, height: CORRIDOR.wallHeight, doors: [] });
+    kit.wallRun({ axis: "x", at: cell.centre + divider, from: spanFrom, to: spanTo, inward: -1, height: CORRIDOR.wallHeight, doors: [] });
     if (!cell.lit) continue;
     // C-12: the room the documents name and the player can open. It is a ward with everything
     // taken out of it - the bed, the curtains, the chair, the locker - and three things left: a
