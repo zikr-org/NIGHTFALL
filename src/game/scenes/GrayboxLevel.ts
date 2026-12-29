@@ -505,8 +505,39 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   // junction. Small boxes, but they are the only things in the corridor that break the wall's line.
   addBox(app, "Corridor_HoseReel_Cabinet", new pc.Vec3(-(CORRIDOR_HALF_WIDTH - 0.12), 1.35, 6.0), new pc.Vec3(0.22, 0.6, 0.6), trim);
   addBox(app, "Corridor_HoseReel_Drum", new pc.Vec3(-(CORRIDOR_HALF_WIDTH - 0.24), 1.35, 6.0), new pc.Vec3(0.06, 0.44, 0.44), glow(new pc.Color(0.55, 0.12, 0.1)));
-  addBox(app, "Corridor_AED_Cabinet", new pc.Vec3(CORRIDOR_HALF_WIDTH - 0.11, 1.45, -3.2), new pc.Vec3(0.2, 0.5, 0.4), trim);
-  addBox(app, "Corridor_AED_Face", new pc.Vec3(CORRIDOR_HALF_WIDTH - 0.22, 1.45, -3.2), new pc.Vec3(0.03, 0.34, 0.26), glow(new pc.Color(0.2, 0.6, 0.28)));
+  // THE AED WAS A GREEN SLAB. Its whole face was one glow() material at 0.2/0.6/0.28 - a 34 cm
+  // panel of saturated green, the brightest object in the corridor frame it appeared in, standing on
+  // a wall between two bays. An AED cabinet is a green or yellow HOUSING with a dark glass door and a
+  // small status window on it: the green belongs to the box, not to a glowing panel, and the light
+  // belongs in a 3 cm window. Same rule as the key and the switch levers - the object carries the
+  // colour, and a small lit area carries the fact that it is working.
+  // A SATURATED GREEN BOX IS NOT AN AED EITHER. The first rebuild gave the cabinet its housing and
+  // put the light in a 3 cm window, and it still read as a postbox bolted to the wall: 0.16/0.34/0.18
+  // is the most saturated value in a grey corridor, so the eye lands on it before anything else and
+  // then has nothing to tell it what the box is. An AED cabinet reads by its FACE - a framed glass
+  // door with the machine visible behind it, a handle, a printed label, a break-glass and a status
+  // lamp the size of a fingernail - and by a housing dark enough to sit on the wall rather than
+  // shout off it. Everything below is the cabinet's own detail, and the only emissive left is a
+  // 2 x 1.5 cm lamp.
+  const aedHousing = material(new pc.Color(0.09, 0.14, 0.11), 0.5, "aedHousing");
+  const aedGlass = material(new pc.Color(0.02, 0.03, 0.035), 0.16, "aedGlass");
+  const aedLabel = material(new pc.Color(0.72, 0.73, 0.69), 0.4, "aedLabel");
+  const aedBreak = material(new pc.Color(0.42, 0.05, 0.04), 0.4, "aedBreakGlass");
+  const aedX = CORRIDOR_HALF_WIDTH - 0.11;
+  const aedFace = aedX - 0.1;
+  addBox(app, "Corridor_AED_Cabinet", new pc.Vec3(aedX, 1.45, -3.2), new pc.Vec3(0.2, 0.5, 0.4), aedHousing);
+  // The door: a frame of four members standing 8 mm proud of the housing, and the glass set behind
+  // them, so the face has an edge to catch the corridor's light instead of being one flat plate.
+  addBox(app, "Corridor_AED_Frame_Top", new pc.Vec3(aedFace - 0.004, 1.625, -3.2), new pc.Vec3(0.016, 0.03, 0.34), trim);
+  addBox(app, "Corridor_AED_Frame_Bottom", new pc.Vec3(aedFace - 0.004, 1.275, -3.2), new pc.Vec3(0.016, 0.03, 0.34), trim);
+  addBox(app, "Corridor_AED_Frame_Left", new pc.Vec3(aedFace - 0.004, 1.45, -3.365), new pc.Vec3(0.016, 0.35, 0.03), trim);
+  addBox(app, "Corridor_AED_Frame_Right", new pc.Vec3(aedFace - 0.004, 1.45, -3.035), new pc.Vec3(0.016, 0.35, 0.03), trim);
+  addBox(app, "Corridor_AED_Face", new pc.Vec3(aedFace + 0.006, 1.45, -3.2), new pc.Vec3(0.012, 0.32, 0.30), aedGlass);
+  // Handle on the hinge-away side, the printed label above the glass, the break-glass below it.
+  addBox(app, "Corridor_AED_Handle", new pc.Vec3(aedFace - 0.012, 1.36, -3.06), new pc.Vec3(0.026, 0.11, 0.022), trim);
+  addBox(app, "Corridor_AED_Label", new pc.Vec3(aedFace - 0.002, 1.665, -3.2), new pc.Vec3(0.004, 0.05, 0.15), aedLabel);
+  addBox(app, "Corridor_AED_Break", new pc.Vec3(aedFace - 0.002, 1.25, -3.2), new pc.Vec3(0.006, 0.05, 0.05), aedBreak);
+  addBox(app, "Corridor_AED_Status", new pc.Vec3(aedFace - 0.002, 1.30, -3.10), new pc.Vec3(0.004, 0.015, 0.02), glow(new pc.Color(0.2, 0.55, 0.3)));
   addBox(app, "Corridor_Clock", new pc.Vec3(0, 2.75, -9.0), new pc.Vec3(0.34, 0.34, 0.08), trim);
 
   // Corridor walls: three wards open off the left side, two off the right.
