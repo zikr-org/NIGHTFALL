@@ -1978,6 +1978,19 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
     ).entity
   };
 
+  // A LAMP IN A HOUSING, NOT A COLOURED RECTANGLE. In the corridor frame the three switches read
+  // as UI pasted on a wall: three saturated rectangles with hard edges on a 2.25 m plate. The colour
+  // stays - the puzzle needs blue, red and green to be findable - but each lamp gets a dark housing
+  // around it so the eye reads a device with a light in it, and the plate gets two seam lines so it
+  // stops being one flat face. All of it merges into the trim batch that already exists.
+  for (const z of [-13.14, -12.42, -11.70]) {
+    addBox(app, "CircuitPanel_SwitchHousing", new pc.Vec3(-CORRIDOR_HALF_WIDTH + 0.175, 1.42, z), new pc.Vec3(0.09, 0.3, 0.3), trim);
+    addBox(app, "CircuitPanel_SwitchCollar", new pc.Vec3(-CORRIDOR_HALF_WIDTH + 0.222, 1.42, z), new pc.Vec3(0.012, 0.245, 0.245), trim);
+  }
+  for (const y of [1.06, 1.78]) {
+    addBox(app, "CircuitPanel_Seam", new pc.Vec3(-CORRIDOR_HALF_WIDTH + 0.172, y, -12.42), new pc.Vec3(0.012, 0.02, 2.25), trim);
+  }
+
   // Chapter 01 — the C-12 call. The panel at the nurses' station where the call is answered,
   // and the handset in the ward it comes from. The panel face is its own material so the call
   // system can light it and put it out; nothing else about the panel is dynamic.
