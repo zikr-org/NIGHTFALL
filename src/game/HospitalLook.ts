@@ -358,12 +358,18 @@ export async function applyHospitalLook(app: pc.Application, level: GrayboxScene
     // 0.15 takes 72% of the sparkle the map is adding for 73% of its amplitude, which is the last
     // point on the curve worth paying for.
     bumpiness: 0.15,
-    // 0.10, from 0.28. With glossInvert cleared above, the wall's effective gloss is this value
-    // times the map, and the map sits at 0.098 at its median (wall-rough.jpg mean 230/255, so
-    // roughness 0.90). 0.28 lands at roughness 0.97, deader than painted plaster; 0.10 lands at
-    // 0.90, which is what the map was authored to mean. A value decision that only becomes
-    // visible once the flag above is right.
-    glossBase: 0.1,
+    // CORRECTION, because the note that shipped here had the arithmetic backwards. glossBase is a
+    // MULTIPLIER on the gloss map, not a replacement for it. The map's median is 0.094 gloss
+    // (wall-rough.jpg p50 231/255, so roughness 0.906), and the shader computes glossBase times
+    // that, so: 0.28 -> gloss 0.026, roughness 0.974; 0.10 -> gloss 0.009, roughness 0.991, which
+    // is MORE matte than 0.28, not the 0.90 the previous note claimed; and 1.0 -> gloss 0.094,
+    // roughness 0.906, which is the value the map itself asks for. The multiplier that reproduces
+    // the texture is 1.0.
+    //
+    // 0.28 is restored here, so this commit is the flag fix and nothing else. Every one of these
+    // multipliers was chosen while the double inversion made the number meaningless, so the wall's
+    // value is a question for a frame - the same question as the floor's - and not for this patch.
+    glossBase: 0.28,
     metalness: 0.0,
     tint: new pc.Color(0.7, 0.73, 0.68)
   } : null;
