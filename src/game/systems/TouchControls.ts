@@ -22,6 +22,16 @@ const SPRINT_THRESHOLD = 0.86;
  * scripts/camera-feel-sim.mts.
  */
 const LOOK_SENSITIVITY = 0.0095;
+/**
+ * How much of the horizontal sensitivity the vertical axis gets.
+ *
+ * The view's vertical travel is short - 44 degrees up against 35 down - and it is not linear in
+ * the drag: 20 px of thumb moved the view 28.8 degrees in the first step. At the full horizontal
+ * rate the up-look hit its stop after about 40 px, so the second half of an upward drag did
+ * nothing at all. 0.45 spreads the same travel over about 80 px, which is a drag that keeps
+ * answering the thumb instead of hitting a wall.
+ */
+const LOOK_PITCH_SCALE = 0.45;
 /** Distance from the screen edges where the stick may not be placed. */
 const STICK_EDGE_MARGIN = 8;
 
@@ -256,7 +266,7 @@ export class TouchControls {
     const dy = event.clientY - this.lastLookY;
     this.lastLookX = event.clientX;
     this.lastLookY = event.clientY;
-    if (dx !== 0 || dy !== 0) this.onLook(dx * LOOK_SENSITIVITY, dy * LOOK_SENSITIVITY);
+    if (dx !== 0 || dy !== 0) this.onLook(dx * LOOK_SENSITIVITY, dy * LOOK_SENSITIVITY * LOOK_PITCH_SCALE);
   };
 
   private readonly handleLookUp = (event: PointerEvent): void => {
