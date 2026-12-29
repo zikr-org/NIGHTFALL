@@ -30,7 +30,7 @@ import { groundModelToFloor } from "./modelBounds";
  * The import pipeline in scripts/import-character.mjs writes the file; this line is the
  * whole swap. Left null, the procedural body is used, which is what ships today.
  */
-export const PLAYER_MODEL_URL: string | null = "/models/nf_survivor_arberry.glb";
+export const PLAYER_MODEL_URL: string | null = "/models/survivor_final-aa817203.glb";
 
 /** Height the body is fitted to, in metres, measured from the feet. */
 export const PLAYER_MODEL_HEIGHT = 1.8;
@@ -113,11 +113,24 @@ export function createPlayerBody(
    * at 3.2 m/s over a clip authored for 0.97, which is why his feet have slid from the start and why
    * he read as flying even when the clip was playing.
    */
-  const CLIP_GROUND_SPEED: Record<string, number> = {
-    Walk_Loop: 1.295 / 1.3333,
-    chase: 2.723 / 0.9333
+  // KEYED BY MODEL, THEN BY CLIP - the second level is load-bearing. Two bodies can both call a
+  // clip "Walk_Loop" and mean different distances per cycle: the Arberry body's walk covers 1.295 m
+  // in 1.333 s (0.971 m/s) and the Mixamo-rigged MPFB body's covers 1.360 m in 1.333 s (1.020 m/s).
+  // A name-keyed table carries the old number onto a new body and slides its feet by 5% with nobody
+  // able to see it, so a body swap adds its own row here. scripts/clip-stride.py prints the numbers.
+  const CLIP_GROUND_SPEED: Record<string, Record<string, number>> = {
+    // Current survivor: MPFB2 body, clips Idle_Loop 2.500 s, Walk_Loop 1.333 s, Run_Loop 0.917 s.
+    "/models/survivor_final-aa817203.glb": {
+      Walk_Loop: 1.360 / 1.3333,   // 1.020 m/s
+      Run_Loop: 2.582 / 0.9167     // 2.816 m/s
+    },
+    // The Arberry body it replaced, kept so a swap back cannot silently reuse the wrong stride.
+    "/models/nf_survivor_arberry.glb": {
+      Walk_Loop: 1.295 / 1.3333,   // 0.971 m/s
+      chase: 2.723 / 0.9333        // 2.918 m/s
+    }
   };
-  /** A swapped-in model that names its clips something this table has never seen. */
+  /** A body with no row above: assume a human walk and let the frame judge it. */
   const FALLBACK_GROUND_SPEED = 1.0;
 
   let currentClip: string | null = null;
@@ -276,7 +289,8 @@ export function createPlayerBody(
       if (anim) {
         // Stride-matched playback: the clip runs at the rate the ground is going past. A stand is
         // not travelling anywhere, so it plays at its own rate and is calmed by the factor alone.
-        const authored = (currentClip ? CLIP_GROUND_SPEED[currentClip] : undefined) ?? FALLBACK_GROUND_SPEED;
+        const clipTable = CLIP_GROUND_SPEED[modelUrl ?? ""] ?? {};
+        const authored = (currentClip ? clipTable[currentClip] : undefined) ?? FALLBACK_GROUND_SPEED;
         const matched = moving && speed > 0.05 ? speed / authored : 1;
         anim.speed = Math.max(0.35, Math.min(2.6, matched)) * calm;
       }
