@@ -194,7 +194,9 @@ export class MonsterModelSystem {
       model.name = `${definition.id}_model`;
       model.setLocalPosition(0, offsetY, 0);
       model.setLocalScale(definition.scale, definition.scale, definition.scale);
-      if (definition.modelYawDeg) model.setLocalEulerAngles(0, definition.modelYawDeg, 0);
+      // The imported body faces +Z; the rig convention is -Z, so every creature body is yawed
+      // 180 here and modelYawDeg stays as an extra per-creature correction on top.
+      model.setLocalEulerAngles(0, 180 + (definition.modelYawDeg ?? 0), 0);
       root.addChild(model);
       // A replacement body rarely arrives at the right size. Fitting by measured height
       // keeps a swap to one number in the definition instead of a guessing game.

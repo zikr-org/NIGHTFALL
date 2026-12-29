@@ -944,7 +944,8 @@ export class MonsterDirector {
     // Authored facing is -Z, which is what PlayCanvas' lookAt already uses. A body that cannot turn
     // instantly is a body with weight, so the facing is turned towards the target at the creature's
     // own rate rather than snapped to it.
-    const wanted = Math.atan2(dx, dz);
+    // -Z, which is the rig convention and what the loaded model is yawed to match.
+    const wanted = Math.atan2(-dx, -dz);
     const current = Math.atan2(
       Math.sin(entry.entity.getEulerAngles().y * Math.PI / 180),
       Math.cos(entry.entity.getEulerAngles().y * Math.PI / 180)

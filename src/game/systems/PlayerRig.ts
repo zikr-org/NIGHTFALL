@@ -275,6 +275,9 @@ export function createPlayerBody(
         }
       }
       root.addChild(loaded);
+      // The imported body faces +Z; the rig convention is -Z (MovementModel turns -Z onto the
+      // velocity), so the model is reconciled here rather than the convention being changed.
+      loaded.setLocalEulerAngles(0, 180, 0);
       fitAndGround(loaded);
 
       loaded.addComponent("anim", { activate: true });

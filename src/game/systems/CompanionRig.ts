@@ -185,6 +185,8 @@ function attachModel(root: pc.Entity, primitives: pc.Entity[]): void {
     const model = container.instantiateRenderEntity();
     model.name = "Companion_Model";
     root.addChild(model);
+    // The imported body faces +Z; the rig convention is -Z, so the model is reconciled here.
+    model.setLocalEulerAngles(0, 180, 0);
 
     // Fit by measured height and stand the feet on the floor, the same way the player
     // body and the monsters are fitted. A replacement body rarely arrives at the right size.

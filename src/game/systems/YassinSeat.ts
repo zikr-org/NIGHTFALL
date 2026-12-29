@@ -55,6 +55,8 @@ export function placeYassin(app: pc.Application, floorY: number): YassinSeat {
     const model = container.instantiateRenderEntity();
     model.name = "Yassin_Model";
     root.addChild(model);
+    // The imported body faces +Z; the rig convention is -Z, so the model is reconciled here.
+    model.setLocalEulerAngles(0, 180, 0);
 
     const dx = DOOR.x - BED.edgeX;
     const dz = DOOR.z - BED.z;
