@@ -1275,3 +1275,24 @@ So a master-tap reading of "the room" across a run is not the room: readings of 
 from them - that the room tone drifts 14 dB - was withdrawn. Three taps, three questions: room at
 the ambience bus, one creature at its channel tap, and the master tap only for what the player
 actually hears as a whole.
+
+## A push to a URL does not move a tracking ref
+
+`refs/remotes/origin/main` is written by fetch and by pushes to the remote *name*. A push to the
+credential URL - `git push "https://x-access-token:...@github.com/owner/repo.git" main` - updates
+the remote and leaves the tracking ref where it was. In this clone it sat twenty commits and one
+whole window behind, and `git log origin/main` would have answered a question about the past with
+the confidence of a question about the present.
+
+Two commands, two different questions, and they are not interchangeable:
+
+- `git ls-remote origin main` answers **what is on the remote right now**. This is the one to quote
+  in a report, and the one to check before telling anyone a head exists.
+- `git log origin/main` answers **what I last fetched**. It is a local cache and says nothing about
+  the remote until the fetch that fills it.
+
+So after any push by URL, fetch before reading a tracking ref, and never report a head from
+`git log origin/main` alone. The same trap has a second face: `git fetch origin <sha>` refusing a
+commit is not evidence that the commit is missing. GitHub will not serve a reachable ancestor by id
+unless `uploadpack.allowReachableSHA1InWant` is on, so an ancestor and a commit that was never
+pushed fail identically. Ask for a ref and walk it.
