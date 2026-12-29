@@ -108,7 +108,17 @@ export const atTimeScale = (baseline: number): number => baseline / SPEED_SCALE;
 
 export const MOVE_TUNING: MoveTuning = {
   walkSpeed: WALK_SPEED,
-  sprintMultiplier: 1.65,
+  /**
+   * 1.94, which puts the run at 2.816 m/s: the ground speed the survivor's own Run_Loop was
+   * authored for (2.582 m over a 0.9167 s cycle, measured off the file). It is written here as
+   * that derivation rather than as a round number because the run is the one speed that must NOT
+   * be a multiple of the walk: at the old 1.65 the sprint was 2.39 m/s, so the run clip played at
+   * 0.85x and its cadence fell to 1.85 steps per second - slower-legged than the 2.13 walk. That
+   * inversion is what makes the run read as a glide, and it arrived with the walk change, not
+   * before it: at the 1.7 walk the same multiplier gave 2.805, which played the clip at 1.00x.
+   * At 1.94 the clip plays at 1.00x and the cadence is 2.18, so the legs speed up when he runs.
+   */
+  sprintMultiplier: 1.94,
   accelTime: 0.22,
   decelTime: 0.18,
   // Turning radius is v/omega, so the rate scales with the speed and every arc in the level is the
