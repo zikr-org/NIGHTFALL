@@ -131,10 +131,5 @@ export const GAME_CONFIG = {
   cameraShoulderUp: 0.55,
   cameraFov: 58,
   fogStart: 8,
-  fogEnd: 42,
-  adaptiveQuality: {
-    pixelRatioCap: 1.5,
-    shadowsOnDesktop: true,
-    shadowsOnMobile: false
-  }
+  fogEnd: 42
 } as const;
