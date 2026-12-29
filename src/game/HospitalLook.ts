@@ -604,7 +604,6 @@ export async function applyHospitalLook(app: pc.Application, level: GrayboxScene
   // 526 panels went back to one draw call each. Measured with a frameend counter, 374 draw calls
   // without this pass and 901 with it. Now it never enters the group, so nothing is rebuilt.
   dressFloor(app, level, vinylSurface);
-  dressCorridorFloor(app);
   dressCorridorWear(app, level);
 
   // The shell the look pass never reached: the kit's 32 unclad modules, the ward light housings
@@ -844,23 +843,6 @@ export async function applyHospitalLook(app: pc.Application, level: GrayboxScene
  * The dado rail is the most-scuffed object in a corridor because it is at hand and trolley height and it
  * is a hard edge, so it takes chips - concentrated where traffic is, never evenly spread.
  */
-function dressCorridorFloor(app: pc.Application): void {
-  const floor = app.root.findByName("Floor_Corridor") as pc.Entity | undefined;
-  const instance = floor?.render?.meshInstances?.[0];
-  if (!floor || !instance) return;
-
-  // The corridor floor is one box, so its UVs run 0..1 across 3.8 m by 60 m: the vinyl texture was
-  // stretched over the whole run, which is why the floor read as one flat sheet with no joints.
-  // Tiling is a material property, not a mesh one - scale the map by the box's own size in metres
-  // and the joints come back at 1.6 m for no geometry and no draw call.
-  const scale = floor.getLocalScale();
-  const material = (instance.material as pc.StandardMaterial).clone();
-  material.diffuseMapTiling.set(scale.x / 1.6, scale.z / 1.6);
-  if (material.normalMapTiling) material.normalMapTiling.set(scale.x / 1.6, scale.z / 1.6);
-  material.update();
-  instance.material = material;
-}
-
 function dressCorridorWear(app: pc.Application, level: GrayboxScene): void {
   const HALF_WIDTH = 1.9;
   const RUN = 15;
@@ -1105,17 +1087,8 @@ function dressFloor(app: pc.Application, level: GrayboxScene, surface: Surface):
   material.diffuseVertexColor = true;
   material.update();
 
-  // A NEW MeshInstance, not instance.mesh = mesh. Swapping the mesh on an instance that was built
-  // from a box leaves SHADERDEF_VCOLOR unset - measured: COLOR:4 in the vertex format,
-  // material.diffuseVertexColor true, define off - so the shader never declares the colour
-  // attribute and every vertex colour in this file is silently ignored. The constructor
-  // recomputes the format defines from the new vertex buffer.
-  if (floor.render) {
-    floor.render.meshInstances = [new pc.MeshInstance(mesh, material)];
-  } else {
-    instance.mesh = mesh;
-    instance.material = material;
-  }
+  instance.mesh = mesh;
+  instance.material = material;
   // Out of the static batch: it is the only mesh with a colour stream, and a merged batch that
   // mixes meshes with and without one is a crash waiting for a rebuild.
   if (floor.render) floor.render.batchGroupId = -1;
