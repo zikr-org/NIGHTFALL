@@ -30,7 +30,7 @@ import { groundModelToFloor } from "./modelBounds";
  * The import pipeline in scripts/import-character.mjs writes the file; this line is the
  * whole swap. Left null, the procedural body is used, which is what ships today.
  */
-export const PLAYER_MODEL_URL: string | null = "/models/survivor_c15-9b53fd1a.glb";
+export const PLAYER_MODEL_URL: string | null = "/models/survivor_c16-3f6a7e59.glb";
 
 /** Height the body is fitted to, in metres, measured from the feet. */
 export const PLAYER_MODEL_HEIGHT = 1.8;
@@ -126,6 +126,16 @@ export function createPlayerBody(
     "/models/survivor_ual-c1a1d5af.glb": {
       Walk_Loop: 1.360 / 1.3333,   // 1.020 m/s
       Jog_Fwd_Loop: 2.937           // scripts/clip-stride.py, calibrated on Walk_Loop below
+    },
+    // The c16 body: the c15 build with the jacket sleeve split into its own material, so the arm
+    // can swing without dragging the whole coat. The instrument reads it identically to c15 -
+    // Walk_Loop stride 0.689 m over 1.3333 s, Run_Loop 1.2159 m over 0.9167 s, the same numbers to
+    // four decimals - which is what the sleeve split predicts: the geometry and the clips are the
+    // same, only 71 duplicate vertices were added. So it takes c15's calibrated row rather than a
+    // number of its own; the 2.182x calibration is the one recorded in the licence register.
+    "/models/survivor_c16-3f6a7e59.glb": {
+      Walk_Loop: 1.128,
+      Run_Loop: 2.895
     },
     // The c15 body, same rig and same clips retargeted again, with the bag weighted to the spine. The clip names are the loader's, so
     // the run is Run_Loop rather than Jog_Fwd_Loop, and its cycle is 0.9167 s against 0.9333.
