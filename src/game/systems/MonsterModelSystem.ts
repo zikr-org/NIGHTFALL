@@ -23,10 +23,35 @@ export type MonsterMotion = "idle" | "move" | "hunt" | "scare";
  * clip's own bend, which is why the head tracker touches Y only.
  */
 const POSE_OFFSETS: Record<string, { bone: string; euler: [number, number, number] }[]> = {
-  // The long arm, hanging instead of bent: it is the hand the player sees first.
+  // The long arm, hanging instead of bent: it is the hand the player sees first. Plus the stance,
+  // which is the only part of this creature that survives at the size he is actually seen.
+  //
+  // Rotations only, and that is the point: a rotation moves the outline and moves no bone length,
+  // so the six clips need no re-fit. The day one of these lines has to become a translation, the
+  // clips are in scope again and that is a decision, not an edit.
+  //
+  // Axes measured off stalker.glb's own node transforms, not guessed: a negative X on a shoulder
+  // raises its joint (15 deg lifts the arm root 36-40 mm); negative X on the spine carries the
+  // shoulders forward; positive X on a shin folds the foot back and up, which is a bent knee; on
+  // the head node X is pitch and Z is the sideways tilt, and neither is written by the head
+  // tracker, which owns yaw alone. The two sides never get the same number - a body with one
+  // shoulder higher and one knee more bent reads as wrong faster than any proportion.
   stalker: [
     { bone: "mixamorig:LeftArm", euler: [-26, 0, -16] },
-    { bone: "mixamorig:LeftForeArm", euler: [-12, 0, 0] }
+    { bone: "mixamorig:LeftForeArm", euler: [-12, 0, 0] },
+    // Shoulders up and forward, so the head sits down inside them instead of on top of them.
+    { bone: "mixamorig:LeftShoulder", euler: [-20, 0, -5] },
+    { bone: "mixamorig:RightShoulder", euler: [-24, 0, 5] },
+    // The spine is a curve, not a plumb line, and it leans to one side.
+    { bone: "mixamorig:Spine1", euler: [-5, 0, 3] },
+    { bone: "mixamorig:Spine2", euler: [-7, 0, 4] },
+    // Head down and cocked, permanently, as if listening to something at his feet.
+    { bone: "head", euler: [-9, 0, 7] },
+    // Knees not locked: the leg line breaks at the joint instead of running to the floor.
+    { bone: "mixamorig:LeftUpLeg", euler: [-5, 0, 2] },
+    { bone: "mixamorig:LeftLeg", euler: [11, 0, 0] },
+    { bone: "mixamorig:RightUpLeg", euler: [-3, 0, -2] },
+    { bone: "mixamorig:RightLeg", euler: [8, 0, 0] }
   ],
   // The grip held out at rail height, away from the body: the arm that is holding something.
   patient: [
