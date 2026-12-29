@@ -1,3 +1,18 @@
+## Three taps, three questions - read this before measuring anything audible
+
+- The room is measured at the ambience bus. Never at the master tap.
+- One creature is measured at its channel tap, after its panner. Never at the master tap.
+- The master tap answers only what the player hears as a whole, and it is the only tap that can
+  answer that question. It cannot answer either of the other two.
+
+A measurement taken at the wrong tap stays plausible and stops moving with the thing being
+measured, which is why every fault below looked like a result at first.
+
+And before any of that: **the game's update loop does not run until the first gesture unlocks
+audio.** A probe that reads world state without clicking first reads a world that has never been
+updated - a photograph of a room nobody has entered - and every value it returns looks exactly
+like a broken mechanic. Click, unlock, confirm `audio.isReady`, and only then read anything.
+
 ## An instrument states where it was looking
 
 Three instruments failed in one day for the same reason and none of them was wrong about what it saw:
@@ -1210,3 +1225,53 @@ and a swept test reports it as "inside geometry". Checkpoints are wall-mounted b
 `CheckpointSystem.save` records the player's own position rather than a fixed spawn, so a flagged
 checkpoint cannot strand him. Before filing a level fault from this instrument, ask whether the thing
 being tested is something that stands on the floor or something bolted to a wall.
+
+### Per-creature level is measured at the channel tap, never at the master tap
+
+Measured 29 Dec at a0dc213, patient at 4 m with the ambience running: the room bed is -28.8 dBFS
+broadband and the creature's cue -17.5, so past about six metres the bed is the larger signal in
+the window. A master-tap measurement of one creature therefore answers a question about the room
+whenever the cue is quiet, and it answers it silently: the number stays plausible and stops moving
+with distance. Measure at `voices.channels.get(id).panner` instead. Nothing else in the game can
+reach that tap.
+
+### Calibrate the tap before believing a level, and know what the panner does
+
+A steady 1 kHz tone injected into the channel gain and measured at the channel tap, patient's
+panner (inverse, refDistance 5, rolloff 0.7, equal-power for the measurement), master 0.85:
+
+| distance | measured vs 4 m | inverse law | error |
+| --- | --- | --- | --- |
+| 4 m | 0.00 dB | 0.00 dB | 0.00 |
+| 5 m | -0.47 dB | 0.00 dB | -0.47 |
+| 9 m | -3.09 dB | -3.86 dB | +0.77 |
+| 12 m | -4.62 dB | -5.93 dB | +1.31 |
+| 30 m | -10.98 dB | -13.06 dB | +2.08 |
+
+The distance relationship is real and monotonic, and the panner runs 1-2 dB above the textbook
+law at long range. Any per-creature measurement must be read against this curve, not against the
+formula.
+
+### A creature's footfall is four uneven beats, so a short window measures phase, not distance
+
+Three attempts to measure the patient's falloff from a few single steps produced non-monotonic
+tables - 12 m louder than 4 m, 40 m louder than 30 m - because the patient's cycle is four beats
+of different weight and the spread between beats is about 3 dB, which is the same size as the
+6 dB of falloff over the span being resolved. Averaging over a whole cycle did not fix it either:
+the window catches one or two beats depending on where it starts. The only statistics that hold
+here are one named beat repeated, or a steady tone as in the calibration above. Loudest-of-three
+is not a measurement.
+
+### The room is measured at the ambience bus; the master tap is not a room tone
+
+Measured 29 Dec at e8feee4, corridor zone: at the ambience bus the room reads a median -29.9 dBFS
+over twelve seconds with a p10-p90 spread of 4.6 dB, and the bus gain is 0.16. RoomAmbience solves
+each bed to -14.1 dBFS rms at the room's own bus, about -30 at the master tap, and the solved
+spread across nine rooms is 3 dB. Its own header says the master tap is dominated at idle by the
+creature channels and the player's breath - muting the ambience bus moves it by 0.6 dB.
+
+So a master-tap reading of "the room" across a run is not the room: readings of -28.8, -21.2 and
+-26.7 dBFS on the same pose in three runs were the whole mix, not the bed, and the conclusion drawn
+from them - that the room tone drifts 14 dB - was withdrawn. Three taps, three questions: room at
+the ambience bus, one creature at its channel tap, and the master tap only for what the player
+actually hears as a whole.
