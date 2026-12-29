@@ -1,4 +1,5 @@
 import * as pc from "playcanvas";
+import { atSpeedScale } from "./MovementModel";
 import { resolveMovement, raycastBoxes, type BoxCollider } from "./Collision";
 
 export type StalkerState = "dormant" | "patrol" | "investigate" | "chase" | "search" | "stunned";
@@ -18,8 +19,11 @@ export type StalkerAudioEvent = "chase" | "investigate" | "search" | "stunned" |
 
 /** The body the collision resolver sees, in metres. The player's is 0.4; he is narrower. */
 const STALKER_RADIUS = 0.32;
-/** How fast he commits once he has the player. */
-const CHASE_SPEED = 1.965625;
+/** How fast he commits once he has the player. Baseline 3.7 m/s at the original 3.2 walk. */
+const CHASE_SPEED = atSpeedScale(3.7);
+
+/** Above this he is running, not walking: the bob, the roll and the leg rate all switch on it. */
+const RUN_SPEED = atSpeedScale(3);
 /**
  * The strike, and why these numbers.
  *
@@ -342,12 +346,13 @@ export class StalkerAISystem {
   /** Procedural body motion keeps the graybox enemy readable without an external rig. */
   private animateStride(dt: number, speed: number): void {
     if (document.documentElement.dataset.reducedMotion === "true") return;
-    this.animationTime += dt * (speed > 1.6 ? 9.5 : 4.2);
+    const running = speed > RUN_SPEED;
+    this.animationTime += dt * (running ? 9.5 : 4.2);
     const position = this.stalker.getPosition().clone();
-    position.y = 0.95 + Math.abs(Math.sin(this.animationTime)) * (speed > 1.6 ? 0.085 : 0.035);
+    position.y = 0.95 + Math.abs(Math.sin(this.animationTime)) * (running ? 0.085 : 0.035);
     this.stalker.setPosition(position);
     const angles = this.stalker.getEulerAngles().clone();
-    this.stalker.setEulerAngles(angles.x, angles.y, Math.sin(this.animationTime * 0.5) * (speed > 1.6 ? 5 : 2));
+    this.stalker.setEulerAngles(angles.x, angles.y, Math.sin(this.animationTime * 0.5) * (running ? 5 : 2));
   }
 
   private animateStunned(dt: number): void {

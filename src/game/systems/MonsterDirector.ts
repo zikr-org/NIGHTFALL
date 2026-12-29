@@ -4,6 +4,7 @@ import { MONSTERS, type MonsterDefinition, type MonsterId } from "./MonsterRoste
 import { MonsterModelSystem, type MonsterMotion } from "./MonsterModelSystem";
 import { MonsterVoices, type VoiceState } from "./MonsterVoices";
 import { AudioEngine } from "./AudioEngine";
+import { atSpeedScale } from "./MovementModel";
 import { MONSTER_LINE_IDS, type VoicePlayer } from "./VoicePlayer";
 
 export type DirectorState = "asleep" | "present" | "notice" | "hunt" | "scare" | "retreat";
@@ -703,8 +704,11 @@ export class MonsterDirector {
    * own notice radius, so it can only ever make an existing notice happen sooner, never wider.
    */
   private static readonly NEARBY_NOTICE = 4.0;
-  /** Metres per second of the player's own movement below which a floor reader hears nothing. */
-  private static readonly FOOTFALL_SPEED = 0.186;
+  /**
+   * Metres per second of the player's own movement below which a floor reader hears nothing.
+   * Baseline 0.35 m/s at the original 3.2 walk, scaled with the walk: 0.159 at 1.45.
+   */
+  private static readonly FOOTFALL_SPEED = atSpeedScale(0.35);
   /**
    * How far a floor reader can see a lit player. Short on purpose: she is a thing on the floor and
    * her eyes are near it, so this is the range at which a torch is in her face, not a searchlight.

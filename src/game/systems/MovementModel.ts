@@ -72,29 +72,49 @@ export interface MoveTuning {
   stumbleSpeedFactor: number;
 }
 
+/**
+ * THE ONE TUNABLE.
+ *
+ * The speed the survivor walks at, in m/s. Nothing else about locomotion is set by hand: every
+ * constant that was measured against the old speed is written as its baseline value times
+ * `SPEED_SCALE`, so this number moves the survivor, the seven creatures' patrol/hunt/clip speeds,
+ * the stalker's chase, the footfall hearing threshold, the turn rates and the fighter's rise
+ * window together, and keeps the ratios the escapes were built on.
+ *
+ * The walk clip covers 1.360 m per 1.333 s cycle, so it is authored at 1.020 m/s and one cycle is
+ * two steps. Measured on the built game in scripts/shot-loco.mjs:
+ *
+ *   1.70  1.667x playback, 2.50 steps/s, garage crossing 6.18 s. Feet plant, legs hurry.
+ *   1.45  1.422x playback, 2.13 steps/s, garage crossing 7.24 s.
+ *   1.30  1.274x playback, 1.91 steps/s, garage crossing 8.08 s.
+ */
+export const WALK_SPEED = 1.45;
+
+/**
+ * The walk speed the game was first built and tuned at. The creatures, the turn rates and the rise
+ * window were all measured at 3.2 m/s, so their baseline values are what the measurement is; the
+ * scale is what applies today.
+ */
+export const BASELINE_WALK_SPEED = 3.2;
+
+/** How far every speed-coupled constant in the game moves when WALK_SPEED changes. */
+export const SPEED_SCALE = WALK_SPEED / BASELINE_WALK_SPEED;
+
+/** A speed in m/s that was measured at BASELINE_WALK_SPEED, at today's walk speed. */
+export const atSpeedScale = (baseline: number): number => baseline * SPEED_SCALE;
+
+/** A duration in seconds that was measured at BASELINE_WALK_SPEED, at today's walk speed. */
+export const atTimeScale = (baseline: number): number => baseline / SPEED_SCALE;
+
 export const MOVE_TUNING: MoveTuning = {
-  /**
-   * 1.7 m/s. The whole game was built at 3.2, which is not a walk but the speed the survivor's
-   * CHASE clip is authored for, and it is why his feet have slid since the first build: the legs
-   * cycled at the walk clip's cadence while the floor went past at twice that. Measured off the
-   * clips themselves (scripts/clip-stride.py, foot travel relative to the hips per cycle):
-   * Walk_Loop covers 1.295 m in 1.333 s = 0.97 m/s authored; chase covers 2.723 m in 0.933 s =
-   * 2.92 m/s authored. At 1.7 the walk plays at 1.75x and the run (1.7 x 1.65 = 2.805) plays chase
-   * at 0.96x, so both land within a few per cent of their authored cadence.
-   *
-   * Everything tuned against the old speed was scaled with it, not left behind: the seven
-   * creatures' patrol/hunt/clip-reference speeds, the stalker's chase speed, the footfall hearing
-   * threshold and the fighter's rise window. The radii were left in metres on purpose - see the
-   * audit - so a slower player gets more room from the same notice radius, which is a separate
-   * measured question.
-   */
-  walkSpeed: 1.7,
+  walkSpeed: WALK_SPEED,
   sprintMultiplier: 1.65,
   accelTime: 0.22,
   decelTime: 0.18,
-  // Turning radius is v/omega. Halved with the speed, so every arc in the level is the arc it was.
-  turnRateWalk: 4.78,
-  turnRateSprint: 3.13,
+  // Turning radius is v/omega, so the rate scales with the speed and every arc in the level is the
+  // arc it was. Baseline 9 and 5.9 rad/s.
+  turnRateWalk: atSpeedScale(9),
+  turnRateSprint: atSpeedScale(5.9),
   sprintRampIn: 0.45,
   sprintRampOut: 0.32,
   // Stated in proportions of the walk, never in metres per second, because the walk speed is
@@ -111,7 +131,7 @@ export const MOVE_TUNING: MoveTuning = {
   deadzone: 0.10,
   responseExponent: 0.85,
   sprintMinInput: 0.35,
-  facingMinSpeed: 0.13,
+  facingMinSpeed: atSpeedScale(0.25),
   staminaDrain: 0.18,
   staminaRegenMoving: 0.34,
   staminaRegenIdle: 0.5,

@@ -1,4 +1,5 @@
 import { AudioEngine } from "./AudioEngine";
+import { atSpeedScale } from "./MovementModel";
 
 /**
  * Footsteps that know what the player is standing on and how fast he is going.
@@ -51,9 +52,19 @@ export function surfaceAt(x: number, z: number): FootSurface {
   return surface;
 }
 
-/** Stride length in metres: longer at a run, which is what makes the cadence read as speed. */
+/**
+ * Stride length in metres: longer at a run, which is what makes the cadence read as speed.
+ *
+ * These are ground distance per step taken off the clips, not speeds, so they do not move with
+ * WALK_SPEED: the walk clip covers 1.360 m per 1.333 s cycle over two steps, which is 0.68 m a
+ * step. Steps are driven by distance travelled, so the rate falls out of the walk speed on its own
+ * and stays on the clip's own cadence at any setting - 2.13 a second at 1.45, 1.91 at 1.30.
+ */
 const WALK_STRIDE = 0.6475;
 const SPRINT_STRIDE = 1.3615;
+
+/** Below this the player is not going anywhere. Baseline 0.12 m/s, scaled with the walk. */
+const MOTION_SPEED = atSpeedScale(0.12);
 
 export class FootstepSystem {
   private stride = 0;
@@ -92,7 +103,7 @@ export class FootstepSystem {
   update(dt: number, position: { x: number; z: number }, speed: number, sprintAmount: number, silent: boolean): void {
     if (!this.enabled || !this.engine.isReady) return;
     this.lastSurface = surfaceAt(position.x, position.z);
-    if (silent || speed < 0.064) {
+    if (silent || speed < MOTION_SPEED) {
       this.stride = 0;
       return;
     }

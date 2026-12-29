@@ -1,6 +1,8 @@
+import { WALK_SPEED } from "./systems/MovementModel";
+
 export const GAME_CONFIG = {
   /** NOT the live value - MovementModel.walkSpeed drives the controller. Kept in step so nobody tunes this one. */
-  playerSpeed: 1.7,
+  playerSpeed: WALK_SPEED,
   sprintMultiplier: 1.65,
   playerRadius: 0.4,
   playerHeight: 1.8,

@@ -7,6 +7,7 @@ import { FlashlightSystem } from "./systems/FlashlightSystem";
 import { HidingSystem } from "./systems/HidingSystem";
 import { InteractionSystem } from "./systems/InteractionSystem";
 import { PlayerController } from "./systems/PlayerController";
+import { atTimeScale } from "./systems/MovementModel";
 import { PlayerHealthSystem } from "./systems/PlayerHealthSystem";
 import { SecurityPuzzleSystem } from "./systems/SecurityPuzzleSystem";
 import { StalkerAISystem, type StalkerState } from "./systems/StalkerAISystem";
@@ -537,10 +538,14 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
    * He cannot be fought and he cannot be outrun inside the garage, so the answer the bible gives
    * is "not being in the room when it is upright" - which is only a verb if being upright takes
    * time. He gets up in stages, and this is the first of them: woken, on his feet, facing the
-   * player, and not yet moving. Three and a half seconds is enough to cross the garage floor to
-   * the shutter and not enough to do anything else.
+   * player, and not yet moving. Three and a half seconds at the original 3.2 m/s walk is enough to
+   * cross the garage floor to the shutter and not enough to do anything else.
+   *
+   * The window is that crossing, so it is the baseline duration stretched by the walk-speed scale
+   * rather than a number set by hand: at 1.45 m/s it is 7.72 s against a 10.5 m garage crossing of
+   * 7.24 s, which is the same 6.6% margin the 6.6 s window held at 1.7.
    */
-  const FIGHTER_RISE_SECONDS = 6.6;
+  const FIGHTER_RISE_SECONDS = atTimeScale(3.5);
   let fighterRiseRemaining = 0;
   const wakeFighter = (): void => {
     if (fighterAwake) return;
