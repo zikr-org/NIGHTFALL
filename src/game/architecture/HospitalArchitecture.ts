@@ -1273,6 +1273,93 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
     doors: []
   });
 
+  // THE WALL ABOVE THE DADO WAS THE LARGEST FLAT THING IN THE BUILDING. Between the capping at
+  // 1.245 and the ceiling at 3.3 the corridor walls are 1.9 m of one pale value for thirty metres,
+  // and nothing breaks it: no services, no fixings, no marks. A wall in a building that has been
+  // used carries the things that were fitted to it and the places where it was repaired, so this
+  // puts both on: trunking and conduit at 2.3 and 2.5 with their clips, drops to every door, a
+  // duct and its grille, a notice board, a fire action notice by each door, sockets at dado
+  // height, a riser where the ducts are, and patched plaster where the duct went in.
+  //
+  // It costs no draw calls. kit.piece bakes into the shared material batches, so the whole run is
+  // about two thousand triangles in materials the corridor already had: no new texture, no new
+  // light, nothing the phone has to pay for except vertices it already uploads.
+  const innerFace = half - UPPER_THICKNESS;
+  const at = (side: 1 | -1, depth: number): number => side * (innerFace - depth / 2 - 0.002);
+  const wallServices = (side: 1 | -1, doors: number[]): void => {
+    // The wall in runs, with the door openings cut out of it the way the wall itself is cut.
+    const gaps: Array<[number, number]> = doors
+      .map((center): [number, number] => [center - CORRIDOR.doorWidth / 2 - 0.12, center + CORRIDOR.doorWidth / 2 + 0.12])
+      .sort((a, b) => a[0] - b[0]);
+    const runs: Array<[number, number]> = [];
+    let cursor = -end;
+    for (const [a, b] of gaps) {
+      if (a - cursor > 0.4) runs.push([cursor, a]);
+      cursor = b;
+    }
+    if (end - cursor > 0.4) runs.push([cursor, end]);
+
+    for (const [a, b] of runs) {
+      const mid = (a + b) / 2;
+      const len = b - a;
+      // Trunking at 2.30 and a conduit above it at 2.52: the two lines that make a wall read as a
+      // wall at corridor distance, because they break the pale field along its whole length.
+      kit.piece("Corridor_Trunking", new pc.Vec3(0.05, 0.09, len), new pc.Vec3(at(side, 0.05), 2.3, mid), mats.capping);
+      kit.piece("Corridor_Trunking_Lid", new pc.Vec3(0.052, 0.012, len), new pc.Vec3(at(side, 0.052), 2.35, mid), mats.stainless);
+      kit.piece("Corridor_Conduit", new pc.Vec3(0.028, 0.028, len), new pc.Vec3(at(side, 0.028), 2.52, mid), mats.pipe);
+      for (let z = a + 0.6; z < b - 0.3; z += 1.2) {
+        kit.piece("Corridor_Conduit_Clip", new pc.Vec3(0.042, 0.042, 0.022), new pc.Vec3(at(side, 0.042), 2.52, z), mats.stainless);
+      }
+      // A socket plate at dado height in the middle of the run, with its own face and screws: the
+      // small hard-edged things are what stop a wall reading as a painted plane.
+      if (len > 1.8) {
+        kit.piece("Corridor_Socket", new pc.Vec3(0.022, 0.11, 0.11), new pc.Vec3(at(side, 0.022), 1.34, mid), mats.propEnamel);
+        kit.piece("Corridor_Socket_Face", new pc.Vec3(0.006, 0.06, 0.06), new pc.Vec3(at(side, 0.028), 1.34, mid), mats.propSteel);
+      }
+    }
+
+    // A drop from the conduit to every door, and the junction box where it turns in.
+    for (const center of doors) {
+      for (const edge of [center - CORRIDOR.doorWidth / 2 - 0.18, center + CORRIDOR.doorWidth / 2 + 0.18]) {
+        kit.piece("Corridor_Conduit_Drop", new pc.Vec3(0.028, 1.18, 0.028), new pc.Vec3(at(side, 0.028), 1.93, edge), mats.pipe);
+        kit.piece("Corridor_Conduit_Box", new pc.Vec3(0.05, 0.1, 0.1), new pc.Vec3(at(side, 0.05), 1.32, edge), mats.propEnamel);
+        // The fire action notice, at the height a person reads it, on the hinge side of the door.
+        kit.piece("Corridor_Fire_Notice", new pc.Vec3(0.022, 0.21, 0.15), new pc.Vec3(at(side, 0.022), 1.5, edge), mats.propSignal);
+        kit.piece("Corridor_Fire_Notice_Face", new pc.Vec3(0.006, 0.17, 0.11), new pc.Vec3(at(side, 0.028), 1.5, edge), mats.propEnamel);
+      }
+    }
+
+    // One bay per wall carries the vertical services: a duct from the ceiling with a grille, the
+    // riser it comes down, and the patched plaster where it was cut in. A duct is also the only
+    // thing on the wall with a shadow of its own at 2.3 m.
+    const ductZ = side > 0 ? -5.6 : 5.6;
+    kit.piece("Corridor_Duct", new pc.Vec3(0.2, 1.1, 0.36), new pc.Vec3(at(side, 0.2), 2.75, ductZ), mats.propEnamel);
+    kit.piece("Corridor_Duct_Collar", new pc.Vec3(0.24, 0.05, 0.4), new pc.Vec3(at(side, 0.24), 2.2, ductZ), mats.capping);
+    kit.piece("Corridor_Duct_Grille", new pc.Vec3(0.02, 0.24, 0.28), new pc.Vec3(at(side, 0.212), 2.86, ductZ), mats.propSteel);
+    kit.piece("Corridor_Riser", new pc.Vec3(0.05, 2.16, 0.05), new pc.Vec3(at(side, 0.05), 1.14, ductZ + 0.34), mats.pipe);
+    kit.piece("Corridor_Riser_Bracket", new pc.Vec3(0.08, 0.03, 0.08), new pc.Vec3(at(side, 0.08), 2.1, ductZ + 0.34), mats.stainless);
+    // Repairs, not decoration: three plates of slightly different size and tone, overlapping, the
+    // way patched plaster actually looks after a duct has been moved.
+    kit.piece("Corridor_Patch_A", new pc.Vec3(0.004, 0.52, 0.78), new pc.Vec3(at(side, 0.004), 1.95, ductZ - 0.5), mats.capping);
+    kit.piece("Corridor_Patch_B", new pc.Vec3(0.006, 0.34, 0.46), new pc.Vec3(at(side, 0.006), 1.8, ductZ - 0.22), mats.skirting);
+    kit.piece("Corridor_Patch_C", new pc.Vec3(0.008, 0.2, 0.24), new pc.Vec3(at(side, 0.008), 2.06, ductZ - 0.72), mats.capping);
+
+    // A notice board at eye level in the run nearest the station: a frame, a cork face and three
+    // sheets, because a bare notice board is a rectangle and a used one is a board.
+    const boardZ = side > 0 ? -3.9 : 3.9;
+    const boardY = 1.66;
+    kit.piece("Corridor_Board_Face", new pc.Vec3(0.03, 0.6, 0.92), new pc.Vec3(at(side, 0.03), boardY, boardZ), mats.propWood);
+    kit.piece("Corridor_Board_Top", new pc.Vec3(0.042, 0.05, 1.0), new pc.Vec3(at(side, 0.042), boardY + 0.325, boardZ), mats.skirting);
+    kit.piece("Corridor_Board_Bottom", new pc.Vec3(0.042, 0.05, 1.0), new pc.Vec3(at(side, 0.042), boardY - 0.325, boardZ), mats.skirting);
+    kit.piece("Corridor_Board_Left", new pc.Vec3(0.042, 0.6, 0.04), new pc.Vec3(at(side, 0.042), boardY, boardZ - 0.48), mats.skirting);
+    kit.piece("Corridor_Board_Right", new pc.Vec3(0.042, 0.6, 0.04), new pc.Vec3(at(side, 0.042), boardY, boardZ + 0.48), mats.skirting);
+    kit.piece("Corridor_Board_Sheet_1", new pc.Vec3(0.004, 0.2, 0.15), new pc.Vec3(at(side, 0.034), boardY + 0.09, boardZ - 0.22), mats.propEnamel);
+    kit.piece("Corridor_Board_Sheet_2", new pc.Vec3(0.004, 0.17, 0.13), new pc.Vec3(at(side, 0.034), boardY + 0.11, boardZ + 0.04), mats.propEnamel);
+    kit.piece("Corridor_Board_Sheet_3", new pc.Vec3(0.004, 0.23, 0.16), new pc.Vec3(at(side, 0.034), boardY - 0.12, boardZ + 0.26), mats.propEnamel);
+  };
+  wallServices(1, [-10, 0]);
+  wallServices(-1, [-10, 0, 10]);
+
   // Ceiling field, fittings, services.
   const rect = { minX: -half, maxX: half, minZ: -end, maxZ: end };
   kit.ceiling(rect, ceilingY);
