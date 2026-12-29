@@ -152,6 +152,45 @@ const FOG = new pc.Color(0.016, 0.022, 0.03);
 const FILL_DISTANCE = 1.4;
 const FILL_HEIGHT = 1.3;
 
+/**
+ * The rim light: the second thing that has to be right about lighting the survivor.
+ *
+ * The fill above gives him form from the camera's side, and at 0.116 of illuminance against a 0.15
+ * ambient it is 77% of the flat fill - a key-to-fill ratio of 1.77:1 on a body that needs about 3:1
+ * before the eye reads a shape instead of a patch. That is why he reads as a cutout: not the model,
+ * not the bag, a lit ratio. Measured on him from directly behind at play size (75 px tall, 28% of
+ * frame height) the arms vanish into the torso for the same reason - every surface from shoulder to
+ * knee is the same value because every surface is at the same angle to the same light.
+ *
+ * The fill cannot simply be turned up. Its comment records the measurement that stops it: at 0.23
+ * it already puts a hotspot on plaster he stands 0.4 m from, 200.7 of 255 against 38.2 with the
+ * light off. Doubling it doubles that, and the documented fix - a character-only render layer -
+ * costs shadow maps rather than light.
+ *
+ * So this light does the other job: it sits 0.45 m BEYOND him along the camera axis, on the side he
+ * is walking toward, at 1.6 m. From the camera that lights his far edge, which is the edge the eye
+ * reads as shape, and the number that makes it safe rather than another lamp is the RANGE.
+ *
+ *   0.45 m from his body   0.07 / 0.45^2 = 0.35, which is 2.3x the ambient - a lit edge
+ *   1.0 m away             0.07, which is BELOW the ambient - it has stopped being a light
+ *   0.4 m off a wall       0.44, against the fill's 1.44 at the same distance
+ *
+ * A one metre range means the light reaches almost nothing that is not him: in a corridor the walls
+ * are 1.9 m away and never see it, and the room behind him is untouched. The one case it can reach
+ * is a wall he is walking INTO at under half a metre, which is a hotspot on a surface he is about to
+ * be stopped by - and that is the trade recorded here rather than discovered later.
+ *
+ * Cool, not warm. The fill is warm and stands in for bounced light; a rim that is also warm just
+ * brightens him. A cool edge against a warm room separates a body from its background, which is the
+ * whole point of a rim.
+ */
+const RIM_DISTANCE = 0.45;
+const RIM_HEIGHT = 1.6;
+/** 0.07 at 0.45 m is 0.35 of illuminance: 2.3x the ambient, and below it by a metre. */
+const RIM_INTENSITY = 0.07;
+/** Short on purpose. This is the number that keeps the light on the man. */
+const RIM_RANGE = 1;
+
 export class CinematicRender {
   readonly frame: pc.CameraFrame;
   private tier: RenderTier;
@@ -163,8 +202,10 @@ export class CinematicRender {
   private readonly casterLights: Array<{ entity: pc.Entity; light: pc.LightComponent }> = [];
   private readonly bounceLights: pc.Entity[] = [];
   private characterFill: pc.Entity | null = null;
+  private rimLight: pc.Entity | null = null;
   private playerEntity: pc.Entity | null = null;
   private readonly fillPosition = new pc.Vec3();
+  private readonly rimPosition = new pc.Vec3();
   private frameIndex = 0;
   private readonly lightBase = new Map<string, { color: pc.Color; intensity: number; range: number }>();
 
@@ -180,6 +221,7 @@ export class CinematicRender {
     this.gradeScene();
     this.collectCasters();
     this.addCharacterFill();
+    this.addCharacterRim();
     this.addBounceLighting();
     this.setTier(this.tier);
   }
@@ -285,6 +327,7 @@ export class CinematicRender {
     this.app.root.addChild(fill);
     this.characterFill = fill;
     this.placeCharacterFill();
+    this.placeCharacterRim();
   }
 
   /**
@@ -308,6 +351,45 @@ export class CinematicRender {
       position.z - forward.z * FILL_DISTANCE
     );
     fill.setPosition(this.fillPosition);
+  }
+
+  /**
+   * The rim: a short-range, cool point light on the far side of the survivor.
+   *
+   * Placed from the player every frame for the same reason the fill is - the camera boom must not be
+   * able to change how he is lit - but on the opposite side, because the fill already owns the
+   * camera side and the two together are what turns a flat cutout into a body: one light on the face
+   * he shows the camera, one edge on the far shoulder.
+   */
+  private addCharacterRim(): void {
+    const rim = new pc.Entity("Camera_Rim");
+    rim.addComponent("light", {
+      type: "point",
+      color: new pc.Color(0.72, 0.82, 1),
+      intensity: RIM_INTENSITY,
+      range: RIM_RANGE,
+      castShadows: false,
+      falloffMode: pc.LIGHTFALLOFF_INVERSESQUARED
+    });
+    this.app.root.addChild(rim);
+    this.rimLight = rim;
+    this.placeCharacterRim();
+  }
+
+  /** Keeps the rim half a metre beyond the survivor, on the side he is walking toward. */
+  private placeCharacterRim(): void {
+    const rim = this.rimLight;
+    if (!rim) return;
+    const player = this.playerEntity ?? (this.playerEntity = this.app.root.findByName("Player") as unknown as pc.Entity);
+    if (!player) return;
+    const forward = this.camera.forward;
+    const position = player.getPosition();
+    this.rimPosition.set(
+      position.x + forward.x * RIM_DISTANCE,
+      position.y + RIM_HEIGHT,
+      position.z + forward.z * RIM_DISTANCE
+    );
+    rim.setPosition(this.rimPosition);
   }
 
   /**
@@ -600,6 +682,7 @@ export class CinematicRender {
     this.frameIndex = (this.frameIndex + 1) % 600;
     if (this.frameIndex % 120 === 0) this.refreshCasters();
     this.placeCharacterFill();
+    this.placeCharacterRim();
     this.paceShadows();
 
     if (!Number.isFinite(fps) || fps <= 0) return;
