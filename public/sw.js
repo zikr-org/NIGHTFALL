@@ -10,7 +10,7 @@ const CACHE_NAME = CACHE_PREFIX + "v6";
  * added under public/ belongs here; hashed build output under /assets/ does not, because its name
  * changes with its bytes and cache-first is right for it.
  */
-const NETWORK_FIRST_PREFIXES = ["/models/", "/textures/", "/audio/", "/icons/", "/fonts/", "/wasm/"];
+const NETWORK_FIRST_PREFIXES = ["/models/", "/textures/", "/audio/", "/icons/", "/fonts/", "/wasm/", "/brand/"];
 const APP_SHELL = [
   "/",
   "/index.html",
@@ -30,6 +30,10 @@ const APP_SHELL = [
   "/textures/tiles-color.jpg",
   "/textures/concrete-color.jpg",
   "/textures/metal-color.jpg",
+  // The loading screen is the first thing on screen, so its two files are held up front: without
+  // them an offline boot shows the wordmark over a bare background instead of the art.
+  "/brand/nightfall-loading.jpg",
+  "/brand/nightfall-wordmark.svg",
   // The meshopt decoder is 24 kB and the survivor cannot load without it, so it is held up
   // front: without it the first offline run has a character-shaped hole in it.
   "/wasm/meshopt_decoder.module.js"

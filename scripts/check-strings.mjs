@@ -25,7 +25,11 @@ const CHROME_FILES = [/^index\.html$/, /^src\/game\/systems\/(HudSystem|MenuSyst
  * exact hole that let the lower-store climax ship in English.
  */
 const LATIN_ALLOWED = new Set([
-  "WASD", "SHIFT", "TAB", "ESC", "E", "F", "R", "I", "M", "Q", "SOUND"
+  "WASD", "SHIFT", "TAB", "ESC", "E", "F", "R", "I", "M", "Q", "SOUND",
+  // The game's own name, on the loading screen. It is not a word to translate: the owner asked for
+  // it in Latin letters while everything around it is Arabic, and a name rendered in Arabic script
+  // is a different name.
+  "NIGHTFALL"
 ]);
 
 function walk(path, out = []) {
@@ -239,7 +243,9 @@ function latinLeaks(root) {
   const html = readFileSync(join(root, "index.html"), "utf8");
   for (const match of html.matchAll(/>([^<>{}]{4,})</g)) {
     const value = match[1].trim();
-    if (/^[A-Z][A-Za-z ,.'!?-]*$/.test(value) && !/^(WASD|SHIFT|TAB|ESC)/.test(value)) {
+    // The same allow-list the source check uses, so a name that is allowed in a .ts file is allowed
+    // in the markup: the list is one list, not two that drift.
+    if (/^[A-Z][A-Za-z ,.'!?-]*$/.test(value) && !/^(WASD|SHIFT|TAB|ESC)/.test(value) && !LATIN_ALLOWED.has(value)) {
       leaks.push(`index.html: text "${value}"`);
     }
   }

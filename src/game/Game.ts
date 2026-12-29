@@ -1112,6 +1112,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   // ---- Switching characters -------------------------------------------------
   let controllingCompanion = false;
   const statusLine = document.querySelector<HTMLElement>("#status");
+  const loadingScreen = document.querySelector<HTMLElement>("#loading-screen");
   const switchButton = document.querySelector<HTMLButtonElement>("#companion-switch");
   const refreshSwitchButton = (): void => {
     if (!switchButton) return;
@@ -1581,6 +1582,10 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     if (!rosterAnnounced) {
       rosterAnnounced = true;
       if (statusLine) statusLine.textContent = "اللعبة جاهزة — دوس عشان تتحكم";
+      // The loading screen goes on the frame the gate opens, not on a timer: the gate is the only
+      // moment the game is known to be ready, and a screen that lies about being finished is worse
+      // than no screen at all.
+      if (loadingScreen) loadingScreen.hidden = true;
     }
     // The pause menu stops the simulation but not the HUD or the renderer.
     if (paused) return;

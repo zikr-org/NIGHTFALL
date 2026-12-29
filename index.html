@@ -21,6 +21,17 @@
       <div id="horror-vignette" aria-hidden="true"></div>
 
       <!--
+        THE LOADING SCREEN. It is static markup, so it is up from the first paint - before a single
+        byte of the game bundle has parsed - and it goes away when the roster gate opens, which is
+        the moment the game is actually ready rather than a timer's guess. NIGHTFALL stays in Latin
+        letters: it is the game's name, not a word to translate.
+      -->
+      <div id="loading-screen" role="status" aria-live="polite">
+        <img class="loading-wordmark" src="/brand/nightfall-wordmark.svg" alt="NIGHTFALL" />
+        <div class="loading-line">بيحمّل…</div>
+      </div>
+
+      <!--
         The HUD is one grid. Every block owns its own cell, so nothing can overlap
         another block at any width: the player reads health, fear, threat, the current
         objective and the prompt in front of them, and nothing else.

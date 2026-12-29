@@ -1127,3 +1127,53 @@ html[data-high-contrast="true"] #exit-choice-body { color: #fff; }
   direction: ltr;
   unicode-bidi: isolate;
 }
+
+
+/* The loading screen: the first thing he sees and the last thing between him and the game. It sits
+   above everything, it is static markup so it paints before the bundle parses, and Game.ts hides it
+   on the frame the roster gate opens - the one moment the game is known to be ready. */
+#loading-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(0.7rem, 2.2vh, 1.4rem);
+  background: #080a0d url("/brand/nightfall-loading.jpg") center center / cover no-repeat;
+  color: #cfd6d2;
+  text-align: center;
+  padding: 1.5rem;
+}
+
+/* The corridor in the art is lit down the middle; this keeps the wordmark and the line readable
+   over it without hiding the corridor itself. */
+#loading-screen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 50% 44%, rgba(5, 7, 10, 0.12) 0%, rgba(5, 7, 10, 0.84) 78%),
+    linear-gradient(180deg, rgba(5, 7, 10, 0.5) 0%, rgba(5, 7, 10, 0.1) 45%, rgba(5, 7, 10, 0.7) 100%);
+  pointer-events: none;
+}
+
+#loading-screen[hidden] {
+  display: none;
+}
+
+.loading-wordmark {
+  position: relative;
+  z-index: 1;
+  width: min(58vw, 32rem);
+  height: auto;
+  filter: drop-shadow(0 2px 22px rgba(0, 0, 0, 0.9));
+}
+
+.loading-line {
+  position: relative;
+  z-index: 1;
+  font-size: 1rem;
+  opacity: 0.78;
+}
