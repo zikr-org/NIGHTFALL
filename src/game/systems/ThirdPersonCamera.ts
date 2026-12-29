@@ -431,9 +431,18 @@ export class ThirdPersonCamera {
   private updateFov(dt: number, sprintAmount: number): void {
     const reduced = document.documentElement.dataset.reducedMotion === "true";
     const target = GAME_CONFIG.cameraFov + (reduced ? 0 : sprintAmount * GAME_CONFIG.cameraSprintFov);
-    if (Math.abs(target - this.fov) < 0.01) return;
-    this.fov += (target - this.fov) * (1 - Math.exp(-4 * dt));
     const component = this.camera.camera;
+    // Two conditions, and the second one is not tidiness. "Settled" only says the smoothing has
+    // nothing left to do; it says nothing about the camera entity. GrayboxLevel builds the camera
+    // with fov 68, this.fov starts at the configured 58, and comparing the target against this.fov
+    // alone made those two agree on frame one - so the early return fired and the component kept 68
+    // for the whole session. The config said 58 and the game rendered 68, which is why the framing
+    // was measured on screen at a wider angle than the table it was justified by. Skip only when the
+    // camera itself already agrees.
+    const settled = Math.abs(target - this.fov) < 0.01;
+    const componentAgrees = !component || Math.abs(component.fov - this.fov) < 0.01;
+    if (settled && componentAgrees) return;
+    this.fov += (target - this.fov) * (1 - Math.exp(-4 * dt));
     if (component) component.fov = this.fov;
   }
 }
