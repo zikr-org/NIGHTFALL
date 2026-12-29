@@ -104,12 +104,14 @@
             <span id="voice-text" lang="ar" dir="rtl"></span>
             <span id="voice-mode" hidden></span>
           </div>
-          <div id="interaction-prompt" role="status" aria-live="polite" hidden></div>
+          <button id="interaction-prompt" type="button" hidden></button>
         </div>
 
         <div id="action-dock">
           <nav id="touch-controls" aria-label="أزرار اللمس">
-            <button id="interact-action" type="button" disabled>استخدم</button>
+            <!-- The wiring target for the interaction. Not drawn: the prompt is the button, so the
+                 thing he taps is the labelled thing he is looking at. -->
+            <button id="interact-action" type="button" disabled hidden>استخدم</button>
             <button id="flashlight-action" type="button" disabled>شغّل الكشاف</button>
             <button id="defense-action" type="button" disabled>الوميض</button>
             <button id="breath-action" type="button">النفس</button>
@@ -172,6 +174,7 @@
           <p class="menu-kicker">نايتفول // المستشفى</p>
           <h2 id="pause-title">وقفة</h2>
           <button id="pause-resume" type="button">كمّل</button>
+          <button id="pause-status" type="button">الحالة</button>
           <button id="pause-credits" type="button">مين عمل اللعبة</button>
           <button id="pause-settings" type="button">إعدادات</button>
         </div>

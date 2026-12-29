@@ -341,7 +341,13 @@ body { color: var(--ink); font-family: Inter, ui-sans-serif, system-ui, sans-ser
   font-weight: 700;
   text-align: center;
   line-height: 1.4;
+  /* THE TAP HAS TO REACH IT. #hud is pointer-events: none and this line lives inside it, so without
+     this the button is drawn, hit-tested by nothing, and the tap falls through to the canvas - the
+     prompt looks like a control and is not one. */
+  pointer-events: auto;
+  cursor: pointer;
 }
+#interaction-prompt:active { background: rgba(24, 32, 40, .92); }
 /* A crosshair is a mouse idea. On a touch build it appears only when there is something to tap. */
 @media (pointer: coarse) {
   /* `html` in the selector on purpose: #crosshair's own rule comes later in this file and equal
@@ -370,6 +376,30 @@ body { color: var(--ink); font-family: Inter, ui-sans-serif, system-ui, sans-ser
 }
 
 #touch-controls { display: none; }
+/* FOUR CONTROLS BECOME TWO, AND TWO OF THEM ONLY WHEN THEY MATTER. The dock carried interact, torch,
+   flash, breath and the status drawer. The prompt is the interaction now; the flash burst and the
+   held breath are for a creature that is close, so they appear when one is. */
+#interact-action { display: none; }
+#defense-action,
+#breath-action { display: none; }
+html[data-threat="investigate"] #defense-action,
+html[data-threat="search"] #defense-action,
+html[data-threat="chase"] #defense-action,
+html[data-threat="investigate"] #breath-action,
+html[data-threat="search"] #breath-action,
+html[data-threat="chase"] #breath-action { display: inline-block; }
+/* The sound button teaches once and then gets out of the way; muting lives in the pause menu, which
+   already holds settings and credits. */
+#audio-action:not(.needs-tap) { display: none; }
+#settings-action { display: none; }
+/* The drawer is behind the pause key now, with the rest of the furniture; the pause menu carries
+   «الحالة» and closes itself before the drawer opens. */
+#inventory-action { display: none; }
+/* Full health is not information. The bar is on screen while he is hurt and goes when he is whole. */
+#survival-status { opacity: 0; transition: opacity .35s ease; }
+#vitals[data-hurt="true"] #survival-status { opacity: 1; }
+/* Fear is a word when it is high, never a bar. */
+#vitals[data-fear="high"] #fear-track { display: none; }
 #touch-controls button,
 #restart-game,
 #new-run,

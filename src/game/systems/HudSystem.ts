@@ -56,7 +56,11 @@ export class HudSystem {
   private readonly drawerClose = document.querySelector<HTMLButtonElement>("#inventory-close");
   private readonly gameOver = document.querySelector<HTMLElement>("#game-over");
   private readonly victory = document.querySelector<HTMLElement>("#victory");
-  private readonly promptElement = document.querySelector<HTMLElement>("#interaction-prompt");
+  private readonly interactButton = document.querySelector<HTMLButtonElement>("#interact-action");
+  private readonly pauseStatus = document.querySelector<HTMLButtonElement>("#pause-status");
+  private readonly pauseResume = document.querySelector<HTMLButtonElement>("#pause-resume");
+  // One element, one role: the prompt is the control, so it is queried as the button it is.
+  private readonly promptElement = document.querySelector<HTMLButtonElement>("#interaction-prompt");
 
   private readonly watched: WatchRule[] = [];
   private toastUntil = 0;
@@ -106,6 +110,18 @@ export class HudSystem {
     window.addEventListener("pointerdown", this.dismissIntro, { once: true, capture: true });
     window.addEventListener("keydown", this.dismissIntro, { once: true, capture: true });
     this.drawerClose?.addEventListener("click", this.handleDrawerClose);
+    // The prompt is the interaction button: the labelled thing he can see is the control, and the
+    // dock button it stands in for is the same click the E key makes.
+    this.promptElement?.addEventListener("click", (event) => {
+      event.stopPropagation();
+      this.interactButton?.click();
+    });
+    // The status drawer from inside the pause menu: close the menu first, or the drawer opens
+    // behind it (the menu is z-index 9, the drawer 7).
+    this.pauseStatus?.addEventListener("click", () => {
+      this.pauseResume?.click();
+      window.setTimeout(() => this.drawerButton?.click(), 0);
+    });
     this.settingsButton?.addEventListener("click", this.handleSettingsClick);
     this.drawerButton?.addEventListener("click", this.handleDrawerClick);
     this.drawer?.addEventListener("pointerdown", (event) => event.stopPropagation());
@@ -215,6 +231,9 @@ export class HudSystem {
     if (state === this.threatState) return;
     this.threatState = state;
     this.threatChip.dataset.threat = state;
+    // On the root too, so the two panic controls can be styled by whether there is a creature to
+    // panic about: the flash burst and the held breath are not permanent furniture.
+    document.documentElement.dataset.threat = state;
   }
 
   private refreshVitals(): void {
@@ -227,6 +246,8 @@ export class HudSystem {
       this.healthBand = healthBand;
       this.vitals.dataset.health = healthBand;
     }
+    // Full health is not information: the bar is on screen only while he is hurt.
+    if (Number.isFinite(health)) this.vitals.dataset.hurt = String(health < 100);
     if (fearBand !== this.fearBand) {
       this.fearBand = fearBand;
       this.vitals.dataset.fear = fearBand;
