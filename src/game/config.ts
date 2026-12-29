@@ -88,6 +88,14 @@ export const GAME_CONFIG = {
   cameraClampFadeSlack: 0.1,
   /** Height above the player's origin that the camera looks at. */
   cameraPivotHeight: 0.8,
+  /**
+   * How far the pivot rises when geometry has collapsed the boom to nothing, in metres.
+   *
+   * At a zero boom the camera sits exactly on the pivot, so the pivot is the camera: 0.8 m is
+   * chest height and inside the body. 0.85 takes it to 1.65 m, eye level, where the head is
+   * behind the lens instead of in front of it.
+   */
+  cameraShortBoomLift: 0.85,
   /** Extra boom length at a full run. */
   cameraSprintDistance: 0.35,
   /** Extra field of view at a full run, in degrees. */

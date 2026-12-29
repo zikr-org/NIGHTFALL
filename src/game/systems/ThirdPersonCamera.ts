@@ -150,7 +150,17 @@ export class ThirdPersonCamera {
     this.pitch += (this.pitchTarget - this.pitch) * lookBlend;
 
     const p = this.player.getPosition();
-    this.playerPoint.set(p.x, p.y + GAME_CONFIG.cameraPivotHeight, p.z);
+    // When geometry leaves the camera no room to stand off, the boom collapses toward zero and the
+    // camera ends up on the pivot - 0.8 m, chest height, inside the body. Raising the pivot as the
+    // boom shortens puts the view at eye level instead: in a corner that is the least bad view, and
+    // it keeps the player's own head behind the lens rather than in front of it. Zero at full boom,
+    // so ordinary play is untouched.
+    const shortfall = Math.max(0, Math.min(1, 1 - this.boomValue / GAME_CONFIG.cameraMinBoom));
+    this.playerPoint.set(
+      p.x,
+      p.y + GAME_CONFIG.cameraPivotHeight + shortfall * GAME_CONFIG.cameraShortBoomLift,
+      p.z
+    );
     if (!this.initialised) {
       this.lookAt.copy(this.playerPoint);
       this.initialised = true;
@@ -273,6 +283,10 @@ export class ThirdPersonCamera {
 
     this.lookPoint.copy(this.lookAt);
     this.lookPoint.y += this.aimLift;
+    // A boom of zero leaves the camera and its look point at the same place, and lookAt() with a
+    // zero direction is undefined - it can leave the last orientation or produce garbage. Look a
+    // little way ahead along the orbit instead, so the frame always has a forward.
+    if (length * this.boomScale < 0.05) this.lookPoint.add(this.direction.clone().mulScalar(-0.5));
     const boomLength = length * this.boomScale;
     this.boomValue = boomLength;
     this.position.copy(this.lookAt).add(this.direction.clone().mulScalar(boomLength));
