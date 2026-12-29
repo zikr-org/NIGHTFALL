@@ -623,7 +623,7 @@ export class MonsterModelSystem {
       const track = HEAD_TRACK[id];
       if (track && entry.head && this.lookTarget) {
         entry.head.getWorldTransform().getTranslation(this.headScratch);
-        trackHead(entry.head, entry.model.getEulerAngles().y, this.headScratch, this.lookTarget, track, elapsed);
+        trackHead(entry.head, entry.model, this.headScratch, this.lookTarget, track, elapsed);
       }
       entry.groundingElapsed += elapsed;
       if (entry.groundingElapsed < 0.18) continue;
