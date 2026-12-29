@@ -213,32 +213,11 @@
       "text": "أعوذ بالله من الشيطان الرجيم"
     },
     {
-      "id": "dhikr-basmala",
-      "speaker": "dhikr",
-      "kind": "quran",
-      "group": "cycle",
-      "text": "بسم الله الرحمن الرحيم"
-    },
-    {
-      "id": "dhikr-ikhlas",
-      "speaker": "dhikr",
-      "kind": "quran",
-      "group": "cycle",
-      "text": "قل هو الله أحد، الله الصمد، لم يلد ولم يولد، ولم يكن له كفوا أحد"
-    },
-    {
       "id": "dhikr-tahlil",
       "speaker": "dhikr",
       "kind": "dhikr",
       "group": "cycle",
       "text": "لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير"
-    },
-    {
-      "id": "dhikr-hasbi",
-      "speaker": "dhikr",
-      "kind": "quran",
-      "group": "cycle",
-      "text": "حسبي الله لا إله إلا هو عليه توكلت وهو رب العرش العظيم"
     },
     {
       "id": "dhikr-istighfar",

@@ -313,8 +313,23 @@ assert.match(dhikr, /scareSilenceRemaining/, "The voice must stop for a scare in
 assert.ok(!soundscape.includes("speechSynthesis"), "The placeholder browser voice must be gone from the sound system.");
 assert.ok(!voicePlayer.includes("speechSynthesis"), "The placeholder browser voice must be gone from the voice player.");
 assert.ok((voiceLines.lines ?? []).length >= 40, "The spoken script is missing lines.");
+// THE SAME RULE AS DHIKR_CYCLE, IN THE OTHER FILE THAT CARRIES THE DHIKR. Guarding one of the two
+// is not enforcing the rule, it is documenting it: this list held three synthesised Quran clips
+// (basmala, ikhlas, hasbi) that no runtime caller played, and the clip check below then required
+// their .ogg to exist - so the gate would have forced them back in if anyone removed them. A surah
+// arrives as a recording played by DhikrRecitation, never as a generated voice clip.
+const quranLines = (voiceLines.lines ?? []).filter((line) => line.kind === "quran");
+assert.ok(
+  quranLines.length === 0,
+  `voice-lines.json must carry no Quran: ${quranLines.map((line) => line.id).join(", ")}. A synthesised recitation is not shippable; a surah arrives as a recording played by DhikrRecitation.`
+);
 for (const line of voiceLines.lines) {
-  assert.ok(existsSync(`public/audio/voice/${line.id}.ogg`), `Missing generated voice clip: ${line.id}`);
+  // Only a generated performance needs a generated clip. A Quran line belongs under
+  // public/audio/dhikr and is loaded by the recitation path, so demanding an .ogg here would
+  // demand exactly the file the rule above forbids.
+  if (line.kind !== "quran") {
+    assert.ok(existsSync(`public/audio/voice/${line.id}.ogg`), `Missing generated voice clip: ${line.id}`);
+  }
   assert.ok(typeof line.text === "string", `Voice line has no text field: ${line.id}`);
   assert.ok(line.text.length > 0 || line.speaker === "lilian", `Voice line has no text: ${line.id}`);
 }

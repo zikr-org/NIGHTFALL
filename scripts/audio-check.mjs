@@ -232,7 +232,7 @@ await capture("voice-survivor", async () => {
   await page.evaluate(() => { void window.__nightfall.voice.play("bark-start-1"); });
 }, 3.6);
 await capture("voice-dhikr", async () => {
-  await page.evaluate(() => { void window.__nightfall.voice.play("dhikr-ikhlas"); });
+  await page.evaluate(() => { void window.__nightfall.voice.play("dhikr-istiaadha"); });
 }, 4.2);
 await capture("voice-monster", async () => {
   await page.evaluate(() => { void window.__nightfall.voice.play("stalker-1", { position: { x: 0, y: 1.6, z: -5 } }); });
