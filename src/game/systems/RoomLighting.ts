@@ -66,8 +66,17 @@ export const ROOM_LIGHTS: Record<RoomId, RoomLight> = {
   // should not be a different order of dark. 0.30 is a little over half the corridor's 0.48 and is
   // the number chosen for the room rather than inherited from a fall-through.
   ward: { lit: false, fittingIntensity: 0.3, panelEmissive: 0.06, fittingRange: 11 },
-  undercroft: { lit: false, fittingIntensity: 0.16, panelEmissive: 0.04, fittingRange: 13 },
-  laundry: { lit: false, fittingIntensity: 0.14, panelEmissive: 0.04, fittingRange: 13 },
+  // 0.16 -> 0.26. Two fittings 7 m apart in a 14.7 m passage at 0.16 gave a useful radius of about
+  // 2.5 m each, so the middle was falloff and nothing else: lit at the ends, black in between, which
+  // reads as a broken fitting rather than as darkness. At 0.26 the two pools meet in the middle with
+  // a dip between them, which is what a service passage with two working lamps looks like. No new
+  // light: the count is the frame cost and this room does not get to spend it.
+  undercroft: { lit: false, fittingIntensity: 0.26, panelEmissive: 0.06, fittingRange: 13 },
+  // 0.14 -> 0.26, the same number as the undercroft and for the same reason: this is the room the
+  // game says a bed is in, it is 61 m2, and it had the second lowest light in the building with the
+  // weakest props in it. A laundry is a working room with strip lights on; it should be the plainest
+  // lit room in the building, not the darkest one after two stores.
+  laundry: { lit: false, fittingIntensity: 0.26, panelEmissive: 0.06, fittingRange: 13 },
   // Below the ward on purpose: a room with no windows and no reason to be lit is the one room where
   // the dark is the point.
   // Records is still the darkest room in the building, but 0.08 was not dark, it was unreadable: a
