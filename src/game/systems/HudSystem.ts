@@ -56,6 +56,7 @@ export class HudSystem {
   private readonly drawerClose = document.querySelector<HTMLButtonElement>("#inventory-close");
   private readonly gameOver = document.querySelector<HTMLElement>("#game-over");
   private readonly victory = document.querySelector<HTMLElement>("#victory");
+  private readonly promptElement = document.querySelector<HTMLElement>("#interaction-prompt");
 
   private readonly watched: WatchRule[] = [];
   private toastUntil = 0;
@@ -117,6 +118,11 @@ export class HudSystem {
     this.refreshWatched(now);
     this.refreshAlert(now);
     this.refreshThreat();
+    // The crosshair is a mouse idea: on a touch build it marks the thing a tap would land on, and
+    // is not on screen when there is nothing to tap.
+    if (this.promptElement) {
+      document.documentElement.dataset.canInteract = String(!this.promptElement.hidden);
+    }
     this.refreshVitals();
     this.refreshAudio();
     this.refreshPaused();

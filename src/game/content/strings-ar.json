@@ -1657,7 +1657,7 @@
       ]
     },
     {
-      "text": "دوس استخدم",
+      "text": "المس استخدم",
       "where": [
         "src/game/systems/InteractionSystem.ts"
       ]

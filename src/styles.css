@@ -320,8 +320,18 @@ body { color: var(--ink); font-family: Inter, ui-sans-serif, system-ui, sans-ser
   letter-spacing: .18em;
 }
 #interaction-prompt {
-  max-width: 100%;
-  padding: 9px 14px;
+  /* A LINE, NOT A RULE ACROSS THE CHIN. The lane stretches its children, so this box used to span
+     the whole bottom of the screen at exactly the height the thumb lives. It hugs its words now and
+     stays on the same anchor in the middle of the safe area, so a different prompt changes the text
+     inside a fixed place rather than moving something the eye has to find again. */
+  /* OFF CENTRE ON PURPOSE. Centre-bottom in a third-person game is the player's own body: the
+     prompt was sitting on the survivor's torso and legs. It anchors to the inline-start edge, over
+     the hand that is not steering the stick, and the text changes inside that fixed place. */
+  align-self: start;
+  width: fit-content;
+  max-width: min(560px, 100%);
+  min-height: 34px;
+  padding: 9px 16px;
   border: 1px solid rgba(220, 230, 238, .22);
   border-radius: 3px;
   background: rgba(6, 9, 13, .74);
@@ -331,6 +341,13 @@ body { color: var(--ink); font-family: Inter, ui-sans-serif, system-ui, sans-ser
   font-weight: 700;
   text-align: center;
   line-height: 1.4;
+}
+/* A crosshair is a mouse idea. On a touch build it appears only when there is something to tap. */
+@media (pointer: coarse) {
+  /* `html` in the selector on purpose: #crosshair's own rule comes later in this file and equal
+     specificity would let it win, which is exactly what happened the first time. */
+  html #crosshair { opacity: 0; }
+  html[data-can-interact="true"] #crosshair { opacity: .55; }
 }
 
 /* --------------------------------------------------------------- action dock */

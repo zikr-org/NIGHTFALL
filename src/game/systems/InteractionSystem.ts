@@ -231,7 +231,7 @@ export class InteractionSystem {
     if (this.promptElement) {
       this.promptElement.hidden = !this.currentPickup;
       this.promptElement.textContent = this.currentPickup
-        ? this.currentPickup.prompt + "  ·  " + (touch ? "دوس استخدم" : "دوس E")
+        ? this.currentPickup.prompt + "  ·  " + (touch ? "المس استخدم" : "دوس E")
         : "";
     }
     if (this.interactButton) {
