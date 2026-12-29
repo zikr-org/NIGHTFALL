@@ -27,6 +27,8 @@ const ONLY = arg("--only", null)?.split(",") ?? null;
 const DIST = Number(arg("--dist", "3"));
 const TORCH = arg("--torch", "1") === "1";
 const AIM = Number(arg("--aim", "1.0"));
+const YAW = arg("--yaw", null);
+const FACE_YAW = YAW === null ? null : (Number(YAW) * Math.PI) / 180;
 const OUT = arg("--out", "/downloads");
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".wasm": "application/wasm", ".png": "image/png", ".webp": "image/webp", ".glb": "model/gltf-binary", ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".wav": "audio/wav", ".woff2": "font/woff2" };
 const server = createServer(async (req, res) => {
@@ -52,7 +54,11 @@ try {
   // on this build (measured: css 873x393, device still 480x270, 9 s later), and a 480x270 frame
   // upscaled is not evidence about a 2400x1080 phone. resizeCanvas is the same call the engine makes
   // on a window resize, so what is shot afterwards is a real 873x393 render.
-  await page.setViewport({ width: 480, height: 270, deviceScaleFactor: 1 });
+  // Boot size is a cost knob and nothing else: the capture below resizes the canvas backing store
+  // and refuses to shoot unless the device really is the phone size. A smaller boot only buys back
+  // the seconds the roster walk spends in software rasterisation.
+  const BOOT = (arg("--boot", "480x270")).split("x").map(Number);
+  await page.setViewport({ width: BOOT[0], height: BOOT[1], deviceScaleFactor: 1 });
   const t0 = Date.now();
   await page.goto(`http://127.0.0.1:${server.address().port}/?faces=${Date.now()}`, { waitUntil: "domcontentloaded", timeout: 150000 });
   await page.waitForFunction("window.__nightfall && window.__nightfall.player", { timeout: 150000, polling: 500 });
@@ -90,7 +96,7 @@ try {
   const all = await page.evaluate(() => [...window.__nightfall.monsters.models.definitions.map((d) => d.id), "stalker"]);
   const ids = ONLY ? all.filter((id) => ONLY.includes(id)) : all;
   for (const id of ids) {
-    const setup = await page.evaluate(async ({ id, dist, torch, aim }) => {
+    const setup = await page.evaluate(async ({ id, dist, torch, aim, yaw }) => {
       const nf = window.__nightfall;
       const wait = (ms) => new Promise((r) => setTimeout(r, ms));
       // The stalker wears a second MonsterModelSystem instance (Game.ts mounts it on the AI's own
@@ -118,6 +124,10 @@ try {
         if (!torch && fl.isOn) fl.cycle();
       }
       nf.step(1 / 60, 2); await wait(20);
+      // Which way he ends up facing is the AI's business, not the camera's: at close range the stalker
+      // turns to the player, who is placed 0.4 m in front of him for the shot, so a frame taken
+      // without this can be his back. --yaw pins his facing at the moment of capture.
+      if (yaw !== null && host.setEulerAngles) host.setEulerAngles(0, yaw, 0);
       nf.capture.hold(h.x, h.y + 1.55, h.z + dist, h.x, h.y + aim, h.z);
       nf.step(1 / 60, 2);
       const read = nf.capture.read(h.x, h.y + aim, h.z);
@@ -159,7 +169,7 @@ try {
         torch: fl ? fl.isOn : null,
         viewport: [window.innerWidth, window.innerHeight]
       };
-    }, { id, dist: DIST, torch: TORCH, aim: AIM });
+    }, { id, dist: DIST, torch: TORCH, aim: AIM, yaw: FACE_YAW });
     if (setup.error) { out[id] = setup; continue; }
     console.error("[faces] posed", id, "at", Date.now() - t0, "ms");
     const file = `${OUT}/faces-${id}-${DIST}m${TORCH ? "" : "-dark"}.png`;
