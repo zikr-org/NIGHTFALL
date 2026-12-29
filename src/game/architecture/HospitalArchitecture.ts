@@ -177,7 +177,11 @@ export function createArchitectureMaterials(palette: SpacePalette): Architecture
   // the spawn frame, so the diffuser had no edges and the ceiling read as a row of holes. A real
   // diffuser is the brightest thing in the room without being featureless; 0.85 keeps it the
   // brightest surface while the frame and the grid stay readable.
-  diffuser.emissiveIntensity = 0.6;
+  // 0.42 at the ceiling's own resolution: at 1.5 and then 0.6 the panels still read as flat white
+  // rectangles pasted on the grid, because a diffuser whose emissive is at or near the top of the
+  // range has no gradient across it and no edge to catch. At 0.42 the panel keeps a soft centre and
+  // a visible falloff to its frame, which is what makes it a fitting instead of a light source.
+  diffuser.emissiveIntensity = 0.42;
   diffuser.update();
 
   const glass = new pc.StandardMaterial();
@@ -1027,16 +1031,18 @@ class Kit {
     const y = position.y;
     this.piece("Luminaire_Shell", new pc.Vec3(0.62, 0.1, 0.62), new pc.Vec3(position.x, y, position.z), this.mats.fittingShell);
     this.piece("Luminaire_Diffuser", new pc.Vec3(0.54, 0.012, 0.54), new pc.Vec3(position.x, y - 0.055, position.z), this.mats.diffuser);
-    if (this.detail === "full") {
-      // A shallow lip so the fitting sits in the grid rather than floating under it.
-      for (const [dx, dz, sx, sz] of [
-        [0.31, 0, 0.02, 0.64],
-        [-0.31, 0, 0.02, 0.64],
-        [0, 0.31, 0.64, 0.02],
-        [0, -0.31, 0.64, 0.02]
-      ] as const) {
-        this.piece("Luminaire_Lip", new pc.Vec3(sx, 0.02, sz), new pc.Vec3(position.x + dx, y - 0.06, position.z + dz), this.mats.ceilingTee);
-      }
+    // THE LIP IS NOT A DESKTOP DETAIL. It was gated on detail === "full", which means the phone -
+    // the only target that matters - has had every ceiling fitting with no frame and no depth since
+    // the kit was written: a glowing rectangle floating under a dark grid, which is most of why the
+    // ceiling reads as a greybox. Four boxes per fitting, merged into the tee batch that already
+    // exists, so no new draw call and no new material.
+    for (const [dx, dz, sx, sz] of [
+      [0.31, 0, 0.02, 0.64],
+      [-0.31, 0, 0.02, 0.64],
+      [0, 0.31, 0.64, 0.02],
+      [0, -0.31, 0.64, 0.02]
+    ] as const) {
+      this.piece("Luminaire_Lip", new pc.Vec3(sx, 0.02, sz), new pc.Vec3(position.x + dx, y - 0.06, position.z + dz), this.mats.ceilingTee);
     }
   }
 
