@@ -1,5 +1,5 @@
 import * as pc from "playcanvas";
-import { fittingIntensityFor } from "../systems/RoomLighting";
+import { fittingRangeFor } from "../systems/RoomLighting";
 import type { GrayboxScene } from "../scenes/GrayboxLevel";
 import { CONTROL, CORRIDOR } from "../scenes/GrayboxLevel";
 import { dressCheckpoints, dressFurniture, dressPickups, dressWasteBags } from "./HospitalProps";
@@ -1276,7 +1276,7 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
         // together that is the 0.75 scale in the measurement there, where the torch stops being a
         // detail on an already-lit corridor and starts being the thing that shows you what is ahead.
         intensity: 0.26,
-        range: 9,
+        range: Math.max(9, fittingRangeFor(lamp.name)),
         castShadows: false
       });
       lamp.setLocalPosition(0, ceilingY - 0.45, z);
@@ -1302,7 +1302,11 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
   const cabinetTopMat = surfaceMaterial(new pc.Color(0.6, 0.61, 0.58), 0.2, 0.02, "cabinetTopMat");
   const chairMat = surfaceMaterial(new pc.Color(0.2, 0.26, 0.3), 0.45, 0.02, "chairMat");
   const steelMat = surfaceMaterial(new pc.Color(0.5, 0.52, 0.55), 0.55, 0.4, "steelMat");
-  const curtainMat = surfaceMaterial(new pc.Color(0.46, 0.5, 0.52), 0.06, 0.02, "curtainMat");
+  // A curtain at 0.46 read as a black slab standing in the room: it faces away from the fitting, so
+  // its albedo is the only thing that can make it visible, and there was not enough of it. Pale
+  // institutional green, the colour a ward curtain actually is, and light enough that the one
+  // working fitting finds its folds.
+  const curtainMat = surfaceMaterial(new pc.Color(0.64, 0.7, 0.62), 0.05, 0.02, "curtainMat");
   const binMat = surfaceMaterial(new pc.Color(0.16, 0.17, 0.17), 0.3, 0.02, "binMat");
   const panelMat = surfaceMaterial(new pc.Color(0.55, 0.56, 0.54), 0.25, 0.02, "panelMat");
   // Linen, paper and cork are three more draw calls in this kit, and nothing else: they are the
@@ -1359,6 +1363,19 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
     kit.piece("Ward_Bed_Mattress", new pc.Vec3(0.86, 0.19, 1.96), new pc.Vec3(bx, 0.645, bz), linenMat);
     // The sheet hangs 3 cm past the mattress on each side, which is what makes a mattress a bed.
     kit.piece("Ward_Bed_Sheet", new pc.Vec3(0.9, 0.03, 1.2), new pc.Vec3(bx, 0.745, bz - hz * 0.36), paperMat);
+    // CLOTH. A hospital bed in an evacuation is not made: a pillow that is not square to the
+    // mattress and a blanket pushed down towards the foot in three loose folds say "people were
+    // here" better than any amount of wall detail, and it is four boxes. The fold steps are what
+    // make it read as cloth rather than as another slab - three heights, two slight side offsets.
+    kit.piece("Ward_Bed_Pillow", new pc.Vec3(0.5, 0.1, 0.3), new pc.Vec3(bx + 0.06, 0.73, head - hz * 0.3), paperMat);
+    for (const [i, dz] of [-0.34, 0.0, 0.34].entries()) {
+      kit.piece(
+        "Ward_Bed_Blanket",
+        new pc.Vec3(0.9 - i * 0.03, 0.05 + (i % 2) * 0.025, 0.36),
+        new pc.Vec3(bx + (i - 1) * 0.015, 0.775 + (i % 2) * 0.025, bz - hz * 0.46 + dz),
+        curtainMat
+      );
+    }
     kit.piece("Ward_Bed_Headboard", new pc.Vec3(0.95, 0.62, 0.06), new pc.Vec3(bx, 0.78, head), cabinetTopMat);
     kit.piece("Ward_Bed_Footboard", new pc.Vec3(0.95, 0.44, 0.06), new pc.Vec3(bx, 0.65, foot), cabinetTopMat);
     // The chart board on the foot rail, where a nurse reads it standing at the foot of the bed.
@@ -1424,6 +1441,24 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
     kit.piece("Ward_Overbed_Top", new pc.Vec3(0.72, 0.04, 0.46), new pc.Vec3(bx, 0.94, foot - hz * 0.55), cabinetTopMat);
   };
 
+  /**
+   * THE WARD'S LIGHTING IS FAILING, and that is the room's character, not its defect.
+   *
+   * Four fittings at one value in a 6.8 m deep room is underlit by arithmetic: the player walked into
+   * a room where every surface was the same nothing. Unequal fittings do three things at once - they
+   * are more frightening than a uniformly dim room, they give the eye edges to find, and they put
+   * pools of light where objects are. The cell the player enters (side 1, centre 0) is the one that
+   * works, because a room you cannot see at all is not atmospheric, it is broken.
+   */
+  const wardFitting: Record<string, { level: number; dead?: boolean }> = {
+    "1:0": { level: 0.34 },
+    "1:-10": { level: 0.14 },
+    "-1:-10": { level: 0.3 },
+    "-1:0": { level: 0, dead: true },
+    "-1:10": { level: 0.1 },
+    "1:10": { level: 0.1 }
+  };
+
   for (const cell of wardCells) {
     const wardRect = {
       minX: cell.side === -1 ? -wardOuterX : wardInnerX,
@@ -1463,6 +1498,13 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
       kit.piece("C12_Call_Panel", new pc.Vec3(0.05, 0.2, 0.13), new pc.Vec3(handX, 1.6, cell.centre + 3.66), panelMat);
       continue;
     }
+    const fit = wardFitting[`${cell.side}:${cell.centre}`] ?? { level: 0.1 };
+    // A dead fitting keeps its housing and loses its diffuser: a dark rectangle in the grid where a
+    // panel should be, which is the single most recognisable thing about a failing ward ceiling.
+    if (fit.dead) {
+      kit.piece("Luminaire_Dead_Shell", new pc.Vec3(0.62, 0.1, 0.62), new pc.Vec3(cell.side * (wardOuterX - 1.2), ceilingY - 0.01, cell.centre), cabinetMat);
+      kit.piece("Luminaire_Dead_Panel", new pc.Vec3(0.54, 0.014, 0.54), new pc.Vec3(cell.side * (wardOuterX - 1.2), ceilingY - 0.055, cell.centre), cabinetMat);
+    }
     // Over the beds, not over the middle of the room: the beds sit against the outer wall, and a
     // fitting in the centre would light the empty floor between the door and the beds instead.
     // Over the beds, which is what the comment always claimed and the arithmetic never did: the
@@ -1471,7 +1513,7 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
     // sheet was invisible to anyone who did not happen to point a torch at the bed. At -1.2 the
     // fitting is 0.3 m from the bed centre line and 2.5 m from the mattress.
     const lampX = cell.side * (wardOuterX - 1.2);
-    kit.luminaire(new pc.Vec3(lampX, ceilingY - 0.01, cell.centre));
+    if (!fit.dead) kit.luminaire(new pc.Vec3(lampX, ceilingY - 0.01, cell.centre));
     // A downlight: a point light inside a shallow housing that is open only at the bottom.
     //
     // THE NEAR-PLANE THEORY IS DEAD, measured: the housing was widened from 0.44 to 0.60 so the
@@ -1514,6 +1556,7 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
     cap.setPosition(lampX, lampY + housingDepth, cell.centre);
     app.root.addChild(cap);
 
+    if (!fit.dead) {
     const lamp = new pc.Entity(`WardDownlight_${cell.side}_${cell.centre}`);
     lamp.addComponent("light", {
       type: "point",
@@ -1525,14 +1568,17 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
       // 0.12, down from 1.0 in two cuts. Measured with the torch off at the ward pose, 0.4 still
       // left the room readable wall to wall, so the fixture is the term that goes - not the bounce
       // (27 of 128 at the doorway) and not the ambient (1.1 of 128).
-      intensity: fittingIntensityFor(lamp.name),
-      range: 5.5,
+      // Per cell, not per room: see wardFitting. The range was 5.5 m in a room 6.8 m deep, so the
+      // far half of every ward was lit by nothing at all - underlit by arithmetic, not by taste.
+      intensity: fit.dead ? 0 : fit.level,
+      range: 9,
       castShadows: true,
       shadowResolution: 512,
       falloffMode: pc.LIGHTFALLOFF_INVERSESQUARED
     });
     lamp.setLocalPosition(lampX, lampY, cell.centre);
     app.root.addChild(lamp);
+    }
 
     // Furniture, because a ward with a ceiling and nothing in it is the most obviously fake room in
     // the building: there were beds and a patient is meant to be lying in one. All of this is
