@@ -48,10 +48,11 @@ try {
   // (SwiftShader draws every frame of it), which leaves no room for the captures. The canvas is
   // FILLMODE_FILL_WINDOW, so the resize below gives a real 873x393 render; the render tier is the
   // harness's own, so detail here is a floor for the phone and never a ceiling.
-  // Boot AT the phone's size. A resize after boot does not move the canvas backing store on this
-  // build (measured: css 873x393, device still 480x270, 9 s later), and a 480x270 frame upscaled is
-  // not evidence about a 2400x1080 phone. The price is an 80-100 s boot on this box.
-  await page.setViewport({ ...CAPTURE_VIEWPORT, deviceScaleFactor: 1 });
+  // Boot small, then move the canvas backing store itself. A viewport change alone does not move it
+  // on this build (measured: css 873x393, device still 480x270, 9 s later), and a 480x270 frame
+  // upscaled is not evidence about a 2400x1080 phone. resizeCanvas is the same call the engine makes
+  // on a window resize, so what is shot afterwards is a real 873x393 render.
+  await page.setViewport({ width: 480, height: 270, deviceScaleFactor: 1 });
   const t0 = Date.now();
   await page.goto(`http://127.0.0.1:${server.address().port}/?faces=${Date.now()}`, { waitUntil: "domcontentloaded", timeout: 150000 });
   await page.waitForFunction("window.__nightfall && window.__nightfall.player", { timeout: 150000, polling: 500 });
@@ -69,23 +70,39 @@ try {
     return { ready: false, at: Math.round(performance.now()) };
   });
   console.error("[faces] roster", JSON.stringify(pumped));
-  const device = await page.evaluate(() => {
+  await page.setViewport({ ...CAPTURE_VIEWPORT, deviceScaleFactor: 1 });
+  const device = await page.evaluate(({ w, h }) => {
+    const nf = window.__nightfall;
+    nf.app.graphicsDevice.resizeCanvas(w, h);
+    nf.app.resizeCanvas?.(w, h);
+    const g = nf.app.graphicsDevice;
+    return { width: g.width, height: g.height, css: [window.innerWidth, window.innerHeight] };
+  }, { w: CAPTURE_VIEWPORT.width, h: CAPTURE_VIEWPORT.height });
+  if (device.width !== CAPTURE_VIEWPORT.width) throw new Error(`canvas is ${device.width}x${device.height}, not the phone size - refusing to shoot`);
+  const unusedDevice = await page.evaluate(() => {
     const g = window.__nightfall.app.graphicsDevice;
     return { width: g.width, height: g.height, css: [window.innerWidth, window.innerHeight] };
   });
   console.error("[faces] device after resize", JSON.stringify(device));
-  const all = await page.evaluate(() => window.__nightfall.monsters.models.definitions.map((d) => d.id));
+  // The stalker is not one of the director's six: it is mounted by Game.ts and driven by
+  // StalkerAISystem, so its definition is not in models.definitions. It is still a creature with a
+  // face, and it is the one the player meets first.
+  const all = await page.evaluate(() => [...window.__nightfall.monsters.models.definitions.map((d) => d.id), "stalker"]);
   const ids = ONLY ? all.filter((id) => ONLY.includes(id)) : all;
   for (const id of ids) {
     const setup = await page.evaluate(async ({ id, dist, torch, aim }) => {
       const nf = window.__nightfall;
       const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-      for (let i = 0; i < 240; i += 1) { if (nf.monsters.models.loaded.has(id)) break; await wait(250); }
-      const entry = nf.monsters.models.loaded.get(id);
+      // The stalker wears a second MonsterModelSystem instance (Game.ts mounts it on the AI's own
+      // entity), so its model is not in the director's map.
+      const system = id === "stalker" ? nf.stalkerModel : nf.monsters.models;
+      for (let i = 0; i < 240; i += 1) { if (system.loaded.has(id)) break; await wait(250); }
+      const entry = system.loaded.get(id);
       if (!entry) return { error: "not loaded" };
-      const host = entry.model.parent;
+      const host = id === "stalker" ? nf.stalkerRoot : entry.model.parent;
       const h = host.getWorldTransform().getTranslation(new nf.pc.Vec3());
       // A creature that is walking is not a frame: freeze holds it in place, facing the camera.
+      if (id === "stalker" && nf.stalkerRoot) nf.stalkerRoot.enabled = true;
       try { nf.monsters.wake(id); nf.monsters.freeze(id, "idle"); } catch { /* not the director's */ }
       nf.followCamera.update = () => {};
       nf.player.setPosition(h.x, h.y + 0.9, h.z - 0.4);
