@@ -72,12 +72,16 @@ export class MonsterDirector {
    * A single in-flight parse cannot fill the bake's waiting gaps, so the queue's tail - and with
    * the roster gate, the player's wait - is set by the slowest thing in the pipeline.
    *
-   * Three at a time is a deliberate bound, not a measured optimum: the six models together are
-   * 150k triangles and their textures are 384-768 px, so three of them decode in a fraction of
-   * what the level itself holds, and the bound keeps a ninth model (the failure path this queue
-   * was written for) from arriving all at once.
+   * A bound rather than a measured optimum: the six models together are 150k triangles and their
+   * textures are 384-768 px, so a few of them decode in a fraction of what the level itself holds,
+   * and the bound keeps a ninth model (the failure path this queue was written for) from arriving
+   * all at once.
+   *
+   * It was three. It is two from 29 Dec: three parses in flight at once is the one thing in this
+   * build nobody has watched on his phone, and the third slot buys little of the queue's tail
+   * while costing the most memory at the moment the level itself is still being built.
    */
-  private static readonly ROSTER_PARALLEL = 3;
+  private static readonly ROSTER_PARALLEL = 2;
   /** When the player first stepped into each creature's room, ms after page load. */
   private readonly arrivalAt = new Map<string, number>();
 
