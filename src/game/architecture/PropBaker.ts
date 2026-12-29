@@ -15,7 +15,7 @@ import * as pc from "playcanvas";
  * than dropped in quietly.
  */
 
-export type PropRole = "enamel" | "steel" | "plastic" | "wood" | "fabric" | "paint" | "glass" | "saline";
+export type PropRole = "enamel" | "steel" | "plastic" | "wood" | "fabric" | "paint" | "glass" | "saline" | "signal";
 
 export interface PropSpec {
   /** File name under /models/props, with or without .glb. */
@@ -57,8 +57,15 @@ const ROOT = "/models/props";
  */
 const unmatchedParts = new Set<string>();
 
-export function roleForPart(materialName: string, fallback: PropRole): PropRole {
+export function roleForPart(materialName: string, fallback: PropRole, colour?: { r: number; g: number; b: number }): PropRole {
   const name = (materialName || "").toLowerCase();
+  // A PROP WHOSE IDENTITY IS ITS COLOUR KEEPS IT. The rules below read the part's NAME and map it to
+  // one of the room's palette materials, which is right for a washing machine's drum and wrong for a
+  // fire extinguisher: its body falls through to the prop's declared role and comes out door-leaf
+  // grey. The extinguisher is red the way a call point is red - the colour IS the object - so a part
+  // whose own material is strongly red is baked with the signal material instead of being recoloured
+  // by a name that never described it.
+  if (colour && colour.r > 0.35 && colour.r > colour.g * 2 && colour.r > colour.b * 2) return "signal";
   if (/glass|screen|mirror|window|visor/.test(name)) return "glass";
   if (/metal|steel|chrome|silver|alumin|iron|brass/.test(name)) return "steel";
   if (/graphite|perforat|mesh|grille|grill/.test(name)) return "plastic";
@@ -164,7 +171,7 @@ export async function bakeProps(app: pc.Application, target: BakeTarget, specs: 
         if (!instance.mesh) continue;
         const data = readMesh(instance.mesh);
         if (!data || !data.indices.length) continue;
-        const role = roleForPart(instance.material?.name ?? "", spec.role);
+        const role = roleForPart(instance.material?.name ?? "", spec.role, (instance.material as pc.StandardMaterial | null)?.diffuse);
         target.append(role, data.positions, data.normals, data.uvs, data.indices, instance.node.getWorldTransform());
         baked += 1;
       }

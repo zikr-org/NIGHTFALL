@@ -98,6 +98,8 @@ export interface ArchitectureMaterials {
   propFabric: pc.StandardMaterial;
   propGlass: pc.StandardMaterial;
   propSaline: pc.StandardMaterial;
+  /** The one role that is a colour rather than a surface: red housings that mean something. */
+  propSignal: pc.StandardMaterial;
 }
 
 function surfaceMaterial(color: pc.Color, gloss: number, metalness = 0.02, name = ""): pc.StandardMaterial {
@@ -236,6 +238,14 @@ export function createArchitectureMaterials(palette: SpacePalette): Architecture
     pipe: surfaceMaterial(new pc.Color(0.44, 0.4, 0.34), 0.3, 0.6, "pipe"),
     signBack: surfaceMaterial(new pc.Color(0.07, 0.16, 0.13), 0.3, 0.02, "signBack"),
     propEnamel: surfaceMaterial(new pc.Color(0.74, 0.76, 0.73), 0.45, 0.02, "propEnamel"),
+    // Signal red, for a prop whose colour is what it is: an extinguisher, a call point, a fire alarm.
+    // A little emissive so a red housing reads in a corridor lit at 0.43 instead of going black.
+    propSignal: (() => {
+      const signal = surfaceMaterial(new pc.Color(0.55, 0.06, 0.05), 0.42, 0.05, "propSignal");
+      signal.emissive = new pc.Color(0.14, 0.012, 0.01);
+      signal.update();
+      return signal;
+    })(),
     propSteel: stainless,
     propPlastic: surfaceMaterial(new pc.Color(0.14, 0.15, 0.16), 0.4, 0.02, "propPlastic"),
     propWood: surfaceMaterial(new pc.Color(0.36, 0.28, 0.2), 0.3, 0.02, "propWood"),
@@ -665,6 +675,8 @@ class Kit {
         return this.mats.propGlass;
       case "saline":
         return this.mats.propSaline;
+      case "signal":
+        return this.mats.propSignal;
       default:
         return this.mats.propEnamel;
     }
