@@ -1362,6 +1362,15 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   addBox(app, "Station_Desk", new pc.Vec3(5.2, 0.55, 0), new pc.Vec3(2.6, 1.1, 1), desk, colliders);
   addBox(app, "Station_Counter", new pc.Vec3(5.2, 0.9, 1.9), new pc.Vec3(2.6, 1.8, 0.45), desk, colliders);
   addBox(app, "Station_Cabinet", new pc.Vec3(3.6, 1.1, 2.9), new pc.Vec3(1.2, 2.2, 0.5), trim, colliders);
+  // THE CABINET IS DRESSED, because 2.2 m of flat dark face standing 0.2 m off the camera line reads
+  // as a wall that grew there, not as furniture. The same four things the bedside locker gets, at
+  // twice the size: a door standing 1 cm proud so it has a shadow line all the way round, a handle,
+  // a top that overhangs the body, and a recessed plinth so it does not meet the floor flush - a
+  // 2.2 m object with no shadow underneath is the giveaway.
+  addBox(app, "Station_Cabinet_Door", new pc.Vec3(3.6, 1.14, 2.64), new pc.Vec3(1.1, 2.02, 0.02), frame);
+  addBox(app, "Station_Cabinet_Handle", new pc.Vec3(4.0, 1.2, 2.61), new pc.Vec3(0.03, 0.16, 0.03), desk);
+  addBox(app, "Station_Cabinet_Top", new pc.Vec3(3.6, 2.22, 2.9), new pc.Vec3(1.26, 0.04, 0.56), frame);
+  addBox(app, "Station_Cabinet_Plinth", new pc.Vec3(3.6, 0.05, 2.9), new pc.Vec3(1.06, 0.1, 0.4), trim);
 
   // Corridor clutter: a gurney to walk around and a supply trolley.
   // 0.2 m further west than it stood, and the difference is the whole corridor. Its collider's east
@@ -1499,8 +1508,13 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
       "utility-key",
       new pc.Vec3(5.1, 1.22, -0.2),
       new pc.Vec3(0.34, 0.08, 0.1),
-      glow(new pc.Color(0.95, 0.78, 0.3)),
-      new pc.Color(1, 0.78, 0.28),
+      // A key on a desk, not a beacon. At 0.95/0.78/0.30 it was the most saturated thing in the ward
+      // and the eye went to it before it went to anything that could kill the player - in a room lit
+      // at 0.30 that is the difference between a room and a treasure hunt. 0.5 keeps it findable with
+      // the torch down and stops it being the brightest object in the frame; it is not off, because a
+      // player who misses the key is stuck.
+      glow(new pc.Color(0.5, 0.41, 0.16)),
+      new pc.Color(0.6, 0.47, 0.17),
       "خد مفتاح الخدمة",
       1.25,
       "pickup",
