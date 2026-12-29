@@ -298,7 +298,13 @@ export const MONSTERS: MonsterDefinition[] = [
     movement: "upright and starched, a step-hitch-step with a dead stop in the middle",
     pathOrder: 1, // objective "key"
     modelUrl: "/models/nurse.glb",
-    spawn: { x: 5.0, z: 1.5 },
+    // 5.0 / 1.5 stood INSIDE the nurses' station: the counter behind it is a box spanning
+    // x 3.90..6.50, y 0.00..1.80, z 1.67..2.13, and a 0.34 m body at z 1.5 is inside its skin. The
+    // flood fill never left her body, which is why the fairness run found no reachable cell from her
+    // at any distance - the first creature the player meets in that ward could not move or see.
+    // 5.0 / 2.50 is the first free cell south of the counter on the integration lane's upright
+    // cylinder test against the same 192 colliders the controller resolves against.
+    spawn: { x: 5.0, z: 2.5 },
     // The ward she works in, and not one metre of the corridor beyond its door. When her round
     // starts (the C-12 relight, in Game.ts) she walks it for the rest of the run; if she hunts him
     // she gives up at the threshold, so the ward is hers and the corridor stays his.

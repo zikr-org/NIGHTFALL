@@ -620,11 +620,14 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     { x: 1.2, z: 3.6 },
     { x: 1.2, z: 0.0 },
     { x: 2.4, z: 0.0 },
-    { x: 4.6, z: 1.05 },
+    // 4.6 / 1.05 was a waypoint inside the chair that stands in the station gap (a box at
+    // x 4.64..5.26, z 0.94..1.56, 0.46..0.58 m up). 4.25 / 1.0 is the measured clear cell beside it,
+    // so the round no longer asks her to walk through furniture at the point it turns.
+    { x: 4.25, z: 1.0 },
     { x: 6.8, z: 1.05 },
     { x: 7.9, z: 1.0 },
     { x: 6.8, z: 1.05 },
-    { x: 4.6, z: 1.05 }
+    { x: 4.25, z: 1.0 }
   ];
   /**
    * The patient, and the rule that keeps his rise fair.
