@@ -164,9 +164,12 @@ body { color: var(--ink); font-family: Inter, ui-sans-serif, system-ui, sans-ser
 #hud-controls button {
   min-height: 30px;
   padding: 0 10px;
-  border: 1px solid rgba(190, 205, 214, .26);
+  border: 1px solid rgba(190, 205, 214, .3);
   border-radius: 3px;
-  background: rgba(6, 9, 13, .62);
+  /* Opaque enough to own its own pixels. At 62% these three buttons sat over the lit ward sign
+     in the corridor behind them and neither the sign nor the button could be read; a control the
+     player is meant to hit cannot depend on what the set dressing is doing underneath it. */
+  background: rgba(5, 8, 12, .9);
   color: var(--ink-dim);
   font: 700 8px/1 ui-sans-serif, system-ui, sans-serif;
   letter-spacing: .14em;
@@ -478,21 +481,34 @@ body { color: var(--ink); font-family: Inter, ui-sans-serif, system-ui, sans-ser
 #chapter-card {
   position: fixed;
   inset-inline: 0;
-  /* Clear of Lilian's subtitle (bottom: 112px, up to ~72px tall), which is also centred and
-     can be on screen at the same moment. Both used to sit in the same band. */
-  bottom: calc(16% + 88px);
+  /* THE TOP EDGE, not the middle. The card used to hang at bottom: calc(16% + 88px), which on the
+     phone he plays on (873 x 393, DPR 2.75) put its paragraph straight across the survivor's back
+     and the lit corridor behind him: the one line telling him what to do was the least legible
+     thing in the frame, and its radial scrim dimmed the character into the floor. At the top edge
+     it sits on the ceiling, over nothing that moves, and the middle of the frame - the survivor,
+     the corridor, the thing that might be in it - is left alone. */
+  top: max(var(--hud-y), env(safe-area-inset-top, 0px));
   /* Above the HUD, below the drawer (7), settings (9) and the end cards: a chapter beat that
      happens to be up when the player opens the status drawer must not print over it. */
   z-index: 6;
   display: grid;
-  gap: 4px;
+  gap: 3px;
   justify-items: center;
-  padding: 16px 18px 18px;
+  /* A plate, sized to its words. The old radial gradient faded to nothing at its own edges, so how
+     legible the line was depended on what the scene happened to be doing underneath it. A card is
+     allowed to be a card: it is up for 7.5 s and then it is gone. */
+  width: fit-content;
+  max-width: min(560px, calc(100% - 190px));
+  margin-inline: auto;
+  padding: 9px 16px 10px;
   text-align: center;
   pointer-events: none;
-  background: radial-gradient(ellipse 70% 120% at 50% 50%, rgba(3, 5, 8, .78), rgba(3, 5, 8, 0) 72%);
+  background: rgba(4, 6, 9, .9);
+  border: 1px solid rgba(217, 194, 140, .2);
+  border-radius: 3px;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, .55);
   opacity: 0;
-  transform: translateY(6px);
+  transform: translateY(-6px);
   transition: opacity .45s ease, transform .45s ease;
 }
 #chapter-card.is-shown { opacity: 1; transform: translateY(0); }
@@ -539,15 +555,23 @@ html:has(#chapter-card.is-shown) #crosshair { opacity: 0; }
 html[data-high-contrast="true"] #chapter-card-title,
 html[data-high-contrast="true"] #chapter-card-line { color: #fff2a8; }
 html[data-reduced-motion="true"] #chapter-card { transition: none; transform: none; }
-/* Width only. The pointer arm used to match every phone regardless of width, which hid the game's
-   setting under the title on the one device the game is played on. Nothing at 873 px collides. */
-@media (max-width: 700px) {
-  #chapter-card { bottom: 40%; }
+/* Narrower than this and a centred card can reach the controls row: at 640 x 360 the card is
+   ~350 px wide and starts at x 145, while the three corner buttons run to x 204. Below 820 px the
+   card starts under the row instead of beside it. His 873 px phone keeps the top edge. */
+@media (max-width: 820px) {
+  #chapter-card { top: 52px; }
+}
+/* Portrait phones: the audio / settings / pause stack owns the top of the inline-start edge
+   (about 94 px tall), so the card starts under it instead of beside it. */
+@media (max-width: 700px) and (orientation: portrait) {
+  #chapter-card { top: 104px; max-width: calc(100% - 28px); }
   #chapter-card-title { font-size: 17px; }
   #chapter-card-line { font-size: 12px; }
 }
+/* Landscape phones - the shape he plays in. The 190 px is the controls column at the inline
+   start; the card keeps clear of it and the dock keeps the bottom band. */
 @media (max-height: 520px) {
-  #chapter-card { bottom: 44%; }
+  #chapter-card { max-width: min(560px, calc(100% - 190px)); }
   #chapter-card-line { font-size: 11px; }
 }
 
@@ -690,7 +714,7 @@ html[data-high-contrast="true"] #inventory-panel { background: #000; }
   #health-track, #fear-track { height: 5px; }
   #health-value, #fear-value { min-width: 26px; font-size: 7px; }
 
-  #threat-chip { align-self: center; justify-self: end; padding: 4px 9px; font-size: 8px; max-width: 100%; }
+  #threat-chip { align-self: center; justify-self: start; padding: 4px 9px; font-size: 8px; max-width: 100%; }
 
   #alert-lane { width: 100%; }
   #threat-warning { font-size: 9px; letter-spacing: .1em; padding: 8px 10px; }
@@ -711,12 +735,15 @@ html[data-high-contrast="true"] #inventory-panel { background: #000; }
     z-index: 5;
   }
   #touch-controls button {
-    flex: 1 1 0;
+    /* Sized to its word, never squeezed. `flex: 1 1 0` split the bottom row five ways and left
+       «شغّل الكشاف» a 33 px box, so the label broke onto two lines inside a 44 px button. */
+    flex: 0 0 auto;
     min-width: 0;
     min-height: 44px;
-    padding: 0 4px;
+    padding: 0 9px;
     font-size: 8px;
     letter-spacing: .04em;
+    white-space: nowrap;
   }
 
   /* Full-width sheet on a phone: opaque, so nothing shows through it. */
@@ -732,6 +759,11 @@ html[data-high-contrast="true"] #inventory-panel { background: #000; }
   #hud { grid-template-rows: auto 1fr auto; grid-template-areas: "objective controls" "vitals threat" "message actions"; }
   #alert-lane { display: none; }
   #message-lane { padding-left: 120px; }
+
+  /* ONE ROW, along the top edge. Stacked vertically these three buttons ran 94 px down the
+     inline-start edge, straight over the ward sign on the wall beside the player; in a row they
+     end above it, and the row is short enough that the objective block still has its side. */
+  #hud-controls { flex-direction: row; align-items: flex-start; }
 
   /* Here the vitals row falls in the middle of the frame, and a bar stretched to the
      column width reads as a line drawn across the picture. Hold the two status rows at
@@ -790,6 +822,32 @@ body {
 #vitals #survival-status, #vitals #fear-status { font-size: 11px; width: 250px; }
 .hud-label { width: auto; min-width: 38px; }
 #health-value, #fear-value { min-width: 34px; text-align: start; }
+
+/* THE BARS ARE THE READING. A bar with a number beside it gave the eye three readouts for two
+   quantities, and in a horror game he should feel the health and the fear rather than audit them.
+   The elements stay in the DOM: HudSystem parses their text to decide the critical and high bands,
+   and each bar's progressbar role still carries the value to a screen reader. */
+#health-value,
+#fear-value { display: none; }
+
+/* The mission counter is progress bookkeeping, not a decision: the checklist lives in the status
+   drawer, and «دوّر على الكشاف» is the thing that matters at a glance. */
+#objective-count { display: none; }
+
+/* Arabic in the project's own face. The `font:` shorthand on these buttons reset the family to the
+   system sans, so «الصوت» at 10 px was drawn in a fallback where its medial ص read as a م - the
+   corner said «الموت» to two people looking at the same frame. The face is why the rest of the
+   interface is legible at this size. */
+#hud-controls button,
+#touch-controls button {
+  font-family: "Nightfall Arabic", "Noto Sans Arabic", "Noto Kufi Arabic", "Segoe UI", Tahoma,
+               ui-sans-serif, system-ui, sans-serif;
+}
+
+/* A chip that says the monster is standing still, while the monster is nowhere near him, is the
+   definition of what does not matter - and on a phone it sat on top of the stick. It appears when
+   there is a creature to say something about, and it keeps to the inside edge of its cell. */
+#threat-chip[data-threat="dormant"] { display: none; }
 #hud-toast { font-size: 11px; }
 #interaction-prompt { font-size: 12px; }
 .controls { font-size: 10px; }

@@ -595,8 +595,10 @@ export class SoundscapeSystem {
     const muted = this.engine.isMuted;
     if (this.button) {
       // Teaching once: before the first tap it says what to do, afterwards it is a small state
-      // word in the corner, not a standing instruction.
-      this.button.textContent = !ready ? "دوس عشان تشغّل الصوت" : muted ? "الصوت: مقفول" : "الصوت";
+      // word in the corner, not a standing instruction. The instruction is a button label, not a
+      // sentence: «دوس عشان تشغّل الصوت» filled the corner of a 873 px landscape phone with a
+      // 14-character hint and read as a banner over the game.
+      this.button.textContent = !ready ? "شغّل الصوت" : muted ? "الصوت: مقفول" : "الصوت";
       this.button.setAttribute("aria-pressed", String(ready && !muted));
       this.button.classList.toggle("is-settled", ready && !muted);
     }

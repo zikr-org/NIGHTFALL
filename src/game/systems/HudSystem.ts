@@ -229,7 +229,7 @@ export class HudSystem {
 
   private refreshAudio(): void {
     const label = this.audioButton?.textContent ?? "";
-    this.audioButton?.classList.toggle("needs-tap", /دوس عشان/.test(label));
+    this.audioButton?.classList.toggle("needs-tap", /شغّل الصوت/.test(label));
     this.audioButton?.classList.toggle("is-quiet", /الصوت: شغال/.test(label));
   }
 

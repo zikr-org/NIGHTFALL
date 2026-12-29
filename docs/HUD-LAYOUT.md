@@ -35,6 +35,35 @@ The message lane stacks, bottom up: interaction prompt, dhikr subtitle, toast. O
 lane is inset past the virtual stick so the prompt and the survivor's voice never sit under the
 player's thumb.
 
+### The phone he plays on
+
+873 x 393 CSS at DPR 2.75 is 2400 x 1080 device pixels: a Redmi Note 11 in landscape, touch. It is
+wide enough to miss the `max-width: 700px` arm and short enough to take the `max-height: 520px`
+one, so the layout there is `objective | controls` on top, `vitals | threat` in the middle and
+`message | actions` on the bottom. Three things were settled against a frame at that size rather
+than against a rect audit:
+
+- **The action dock sizes to its label.** `flex: 1 1 0` split the bottom row five ways, which left
+  «شغّل الكشاف» a 33 px box and broke it onto two lines inside a 44 px button. The buttons are now
+  `flex: 0 0 auto` with `white-space: nowrap`, so the dock is as wide as its words and the message
+  lane gives up the difference.
+- **The corner controls are one row on a short landscape phone.** Stacked, the audio, settings and
+  pause buttons ran 94 px down the inline-start edge and sat on the lit ward sign on the wall
+  behind the player, and neither could be read. In a row they end above the sign. They are also
+  near-opaque now: a control the player is meant to hit cannot depend on the set dressing under it.
+- **The sound button is a button, not a sentence.** «دوس عشان تشغّل الصوت» filled the corner of a
+  873 px frame like a banner; before the first tap it now reads «شغّل الصوت».
+
+### The chapter card
+
+The card is a plate on the top edge, sized to its words, and it is the only HUD surface that is
+allowed to be a card. It used to hang at `bottom: calc(16% + 88px)` on a radial scrim that faded
+to nothing at its own edges: at 873 x 393 that put its paragraph across the survivor's back and the
+lit corridor behind him - the one line telling him what to do was the least legible thing in the
+frame - and the scrim dimmed the character into the floor at the exact moment the card was up.
+The middle of the frame belongs to the room; a beat that fires mid-play cannot take it. At the top
+edge the card sits over the ceiling, the survivor stays lit, and 7.5 s later it is gone.
+
 ## What stays on screen
 
 | Element | Why it is always visible |

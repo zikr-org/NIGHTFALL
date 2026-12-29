@@ -1687,12 +1687,6 @@
       ]
     },
     {
-      "text": "دوس عشان تشغّل الصوت",
-      "where": [
-        "src/game/systems/SoundscapeSystem.ts"
-      ]
-    },
-    {
       "text": "دوّر على الكشاف",
       "where": [
         "index.html",
@@ -1871,6 +1865,12 @@
       "text": "شغّل الدايرة الزرقا",
       "where": [
         "src/game/scenes/GrayboxLevel.ts"
+      ]
+    },
+    {
+      "text": "شغّل الصوت",
+      "where": [
+        "src/game/systems/SoundscapeSystem.ts"
       ]
     },
     {
