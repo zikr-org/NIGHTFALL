@@ -1381,3 +1381,21 @@ metres off the bed, nothing moved but the camera - photographs an unlit ward and
 That is the instrument answering a question nobody asked: the room is fine, the camera was simply
 not carrying the light. Before reading a dark frame as "this room is broken", check which object the
 light hangs from and move that object, not the camera. Three retries tonight were spent on it.
+
+**A rule enforced in one file and not in the file that feeds it is documentation, not a gate.**
+
+The dhikr lived in two places: `DHIKR_CYCLE` in `dhikrLines.ts` and the line list in
+`voice-lines.json`. `verify-content` refused `kind: "quran"` in the first and said nothing about the
+second, which carried three synthesised Quran clips that nothing played and that shipped inside the
+APK anyway. Worse, the clip check demanded an `.ogg` for every entry in that list, so the gate would
+have forced the offending files back in if anyone removed them. When a rule names a kind of content,
+grep every file that can hold that kind before trusting the gate: the guard was correct, complete
+and pointed at half the problem.
+
+**A commit message that answers a question the tree does not answer closes it for the next reader.**
+
+One commit said the surahs "arrive as CC0 recordings played by DhikrRecitation", listing four of
+them. No recording ever landed: the directory it loads from does not exist and the fallback has been
+the silent recitation all along. The message was believed for a day, by people who had no reason to
+re-check a sentence that sounded like a settled fact. Describe what the tree does, not what the plan
+is, and leave the plan out of the commit.
