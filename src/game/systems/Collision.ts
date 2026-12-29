@@ -65,6 +65,22 @@ export function rotatedBoxCollider(center: pc.Vec3, scale: pc.Vec3, euler: pc.Ve
  */
 const CONTACT_SKIN = 1e-4;
 
+/**
+ * How far below the feet a surface may sit and still count as floor, in metres.
+ *
+ * A player standing on a box whose top is at 0.0 has feet at `y - height / 2`, which in floating
+ * point is not 0.0 but about -2.4e-8. The vertical filter below skips a collider whose top is at or
+ * under the feet, so that nanometre decided whether the floor he was standing on was floor or a
+ * wall: at the stair mouth (z -15.98) the plate's top is exactly 0.0, the feet were 24 nanometres
+ * under it, and every step forward was rejected by the plate itself. Measured: the controller
+ * computed 1.7 m/s of legal movement for twenty seconds and `setPosition` was handed the same z
+ * every frame.
+ *
+ * A millimetre is three orders of magnitude larger than that error and three orders smaller than
+ * any surface a player is meant to be stopped by, so a top within it is floor.
+ */
+const FOOT_EPSILON = 1e-3;
+
 /** True when an upright cylinder at (x, z) overlaps the collider on every axis. */
 function blocks(
   colliders: BoxCollider[],
@@ -76,7 +92,7 @@ function blocks(
 ): boolean {
   const limit = radius * radius - CONTACT_SKIN;
   for (const collider of colliders) {
-    if (collider.max.y <= feetY || collider.min.y >= headY) continue;
+    if (collider.max.y <= feetY + FOOT_EPSILON || collider.min.y >= headY) continue;
     const nearestX = pc.math.clamp(x, collider.min.x, collider.max.x);
     const nearestZ = pc.math.clamp(z, collider.min.z, collider.max.z);
     const dx = x - nearestX;
@@ -146,7 +162,7 @@ export function depenetrate(
   for (let pass = 0; pass < 4; pass++) {
     let resolved = true;
     for (const collider of colliders) {
-      if (collider.max.y <= feetY || collider.min.y >= headY) continue;
+      if (collider.max.y <= feetY + FOOT_EPSILON || collider.min.y >= headY) continue;
       const nearestX = pc.math.clamp(position.x, collider.min.x, collider.max.x);
       const nearestZ = pc.math.clamp(position.z, collider.min.z, collider.max.z);
       const dx = position.x - nearestX;
