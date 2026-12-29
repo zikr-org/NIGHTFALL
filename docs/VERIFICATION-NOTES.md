@@ -1296,3 +1296,42 @@ So after any push by URL, fetch before reading a tracking ref, and never report 
 commit is not evidence that the commit is missing. GitHub will not serve a reachable ancestor by id
 unless `uploadpack.allowReachableSHA1InWant` is on, so an ancestor and a commit that was never
 pushed fail identically. Ask for a ref and walk it.
+
+## A viewport override is not a resize event
+
+`page.setViewport()` in Chrome DevTools emulation changes the layout viewport and does **not**
+deliver a `window` `resize` event. A capture taken after one photographs whatever size the canvas
+was last given, inside the new viewport - and in an RTL document a fixed-width block sits at the
+inline start, so it reads as the game rendering in a panel in the top-right corner with the rest
+black.
+
+Three lanes lost time to this in one night from three directions: a dhikr frame at 873x393 with the
+scene in a corner, two byte-identical black frames from a probe that had changed the viewport, and a
+ward frame at 1178x530 that filled correctly because that probe had booted at its size and never
+changed it. The frames were true about the canvas and none of them showed a player-facing bug.
+
+What to do instead: change the viewport, then dispatch `window.dispatchEvent(new Event("resize"))`
+or call `app.resizeCanvas()`, then capture. Measured at 873x393: after `setViewport(640x360)` alone
+the canvas is still 873x393 at x=-233; after one dispatched resize event it is 0,0 640x360 with a
+640x360 drawing buffer and the corridor fills the frame.
+
+The player-facing half was real and separate: a real rotation does fire `resize`, and neither
+PlayCanvas 2.6 nor this tree was listening, so the canvas kept the old orientation's size. `Game.ts`
+now listens, debounced 150 ms so a rotation's burst of events is one buffer allocation, and the first
+frame asserts its own size against the viewport in case the layout settles after it.
+
+A related default worth knowing: an untouched canvas is 300x150, the HTML default. The look lane
+found one at that size in an 873x393 viewport on a fresh clone - 34% of the width with the rest
+black, the same shape as the frames above.
+
+## Two numbers in one Arabic sentence are a trap
+
+«n من m» is the shape every counter in this game takes - the mission counter, the flash charges,
+health out of 100. Each digit run is isolated with `bidiNumber()`, and in an RTL paragraph the first
+item in the template is the one on the **right**. So `bidiNumber(done) + " من " + bidiNumber(total)`
+reads to an Arabic reader as "done of total" and to a left-to-right eye as "total of done".
+
+Do not settle an argument about it by reading the source, and do not settle it from a screenshot of
+the running game. Render both orders in the game's own CSS and photograph them:
+`node scripts/bidi-render-test.mjs` writes /downloads/bidi-test.png with (1, 7) and (7, 1) side by
+side. If the picture matches the template, the template is not the bug - the values are.

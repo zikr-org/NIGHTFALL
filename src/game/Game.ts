@@ -162,6 +162,21 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     resizeTimer = window.setTimeout(() => app.resizeCanvas(), 150);
   };
   window.addEventListener("resize", handleWindowResize);
+  // AND THE FIRST FRAME CAN BE DRAWN BEFORE THE LAYOUT SETTLES. A canvas that is still at the HTML
+  // default (300x150) when the first frame goes out renders the game at a third of the panel and
+  // lets the compositor upscale it, and no resize event is guaranteed to follow - the window did
+  // not change size, the layout just finished. The look lane found exactly that on a fresh clone:
+  // 300x150 in an 873x393 viewport. So the first frame checks itself, says so out loud, and fixes
+  // it rather than leaving a player to describe the result as "everything is weak".
+  app.once("frameend", () => {
+    const canvas = app.graphicsDevice.canvas;
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    if (Math.abs(w - window.innerWidth) > 1 || Math.abs(h - window.innerHeight) > 1) {
+      console.warn(`[canvas] first frame drawn at ${w}x${h} in a ${window.innerWidth}x${window.innerHeight} viewport - resizing`);
+      app.resizeCanvas();
+    }
+  });
   // Let the engine hand over a real frame time up to a quarter of a second. The default cap is
   // 0.1 s, which is ten frames a second: below that the engine itself shortens the step, and the
   // fixed-step loop in updateGame cannot put back time it was never given. The loop still caps its

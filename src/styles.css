@@ -708,8 +708,15 @@ html[data-high-contrast="true"] #inventory-panel { background: #000; }
   #settings-action .label-full { display: none; }
   #settings-action .label-short { display: inline; }
 
-  #vitals { align-self: start; justify-self: stretch; gap: 5px; min-width: 0; }
+  /* THE BARS LEAVE THE MIDDLE. Stretched to the column they ran across the right half of the frame
+     at the height he is looking down - the one place a horror game cannot spend. They are a corner
+     block now, and the fear bar is not permanent at all: it appears when fear is high, which is the
+     only moment it is a decision, and the rest of the time the fear is carried by the vignette, the
+     breathing and the survivor's voice. */
+  #vitals { align-self: start; justify-self: start; width: min(212px, 100%); gap: 4px; min-width: 0; }
   #survival-status, #fear-status { width: 100%; font-size: 7px; letter-spacing: .1em; gap: 6px; }
+  #fear-status { display: none; }
+  #vitals[data-fear="high"] #fear-status { display: flex; }
   .hud-label { width: 38px; }
   #health-track, #fear-track { height: 5px; }
   #health-value, #fear-value { min-width: 26px; font-size: 7px; }
