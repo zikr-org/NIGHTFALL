@@ -812,6 +812,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
 
   const stalkerAI = new StalkerAISystem(
     player,
+    camera,
     level.stalker,
     level.colliders,
     (damage) => {

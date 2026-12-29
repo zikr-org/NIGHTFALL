@@ -55,6 +55,32 @@ const ATTACK_COOLDOWN = 1.5;
  */
 const NEARBY_NOTICE = 4.5;
 
+/**
+ * The re-place, and the five rules that keep it honest.
+ *
+ * A straight-line mover cannot come round a wall, so every room off his patrol line is a room he
+ * can never enter. Rather than give him a navmesh, he is allowed to arrive somewhere else - but only
+ * where arriving is not an ambush, because the standing promise of this game is that nothing reaches
+ * the player that he could not see or hear coming.
+ *
+ *   1. only after the player has not had him in view for four full seconds
+ *   2. only to a point the camera cannot see at the moment of the move
+ *   3. only at or beyond the nine metres his tell clears the room by
+ *   4. only outside the space the player is in - a wall must stand between them
+ *   5. and he makes a sound there, so the player gets a fresh bearing the instant he is somewhere new
+ *
+ * If no point satisfies all five he does not move, and tries again half a second later. A stalker
+ * who fails to reposition is a stalker in another room; a stalker who appears behind you is a broken
+ * promise, and the first is the only failure this game can afford.
+ */
+const UNSEEN_BEFORE_REPLACE = 4;
+const REPLACE_COOLDOWN = 8;
+// 9.4 and not 9: the ring is drawn on the floor plane and his eye sits 0.9 m below the player's, so a
+// candidate at 9.0 m of horizontal distance measures 8.95 m from him - measured, on the first run of
+// this, as a landing at 8.95 m when the rule says nine. The extra 0.4 m is that offset and its margin.
+const REPLACE_MIN_DISTANCE = 9.4;
+const REPLACE_MAX_DISTANCE = 15;
+
 /** Patrol, investigation, chase, search and short defensive-stun states for the first enemy. */
 export class StalkerAISystem {
   private state: StalkerState = "dormant";
@@ -78,15 +104,30 @@ export class StalkerAISystem {
   /** Which way round an obstruction the body slides, and for how much longer it keeps trying. */
   private slideSide = 0;
   private slideRemaining = 0;
+  /** How long the player has gone without having him in view, and the wait between arrivals. */
+  private unseen = 0;
+  private replaceCooldown = 0;
 
   constructor(
     private readonly player: pc.Entity,
+    private readonly camera: pc.Entity,
     private readonly stalker: pc.Entity,
     private readonly colliders: BoxCollider[],
     private readonly onAttack: (damage: number) => void,
     private readonly onAudioEvent: (event: StalkerAudioEvent) => void = () => undefined
   ) {
-    this.stalker.enabled = false;
+    // Presence and aggression are two different things, and this constructor used to fuse them.
+    //
+    // `enabled` is whether he is a body in the building. It is true from the moment the level
+    // exists, so a player who walks into his corridor before the gate is solved meets a man
+    // standing in it, breathing, with a face - and that is the encounter the first sighting was
+    // always supposed to be. `started` is whether he is hunting, and that stays the puzzle's to
+    // give: he does not begin to patrol, notice, chase or attack until the gate opens.
+    //
+    // Fusing the two meant that for the whole first half of the level the corridor held nobody, and
+    // a player who walked through it and saw nothing reported, correctly, that the monster never
+    // came near him. He was not near: he was not in the world.
+    this.stalker.enabled = true;
     this.refreshState();
   }
 
@@ -175,6 +216,10 @@ export class StalkerAISystem {
     const playerPosition = this.player.getPosition();
     const distance = enemyPosition.distance(playerPosition);
     const noise = Number.isFinite(awareness.playerNoise) ? Math.max(0.05, awareness.playerNoise as number) : 1;
+    this.unseen = this.playerCanSeeMe() ? 0 : this.unseen + dt;
+    // He hunts, and he cannot get there. This is where he is allowed to arrive somewhere else - and
+    // it has to run before the chase and investigate branches, because both of them return.
+    this.tryReplace(dt);
     const canSee = distance <= (awareness.flashlightOn ? 15 : 9.5) && this.hasLineOfSight();
     const hearingRange = (awareness.playerRunning ? 13 : awareness.flashlightOn ? 5.5 : 0) * noise;
     // Holding her breath is the one thing she can do that Layl cannot: sound stops mattering,
@@ -279,6 +324,84 @@ export class StalkerAISystem {
       this.setState("patrol");
       this.setThreat("الوحش رجع يلف");
     }
+  }
+
+  /** Is he inside the camera's cone with nothing solid in between? Rule 1 and rule 2 both use this. */
+  private playerCanSeeMe(): boolean {
+    const cameraPosition = this.camera.getPosition();
+    const me = this.stalker.getPosition();
+    const toMe = me.clone().sub(cameraPosition);
+    const distance = toMe.length();
+    if (distance < 0.5 || distance > 30) return false;
+    toMe.normalize();
+    if (this.camera.forward.dot(toMe) <= 0.55) return false;
+    const chest = me.clone();
+    chest.y += 0.6;
+    const line = chest.sub(cameraPosition);
+    const length = line.length();
+    if (length < 0.001) return false;
+    line.normalize();
+    return raycastBoxes(cameraPosition, line, length, this.colliders) === null;
+  }
+
+  private tryReplace(dt: number): void {
+    this.replaceCooldown = Math.max(0, this.replaceCooldown - dt);
+    if (this.state !== "chase" && this.state !== "investigate" && this.state !== "search") { return; }
+    if (this.replaceCooldown > 0) { return; }
+    if (this.unseen < UNSEEN_BEFORE_REPLACE) { return; }
+    const playerPosition = this.player.getPosition().clone();
+    const candidate = this.findReplacePoint(playerPosition);
+    // No point satisfies the five rules: he stays where he is and asks again shortly.
+    if (!candidate) { this.replaceCooldown = 0.5; return; }
+    this.stalker.setPosition(candidate);
+    this.stalker.lookAt(playerPosition.x, candidate.y, playerPosition.z);
+    this.lastKnown.copy(playerPosition);
+    this.unseen = 0;
+    this.replaceCooldown = REPLACE_COOLDOWN;
+    // Rule 5. The caller places this cue at his own position, so it is a bearing, not just a sting.
+    this.onAudioEvent("search");
+  }
+
+  private findReplacePoint(playerPosition: pc.Vec3): pc.Vec3 | null {
+    const cameraPosition = this.camera.getPosition();
+    const playerChest = playerPosition.clone();
+    playerChest.y += 1.2;
+    for (let ring = REPLACE_MIN_DISTANCE; ring <= REPLACE_MAX_DISTANCE; ring += 1.5) {
+      for (let i = 0; i < 24; i += 1) {
+        const angle = (i / 24) * Math.PI * 2;
+        const candidate = new pc.Vec3(
+          playerPosition.x + Math.cos(angle) * ring,
+          0.95,
+          playerPosition.z + Math.sin(angle) * ring
+        );
+        if (this.insideGeometry(candidate)) continue;
+        // Rule 4: a wall between him and the player, so he is not in the room the player is in.
+        const toCandidate = candidate.clone().sub(playerChest);
+        const length = toCandidate.length();
+        if (length < 0.001) continue;
+        toCandidate.normalize();
+        if (raycastBoxes(playerChest, toCandidate, length, this.colliders) === null) continue;
+        // Rule 2: and the camera cannot see the point either, from where it is standing now.
+        const toPoint = candidate.clone().sub(cameraPosition);
+        const sight = toPoint.length();
+        if (sight < 0.001) continue;
+        toPoint.normalize();
+        if (raycastBoxes(cameraPosition, toPoint, sight, this.colliders) === null) continue;
+        return candidate;
+      }
+    }
+    return null;
+  }
+
+  /** Does a body of his width and height fit here at all? */
+  private insideGeometry(position: pc.Vec3): boolean {
+    const feet = position.y - 0.9;
+    const head = position.y + 0.9;
+    return this.colliders.some((box) =>
+      position.x > box.min.x - STALKER_RADIUS && position.x < box.max.x + STALKER_RADIUS &&
+      position.z > box.min.z - STALKER_RADIUS && position.z < box.max.z + STALKER_RADIUS &&
+      feet < box.max.y && head > box.min.y
+    );
   }
 
   private moveToward(target: pc.Vec3, speed: number, dt: number, stopDistance = 0.08): void {
