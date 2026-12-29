@@ -281,7 +281,8 @@ export class TouchControls {
     const ny = length > 0.001 ? (dy / length) * clampedLength : 0;
 
     if (this.knob) {
-      this.knob.style.transform = `translate(-50%, -50%) translate(${nx}px, ${ny}px)`;
+      // The CSS margin already centres the knob; the transform is displacement only.
+      this.knob.style.transform = `translate(${nx}px, ${ny}px)`;
     }
 
     const magnitude = clampedLength / STICK_RADIUS;
@@ -300,7 +301,7 @@ export class TouchControls {
   }
 
   private resetStickVisual(): void {
-    if (this.knob) this.knob.style.transform = "translate(-50%, -50%)";
+    if (this.knob) this.knob.style.transform = "translate(0px, 0px)";
     this.stick?.classList.remove("is-sprint");
   }
 
@@ -312,7 +313,11 @@ export class TouchControls {
 
     const half = STICK_RADIUS + 12;
     const localX = half + STICK_EDGE_MARGIN;
-    const localY = Math.max(half, bounds.height - half - STICK_EDGE_MARGIN);
+    // The dock sits in this same corner, so the resting ring has to clear it rather than open under
+    // the torch button. Measured, not guessed: whatever the dock's own height is, plus a gap.
+    const dock = document.getElementById("action-dock")?.getBoundingClientRect();
+    const clearance = dock && dock.height > 0 ? dock.height + 10 : 0;
+    const localY = Math.max(half, bounds.height - half - STICK_EDGE_MARGIN - clearance);
     this.stick.style.left = `${Math.round(localX)}px`;
     this.stick.style.top = `${Math.round(localY)}px`;
     this.originX = bounds.left + localX;
