@@ -315,6 +315,16 @@ function applySurface(material: pc.StandardMaterial, surface: Surface, tiling: [
     material.metalnessMap = surface.metalnessMap;
     material.metalnessMapTiling = repeat;
   }
+  // The map handed in here is already gloss: toGlossMap inverts the roughness it was decoded from,
+  // so the shader must not invert it again. It did. The kit's own applySurface sets glossInvert
+  // true for its raw Poly Haven roughness maps, and this pass mutates those same material
+  // instances in place - the Arch_ path below takes instance.material and applies the surface to
+  // it rather than to a clone - so the flag survived the re-clad. Measured in the corridor, the
+  // shader's 1 - gloss * map put the upper wall at 0.973 gloss and the dado at 1.0, both mirrors,
+  // and with no environment map the only thing they could reflect was the direct lights: two
+  // symmetric blobs at dado height with no fitting under them. Clearing the flag is the fix; the
+  // value below it is the taste.
+  material.glossInvert = false;
   material.gloss = surface.glossBase;
   material.bumpiness = surface.bumpiness;
   material.metalness = surface.metalness;
@@ -348,7 +358,12 @@ export async function applyHospitalLook(app: pc.Application, level: GrayboxScene
     // 0.15 takes 72% of the sparkle the map is adding for 73% of its amplitude, which is the last
     // point on the curve worth paying for.
     bumpiness: 0.15,
-    glossBase: 0.28,
+    // 0.10, from 0.28. With glossInvert cleared above, the wall's effective gloss is this value
+    // times the map, and the map sits at 0.098 at its median (wall-rough.jpg mean 230/255, so
+    // roughness 0.90). 0.28 lands at roughness 0.97, deader than painted plaster; 0.10 lands at
+    // 0.90, which is what the map was authored to mean. A value decision that only becomes
+    // visible once the flag above is right.
+    glossBase: 0.1,
     metalness: 0.0,
     tint: new pc.Color(0.7, 0.73, 0.68)
   } : null;
