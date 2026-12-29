@@ -608,12 +608,6 @@
       ]
     },
     {
-      "text": "التوبة ١٢٩",
-      "where": [
-        "src/game/content/dhikrLines.ts"
-      ]
-    },
-    {
       "text": "الجراج // القاطع",
       "where": [
         "src/game/Game.ts"
@@ -871,12 +865,6 @@
       "text": "الغفير سمعك.",
       "where": [
         "src/game/systems/MonsterRoster.ts"
-      ]
-    },
-    {
-      "text": "الفاتحة ١",
-      "where": [
-        "src/game/content/dhikrLines.ts"
       ]
     },
     {
@@ -1390,12 +1378,6 @@
       ]
     },
     {
-      "text": "بسم الله الرحمن الرحيم",
-      "where": [
-        "src/game/content/dhikrLines.ts"
-      ]
-    },
-    {
       "text": "بصتلي ووقفت. الكعب فضل بيرن.",
       "where": [
         "src/game/systems/MonsterRoster.ts"
@@ -1557,12 +1539,6 @@
       "text": "حابس نفسك — الصوت مش بيوصله · سيبه وارجع خده",
       "where": [
         "src/game/Game.ts"
-      ]
-    },
-    {
-      "text": "حسبي الله لا إله إلا هو عليه توكلت وهو رب العرش العظيم",
-      "where": [
-        "src/game/content/dhikrLines.ts"
       ]
     },
     {
@@ -1805,12 +1781,6 @@
       "text": "سمعت كعبين في العنبر.",
       "where": [
         "src/game/systems/MonsterRoster.ts"
-      ]
-    },
-    {
-      "text": "سورة الإخلاص",
-      "where": [
-        "src/game/content/dhikrLines.ts"
       ]
     },
     {
@@ -2099,12 +2069,6 @@
     },
     {
       "text": "قريب جدًا من الأذن اليمنى",
-      "where": [
-        "src/game/content/dhikrLines.ts"
-      ]
-    },
-    {
-      "text": "قل هو الله أحد، الله الصمد، لم يلد ولم يولد، ولم يكن له كفوا أحد",
       "where": [
         "src/game/content/dhikrLines.ts"
       ]
@@ -2656,6 +2620,54 @@
       "text": "• دوّر على الكشاف",
       "where": [
         "index.html"
+      ]
+    },
+    {
+      "text": "الفلق ١١٣: ١-٥",
+      "where": [
+        "src/game/systems/DhikrController.ts"
+      ]
+    },
+    {
+      "text": "قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ",
+      "where": [
+        "src/game/systems/DhikrController.ts"
+      ]
+    },
+    {
+      "text": "الناس ١١٤: ١-٦",
+      "where": [
+        "src/game/systems/DhikrController.ts"
+      ]
+    },
+    {
+      "text": "قُلْ أَعُوذُ بِرَبِّ النَّاسِ",
+      "where": [
+        "src/game/systems/DhikrController.ts"
+      ]
+    },
+    {
+      "text": "الإخلاص ١١٢: ١-٤",
+      "where": [
+        "src/game/systems/DhikrController.ts"
+      ]
+    },
+    {
+      "text": "قُلْ هُوَ اللَّهُ أَحَدٌ",
+      "where": [
+        "src/game/systems/DhikrController.ts"
+      ]
+    },
+    {
+      "text": "البقرة ٢: ٢٨٥-٢٨٦",
+      "where": [
+        "src/game/systems/DhikrController.ts"
+      ]
+    },
+    {
+      "text": "آمَنَ الرَّسُولُ بِمَا أُنزِلَ إِلَيْهِ مِن رَّبِّهِ",
+      "where": [
+        "src/game/systems/DhikrController.ts"
       ]
     }
   ]

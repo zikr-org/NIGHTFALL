@@ -135,6 +135,8 @@ export class AudioEngine {
   private spaceIndex = 0;
   private readonly impulses = new Map<ReverbSpace, AudioBuffer>();
   private noiseBuffer: AudioBuffer | null = null;
+  /** The one recitation that may be playing. Its own path, see playRecitation. */
+  private recitation: { source: AudioBufferSourceNode; gain: GainNode } | null = null;
   private mutedValue = false;
   private unlockedValue = false;
   private readonly listeners = new Set<() => void>();
@@ -420,6 +422,59 @@ export class AudioEngine {
     this.noiseBuffer = null;
     this.unlockedValue = false;
     if (ctx && ctx.state !== "closed") void ctx.close();
+  }
+
+  /**
+   * THE RECITATION'S OWN PATH. source -> gain -> master, and nothing else in between.
+   *
+   * It does not go through a bus, so it has no room send, no occlusion filter, no creature
+   * lowpass and no ducking. That is the rule in code rather than in a design note: a recitation
+   * is never processed, never reverbed into a haunted room and never pitched, and no monster
+   * mix may sit on top of it. If something has to give way, the monster moves.
+   *
+   * Resolves to the clip's real length in seconds, or 0 when there is no usable recording.
+   * 0 is not a failure to be papered over: the caller falls back to a silent recitation with
+   * the text on screen. A silent recitation is honest; a wrong voice is not.
+   */
+  async playRecitation(url: string, volume = 1): Promise<number> {
+    this.stopRecitation(0.05);
+    const ctx = this.ctx;
+    const master = this.master;
+    if (!ctx || !master) return 0;
+    let buffer: AudioBuffer;
+    try {
+      const response = await fetch(url);
+      if (!response.ok) return 0;
+      buffer = await ctx.decodeAudioData(await response.arrayBuffer());
+    } catch {
+      return 0;
+    }
+    if (!Number.isFinite(buffer.duration) || buffer.duration <= 0) return 0;
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    const gain = ctx.createGain();
+    gain.gain.value = Math.max(0, Math.min(1, volume));
+    source.connect(gain);
+    gain.connect(master);
+    source.start();
+    this.recitation = { source, gain };
+    source.onended = () => {
+      if (this.recitation?.source === source) this.recitation = null;
+    };
+    return buffer.duration;
+  }
+
+  /** Ends a recitation with a short fade. Never a cut: a cut recitation sounds like a fault. */
+  stopRecitation(fadeSeconds = 0.35): void {
+    const recitation = this.recitation;
+    const ctx = this.ctx;
+    if (!recitation || !ctx) return;
+    this.recitation = null;
+    const now = ctx.currentTime;
+    recitation.gain.gain.cancelScheduledValues(now);
+    recitation.gain.gain.setValueAtTime(recitation.gain.gain.value, now);
+    recitation.gain.gain.linearRampToValueAtTime(0, now + Math.max(0.02, fadeSeconds));
+    try { recitation.source.stop(now + Math.max(0.02, fadeSeconds) + 0.05); } catch { /* already stopped */ }
   }
 
   private applyMasterGain(fraction: number): void {

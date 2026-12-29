@@ -121,7 +121,20 @@ export class DhikrSystem {
   get isSpeaking(): boolean { return this.speaking; }
   get currentText(): string { return this.currentLine; }
   /** Hearing-range multiplier handed to the Stalker: only ever quieter while murmuring. */
-  get noiseFactor(): number { return this.speaking ? DHIKR_TUNING.noiseWhileMurmuring : 1; }
+  /**
+   * What the creatures hear from him right now. The recitation drives this through the
+   * effects table, so the number is read back at runtime and measured rather than assumed;
+   * 0.92 was the old fixed value and it was too small to feel.
+   */
+  private noiseMultiplier: number | null = null;
+
+  /** Set by whoever is driving the recitation. Null falls back to the old murmuring value. */
+  setNoiseMultiplier(value: number | null): void { this.noiseMultiplier = value; }
+
+  get noiseFactor(): number {
+    if (this.noiseMultiplier !== null) return this.noiseMultiplier;
+    return this.speaking ? DHIKR_TUNING.noiseWhileMurmuring : 1;
+  }
 
   /** A state change the survivor reacts to. Called by the game, never by the player. */
   notify(kind: PlayerBark): void {

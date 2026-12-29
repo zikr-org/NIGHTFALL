@@ -28,6 +28,11 @@ export interface DhikrLine {
  * Short on purpose: a scared man repeats a few phrases, he does not recite a page.
  */
 export const DHIKR_CYCLE: DhikrLine[] = [
+  // Quran is NOT in this list and must never come back into it. These lines are spoken by the
+  // generated voice, and a synthesised recitation of Quran is not something this game ships:
+  // the surahs are real recordings under CC0 in public/audio/dhikr, played by DhikrRecitation.
+  // What is left here is dhikr - the phrases a person repeats - which a synthesised voice may
+  // say. If a verse is ever wanted in this cycle it arrives as a recording or it does not happen.
   {
     id: "dhikr-istiaadha",
     arabic: "أعوذ بالله من الشيطان الرجيم",
@@ -36,32 +41,11 @@ export const DHIKR_CYCLE: DhikrLine[] = [
     source: "استعاذة"
   },
   {
-    id: "dhikr-basmala",
-    arabic: "بسم الله الرحمن الرحيم",
-    latin: "bismillah ir-rahman ir-rahim",
-    kind: "quran",
-    source: "الفاتحة ١"
-  },
-  {
-    id: "dhikr-ikhlas",
-    arabic: "قل هو الله أحد، الله الصمد، لم يلد ولم يولد، ولم يكن له كفوا أحد",
-    latin: "qul huwa Allahu ahad, Allahu s-samad, lam yalid wa lam yulad, wa lam yakun lahu kufuwan ahad",
-    kind: "quran",
-    source: "سورة الإخلاص"
-  },
-  {
     id: "dhikr-tahlil",
     arabic: "لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير",
     latin: "la ilaha illa Allah wahdahu la sharika lah, lahu l-mulku wa lahu l-hamd, wa huwa 'ala kulli shay'in qadir",
     kind: "dhikr",
     source: "تهليل"
-  },
-  {
-    id: "dhikr-hasbi",
-    arabic: "حسبي الله لا إله إلا هو عليه توكلت وهو رب العرش العظيم",
-    latin: "hasbiya Allahu la ilaha illa huwa, 'alayhi tawakkaltu wa huwa rabbu l-'arshi l-'azim",
-    kind: "quran",
-    source: "التوبة ١٢٩"
   },
   {
     id: "dhikr-istighfar",

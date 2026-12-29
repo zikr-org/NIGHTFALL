@@ -12,6 +12,7 @@ import { SecurityPuzzleSystem } from "./systems/SecurityPuzzleSystem";
 import { StalkerAISystem, type StalkerState } from "./systems/StalkerAISystem";
 import { raycastBoxes } from "./systems/Collision";
 import { DhikrSystem } from "./systems/DhikrSystem";
+import { DhikrController } from "./systems/DhikrController";
 import { ThirdPersonCamera } from "./systems/ThirdPersonCamera";
 import { DefenseSystem } from "./systems/DefenseSystem";
 import { CheckpointSystem } from "./systems/CheckpointSystem";
@@ -40,7 +41,7 @@ import { installHospitalArchitecture } from "./architecture/HospitalArchitecture
 import { lightHospital } from "./HospitalLighting";
 import { CinematicRender } from "./RenderQuality";
 import { TouchControls } from "./systems/TouchControls";
-import { MonsterDirector } from "./systems/MonsterDirector";
+import { MonsterDirector, type MonsterStatus } from "./systems/MonsterDirector";
 import { CreatureLines } from "./systems/CreatureLines";
 import { MonsterModelSystem, type MonsterMotion } from "./systems/MonsterModelSystem";
 import { MONSTER_BY_ID, STALKER } from "./systems/MonsterRoster";
@@ -308,6 +309,79 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     // her own getter rather than keeping a second opinion about whether she is there.
     fearMultiplier: () => companion.fearMultiplier
   });
+  /**
+   * THE DHIKR, WIRED. DhikrRecitation decides from the world and DhikrController owns the audio,
+   * the subtitle and the three effects. Nothing below reads a button: he recites because of where
+   * he is and what is near him, and any movement ends it.
+   *
+   * The three effects are the three the parent signed off: quieter, harder to notice, breathing
+   * slower. The torch wander is deliberately absent - it is a change to how the torch feels for
+   * every player and gets its own measurement and its own cut.
+   */
+  // The recitation uses the same subtitle the dhikr murmur uses: one line on screen at a time,
+  // the existing element, no new HUD.
+  const dhikrSubtitle = document.querySelector<HTMLElement>("#voice-text");
+  const dhikrSubtitleLine = document.querySelector<HTMLElement>("#voice-line");
+  let sinceScare: number | null = null;
+  let sinceAnyEvent = 0;
+  let previousNearestDistance: number | null = null;
+  // The stalker's state is read inside the frame, so the world closure above needs a holder
+  // that is declared before it and written every frame.
+  let stalkerStateForDhikr: StalkerState = "dormant";
+  const dhikrController = new DhikrController({
+    world: () => {
+      const playerPosition = player.getPosition();
+      const forward = camera.forward;
+      let nearest: MonsterStatus | null = null;
+      for (const status of monsters.status) {
+        if (!status.modelLoaded) continue;
+        if (!nearest || status.distance < nearest.distance) nearest = status;
+      }
+      let visible = false;
+      if (nearest) {
+        const entity = monsters.entityFor(nearest.id);
+        if (entity) {
+          const position = entity.getPosition();
+          const dx = position.x - playerPosition.x;
+          const dz = position.z - playerPosition.z;
+          const length = Math.hypot(dx, dz) || 1;
+          // In front of him and close. There is no line-of-sight test in this layer, so a
+          // creature behind a wall inside 14 m still counts as seen - which makes him recite
+          // less often, never more. The error is in the safe direction.
+          visible = nearest.distance <= 14 && (forward.x * dx + forward.z * dz) / length > 0.55;
+        }
+      }
+      const moving = controller.isMoving || controller.isRunning;
+      return {
+        still: !moving,
+        dark: !flashlight.isOn || flashlight.batteryPercent <= 15 || health.currentHealth <= 35,
+        health: health.currentHealth / 100,
+        input: moving || controller.sprintAmount > 0.05,
+        nearestCreatureDistance: nearest ? nearest.distance : null,
+        nearestCreatureVisible: visible,
+        nearestCreatureAlerted: nearest
+          ? nearest.state === "notice" || nearest.state === "hunt" || nearest.state === "scare"
+          : false,
+        inChase: stalkerStateForDhikr === "chase",
+        inAttack: nearest ? nearest.state === "scare" : false,
+        linePlaying: dhikr.isSpeaking,
+        sinceScare,
+        sinceAnyEvent
+      };
+    },
+    applyEffects: (values) => {
+      monsters.noticeScale = values.noticeScale;
+      dhikr.setNoiseMultiplier(values.noise);
+      atmosphere.breathRateScale = values.breathRate;
+    },
+    startClip: (clip) => audio.playRecitation(`/audio/dhikr/${clip.id}.ogg`),
+    stopClip: (fadeSeconds) => audio.stopRecitation(fadeSeconds),
+    showText: (line) => {
+      if (dhikrSubtitle) dhikrSubtitle.textContent = line ? line.text : "";
+      if (dhikrSubtitleLine) dhikrSubtitleLine.hidden = !line;
+    }
+  });
+
   let voiceStarted = false;
   let previousStalkerVoiceState: StalkerState = "dormant";
   let lastProximity = -1;
@@ -1340,6 +1414,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     health.update(dt);
     const playerHidden = hiding?.isHidden ?? false;
     const stalkerState = stalkerAI.currentState;
+    stalkerStateForDhikr = stalkerState;
     const stalkerDistance = player.getPosition().distance(level.stalker.getPosition());
 
     // His voice is not an input: it starts once audio is live and then follows his state.
@@ -1363,8 +1438,21 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       health: health.currentHealth,
       canAct: !health.isDead && !objectives.isComplete
     });
-    if (previousStalkerState === "chase" && stalkerState !== "chase") dhikr.notify("safe");
+    if (previousStalkerState === "chase" && stalkerState !== "chase") {
+      dhikr.notify("safe");
+      sinceScare = 0;
+    }
     previousStalkerState = stalkerState;
+    // Time since the last scare, and since anything at all happened. A creature crossing the
+    // room, a state change or a cue all count as something happening.
+    if (sinceScare !== null) sinceScare += dt;
+    sinceAnyEvent += dt;
+    if (previousNearestDistance !== null && dhikrController.nearestDistance !== null
+      && Math.abs(dhikrController.nearestDistance - previousNearestDistance) > 0.5) {
+      sinceAnyEvent = 0;
+    }
+    previousNearestDistance = dhikrController.nearestDistance;
+    dhikrController.update(dt);
 
     // The held breath drains while it is held and refills while it is not. Once it is empty the
     // hold stops doing anything until he lets go and takes it back.

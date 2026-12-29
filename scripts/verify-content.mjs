@@ -294,7 +294,21 @@ assert.ok(!html.includes('id="dhikr-action"'), "The dhikr hold button must stay 
 assert.match(dhikr, /fear >= DHIKR_TUNING\.calmThreshold/, "Muttering must be driven by the fear state.");
 assert.match(dhikr, /calmPerSecond/, "Muttering must calm the survivor down.");
 assert.match(dhikr, /scareSilenceRemaining/, "The voice must stop for a scare instead of playing under it.");
-assert.ok(dhikrLines.includes("DHIKR_CYCLE") && (dhikrLines.match(/id: "dhikr-/g) ?? []).length >= 5, "The dhikr cycle is missing or too short.");
+// The cycle is spoken by the generated voice, so it may only hold dhikr and ordinary speech:
+// a synthesised recitation of Quran is not something this game ships. The surahs are CC0
+// recordings in public/audio/dhikr, played by DhikrRecitation with their own references. This
+// assertion is deliberately two-sided - the cycle has to be long enough to be a cycle AND free
+// of any entry of kind "quran" - because the old one-sided length check would have passed a
+// build that quietly put a verse back in the synthesised voice.
+{
+  const start = dhikrLines.indexOf("export const DHIKR_CYCLE");
+  const end = start >= 0 ? dhikrLines.indexOf("];", start) : -1;
+  const cycle = start >= 0 && end > start ? dhikrLines.slice(start, end) : "";
+  const spoken = (cycle.match(/kind: "dhikr"/g) ?? []).length + (cycle.match(/kind: "speech"/g) ?? []).length;
+  assert.ok(cycle.length > 0, "The dhikr cycle is missing.");
+  assert.ok(spoken >= 3, "The dhikr cycle is too short: it needs at least three dhikr lines.");
+  assert.ok(!/kind: "quran"/.test(cycle), "The dhikr cycle must contain no Quran: a synthesised recitation is not shippable. A surah arrives as a CC0 recording played by DhikrRecitation, or it does not arrive.");
+}
 // The spoken layer is a generated performance, not the browser's robot voice.
 assert.ok(!soundscape.includes("speechSynthesis"), "The placeholder browser voice must be gone from the sound system.");
 assert.ok(!voicePlayer.includes("speechSynthesis"), "The placeholder browser voice must be gone from the voice player.");

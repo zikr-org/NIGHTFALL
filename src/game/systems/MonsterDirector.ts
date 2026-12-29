@@ -724,14 +724,28 @@ export class MonsterDirector {
   /** The player's speed across the floor this frame, from the director's own position delta. */
   private playerSpeed = 0;
 
+  /**
+   * Multiplier on the HEARING paths only, 0..1. The dhikr sets this while he is reciting: a man
+   * praying is quiet, and quiet is what the dark hunts.
+   *
+   * The sight paths are deliberately NOT scaled - not the notice radius, not the cone, not
+   * floorSight. If a creature can see him it sees him, reciting or not: a creature looking
+   * straight at a man standing in a torch beam and failing to notice him is a hole in the world,
+   * not protection. What recitation buys is that the corridor stops hearing his voice, which is
+   * the thing he actually asked for. Do not "fix" the missing multipliers below by adding them.
+   */
+  public noticeScale = 1;
+
   /** Does this creature notice the player right now, by sight inside its cone, or by being near? */
   private noticed(entry: MonsterRuntime, playerPosition: pc.Vec3, distance: number, canSee: boolean): boolean {
     const behavior = entry.definition.behavior;
     // A floor reader hears footsteps and nothing else: no cone, no line of sight, and a player who
     // stops moving disappears from it. This is the crawler, and it is the only defence against it.
+    const earRadius = behavior.noticeRadius * this.noticeScale;
     if (entry.definition.senses === "floor") {
-      // Footsteps first, and long: this is how she finds a player across the laundry.
-      if (distance <= behavior.noticeRadius && this.playerSpeed > MonsterDirector.FOOTFALL_SPEED) return true;
+      // Footsteps first, and long: this is how she finds a player across the laundry. This is a
+      // hearing path, so the dhikr's scale applies to it; the sight below does not.
+      if (distance <= earRadius && this.playerSpeed > MonsterDirector.FOOTFALL_SPEED) return true;
       // And then a short, conditional sight, because the floor is not her only sense. As a floor
       // reader alone she could not notice a player standing still with a torch on, four metres away
       // and in plain view - which made standing still a universal defence and the creature scenery.
@@ -739,9 +753,11 @@ export class MonsterDirector {
       // still in the light is not. Measured at 2.5 m: lit, noticed and reached; dark, invisible.
       return this.floorSight(entry.definition, distance, canSee);
     }
-    if (distance <= MonsterDirector.NEARBY_NOTICE) return true;
+    // The near-field gate is proximity, not sight, and it scales with the rest of the hearing.
+    if (distance <= MonsterDirector.NEARBY_NOTICE * this.noticeScale) return true;
+    // The sight radius itself is untouched: a reciting player is exactly as visible as any other.
     if (distance > behavior.noticeRadius) return false;
-    if (!canSee) return behavior.noticeCone >= 180; // ears only
+    if (!canSee) return behavior.noticeCone >= 180 && distance <= earRadius; // ears only
     return this.withinCone(entry, playerPosition, behavior.noticeCone);
   }
 

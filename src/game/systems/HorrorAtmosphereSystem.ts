@@ -40,6 +40,8 @@ export class HorrorAtmosphereSystem {
   private flickerPhase = 0;
   private nextAmbientFlicker = 9;
   private breathPhase = 0;
+  /** Multiplier on the breathing rate. The dhikr slows it: a man reciting breathes out. */
+  public breathRateScale = 1;
   private lastOpacity = 0;
 
   constructor(private readonly flickerLight: pc.Entity) {
@@ -100,7 +102,7 @@ export class HorrorAtmosphereSystem {
       // A slow pulse tied to the breathing rate: the frame closes in and eases with each
       // breath. Reduced Motion keeps the amount but drops the movement.
       if (!this.reducedMotion) {
-        this.breathPhase += dt * (1.6 + pressure * 2.4);
+        this.breathPhase += dt * (1.6 + pressure * 2.4) * this.breathRateScale;
         extra += pressure * 0.09 * (0.5 + 0.5 * Math.sin(this.breathPhase * Math.PI * 2));
       }
       if (breath.exhausted) extra = Math.max(extra, 0.3 * damp);
