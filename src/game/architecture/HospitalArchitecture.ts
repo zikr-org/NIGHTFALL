@@ -2143,10 +2143,48 @@ function buildCorridorFloor(
   const cols = Math.max(2, Math.round((halfWidth * 2) / step));
   const rows = Math.max(2, Math.round((end * 2) / step));
   const positions: number[] = [];
+  const colors: number[] = [];
   const normals: number[] = [];
   const tangents: number[] = [];
   const uvs: number[] = [];
   const indices: number[] = [];
+  // Wear on the corridor floor, written into a vertex colour where the positions are being built.
+  // The look pass cannot do this: the mesh is this one, built here, and reading its positions back
+  // later is a signature fight. One term on a colour stream that already has somewhere to live, so
+  // the floor gains dirt and a walk line for no draw call and no texture. The bank is the dirt the
+  // mop does not reach, tight against the skirting, and it is the term that matters: it is what
+  // stops the wall-floor junction being a straight line. The band is the shallow darker track down
+  // the middle, wide enough that there is no edge to point at. The scuff keeps both off a stripe.
+  const hash = (ix: number, iz: number): number => {
+    const value = Math.sin(ix * 127.1 + iz * 311.7) * 43758.5453;
+    return value - Math.floor(value);
+  };
+  const scuff = (x: number, z: number): number => {
+    const sx = x / 1.5;
+    const sz = z / 1.5;
+    const ix = Math.floor(sx);
+    const iz = Math.floor(sz);
+    const fx = sx - ix;
+    const fz = sz - iz;
+    const ux = fx * fx * (3 - 2 * fx);
+    const uz = fz * fz * (3 - 2 * fz);
+    const a = hash(ix, iz);
+    const b = hash(ix + 1, iz);
+    const c = hash(ix, iz + 1);
+    const d = hash(ix + 1, iz + 1);
+    return (a * (1 - ux) + b * ux) * (1 - uz) + (c * (1 - ux) + d * ux) * uz;
+  };
+  // Probe switch, kept in the function on purpose: true swaps the shade for 4 m bands of 6.0 and
+  // 0.2, which is how you prove the colour stream renders before trusting a value that is meant to
+  // be subtle. Brightening, never darkening - a darkening probe on a dark floor proves nothing.
+  const PROBE_WEAR = false;
+  const shadeAt = (x: number, z: number): number => {
+    if (PROBE_WEAR) return Math.floor(z / 4) % 2 === 0 ? 6.0 : 0.2;
+    const toWall = halfWidth - Math.abs(x);
+    const bank = Math.exp(-(toWall * toWall) / (0.40 * 0.40));
+    const band = Math.exp(-(x * x) / 2.2);
+    return Math.max(0.55, Math.min(1.05, (1 - 0.40 * bank) * (1 - 0.045 * band) * (0.95 + 0.10 * scuff(x, z))));
+  };
   for (let row = 0; row <= rows; row += 1) {
     const z = -end + (end * 2 * row) / rows;
     for (let col = 0; col <= cols; col += 1) {
@@ -2158,6 +2196,8 @@ function buildCorridorFloor(
       // exactly the speckle this slab had.
       tangents.push(1, 0, 0, 1);
       uvs.push(x / CORRIDOR_UV_METRES, z / CORRIDOR_UV_METRES);
+      const sheet = shadeAt(x, z);
+      colors.push(sheet, sheet, sheet, 1);
     }
   }
   for (let row = 0; row < rows; row += 1) {
@@ -2190,6 +2230,8 @@ function buildCorridorFloor(
       normals.push(nx, ny, nz);
       tangents.push(1, 0, 0, 1);
       uvs.push(px / CORRIDOR_UV_METRES, pz / CORRIDOR_UV_METRES);
+      const weld = shadeAt(px, pz);
+      colors.push(weld, weld, weld, 1);
     }
     // Both windings: a groove face is a sliver a few millimetres wide, and which way it faces is a
     // coin toss that decides whether the weld exists at all. Two triangles of overdraw is cheaper
@@ -2220,8 +2262,11 @@ function buildCorridorFloor(
   mesh.setPositions(positions);
   mesh.setNormals(normals);
   mesh.setUvs(0, uvs);
+  mesh.setColors(colors);
   mesh.setIndices(indices);
   mesh.update(pc.PRIMITIVE_TRIANGLES);
+  material.diffuseVertexColor = true;
+  material.update();
   const entity = new pc.Entity("Floor_Corridor");
   entity.setLocalPosition(0, top, 0);
   entity.addComponent("render", { meshInstances: [new pc.MeshInstance(mesh, material)] });
