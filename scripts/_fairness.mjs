@@ -88,12 +88,21 @@ try {
           }
           return true;
         };
+        // Inside the room it owns, when it owns one: a player six metres away through a doorway is
+        // outside the creature's territory, and a creature that stops at its own threshold is being
+        // correct - that reading would be of the leash, not of the approach. And in front of it:
+        // a case placed behind a 140-degree cone measures its back.
+        const box = def?.territory;
         let best = null;
         while (queue.length) {
           const [x, z] = queue.pop();
           const d = Math.hypot(x - h.x, z - h.z);
-          if (d >= dist - 2 && d <= dist + 2 && !blocked(x, z) && sees(x, z)) {
-            if (!best || Math.abs(d - dist) < Math.abs(best.d - dist)) best = { x: +x.toFixed(2), z: +z.toFixed(2), d: +d.toFixed(2) };
+          const inside = !box || (x >= box.minX && x <= box.maxX && z >= box.minZ && z <= box.maxZ);
+          if (inside && d >= Math.max(1.6, dist - 2.5) && d <= dist + 2.5 && !blocked(x, z) && sees(x, z)) {
+            const fwd = host.forward;
+            const facing = (fwd.x * (x - h.x) + fwd.z * (z - h.z)) / (d || 1);
+            const score = Math.abs(d - dist) + (facing < 0.2 ? 10 : 0);
+            if (!best || score < best.score) best = { x: +x.toFixed(2), z: +z.toFixed(2), d: +d.toFixed(2), score, facing: +facing.toFixed(2) };
           }
           for (const [dx, dz] of [[step, 0], [-step, 0], [0, step], [0, -step]]) {
             const nx = +(x + dx).toFixed(2), nz = +(z + dz).toFixed(2);
