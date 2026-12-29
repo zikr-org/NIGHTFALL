@@ -99,7 +99,7 @@ export const ROOM_LIGHTS: Record<RoomId, RoomLight> = {
  * is treated as the corridor, which is the safest wrong answer: it is the lit room, so a new fitting
  * that nobody classified glows rather than disappearing into a dark room.
  */
-export function roomForName(name: string): RoomId {
+export function roomForNameOrNull(name: string): RoomId | null {
   const key = name.toLowerCase();
   if (key.includes("ward")) return "ward";
   if (key.includes("undercroft")) return "undercroft";
@@ -111,11 +111,13 @@ export function roomForName(name: string): RoomId {
   if (key.includes("lowerstore")) return "lowerstore";
   if (key.includes("linen") || key.includes("store")) return "linen";
   if (key.includes("garage")) return "garage";
-  // Explicit rather than inherited: the service passage is its own room, because it is a stair and a
-  // stair needs its own fitting value. Saying so here is what lets scripts/room-table-check.mjs fail
-  // the build for the next room name nobody classified.
   if (key.includes("service")) return "service";
-  return "corridor";
+  if (key.includes("ceilinglight") || key.includes("corridor") || key.includes("practical")) return "corridor";
+  return null;
+}
+
+export function roomForName(name: string): RoomId {
+  return roomForNameOrNull(name) ?? "corridor";
 }
 
 /** What a fitting called `name` should be set to. */

@@ -1,4 +1,5 @@
 import * as pc from "playcanvas";
+import { roomForNameOrNull } from "./systems/RoomLighting";
 
 /**
  * The cinematic render pass.
@@ -72,17 +73,27 @@ const TIERS: Record<RenderTier, TierSettings> = {
   low: { ssao: true, ssaoSamples: 8, bloom: true, fringing: false, renderScale: 0.8, shadowAtlas: 512, shadowCasters: 1, ssaoRadius: 2, ssaoScale: 0.7 }
 };
 
-/** Every practical that could be worth a shadow map, wherever the player stands. */
-const SHADOW_CASTERS = [
-  "CeilingLight_0",
-  "CeilingLight_-9",
-  "CeilingLight_9",
-  "WardLight_Left",
-  "WardLight_Right",
-  "Undercroft_Light_One",
-  "Undercroft_Light_Two",
-  "Generator_Room_Light"
-];
+/**
+ * One rule for "is this entity one of the building's fittings", used by both the shadow caster
+ * list and the floor-bounce pass.
+ *
+ * It used to be two hand-maintained arrays of room names, and both had drifted the same way: the
+ * bounce pass matched seven prefixes, so four rooms whose fittings are named after the room rather
+ * than after the ceiling (ServicePassage_WellLight, Garage_CornerLight, LinenStore_DoorLight,
+ * LowerStore_Lamp/BedLamp/DoorLight) got no bounce at all; the caster list was eight literal names,
+ * so laundry, records, control, the vestibule and the lower store could not cast a shadow at any
+ * tier, which is a room made of pasted-on boxes no matter what the grade does.
+ *
+ * A fitting is now anything whose name names a room, which is the same classifier that decides how
+ * bright it should be - so adding a room is one row in ROOM_LIGHTS and nothing here. The two
+ * exclusions are the lights this class adds itself: the camera fill (a point light that rides the
+ * player, and would otherwise qualify by falling through the corridor default) and the bounce spots
+ * (named after the fitting they belong to, so they would inherit its room).
+ */
+function isRoomFitting(name: string): boolean {
+  if (name === "Camera_Fill" || name.endsWith("_bounce")) return false;
+  return roomForNameOrNull(name) !== null;
+}
 
 /** Practicals that read as warm sodium rather than cold fluorescent. */
 const WARM_LIGHTS = ["Undercroft_Light_One", "Undercroft_Light_Two", "Generator_Room_Light"];
@@ -311,7 +322,7 @@ export class CinematicRender {
       const entity = node as pc.Entity & { light?: pc.LightComponent };
       const light = entity.light;
       if (!light || light.type !== "point") return;
-      if (!/^(CeilingLight_|WardLight_|Undercroft_Light_|Generator_Room_Light|Laundry_Light_|Records_Light_|Control_Light_)/.test(entity.name)) return;
+      if (!isRoomFitting(entity.name)) return;
       const position = entity.getPosition();
       const up = new pc.Entity(`${entity.name}_bounce`);
       up.addComponent("light", {
@@ -451,7 +462,7 @@ export class CinematicRender {
       // Spots as well as points: the player's torch is a spot, and a torch that cannot cast a
       // shadow is a torch whose light passes through walls.
       if (light.type !== "point" && light.type !== "spot") return;
-      if (!SHADOW_CASTERS.includes(entity.name) && !light.castShadows) return;
+      if (!isRoomFitting(entity.name) && !light.castShadows) return;
       this.casterLights.push({ entity, light });
     });
   }
