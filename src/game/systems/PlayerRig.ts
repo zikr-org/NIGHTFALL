@@ -217,6 +217,42 @@ export function createPlayerBody(
             material.specular = new pc.Color(0.4, 0.4, 0.4);
             material.update();
           }
+          // MAKEHUMAN EXPORTS EVERY MATERIAL AS BLEND AND DOUBLE-SIDED.
+          //
+          // That is wrong for a body made of opaque cloth and skin, and it is not cosmetic: a
+          // garment drawn in the transparent pass has no depth write, so the skin behind it can win
+          // the sort and show through. Measured on survivor_final as a pale patch across the upper
+          // back with the shoulders reading as bare skin. Opaque parts are opaque; the shorts carry
+          // real alpha (their map averages 127 of 255), and an alpha cutout cannot sort wrong the
+          // way a blend can, so that one is a cutout rather than a blend.
+          //
+          // This is keyed on the material name because it is the MakeHuman naming that carries the
+          // information; any MPFB export we load again gets the same treatment.
+          const materialName = material.name.toLowerCase();
+          if (materialName.includes("short")) {
+            material.blendType = pc.BLEND_NONE;
+            // PlayCanvas 2.x takes the alpha-test threshold as a number; 0 disables the test.
+            material.alphaTest = 0.5;
+            material.depthWrite = true;
+          } else {
+            material.blendType = pc.BLEND_NONE;
+            material.alphaTest = 0;
+            material.opacity = 1;
+            material.depthWrite = true;
+          }
+          // THE JACKET IS CHARCOAL AND THE CORRIDOR IS AT 0.48.
+          //
+          // male_casualsuit05's diffuse map averages 30/255 across the whole sheet, so at the
+          // corridor's fitting it renders as a void and the only thing that reads on the body is
+          // skin at 199/156/130 - which is why he looked bare-shouldered. A diffuse tint cannot fix
+          // that: diffuse multiplies the map, so every tint makes a 30 darker rather than lighter.
+          // A small emissive lift is the lever that works with no light and no new texture, the same
+          // trick the corridor's architrave band already uses.
+          if (materialName.includes("casualsuit")) {
+            material.emissive = new pc.Color(0.16, 0.14, 0.09);
+            material.emissiveIntensity = 1;
+          }
+          material.update();
           modelMaterials.push(material);
         }
       }
