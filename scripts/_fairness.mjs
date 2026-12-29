@@ -53,6 +53,30 @@ try {
   });
   const ids = ONLY ?? await page.evaluate(() => window.__nightfall.monsters.models.definitions.map((d) => d.id));
   const out = {};
+  // The table carries its own ruler. Every number below is in seconds of game time, and the player's
+  // walk speed is what those seconds are measured against: when the survivor lane changes it, a table
+  // that does not say which scale it was taken on cannot be compared with the last one.
+  //
+  // The game does not expose the tuning constant to the harness, so this measures it - one game second
+  // of the same KeyW input the cases use, from rest. If the measurement fails the header says so in
+  // words rather than printing null, because a null in a fairness table reads as a measurement of zero.
+  const huntSpeed = await page.evaluate(() => {
+    const nf = window.__nightfall;
+    return Object.fromEntries(nf.monsters.models.definitions.map((d) => [d.id, d.gait?.huntSpeed ?? null]));
+  });
+  await page.keyboard.down("KeyW");
+  const walked = await page.evaluate(() => {
+    const nf = window.__nightfall;
+    const from = nf.player.getPosition().clone();
+    nf.step(1 / 60, 60);
+    return { metres: from.distance(nf.player.getPosition()) };
+  });
+  await page.keyboard.up("KeyW");
+  out.__scale = {
+    walkSpeed: walked.metres > 0.05 ? +walked.metres.toFixed(3) : `not measurable: the player moved ${walked.metres.toFixed(3)} m in one game second of KeyW`,
+    walkSpeedSource: "measured: one game second of KeyW from rest, so it includes the acceleration ramp and is the speed the player crosses a room at, not the tuning constant",
+    huntSpeed
+  };
   for (const id of ids) {
     for (const mode of ["standing", "backing", "unaware"]) {
       if (mode === "backing") await page.keyboard.down("KeyS");
