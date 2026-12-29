@@ -64,10 +64,16 @@ for (const f of files) {
   let actual = null;
   try { actual = git("rev-parse", `HEAD:${f.path}`); } catch { actual = null; }
   const short = actual ? actual.slice(0, f.expect ? f.expect.length : 8) : "(absent)";
+  // A pre-image of all zeros is git's way of saying "this file is created by the patch". It is a
+  // claim about HEAD, just as an ordinary blob SHA is: the file must NOT be there. Reading it as a
+  // SHA that cannot match would refuse every patch that adds a file, which is how this bug was
+  // found (the neck re-cut adds scripts/neck-restore.mjs).
+  const creates = Boolean(f.expect && /^0+$/.test(f.expect));
   // No SHA in the patch means the lane sent a plain diff; that is not a claim about a new file,
   // it is silence, so it is reported and left to git apply --check rather than failed here.
-  const ok = f.expect ? Boolean(actual && actual.startsWith(f.expect)) : true;
-  console.log(`[apply] ${ok ? "ok  " : "MISMATCH"} ${f.path}  patch expects ${f.expect ?? "(new file)"}  HEAD has ${short}`);
+  const ok = creates ? actual === null : f.expect ? Boolean(actual && actual.startsWith(f.expect)) : true;
+  const want = creates ? "(creates it, absent at HEAD)" : f.expect ?? "(no SHA in patch)";
+  console.log(`[apply] ${ok ? "ok  " : "MISMATCH"} ${f.path}  patch expects ${want}  HEAD has ${short}`);
   if (!ok) mismatch += 1;
 }
 
