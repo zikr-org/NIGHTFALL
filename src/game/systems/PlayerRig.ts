@@ -267,7 +267,27 @@ export function createPlayerBody(
           // A small emissive lift is the lever that works with no light and no new texture, the same
           // trick the corridor's architrave band already uses.
           if (materialName.includes("casualsuit")) {
-            material.emissive = new pc.Color(0.16, 0.14, 0.09);
+            // THE SLEEVES SIT UNDER THE JACKET BODY, because from behind at play size they do not
+            // exist. At 75 px tall the arm and the torso are one continuous tan mass and he reads
+            // as a sack with a head; a rim light edges him against the room but cannot separate two
+            // surfaces that face the same way under the same light, and SSAO is tuned at a 2 m
+            // radius for corners, so a 10 cm arm-to-torso gap is below it. The split is therefore a
+            // value: the sleeve material the garment is split into (male_casualsuit05_sleeve) sits
+            // at 0.60 of the body in LINEAR light, which is a 20-22% drop once the frame is encoded
+            // to sRGB - 60/255 on the torso down to about 47, a 13 level break, which survives the
+            // grade's 1.16 contrast at the four pixels an arm is wide at that size. 0.78 linear
+            // would have been the same number applied in the wrong space: it is only an 11% drop
+            // on screen, and would have been invisible and reported as a failed fix.
+            //
+            // It is applied to the emissive as well as the albedo, and the emissive is the half
+            // that matters: this jacket is mostly self-lit because its map averages 30/255, so
+            // scaling albedo alone would barely move the picture. The blue is lifted relative to
+            // the body so the sleeve also reads slightly cooler, which is what separates cloth
+            // from cloth when the light cannot.
+            const sleeve = materialName.includes("_sleeve");
+            material.emissive = sleeve
+              ? new pc.Color(0.092, 0.084, 0.062)
+              : new pc.Color(0.16, 0.14, 0.09);
             material.emissiveIntensity = 1;
           }
           material.update();
