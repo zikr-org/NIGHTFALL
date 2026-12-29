@@ -1362,3 +1362,14 @@ assume the node. A setter on a parented node takes the parent's space - convert 
 inverted world transform, and read the world position back afterwards. And a readback that confirms
 the aim cannot confirm the target: `angle off target 0` says the camera points at the point you
 named, not that the point you named is the thing you meant to photograph.
+
+**Two lines that would have saved tonight four frames and one wrong sentence.**
+
+A readback that agrees with the number you just wrote is not evidence of anything except that the
+setter stored what you gave it: print the world position you read back beside the value you wrote,
+on every probe frame, and let the pair disagree where it will.
+
+`player.setPosition()` takes the entity origin, and on this rig the origin is at the hips (0.90),
+not the feet and not the eye, so a probe that copies a creature's `y` into the player's `y` places
+the body about a metre out, in the same direction every time, and the error survives every check
+that only compares written against written.
