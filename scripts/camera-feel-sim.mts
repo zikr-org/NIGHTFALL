@@ -173,20 +173,35 @@ run(1.2, (t) => {
 console.log(`\nturn to face right from standing: 90 deg in ${turnSeconds === null ? "never" : turnSeconds.toFixed(2) + " s"} at ${MOVE_TUNING.turnRateWalk} rad/s`);
 input.strafe = 0;
 
-// --- analog stick: thumb travel to speed, and that the shape survives a walk-speed change
+// --- analog stick: the design is a share of the walk speed, so that is what is asserted.
+// A number pinned in metres per second is a snapshot of one build's walk speed; a share of the
+// pace is the design and it survives every speed change.
+const failures: string[] = [];
+function expect(label: string, actual: number, wanted: number, tolerance: number): void {
+  const ok = Math.abs(actual - wanted) <= tolerance;
+  console.log(`  ${ok ? "ok  " : "FAIL"}  ${label}: ${actual.toFixed(3)} (want ${wanted.toFixed(3)} +/- ${tolerance})`);
+  if (!ok) failures.push(label);
+}
 {
   const R = 58;
   const speedAt = (px: number, walkSpeed: number): number => {
     const tuning = { ...MOVE_TUNING, walkSpeed };
     const st = createMoveState(0);
     let out = 0;
-    for (let i = 0; i < 90; i += 1) out = stepMovement(st, { forward: px / R, strafe: 0, sprint: false }, 1 / 60, 0, tuning).speed;
+    for (let i = 0; i < 120; i += 1) out = stepMovement(st, { forward: px / R, strafe: 0, sprint: false }, 1 / 60, 0, tuning).speed;
     return out;
   };
-  console.log(`\nthumb travel on the ${R} px stick -> walk speed (dead zone ${MOVE_TUNING.deadzone}, curve ${MOVE_TUNING.responseExponent}):`);
-  for (const px of [8, 14, 20, 30, 40, 50, 58]) {
-    console.log(`  ${String(px).padStart(2)} px   ${speedAt(px, MOVE_TUNING.walkSpeed).toFixed(2)} m/s   (at a 1.45 m/s walk: ${speedAt(px, 1.45).toFixed(2)} m/s)`);
-  }
+  const share = (px: number, walkSpeed: number): number => speedAt(px, walkSpeed) / walkSpeed;
+  const DESIGN: Array<[number, number]> = [[14, 0.21], [20, 0.33], [30, 0.52], [40, 0.70], [50, 0.87]];
+  console.log(`\nstick: share of the walk speed at a given thumb travel (radius ${R} px, dead zone ${MOVE_TUNING.deadzone}, curve ${MOVE_TUNING.responseExponent})`);
+  for (const [px, wanted] of DESIGN) expect(`${String(px).padStart(2)} px of travel`, share(px, MOVE_TUNING.walkSpeed), wanted, 0.02);
+  expect("5 px is inside the dead zone", speedAt(5, MOVE_TUNING.walkSpeed), 0, 0.001);
+  expect("full travel reaches the walk", share(R, MOVE_TUNING.walkSpeed), 1, 0.02);
+  const other = 1.45;
+  for (const [px] of DESIGN) expect(`${String(px).padStart(2)} px at a ${other} m/s walk`, share(px, other), share(px, MOVE_TUNING.walkSpeed), 0.01);
+  console.log("\n" + [8, 14, 20, 30, 40, 50, 58].map(px =>
+    `  ${String(px).padStart(2)} px  ${(share(px, MOVE_TUNING.walkSpeed) * 100).toFixed(0).padStart(3)}% of the walk   ` +
+    `(${speedAt(px, MOVE_TUNING.walkSpeed).toFixed(2)} m/s at a ${MOVE_TUNING.walkSpeed} walk, ${speedAt(px, other).toFixed(2)} m/s at ${other})`).join("\n"));
 }
 
 // --- touch look at 873x393
@@ -231,4 +246,11 @@ touch.destroy();
   console.log(`\nmouse: 100 px at ${GAME_CONFIG.cameraSensitivity} rad/px turns the view ${per100.toFixed(1)} deg ` +
     `(a full 1920 px desktop sweep is ${((per100 * 19.2)).toFixed(0)} deg; a full 436 px thumb swipe on the phone is ` +
     `${(0.0095 * 436 * 180 / Math.PI).toFixed(0)} deg)`);
+}
+
+if (failures.length > 0) {
+  console.error(`\n${failures.length} check(s) failed: ${failures.join(", ")}`);
+  process.exitCode = 1;
+} else {
+  console.log("\nall stick checks passed");
 }

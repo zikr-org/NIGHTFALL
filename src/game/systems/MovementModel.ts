@@ -97,12 +97,17 @@ export const MOVE_TUNING: MoveTuning = {
   turnRateSprint: 3.13,
   sprintRampIn: 0.45,
   sprintRampOut: 0.32,
-  // A 58 px thumbstick with a 14% dead zone and a 1.2 curve put the whole walk-to-run band in
-  // the last 8 px: half deflection was 0.63 m/s against a 1.70 m/s walk, and 30 px of travel
-  // moved him at a third of his pace. 0.10 and 0.85 give 0.35 / 0.56 / 0.88 / 1.19 / 1.48 across
-  // 14 / 20 / 30 / 40 / 50 px, measured in scripts/camera-feel-sim.mts. Both numbers shape the
-  // 0..1 magnitude only - the speed is that shape times walkSpeed - so a change to the walk speed
-  // rescales the whole curve instead of breaking it.
+  // Stated in proportions of the walk, never in metres per second, because the walk speed is
+  // somebody else's number and it moves.
+  //
+  // On a 58 px thumbstick, a 14% dead zone and a 1.2 curve gave 37% of the walk at 30 px of
+  // travel and 81% at 50 px, so the whole walk-to-run band lived in the last 8 px. 0.10 and 0.85
+  // give 21% / 33% / 52% / 70% / 87% at 14 / 20 / 30 / 40 / 50 px, and the dead zone ends at
+  // 5.8 px. Measured, and asserted as those proportions, in scripts/camera-feel-sim.mts.
+  //
+  // Both constants shape the 0..1 magnitude only - the speed is that shape times walkSpeed - so a
+  // change to the walk speed rescales the curve instead of breaking it, which the probe checks by
+  // running the same travel at two different walk speeds and comparing the ratios.
   deadzone: 0.10,
   responseExponent: 0.85,
   sprintMinInput: 0.35,
