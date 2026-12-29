@@ -50,7 +50,7 @@ export const GAME_CONFIG = {
    * buys the angle back without moving the camera or changing the framing at rest, where the lift
    * is zero.
    */
-  cameraLookUpAim: 1.2,
+  cameraLookUpAim: 2.2,
   cameraSensitivity: 0.0022,
   /** Orbit angles follow input at this rate; high enough to feel direct, low enough to de-jitter touch drag. */
   cameraLookRate: 30,

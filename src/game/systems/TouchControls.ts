@@ -12,8 +12,16 @@ export interface TouchMoveInput {
 const STICK_RADIUS = 58;
 /** Beyond this fraction of the radius the stick asks for a run. */
 const SPRINT_THRESHOLD = 0.86;
-/** Radians of camera rotation per CSS pixel dragged on the look side. */
-const LOOK_SENSITIVITY = 0.0062;
+/**
+ * Radians of camera rotation per CSS pixel dragged on the look side.
+ *
+ * 0.0095 rad/px is 0.54 degrees per pixel: a thumb dragged the width of the look half of a
+ * landscape phone (436 CSS px at 873x393) turns the view about 237 degrees, and a 100 px drag
+ * turns it 54. At the old 0.0062 the same 100 px was 35 degrees and a full swipe was 155, which
+ * is a thumb running out of screen before the view has come round - measured in
+ * scripts/camera-feel-sim.mts.
+ */
+const LOOK_SENSITIVITY = 0.0095;
 /** Distance from the screen edges where the stick may not be placed. */
 const STICK_EDGE_MARGIN = 8;
 
