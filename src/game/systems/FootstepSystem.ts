@@ -52,8 +52,8 @@ export function surfaceAt(x: number, z: number): FootSurface {
 }
 
 /** Stride length in metres: longer at a run, which is what makes the cadence read as speed. */
-const WALK_STRIDE = 0.74;
-const SPRINT_STRIDE = 1.18;
+const WALK_STRIDE = 0.6475;
+const SPRINT_STRIDE = 1.3615;
 
 export class FootstepSystem {
   private stride = 0;
@@ -92,7 +92,7 @@ export class FootstepSystem {
   update(dt: number, position: { x: number; z: number }, speed: number, sprintAmount: number, silent: boolean): void {
     if (!this.enabled || !this.engine.isReady) return;
     this.lastSurface = surfaceAt(position.x, position.z);
-    if (silent || speed < 0.12) {
+    if (silent || speed < 0.064) {
       this.stride = 0;
       return;
     }

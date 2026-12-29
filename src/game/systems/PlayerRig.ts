@@ -51,7 +51,11 @@ export interface PlayerBody {
   isModelLoaded(): boolean;
   /** Which clip the body is playing, or null when the procedural fallback is driving it. */
   currentMotion(): PlayerMotion | null;
-  update(dt: number, moving: boolean, running: boolean): void;
+  /**
+   * `speed` is the ground speed the controller is actually carrying, in m/s. The body plays its
+   * clip at the rate that speed supports, so the feet plant instead of sliding.
+   */
+  update(dt: number, moving: boolean, running: boolean, speed?: number): void;
   setOpacity(value: number): void;
 }
 
@@ -95,6 +99,29 @@ export function createPlayerBody(
 
   const app = pc.Application.getApplication() as pc.Application | null;
 
+  /**
+   * The ground speed each clip was authored for, in m/s: the distance its feet travel relative to
+   * the hips over one cycle divided by the cycle's duration. Measured off the file by
+   * scripts/clip-stride.py, not guessed:
+   *
+   *   Walk_Loop  1.295 m / 1.333 s = 0.971 m/s
+   *   chase      2.723 m / 0.933 s = 2.918 m/s
+   *
+   * THE CREATURES HAVE ALWAYS DONE THIS and the survivor never did. MonsterDirector:618 plays every
+   * creature's clip at speed / clipSpeedReference, which is exactly this sum, so their feet have
+   * been planted since the first build. The survivor's playback was pinned at 1 while the body ran
+   * at 3.2 m/s over a clip authored for 0.97, which is why his feet have slid from the start and why
+   * he read as flying even when the clip was playing.
+   */
+  const CLIP_GROUND_SPEED: Record<string, number> = {
+    Walk_Loop: 1.295 / 1.3333,
+    chase: 2.723 / 0.9333
+  };
+  /** A swapped-in model that names its clips something this table has never seen. */
+  const FALLBACK_GROUND_SPEED = 1.0;
+
+  let currentClip: string | null = null;
+
   const play = (wanted: PlayerMotion): void => {
     if (!anim) return;
     const chase = resolveClipName(modelClips, "chase").clip;
@@ -104,11 +131,10 @@ export function createPlayerBody(
     if (!name) return;
     if (motion !== wanted) {
       motion = wanted;
+      currentClip = name;
       anim.baseLayer?.play(name);
     }
-    // A run with no run clip is the walk played faster, which is what the eye reads as
-    // urgency. The importer's report says when a clip is a retimed stand-in.
-    anim.speed = wanted === "run" && name !== chase ? 1.45 : 1;
+    if (!currentClip) currentClip = name;
   };
 
   const fitAndGround = (entity: pc.Entity): void => {
@@ -233,7 +259,7 @@ export function createPlayerBody(
     root.enabled = clamped > 0.02;
   }
 
-  function update(dt: number, moving: boolean, running: boolean): void {
+  function update(dt: number, moving: boolean, running: boolean, speed = 0): void {
     elapsed += dt;
 
     if (model) {
@@ -247,8 +273,13 @@ export function createPlayerBody(
       const calm = reducedMotion() ? 0.22 : 1;
       if (anim && !anim.enabled) anim.enabled = true;
       play(!moving ? "idle" : running ? "run" : "move");
-      // Only the reduced-motion path is overridden: at calm 1 the run retime in play() stands.
-      if (anim && calm !== 1) anim.speed = calm;
+      if (anim) {
+        // Stride-matched playback: the clip runs at the rate the ground is going past. A stand is
+        // not travelling anywhere, so it plays at its own rate and is calmed by the factor alone.
+        const authored = (currentClip ? CLIP_GROUND_SPEED[currentClip] : undefined) ?? FALLBACK_GROUND_SPEED;
+        const matched = moving && speed > 0.05 ? speed / authored : 1;
+        anim.speed = Math.max(0.35, Math.min(2.6, matched)) * calm;
+      }
       return;
     }
 

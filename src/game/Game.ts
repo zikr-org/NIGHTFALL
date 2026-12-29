@@ -466,7 +466,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
    * player, and not yet moving. Three and a half seconds is enough to cross the garage floor to
    * the shutter and not enough to do anything else.
    */
-  const FIGHTER_RISE_SECONDS = 3.5;
+  const FIGHTER_RISE_SECONDS = 6.6;
   let fighterRiseRemaining = 0;
   const wakeFighter = (): void => {
     if (fighterAwake) return;
@@ -1461,7 +1461,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       characterRigs.update(dt, controller.isMoving, controller.isRunning);
       // The body decides how the survivor looks: procedural pivots today, an imported
       // model's clips when PLAYER_MODEL_URL is set. The controller above does not change.
-      level.playerBody.update(dt, controller.isMoving, controller.isRunning);
+      level.playerBody.update(dt, controller.isMoving, controller.isRunning, controller.speed);
       companion.update(dt, {
         stalkerState: stalkerAI.currentState,
         stalkerPosition: level.stalker.getPosition(),

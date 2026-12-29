@@ -669,7 +669,7 @@ export class MonsterDirector {
    */
   private static readonly NEARBY_NOTICE = 4.0;
   /** Metres per second of the player's own movement below which a floor reader hears nothing. */
-  private static readonly FOOTFALL_SPEED = 0.35;
+  private static readonly FOOTFALL_SPEED = 0.186;
   /** The player's speed across the floor this frame, from the director's own position delta. */
   private playerSpeed = 0;
 

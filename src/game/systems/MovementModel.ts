@@ -73,18 +73,34 @@ export interface MoveTuning {
 }
 
 export const MOVE_TUNING: MoveTuning = {
-  walkSpeed: 3.2,
+  /**
+   * 1.7 m/s. The whole game was built at 3.2, which is not a walk but the speed the survivor's
+   * CHASE clip is authored for, and it is why his feet have slid since the first build: the legs
+   * cycled at the walk clip's cadence while the floor went past at twice that. Measured off the
+   * clips themselves (scripts/clip-stride.py, foot travel relative to the hips per cycle):
+   * Walk_Loop covers 1.295 m in 1.333 s = 0.97 m/s authored; chase covers 2.723 m in 0.933 s =
+   * 2.92 m/s authored. At 1.7 the walk plays at 1.75x and the run (1.7 x 1.65 = 2.805) plays chase
+   * at 0.96x, so both land within a few per cent of their authored cadence.
+   *
+   * Everything tuned against the old speed was scaled with it, not left behind: the seven
+   * creatures' patrol/hunt/clip-reference speeds, the stalker's chase speed, the footfall hearing
+   * threshold and the fighter's rise window. The radii were left in metres on purpose - see the
+   * audit - so a slower player gets more room from the same notice radius, which is a separate
+   * measured question.
+   */
+  walkSpeed: 1.7,
   sprintMultiplier: 1.65,
   accelTime: 0.22,
   decelTime: 0.18,
-  turnRateWalk: 9,
-  turnRateSprint: 5.9,
+  // Turning radius is v/omega. Halved with the speed, so every arc in the level is the arc it was.
+  turnRateWalk: 4.78,
+  turnRateSprint: 3.13,
   sprintRampIn: 0.45,
   sprintRampOut: 0.32,
   deadzone: 0.14,
   responseExponent: 1.2,
   sprintMinInput: 0.35,
-  facingMinSpeed: 0.25,
+  facingMinSpeed: 0.13,
   staminaDrain: 0.18,
   staminaRegenMoving: 0.34,
   staminaRegenIdle: 0.5,

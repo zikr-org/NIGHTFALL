@@ -19,7 +19,7 @@ export type StalkerAudioEvent = "chase" | "investigate" | "search" | "stunned" |
 /** The body the collision resolver sees, in metres. The player's is 0.4; he is narrower. */
 const STALKER_RADIUS = 0.32;
 /** How fast he commits once he has the player. */
-const CHASE_SPEED = 3.7;
+const CHASE_SPEED = 1.965625;
 /**
  * The strike, and why these numbers.
  *
@@ -342,12 +342,12 @@ export class StalkerAISystem {
   /** Procedural body motion keeps the graybox enemy readable without an external rig. */
   private animateStride(dt: number, speed: number): void {
     if (document.documentElement.dataset.reducedMotion === "true") return;
-    this.animationTime += dt * (speed > 3 ? 9.5 : 4.2);
+    this.animationTime += dt * (speed > 1.6 ? 9.5 : 4.2);
     const position = this.stalker.getPosition().clone();
-    position.y = 0.95 + Math.abs(Math.sin(this.animationTime)) * (speed > 3 ? 0.085 : 0.035);
+    position.y = 0.95 + Math.abs(Math.sin(this.animationTime)) * (speed > 1.6 ? 0.085 : 0.035);
     this.stalker.setPosition(position);
     const angles = this.stalker.getEulerAngles().clone();
-    this.stalker.setEulerAngles(angles.x, angles.y, Math.sin(this.animationTime * 0.5) * (speed > 3 ? 5 : 2));
+    this.stalker.setEulerAngles(angles.x, angles.y, Math.sin(this.animationTime * 0.5) * (speed > 1.6 ? 5 : 2));
   }
 
   private animateStunned(dt: number): void {

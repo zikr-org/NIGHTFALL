@@ -175,17 +175,17 @@ export const STALKER: MonsterDefinition = {
     eyeHeight: 1.8,
     tone: 1.0,
     gait: {
-      patrolSpeed: 1.5,
-      huntSpeed: 3.6,
+      patrolSpeed: 0.796875,
+      huntSpeed: 1.9125,
       idleClip: "Idle",
       moveClip: "Shamble",
       // He shambles when he is walking and creeps when he is coming: the prowl is the hunt clip, so
       // the change of gait is the tell that he has noticed you. Move stays his Shamble.
       huntClip: "Stalker_Prowl_Loop",
       scareClip: "Attack",
-      clipSpeedReference: 1.5,
+      clipSpeedReference: 0.796875,
       footfallInterval: 1.15,
-      turnRate: 2.1, acceleration: 6.0, bodyRoll: 3, bodyPitch: 4, bob: 0.025, bobRate: 1.7, sway: 0.02
+      turnRate: 1.11563, acceleration: 6.0, bodyRoll: 3, bodyPitch: 4, bob: 0.025, bobRate: 1.7, sway: 0.02
     },
     // Unused by the director: StalkerAISystem drives the antagonist. Kept so the
     // definition stays one shape.
@@ -227,8 +227,8 @@ export const MONSTERS: MonsterDefinition[] = [
     eyeHeight: 0.42,
     tone: 1.2,
     gait: {
-      patrolSpeed: 0.9,
-      huntSpeed: 3.1,
+      patrolSpeed: 0.478125,
+      huntSpeed: 1.64688,
       // "Idle" resolved to Idle_Human.rig.001, a man standing still, so a prone creature stood up
       // between bursts. He has no standing pose: his idle is his own crawl loop.
       // He crawls when he is unaware and scuttles when he is coming for you: the change of gait is
@@ -240,10 +240,10 @@ export const MONSTERS: MonsterDefinition[] = [
       moveClip: "Crawler_Crawl_Loop",
       huntClip: "Crawler_Scuttle_Loop",
       scareClip: "Attack",
-      clipSpeedReference: 0.9,
+      clipSpeedReference: 0.478125,
       footfallInterval: 1.5,
       // Low and wrong: it drags, it rocks, and it tips its chest at the floor. Nothing about it walks.
-      turnRate: 3.4, acceleration: 9.0, bodyRoll: 14, bodyPitch: 24, bob: 0.01, bobRate: 2.6, sway: 0.06
+      turnRate: 1.80625, acceleration: 9.0, bodyRoll: 14, bodyPitch: 24, bob: 0.01, bobRate: 2.6, sway: 0.06
     },
     trait: "skitter",
     // It reads the floor rather than the room: walking is loud, standing still is silent, and it
@@ -273,18 +273,18 @@ export const MONSTERS: MonsterDefinition[] = [
     eyeHeight: 2.1,
     tone: 1.35,
     gait: {
-      patrolSpeed: 0.8,
-      huntSpeed: 1.9,
+      patrolSpeed: 0.425,
+      huntSpeed: 1.00937,
       idleClip: "Idle",
       // Her own walk, not the inherited Shamble: she patrols the north corridor now, and a route
       // walked on a clip that was never meant for it is a figure skating down a ward.
       moveClip: "Presence_Walk_Loop",
       huntClip: "Presence_Glide_Loop",
       scareClip: "Attack",
-      clipSpeedReference: 0.8,
+      clipSpeedReference: 0.425,
       footfallInterval: 2.6,
       // It does not walk at all: no bob, no sway, and it turns as if it were being aimed.
-      turnRate: 1.1, acceleration: 2.2, bodyRoll: 0, bodyPitch: 2, bob: 0, bobRate: 0.4, sway: 0
+      turnRate: 0.584375, acceleration: 2.2, bodyRoll: 0, bodyPitch: 2, bob: 0, bobRate: 0.4, sway: 0
     },
     trait: "gaze",
     behavior: { awakenRadius: 14, noticeRadius: 11, noticeCone: 180, huntRadius: 8, scareRadius: 1.8, resetRadius: 9 },
@@ -308,16 +308,16 @@ export const MONSTERS: MonsterDefinition[] = [
     eyeHeight: 1.65,
     tone: 1.05,
     gait: {
-      patrolSpeed: 0.85,
-      huntSpeed: 2.6,
+      patrolSpeed: 0.451562,
+      huntSpeed: 1.38125,
       idleClip: "Idle",
       // She shuffles her round and limps when she is coming.
       moveClip: "Nurse_Shuffle_Loop",
       huntClip: "Nurse_Limp_Loop",
       scareClip: "Attack",
-      clipSpeedReference: 0.85,
+      clipSpeedReference: 0.451562,
       footfallInterval: 1.6,
-      turnRate: 2.6, acceleration: 5.0, bodyRoll: 5, bodyPitch: 3, bob: 0.02, bobRate: 2.0, sway: 0.03
+      turnRate: 1.38125, acceleration: 5.0, bodyRoll: 5, bodyPitch: 3, bob: 0.02, bobRate: 2.0, sway: 0.03
     },
     trait: "patrol",
     behavior: { awakenRadius: 15, noticeRadius: 10, noticeCone: 70, huntRadius: 7, scareRadius: 1.5, resetRadius: 8 },
@@ -342,17 +342,17 @@ export const MONSTERS: MonsterDefinition[] = [
     eyeHeight: 1.6,
     tone: 1.3,
     gait: {
-      patrolSpeed: 0.6,
-      huntSpeed: 2.2,
+      patrolSpeed: 0.31875,
+      huntSpeed: 1.16875,
       idleClip: "Idle",
       // She shuffles her ward and limps when she comes for you - the limp is the tell, and at
       // 480x270 it is carried by the knee and the pelvis rather than by the whole body.
       moveClip: "Patient_Shuffle_Loop",
       huntClip: "Patient_Limp_Loop",
       scareClip: "Attack",
-      clipSpeedReference: 0.6,
+      clipSpeedReference: 0.31875,
       footfallInterval: 1.9,
-      turnRate: 1.8, acceleration: 3.0, bodyRoll: 8, bodyPitch: 8, bob: 0.02, bobRate: 1.3, sway: 0.05
+      turnRate: 0.95625, acceleration: 3.0, bodyRoll: 8, bodyPitch: 8, bob: 0.02, bobRate: 1.3, sway: 0.05
     },
     trait: "relentless",
     // awakenRadius 0: distance never wakes him. The chart on bed 2 does, and nothing else, so a
@@ -379,17 +379,17 @@ export const MONSTERS: MonsterDefinition[] = [
     eyeHeight: 2.5,
     tone: 1.7,
     gait: {
-      patrolSpeed: 1.2,
-      huntSpeed: 3.0,
+      patrolSpeed: 0.6375,
+      huntSpeed: 1.59375,
       idleClip: "Idle",
       // He limps on his round and strides when he hunts: he stops pretending he is damaged.
       moveClip: "Warden_Limp_Loop",
       huntClip: "Warden_Stride_Loop",
       scareClip: "Attack",
-      clipSpeedReference: 1.2,
+      clipSpeedReference: 0.6375,
       footfallInterval: 1.35,
       // It does not need to hurry: it barely accelerates, it turns like a door, and it does not rock.
-      turnRate: 0.75, acceleration: 1.1, bodyRoll: 2, bodyPitch: 1, bob: 0.035, bobRate: 0.9, sway: 0.015
+      turnRate: 0.398438, acceleration: 1.1, bodyRoll: 2, bodyPitch: 1, bob: 0.035, bobRate: 0.9, sway: 0.015
     },
     // Drawn to the loudest thing in the room, which is the torch. "interceptor" made him guess
     // where the player was going, which is a different creature: this one does not guess, it walks
@@ -431,13 +431,13 @@ export const MONSTERS: MonsterDefinition[] = [
     // purpose - a renamed clip is a clip that does not play. death1, death2 and gethit exist in
     // the file and are deliberately unmapped: the game has no death or hit state for a creature.
     gait: {
-      patrolSpeed: 0.8,
-      huntSpeed: 2.6,
+      patrolSpeed: 0.425,
+      huntSpeed: 1.38125,
       idleClip: "idle1",
       moveClip: "walk",
       huntClip: "run",
       scareClip: "atack1",
-      clipSpeedReference: 1.0,
+      clipSpeedReference: 0.53125,
       // His walk clip is 2.467 s at authored speed and he plays it at 0.8x, so one cycle in
       // play is 3.083 s. Counted off the rig by forward kinematics, each foot reaches its
       // lowest point exactly once in that cycle: it is a two-step walk, not a single step, so
@@ -446,7 +446,7 @@ export const MONSTERS: MonsterDefinition[] = [
       // fired 2.8 times per cycle. He is the only creature whose clipSpeedReference is not his
       // patrolSpeed, which is how the gap appeared.
       footfallInterval: 1.542,
-      turnRate: 1.5, acceleration: 2.4, bodyRoll: 7, bodyPitch: 6, bob: 0.03, bobRate: 1.2, sway: 0.04
+      turnRate: 0.796875, acceleration: 2.4, bodyRoll: 7, bodyPitch: 6, bob: 0.03, bobRate: 1.2, sway: 0.04
     },
     trait: "relentless",
     // awakenRadius 0: distance never wakes him. The shutter moving in the garage does (Game.ts,

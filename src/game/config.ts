@@ -1,5 +1,6 @@
 export const GAME_CONFIG = {
-  playerSpeed: 3.2,
+  /** NOT the live value - MovementModel.walkSpeed drives the controller. Kept in step so nobody tunes this one. */
+  playerSpeed: 1.7,
   sprintMultiplier: 1.65,
   playerRadius: 0.4,
   playerHeight: 1.8,
