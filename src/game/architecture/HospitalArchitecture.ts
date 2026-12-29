@@ -1307,6 +1307,12 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
   // institutional green, the colour a ward curtain actually is, and light enough that the one
   // working fitting finds its folds.
   const curtainMat = surfaceMaterial(new pc.Color(0.64, 0.7, 0.62), 0.05, 0.02, "curtainMat");
+  // The bay curtain hangs with its broad face away from the ward's one working fitting, so it read
+  // as a black slab standing in the middle of the room whatever its albedo was. A faint self-lit
+  // value is the same instrument the door band and the switch legend use: no light, no draw call,
+  // and it is the difference between a curtain and a hole.
+  curtainMat.emissive = new pc.Color(0.05, 0.056, 0.05);
+  curtainMat.update();
   const binMat = surfaceMaterial(new pc.Color(0.16, 0.17, 0.17), 0.3, 0.02, "binMat");
   const panelMat = surfaceMaterial(new pc.Color(0.55, 0.56, 0.54), 0.25, 0.02, "panelMat");
   // Linen, paper and cork are three more draw calls in this kit, and nothing else: they are the
@@ -1710,13 +1716,19 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
     // strips, alternately proud and set back, so the torch gets a shading gradient across it. It is
     // still geometry, not cloth, but at a metre it reads as hanging fabric instead of a board.
     const curtX = wallOut(0.55);
+    // THE CURTAIN WAS ROTATED NINETY DEGREES. The seven strips were 0.1 m wide along x and 0.05 m
+    // deep in z, spaced along x - so the panel's broad face pointed down the room's length and a
+    // player standing in the doorway saw it edge-on: a 0.6 m wide, 0.05 m thick, 1.6 m tall slab
+    // with no folds visible at all, which is a wall whatever colour it is. The strips now run along
+    // z, which is the line between the two beds, so the face points at the door and the alternating
+    // set-back is a fold the light can cross.
     for (let fold = 0; fold < 7; fold += 1) {
-      const depth = fold % 2 === 0 ? 0.03 : -0.03;
-      kit.piece("Ward_Curtain_Fold", new pc.Vec3(0.1, 1.62 + (fold % 2) * 0.02, 0.05), new pc.Vec3(curtX + (fold - 3) * 0.1, 1.27, cell.centre + depth), curtainMat);
+      const depth = fold % 2 === 0 ? 0.035 : -0.035;
+      kit.piece("Ward_Curtain_Fold", new pc.Vec3(0.05, 1.62 + (fold % 2) * 0.02, 0.1), new pc.Vec3(curtX + depth, 1.27, cell.centre + (fold - 3) * 0.1), curtainMat);
     }
     // Hooks onto the rail, so the curtain is attached to something.
     for (const hook of [-0.28, 0, 0.28]) {
-      kit.piece("Ward_Curtain_Hook", new pc.Vec3(0.02, 0.08, 0.02), new pc.Vec3(curtX + hook, 2.06, cell.centre), steelMat);
+      kit.piece("Ward_Curtain_Hook", new pc.Vec3(0.02, 0.08, 0.02), new pc.Vec3(curtX, 2.06, cell.centre + hook), steelMat);
     }
 
     // The divider wall: a notice board with paper on it, a clock above it, and a sanitiser bracket by
