@@ -1,6 +1,6 @@
 import * as pc from "playcanvas";
 import { GAME_CONFIG } from "../config";
-import { BoxCollider, depenetrate, resolveMovement } from "./Collision";
+import { BoxCollider, depenetrate, resolveMovement, supportHeight } from "./Collision";
 import { MOVE_TUNING, MoveInput, MoveState, MoveTuning, createMoveState, stepMovement } from "./MovementModel";
 import type { TouchControls } from "./TouchControls";
 
@@ -162,7 +162,12 @@ export class PlayerController {
       position.y + halfHeight,
       this.colliders
     );
-    this.player.setPosition(position);
+    // GROUND FOLLOWING. The horizontal move is done; now stand him on whatever is under him. There
+    // was none of this before, so every change of floor height in the level was ignored - the
+    // service stair's 3.2 m descent was walked over at corridor height. A step of up to 0.4 m is a
+    // stair and he takes it; anything further is left alone so a ledge cannot drop him.
+    const support = supportHeight(this.colliders, position.x, position.z, GAME_CONFIG.playerRadius, position.y - halfHeight);
+    this.player.setPosition(position.x, support !== null ? support + halfHeight : position.y, position.z);
     this.player.setEulerAngles(0, (this.state.facing * 180) / Math.PI, 0);
   }
 }

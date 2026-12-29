@@ -102,6 +102,44 @@ function blocks(
   return false;
 }
 
+/**
+ * The height of the surface the player should be standing on at (x, z), or null when there is none
+ * within reach.
+ *
+ * There was no ground following at all: PlayerController moved the player in x and z and left y
+ * alone, so a level whose floors are all at one height worked by accident and the service stair -
+ * 18 risers descending 3.2 m - was geometry the player walked through at corridor height. Measured
+ * on the walk from spawn: z crossed the whole flight with y pinned at 0.900.
+ *
+ * A step up or down of at most STEP_REACH is a stair, not a cliff: the highest collider top under
+ * the footprint within that band wins, and the player stands on it. Anything further away is left
+ * alone, so this cannot drop him off a ledge or lift him onto a table.
+ */
+export function supportHeight(
+  colliders: BoxCollider[],
+  x: number,
+  z: number,
+  radius: number,
+  feetY: number
+): number | null {
+  let best: number | null = null;
+  const reachSq = radius * radius;
+  for (const collider of colliders) {
+    if (collider.max.y > feetY + STEP_REACH) continue;
+    if (collider.max.y < feetY - STEP_REACH) continue;
+    const nearestX = pc.math.clamp(x, collider.min.x, collider.max.x);
+    const nearestZ = pc.math.clamp(z, collider.min.z, collider.max.z);
+    const dx = x - nearestX;
+    const dz = z - nearestZ;
+    if (dx * dx + dz * dz > reachSq) continue;
+    if (best === null || collider.max.y > best) best = collider.max.y;
+  }
+  return best;
+}
+
+/** How far a surface may be above or below the feet and still be something he can stand on. */
+const STEP_REACH = 0.4;
+
 /** Longest distance covered per collision test, so a slow frame cannot tunnel through a wall. */
 const MAX_STEP = 0.1;
 
