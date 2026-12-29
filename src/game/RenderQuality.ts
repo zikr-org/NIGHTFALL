@@ -483,12 +483,23 @@ export class CinematicRender {
     frame.rendering.toneMapping = pc.TONEMAP_ACES;
     frame.rendering.samples = tier === "high" ? 4 : 1;
     frame.rendering.renderTargetScale = settings.renderScale;
-    // CAS sharpening. It exists to correct the upscale, so its strength belongs to the tier's
-    // renderScale and not to the tier's name: balanced now draws at 1.0 and has no upscale to
-    // correct, and 0.35 there is a halo generator rather than a sharpener - the edge rings read as
-    // detail at first glance and as a filter at second. High draws at 1.0 too and keeps a light
-    // 0.2 for the compositor's own upscale. Low still draws at 0.8, so it keeps the 0.35 it needs.
-    frame.rendering.sharpness = tier === "balanced" ? 0.15 : tier === "high" ? 0.2 : 0.35;
+    // CAS sharpening. It exists to correct the upscale, so its strength follows the tier's
+    // renderScale and not the tier's name: balanced now draws at 1.0 and has no upscale to correct,
+    // and 0.35 there is a halo generator rather than a sharpener - the edge rings read as detail at
+    // first glance and as a filter at second. High draws at 1.0 too and keeps a light 0.2 for the
+    // compositor's own upscale.
+    //
+    // Low is the tier that does upscale (0.8), and the earlier value here was the strongest in the
+    // table, 0.35 - so the device that already loses resolution was handed the hardest sharpening
+    // on top of it, which is the double resample this file's own comment above says was removed.
+    // Sharpening a frame that has just been upscaled amplifies the upscale's own edges rather than
+    // correcting them. The strength is now derived from renderScale, so no tier can sharpen harder
+    // than the amount of upscaling it is compensating for: low lands at 0.15 x 0.8 = 0.12, which is
+    // the mildest value in the table and the one that matches the smallest render.
+    // NOT MEASURED on a device: this is arithmetic from the rule, and the phone's own frame is the
+    // instrument that would set the final number.
+    const sharpnessAtFullScale = tier === "high" ? 0.2 : 0.15;
+    frame.rendering.sharpness = sharpnessAtFullScale * Math.min(1, settings.renderScale);
 
     frame.ssao.type = settings.ssao ? pc.SSAOTYPE_COMBINE : pc.SSAOTYPE_NONE;
     frame.ssao.samples = settings.ssaoSamples;
