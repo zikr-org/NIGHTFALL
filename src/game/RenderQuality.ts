@@ -67,9 +67,24 @@ interface TierSettings {
  * one frame every 1.7 s in software and paces shadow maps every third frame, so a single frame
  * either catches a map refresh or does not. Frame time from it means nothing and is not quoted.
  */
+/**
+ * RENDER SCALE, AND WHY BALANCED IS 1.0 NOW.
+ *
+ * balanced used to draw at 0.9. That number was a fill-rate saving - 19% of the scene target's
+ * pixels - and it was paid for twice: the frame's CAS pass upscaled the scene target to the canvas
+ * and the compositor upscaled the canvas to the panel, so every edge in the game crossed two
+ * resamples, and the 0.35 sharpness below existed to hide the first one. A phone at a 1.5
+ * devicePixelRatio cap was therefore drawing 24% of its panel and sharpening the result.
+ *
+ * At 1.0 the scene target is the canvas: one resample, the compositor's, and nothing left for a
+ * sharpener to correct. The pixels it costs are in Game.ts's comment beside maxPixelRatio, with the
+ * governor named as the instrument that will tell us if it was too many. Do not restore the 0.9 as
+ * a performance fix without moving the cap with it - on its own it buys 19% of the scene pixels and
+ * costs the whole image.
+ */
 const TIERS: Record<RenderTier, TierSettings> = {
   high: { ssao: true, ssaoSamples: 16, bloom: true, fringing: true, renderScale: 1, shadowAtlas: 2048, shadowCasters: 5, ssaoRadius: 2, ssaoScale: 1 },
-  balanced: { ssao: true, ssaoSamples: 12, bloom: true, fringing: false, renderScale: 0.9, shadowAtlas: 1024, shadowCasters: 3, ssaoRadius: 2, ssaoScale: 1 },
+  balanced: { ssao: true, ssaoSamples: 12, bloom: true, fringing: false, renderScale: 1, shadowAtlas: 1024, shadowCasters: 3, ssaoRadius: 2, ssaoScale: 1 },
   low: { ssao: true, ssaoSamples: 8, bloom: true, fringing: false, renderScale: 0.8, shadowAtlas: 512, shadowCasters: 1, ssaoRadius: 2, ssaoScale: 0.7 }
 };
 
@@ -386,7 +401,12 @@ export class CinematicRender {
     frame.rendering.toneMapping = pc.TONEMAP_ACES;
     frame.rendering.samples = tier === "high" ? 4 : 1;
     frame.rendering.renderTargetScale = settings.renderScale;
-    frame.rendering.sharpness = tier === "high" ? 0.2 : 0.35;
+    // CAS sharpening. It exists to correct the upscale, so its strength belongs to the tier's
+    // renderScale and not to the tier's name: balanced now draws at 1.0 and has no upscale to
+    // correct, and 0.35 there is a halo generator rather than a sharpener - the edge rings read as
+    // detail at first glance and as a filter at second. High draws at 1.0 too and keeps a light
+    // 0.2 for the compositor's own upscale. Low still draws at 0.8, so it keeps the 0.35 it needs.
+    frame.rendering.sharpness = tier === "balanced" ? 0.15 : tier === "high" ? 0.2 : 0.35;
 
     frame.ssao.type = settings.ssao ? pc.SSAOTYPE_COMBINE : pc.SSAOTYPE_NONE;
     frame.ssao.samples = settings.ssaoSamples;

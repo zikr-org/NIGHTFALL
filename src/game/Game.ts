@@ -133,16 +133,29 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   // compositor upscaling the rest. Nobody chose that; it was an engine default under a tier system
   // tuned around it.
   //
-  // Capped at 1.5, not 2, and the cap is a JUDGEMENT, not a measurement: the only frame-time curve
-  // we have came off a software rasteriser (Chrome here is SwiftShader, see
-  // docs/VERIFICATION-NOTES.md) and cannot price fill on a real GPU. A Redmi Note 11 is an Adreno
-  // 610 driving 2400x1080; 1.5 is 0.77 M pixels a frame against 1.37 M at 2, and in a game where a
-  // dropped frame during a chase reads as a bug, the cheaper number wins until his play says
-  // otherwise.
+  // THE CAP WAS 1.5, AND THE CAP WAS NEVER THE LEVER. That number was a JUDGEMENT, not a
+  // measurement - the only frame-time curve we have came off a software rasteriser (Chrome here is
+  // SwiftShader, see docs/VERIFICATION-NOTES.md) and cannot price fill on a real GPU - and it was
+  // picked as one that could not hurt him: 0.77 M pixels a frame against 1.37 M at 2, in a game
+  // where a dropped frame during a chase reads as a bug.
+  //
+  // What the image was actually losing was not here. The scene target was 0.9 of this canvas
+  // (RenderQuality's renderScale), so 1.5 drew 1179x531 - 24% of a 2400x1080 panel - and then the
+  // frame's CAS pass upscaled it to the canvas with sharpness 0.35 and the compositor upscaled that
+  // to the panel. Two resamples and a sharpen correcting the first one is what "every edge is a
+  // smear" is made of, and no devicePixelRatio fixes a resample that happens inside the renderer.
+  //
+  // 1.75, with renderScale at 1.0 in the same commit: 1528x688, 41% of the panel, one resample
+  // (the compositor's) instead of two. The cost is +64% of the renderer's per-frame pixel work,
+  // modelled at 1.3 to 1.7 ms on a Mali-G57 MC2 and NOT measured on a device. The instrument is the
+  // tier governor: it already measures fps every second, already drops to low tier after three slow
+  // windows, and already logs "[render] tier ..." when it does - so a build that cannot afford this
+  // says so in the log instead of in his hands. If it drops, the cap comes back down to 1.5 before
+  // the renderScale does: the resample is the thing worth paying for.
   //
   // ONE CAP, NOT ADAPTIVE. A ratio that drops when frames run long is a stutter at the exact moment
   // the player needs a stable frame, which is the moment a creature reaches them.
-  app.graphicsDevice.maxPixelRatio = Math.min(window.devicePixelRatio, 1.5);
+  app.graphicsDevice.maxPixelRatio = Math.min(window.devicePixelRatio, 1.75);
   app.setCanvasResolution(pc.RESOLUTION_AUTO);
   // THE CANVAS IS SIZED ONCE UNLESS SOMEBODY SIZES IT AGAIN. PlayCanvas 2.6 registers no window
   // resize listener of its own - there is no addEventListener("resize") anywhere in its bundle -
