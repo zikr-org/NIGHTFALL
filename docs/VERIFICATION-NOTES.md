@@ -1335,3 +1335,30 @@ Do not settle an argument about it by reading the source, and do not settle it f
 the running game. Render both orders in the game's own CSS and photograph them:
 `node scripts/bidi-render-test.mjs` writes /downloads/bidi-test.png with (1, 7) and (7, 1) side by
 side. If the picture matches the template, the template is not the bug - the values are.
+
+## A readback that echoes what you wrote is not evidence
+
+Three of tonight's failed frames were the same fault wearing different clothes, and the instrument
+never once complained.
+
+**`camera.getPosition()` on a parented node returns the LOCAL position.** The camera is parented to
+the player rig, so `capture.read()` reports the value that was written, not the place photographed.
+A frame log that says `position [0, 2.60, -24.2], angle off target 0` and a picture of the torch's
+pool on the floor are both true: the number is what the code asked for, the picture is where the
+camera went. Print `camera.getWorldTransform().getTranslation()` beside the value written, on one
+line, and the disagreement is visible before the frame is shot.
+
+The three cases, all tonight:
+
+- The survivor's shoulders, twice: aimed at y 2.32 m because the player entity's origin is at HIP
+  height (0.90) and 1.42 was added to it. The body's hair tops out at 1.72. Two 5-minute runs
+  photographed the wall above his head with the readback reporting the aim as perfect.
+- The stalker at 3 m: camera at y 2.60 with the torch on it, aimed down at a head 0.85 m below. At
+  1.5 m the beam still caught him; at 3 m it landed on the floor, and the frame was a grey field
+  with a white blob. The same shot at eye height (1.60) is correct and needed no other change.
+
+**The rule, in three parts.** An entity origin is not the body's centre - measure the mesh, do not
+assume the node. A setter on a parented node takes the parent's space - convert with the parent's
+inverted world transform, and read the world position back afterwards. And a readback that confirms
+the aim cannot confirm the target: `angle off target 0` says the camera points at the point you
+named, not that the point you named is the thing you meant to photograph.
