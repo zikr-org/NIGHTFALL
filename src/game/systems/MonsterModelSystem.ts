@@ -607,7 +607,13 @@ export class MonsterModelSystem {
       if (definition) {
         const gait = definition.gait;
         entry.gaitPhase += elapsed * Math.max(0.2, entry.anim.speed) * gait.bobRate;
-        const yaw = entry.model.getEulerAngles().y;
+        // The body's yaw is what the loader set, and it is a constant: the imported body faces +Z,
+        // so it is yawed 180 to meet the rig's -Z convention, plus any per-creature correction.
+        // It must NOT be read back off the node. getEulerAngles() is a decomposition, not a yaw:
+        // a body at 180 reads back (180, 0, 180), so taking .y and writing it again turned the
+        // body to 0 on the first frame and erased the load-time 180 - every creature faced +Z
+        // again, which is the same backwards body the facing fix was meant to remove.
+        const yaw = 180 + (definition.modelYawDeg ?? 0);
         const roll = Math.sin(entry.gaitPhase * Math.PI * 2) * gait.bodyRoll;
         const pitch = gait.bodyPitch + Math.sin(entry.gaitPhase * Math.PI * 4) * (gait.bodyRoll * 0.25);
         entry.model.setEulerAngles(pitch, yaw, roll);

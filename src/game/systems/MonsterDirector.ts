@@ -946,10 +946,12 @@ export class MonsterDirector {
     // own rate rather than snapped to it.
     // -Z, which is the rig convention and what the loaded model is yawed to match.
     const wanted = Math.atan2(-dx, -dz);
-    const current = Math.atan2(
-      Math.sin(entry.entity.getEulerAngles().y * Math.PI / 180),
-      Math.cos(entry.entity.getEulerAngles().y * Math.PI / 180)
-    );
+    // The heading comes from the entity's world forward vector, not from getEulerAngles().y.
+    // That call is a decomposition, not a yaw: a body at 135 reads back (180, 45, 180), so the
+    // code saw 45 and a creature could never turn past the 90 degree boundary - it stalled short
+    // of anything behind it (measured: 42.3 degrees short at 135, 87.3 at 180) instead of turning.
+    const forward = entry.entity.forward;
+    const current = Math.atan2(-forward.x, -forward.z);
     let delta = wanted - current;
     while (delta > Math.PI) delta -= Math.PI * 2;
     while (delta < -Math.PI) delta += Math.PI * 2;
