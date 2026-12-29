@@ -7,7 +7,7 @@ export const GAME_CONFIG = {
   sprintMultiplier: 1.94,
   playerRadius: 0.4,
   playerHeight: 1.8,
-  cameraDistance: 4.4,
+  cameraDistance: 3.6,
   cameraHeight: 2.2,
   /**
    * Clearance the camera itself keeps from a collider, in metres. The boom shortens until its
@@ -129,7 +129,7 @@ export const GAME_CONFIG = {
    * over the skull instead. Costs a strip of ceiling at the top of the frame, which is the trade.
    */
   cameraShoulderUp: 0.55,
-  cameraFov: 68,
+  cameraFov: 58,
   fogStart: 8,
   fogEnd: 42,
   adaptiveQuality: {
