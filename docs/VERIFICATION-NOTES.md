@@ -1373,3 +1373,11 @@ on every probe frame, and let the pair disagree where it will.
 not the feet and not the eye, so a probe that copies a creature's `y` into the player's `y` places
 the body about a metre out, in the same direction every time, and the error survives every check
 that only compares written against written.
+
+**A black frame from a camera carrying no light is not a rendering fault.**
+
+The torch is a child of the player, so a frame shot through a detached camera - `capture.hold` two
+metres off the bed, nothing moved but the camera - photographs an unlit ward and comes back black.
+That is the instrument answering a question nobody asked: the room is fine, the camera was simply
+not carrying the light. Before reading a dark frame as "this room is broken", check which object the
+light hangs from and move that object, not the camera. Three retries tonight were spent on it.
