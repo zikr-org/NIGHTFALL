@@ -132,7 +132,15 @@ const DRESSED: Record<string, (parent: pc.Entity, mats: PropMaterials) => void> 
   battery,
   medkit,
   flare,
-  "utility-key": utilityKey
+  "utility-key": utilityKey,
+  // The way out of the hospital was the one marker with no object: a bare red card at the end of
+  // the last corridor, on the thing a player stares at because it is the exit.
+  "hospital-exit": callPoint,
+  // The corridor's three-way power puzzle. The colours are the code, so they stay; what changes is
+  // that each one is now a lever on a plate with its word under it instead of a glowing card.
+  "power-green": (parent, _mats) => powerSwitch(parent, new pc.Color(0.16, 0.86, 0.42), "الخضرا"),
+  "power-red": (parent, _mats) => powerSwitch(parent, new pc.Color(0.92, 0.16, 0.12), "الحمرا"),
+  "power-blue": (parent, _mats) => powerSwitch(parent, new pc.Color(0.1, 0.52, 0.95), "الزرقا")
 };
 
 /**
@@ -288,6 +296,75 @@ function callPoint(parent: pc.Entity, mats: PropMaterials): void {
   part(parent, "box", new pc.Vec3(0.14, 0.18, 0.06), new pc.Vec3(0, 0, 0), red);
   part(parent, "box", new pc.Vec3(0.08, 0.07, 0.012), new pc.Vec3(0, 0.02, 0.035), mats.enamel);
   part(parent, "cylinder", new pc.Vec3(0.016, 0.008, 0.016), new pc.Vec3(0.045, -0.055, 0.035), mats.lens);
+}
+
+/**
+ * A legend plate with Arabic on it, drawn on a canvas like every other sign in the building.
+ *
+ * The three circuit switches in the corridor were flat coloured cards: at 480x270 the colour was
+ * the only thing that survived, so the puzzle read as a traffic light and the corridor read as a
+ * row of primaries. A short Arabic word under each lever is what an Egyptian hospital would have,
+ * it is a hint a player can use, and it costs one small texture per switch.
+ */
+function legendMaterial(text: string): pc.StandardMaterial {
+  const material = new pc.StandardMaterial();
+  const app = pc.Application.getApplication();
+  const ctx = app ? document.createElement("canvas").getContext("2d") : null;
+  if (!app || !ctx) {
+    material.diffuse = new pc.Color(0.85, 0.84, 0.79);
+    material.update();
+    return material;
+  }
+  const canvas = ctx.canvas;
+  canvas.width = 256;
+  canvas.height = 96;
+  ctx.fillStyle = "#d9d6cb";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = "#191b1c";
+  ctx.font = "bold 52px sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, canvas.width / 2, canvas.height / 2 + 2);
+  const texture = new pc.Texture(app.graphicsDevice, {
+    width: canvas.width,
+    height: canvas.height,
+    mipmaps: true,
+    minFilter: pc.FILTER_LINEAR_MIPMAP_LINEAR,
+    magFilter: pc.FILTER_LINEAR,
+    addressU: pc.ADDRESS_CLAMP_TO_EDGE,
+    addressV: pc.ADDRESS_CLAMP_TO_EDGE,
+    anisotropy: 4
+  });
+  texture.setSource(canvas);
+  texture.upload();
+  material.diffuseMap = texture;
+  material.emissiveMap = texture;
+  material.diffuse = new pc.Color(1, 1, 1);
+  // A legend nobody can read in a corridor at 0.26 is not a legend: the same faint self-lit value
+  // the door band and the plates use, with no light and no extra draw call.
+  material.emissive = new pc.Color(0.26, 0.26, 0.26);
+  material.gloss = 0.22;
+  material.update();
+  return material;
+}
+
+/**
+ * A circuit switch as the object it would be: a mounting plate on the panel face, a coloured lever
+ * and an Arabic legend under it.
+ *
+ * The colour stays at full value and shrinks to the lever, which is the whole point - the puzzle
+ * keeps its code (green, red, blue) and the corridor stops being three saturated cards. The panel
+ * face these sit on is the level's own circuitPanelFace, so nothing here invents a backplate.
+ */
+function powerSwitch(parent: pc.Entity, colour: pc.Color, legend: string): void {
+  const lever = new pc.StandardMaterial();
+  lever.diffuse = colour;
+  lever.emissive = new pc.Color(colour.r * 0.45, colour.g * 0.45, colour.b * 0.45);
+  lever.gloss = 0.45;
+  lever.update();
+  // Local +x is out of the corridor's left-hand wall, which is where these three hang.
+  part(parent, "box", new pc.Vec3(0.05, 0.075, 0.05), new pc.Vec3(0.05, 0.055, 0), lever, new pc.Vec3(0, 0, 20));
+  part(parent, "box", new pc.Vec3(0.014, 0.055, 0.17), new pc.Vec3(0.035, -0.09, 0), legendMaterial(legend));
 }
 
 export function dressCheckpoints(pickups: PickupTarget[], mats: ArchitectureMaterials): number {

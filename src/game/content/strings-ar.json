@@ -2669,6 +2669,27 @@
       "where": [
         "src/game/systems/DhikrController.ts"
       ]
+    },
+    {
+      "text": "الخضرا",
+      "where": [
+        "src/game/architecture/HospitalProps.ts"
+      ],
+      "note": "Dialect colour name on the power lever plate (the green one), not a general palette word. Matches the interaction prompt word for word."
+    },
+    {
+      "text": "الحمرا",
+      "where": [
+        "src/game/architecture/HospitalProps.ts"
+      ],
+      "note": "Dialect colour name on the power lever plate (the red one), not a general palette word. Matches the interaction prompt word for word."
+    },
+    {
+      "text": "الزرقا",
+      "where": [
+        "src/game/architecture/HospitalProps.ts"
+      ],
+      "note": "Dialect colour name on the power lever plate (the blue one), not a general palette word. Matches the interaction prompt word for word."
     }
   ]
 }
