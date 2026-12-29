@@ -109,16 +109,13 @@ export const atTimeScale = (baseline: number): number => baseline / SPEED_SCALE;
 export const MOVE_TUNING: MoveTuning = {
   walkSpeed: WALK_SPEED,
   /**
-   * 1.94, which puts the run at 2.816 m/s: the ground speed the survivor's own Run_Loop was
-   * authored for (2.582 m over a 0.9167 s cycle, measured off the file). It is written here as
-   * that derivation rather than as a round number because the run is the one speed that must NOT
-   * be a multiple of the walk: at the old 1.65 the sprint was 2.39 m/s, so the run clip played at
-   * 0.85x and its cadence fell to 1.85 steps per second - slower-legged than the 2.13 walk. That
-   * inversion is what makes the run read as a glide, and it arrived with the walk change, not
-   * before it: at the 1.7 walk the same multiplier gave 2.805, which played the clip at 1.00x.
-   * At 1.94 the clip plays at 1.00x and the cadence is 2.18, so the legs speed up when he runs.
+   * 2.03, which puts the run at 2.94 m/s: the ground speed of Jog_Fwd_Loop, the run the survivor
+   * now carries (measured with scripts/clip-stride.py and calibrated against Walk_Loop, whose
+   * authored 1.020 m/s is known from the in-game proof). The run is the one speed that must not be
+   * a multiple of the walk: at 1.65 the sprint was 2.39 m/s, so the old run clip played at 0.85x
+   * and its cadence fell to 1.85 steps per second, slower-legged than the 2.13 walk.
    */
-  sprintMultiplier: 1.94,
+  sprintMultiplier: 2.03,
   accelTime: 0.22,
   decelTime: 0.18,
   // Turning radius is v/omega, so the rate scales with the speed and every arc in the level is the

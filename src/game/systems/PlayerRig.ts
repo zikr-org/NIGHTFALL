@@ -30,7 +30,7 @@ import { groundModelToFloor } from "./modelBounds";
  * The import pipeline in scripts/import-character.mjs writes the file; this line is the
  * whole swap. Left null, the procedural body is used, which is what ships today.
  */
-export const PLAYER_MODEL_URL: string | null = "/models/survivor_final-aa817203.glb";
+export const PLAYER_MODEL_URL: string | null = "/models/survivor_ual-c1a1d5af.glb";
 
 /** Height the body is fitted to, in metres, measured from the feet. */
 export const PLAYER_MODEL_HEIGHT = 1.8;
@@ -119,7 +119,15 @@ export function createPlayerBody(
   // A name-keyed table carries the old number onto a new body and slides its feet by 5% with nobody
   // able to see it, so a body swap adds its own row here. scripts/clip-stride.py prints the numbers.
   const CLIP_GROUND_SPEED: Record<string, Record<string, number>> = {
-    // Current survivor: MPFB2 body, clips Idle_Loop 2.500 s, Walk_Loop 1.333 s, Run_Loop 0.917 s.
+    // Current survivor: the same MPFB2 body with its clips retargeted from the Quaternius
+    // Universal Animation Library, which is where the walk already came from. The run is now that
+    // library's Jog_Fwd_Loop rather than the sprint it used to carry: the sprint's own pose pitched
+    // the torso 35 degrees with the head down, which reads as a dive rather than a run.
+    "/models/survivor_ual-c1a1d5af.glb": {
+      Walk_Loop: 1.360 / 1.3333,   // 1.020 m/s
+      Jog_Fwd_Loop: 2.937           // scripts/clip-stride.py, calibrated on Walk_Loop below
+    },
+    // The body it replaced, kept so a swap back cannot silently reuse the wrong stride.
     "/models/survivor_final-aa817203.glb": {
       Walk_Loop: 1.360 / 1.3333,   // 1.020 m/s
       Run_Loop: 2.582 / 0.9167     // 2.816 m/s
