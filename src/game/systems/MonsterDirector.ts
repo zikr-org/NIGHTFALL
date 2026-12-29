@@ -708,10 +708,13 @@ export class MonsterDirector {
   /**
    * How far a floor reader can see a lit player. Short on purpose: she is a thing on the floor and
    * her eyes are near it, so this is the range at which a torch is in her face, not a searchlight.
+   * 3.6 m and not 3.0: at 3.0 the lead from her first cue to her scare was exactly the 1.5 s floor
+   * with no margin at all, and a rule that holds by zero margin does not hold. At 3.6 the same
+   * closing rate gives about 2.5 s, which is the margin the warden and the stalker already have.
    * In the dark it is zero - not "small", zero - so a player who kills the light and holds still is
    * genuinely invisible to her.
    */
-  private static readonly FLOOR_SIGHT_LIT = 3.0;
+  private static readonly FLOOR_SIGHT_LIT = 3.6;
 
   /** The short, light-conditional sight a floor reader has, in one place: notice and hunt both read it. */
   private floorSight(definition: MonsterDefinition, distance: number, canSee: boolean): boolean {

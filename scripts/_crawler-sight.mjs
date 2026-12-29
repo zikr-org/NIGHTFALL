@@ -27,9 +27,9 @@ try {
       nf.monsters.force("crawler", "asleep");
       const p = host.getPosition().clone();
       // 2.5 m east, inside the laundry, in front of it.
-      nf.player.setPosition(p.x + 2.5, p.y + 0.9, p.z);
+      nf.player.setPosition(p.x + 3.2, p.y + 0.9, p.z);
       nf.followCamera.update = () => {};
-      nf.capture.hold(p.x + 2.5, p.y + 1.55, p.z, p.x, p.y + 0.3, p.z);
+      nf.capture.hold(p.x + 3.2, p.y + 1.55, p.z, p.x, p.y + 0.3, p.z);
       nf.flashlight.acquire();
       // cycle() walks off -> narrow -> wide -> off, so one press from on is not off.
       for (let i = 0; i < 3 && nf.flashlight.isOn !== lit; i += 1) nf.flashlight.cycle();
@@ -39,7 +39,7 @@ try {
       const rows = [];
       let travelled = 0, prev = host.getPosition().clone(), contact = null;
       for (let i = 0; i < 60 * 8; i += 1) {
-        nf.player.setPosition(p.x + 2.5, p.y + 0.9, p.z);
+        nf.player.setPosition(p.x + 3.2, p.y + 0.9, p.z);
         nf.step(1 / 60, 1);
         const w = host.getPosition();
         travelled += Math.hypot(w.x - prev.x, w.z - prev.z); prev = w.clone();
