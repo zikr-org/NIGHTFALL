@@ -237,14 +237,18 @@ export function createPlayerBody(
     elapsed += dt;
 
     if (model) {
-      // Reduced Motion holds the pose rather than adding a second kind of motion.
-      if (reducedMotion()) {
-        if (anim) anim.enabled = false;
-        motion = null;
-        return;
-      }
+      // Reduced Motion CALMS the animation instead of removing it.
+      //
+      // It used to disable the anim component and hold the pose, and on a phone with "Remove
+      // animations" switched on in the OS that is a survivor who slides down the corridor standing
+      // still - the body translates, the pose does not, and he flies. The creatures have always been
+      // calmed rather than stopped for this setting (MonsterModelSystem: calm = 0.22), so the body
+      // does the same: the same clip, a fifth of the speed. Nothing else about the motion changes.
+      const calm = reducedMotion() ? 0.22 : 1;
       if (anim && !anim.enabled) anim.enabled = true;
       play(!moving ? "idle" : running ? "run" : "move");
+      // Only the reduced-motion path is overridden: at calm 1 the run retime in play() stands.
+      if (anim && calm !== 1) anim.speed = calm;
       return;
     }
 
