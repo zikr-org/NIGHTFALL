@@ -616,7 +616,13 @@ export class MonsterModelSystem {
         const yaw = 180 + (definition.modelYawDeg ?? 0);
         const roll = Math.sin(entry.gaitPhase * Math.PI * 2) * gait.bodyRoll;
         const pitch = gait.bodyPitch + Math.sin(entry.gaitPhase * Math.PI * 4) * (gait.bodyRoll * 0.25);
-        entry.model.setEulerAngles(pitch, yaw, roll);
+        // LOCAL, not world. setEulerAngles sets the WORLD rotation on a child, so a constant 180
+        // written here cancels the parent entity's turn every frame: measured with the entity yaw
+        // driven 0/45/90/135/180/270, the model's world yaw read 0.0 at every one of them and its
+        // front bearing read 180 - the body frozen in world space while the director turned the
+        // entity under it. The read-back this replaced was a no-op that happened to preserve the
+        // parent's turn, which is why the bug only appeared once the constant replaced it.
+        entry.model.setLocalEulerAngles(pitch, yaw, roll);
       }
       // The head that keeps looking at the player. Yaw only: pitch comes from the clips and local Z
       // on this rig tilts the neck sideways rather than turning it.
