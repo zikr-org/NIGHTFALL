@@ -188,6 +188,12 @@ export function createArchitectureMaterials(palette: SpacePalette): Architecture
   glass.metalness = 0.2;
   glass.opacity = 0.55;
   glass.blendType = pc.BLEND_NORMAL;
+  // A pane in a corridor at 0.26 is not a hole. With nothing to reflect, a dark glass reads as a
+  // black rectangle pasted on the leaf - the most obviously synthetic shape in an eye-level frame.
+  // A faint self-lit value is the same trick the architrave and the door plates use: no light, no
+  // draw call, and it is the difference between a window and a void.
+  glass.emissive = new pc.Color(0.16, 0.19, 0.21);
+  glass.emissiveIntensity = 0.35;
   glass.update();
 
   // THE FRAME BAND IS THE ONE THING THAT HAS TO READ WITHOUT LIGHT. The corridor practical is 0.26
@@ -864,6 +870,26 @@ class Kit {
     const panelY = 1.62;
     const panelSize = alongX ? new pc.Vec3(0.34, 0.5, leafThickness + 0.006) : new pc.Vec3(leafThickness + 0.006, 0.5, 0.34);
     this.swing(this.mats.glass, panelSize, hinge, openAngle, alongX ? new pc.Vec3(leafCentre, panelY, 0) : new pc.Vec3(0, panelY, leafCentre));
+    // The bezel: a frame proud of the glass, four bars in the door frame's material. A pane with no
+    // frame is a rectangle pasted on a leaf; a pane with one is set into it. Merged into the frame
+    // batch that already exists, so no draw call.
+    const bezelWidth = 0.028;
+    const bezelProud = leafThickness / 2 + 0.008;
+    const bezelHalf = 0.17;
+    const bezelTall = 0.25;
+    for (const face of [-1, 1]) {
+      const offset = face * bezelProud;
+      for (const y of [panelY - bezelTall, panelY + bezelTall]) {
+        const size = alongX ? new pc.Vec3(bezelHalf * 2 + bezelWidth * 2, bezelWidth, 0.012) : new pc.Vec3(0.012, bezelWidth, bezelHalf * 2 + bezelWidth * 2);
+        const at = alongX ? new pc.Vec3(leafCentre, y, offset) : new pc.Vec3(offset, y, leafCentre);
+        this.swing(this.mats.doorFrame, size, hinge, openAngle, at);
+      }
+      for (const side of [-1, 1]) {
+        const size = alongX ? new pc.Vec3(bezelWidth, bezelTall * 2, 0.012) : new pc.Vec3(0.012, bezelTall * 2, bezelWidth);
+        const at = alongX ? new pc.Vec3(leafCentre + side * bezelHalf, panelY, offset) : new pc.Vec3(offset, panelY, leafCentre + side * bezelHalf);
+        this.swing(this.mats.doorFrame, size, hinge, openAngle, at);
+      }
+    }
 
     // KICK PLATE, PUSH PLATE AND ROSE ON BOTH PATHS. They were gated on detail === "full", which is
     // the same mistake the architrave made: the phone is the only target that matters, and these are
