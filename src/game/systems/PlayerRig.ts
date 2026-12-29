@@ -30,7 +30,7 @@ import { groundModelToFloor } from "./modelBounds";
  * The import pipeline in scripts/import-character.mjs writes the file; this line is the
  * whole swap. Left null, the procedural body is used, which is what ships today.
  */
-export const PLAYER_MODEL_URL: string | null = "/models/survivor_c8-ddaa4c5f.glb";
+export const PLAYER_MODEL_URL: string | null = "/models/survivor_c14-eb0227d6.glb";
 
 /** Height the body is fitted to, in metres, measured from the feet. */
 export const PLAYER_MODEL_HEIGHT = 1.8;
@@ -127,13 +127,13 @@ export function createPlayerBody(
       Walk_Loop: 1.360 / 1.3333,   // 1.020 m/s
       Jog_Fwd_Loop: 2.937           // scripts/clip-stride.py, calibrated on Walk_Loop below
     },
-    // The c8 body, same rig and same clips retargeted again. The clip names are the loader's, so
+    // The c14 body, same rig and same clips retargeted again, with the bag added. The clip names are the loader's, so
     // the run is Run_Loop rather than Jog_Fwd_Loop, and its cycle is 0.9167 s against 0.9333.
     // Measured with scripts/clip-stride.py on the file and scaled by the factor that reproduces the
     // documented 1.020 m/s walk on the body above (the instrument reads these MPFB2 bodies at about
     // 0.46 of the documented figure - see VERIFICATION-NOTES): walk 1.128 m/s, run 2.895 m/s.
     // The run is within 1.5% of the Jog it replaces, so the sprint multiplier stays where it is.
-    "/models/survivor_c8-ddaa4c5f.glb": {
+    "/models/survivor_c14-eb0227d6.glb": {
       Walk_Loop: 1.128,
       Run_Loop: 2.895
     },
