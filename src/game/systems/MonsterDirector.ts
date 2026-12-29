@@ -523,7 +523,19 @@ export class MonsterDirector {
           if (entry.route.length > 0) this.walkRoute(entry, dt);
           // A light is not something to be noticed from inside a cone: it is visible down a dark
           // room from any angle, so a lure creature commits to it without the cone test.
+          //
+          // But committing silently is not allowed. This branch used to go straight to "hunt", and
+          // "hunt" dispatches nothing: measured on the warden, the state read "hunt" on the first
+          // frame after the torch came on, with no notice event, no threat line and no voice cue -
+          // the only warning the player got was footsteps he had to already be listening for. The
+          // rule is that nothing reaches him that he could not see or hear coming, and a creature
+          // drawn to the torch is the one case where he is definitely visible and definitely not
+          // expecting it. So the commitment is announced through the same door as every other
+          // notice, once, and then he hunts.
           if (definition.trait === "lure" && this.lure) {
+            this.dispatch("nightfall:monster-notice", definition, definition.threatLine);
+            this.voices.cue(definition.id, "notice");
+            this.speakLine(entry);
             this.enter(entry, "hunt");
             break;
           }
