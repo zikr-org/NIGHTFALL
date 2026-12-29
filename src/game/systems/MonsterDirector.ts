@@ -117,6 +117,21 @@ export class MonsterDirector {
    */
   private lure: pc.Vec3 | null = null;
 
+  /**
+   * Whether the player is carrying light right now.
+   *
+   * The crawler's second sense needs it: a thing that lives on the floor still has eyes, and what
+   * they can see depends on whether the player is a lamp in a dark room. This is set from the torch
+   * every frame rather than inferred from `lure`, because `lure` deliberately stays where the light
+   * was after it goes out (that is the warden's whole mechanic) and would report a dark player as
+   * lit.
+   */
+  private playerLit = false;
+
+  setPlayerLit(lit: boolean): void {
+    this.playerLit = lit;
+  }
+
   /** The last line each creature said, so it does not repeat itself twice in a row. */
   private readonly lastLine = new Map<string, string>();
 
@@ -577,8 +592,12 @@ export class MonsterDirector {
               break;
             }
           }
-          // A floor reader loses him the moment he stands still, whatever it was doing.
-          if (definition.senses === "floor" && this.playerSpeed <= MonsterDirector.FOOTFALL_SPEED) {
+          // A floor reader loses him the moment he stands still - unless it can SEE him. The
+          // footfall rule alone undid the new short sight within half a second: she noticed a lit
+          // player at 2.5 m and immediately gave up because he was not walking, which is the same
+          // pause-button exploit one state later. Standing still is safe only in the dark.
+          const floorSees = definition.senses === "floor" && this.floorSight(definition, distance, canSee);
+          if (definition.senses === "floor" && this.playerSpeed <= MonsterDirector.FOOTFALL_SPEED && !floorSees) {
             this.enter(entry, "retreat");
             break;
           }
@@ -686,6 +705,19 @@ export class MonsterDirector {
   private static readonly NEARBY_NOTICE = 4.0;
   /** Metres per second of the player's own movement below which a floor reader hears nothing. */
   private static readonly FOOTFALL_SPEED = 0.186;
+  /**
+   * How far a floor reader can see a lit player. Short on purpose: she is a thing on the floor and
+   * her eyes are near it, so this is the range at which a torch is in her face, not a searchlight.
+   * In the dark it is zero - not "small", zero - so a player who kills the light and holds still is
+   * genuinely invisible to her.
+   */
+  private static readonly FLOOR_SIGHT_LIT = 3.0;
+
+  /** The short, light-conditional sight a floor reader has, in one place: notice and hunt both read it. */
+  private floorSight(definition: MonsterDefinition, distance: number, canSee: boolean): boolean {
+    if (definition.senses !== "floor" || !this.playerLit) return false;
+    return distance <= MonsterDirector.FLOOR_SIGHT_LIT && canSee;
+  }
   /** The player's speed across the floor this frame, from the director's own position delta. */
   private playerSpeed = 0;
 
@@ -695,7 +727,14 @@ export class MonsterDirector {
     // A floor reader hears footsteps and nothing else: no cone, no line of sight, and a player who
     // stops moving disappears from it. This is the crawler, and it is the only defence against it.
     if (entry.definition.senses === "floor") {
-      return distance <= behavior.noticeRadius && this.playerSpeed > MonsterDirector.FOOTFALL_SPEED;
+      // Footsteps first, and long: this is how she finds a player across the laundry.
+      if (distance <= behavior.noticeRadius && this.playerSpeed > MonsterDirector.FOOTFALL_SPEED) return true;
+      // And then a short, conditional sight, because the floor is not her only sense. As a floor
+      // reader alone she could not notice a player standing still with a torch on, four metres away
+      // and in plain view - which made standing still a universal defence and the creature scenery.
+      // What she keeps is the rule worth teaching: standing still in the dark is safe, standing
+      // still in the light is not. Measured at 2.5 m: lit, noticed and reached; dark, invisible.
+      return this.floorSight(entry.definition, distance, canSee);
     }
     if (distance <= MonsterDirector.NEARBY_NOTICE) return true;
     if (distance > behavior.noticeRadius) return false;

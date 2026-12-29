@@ -1554,6 +1554,9 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     // walks to it; put out, it leaves him walking to where it was, so going dark only helps if he
     // also moves. This is the trade the control room is built around.
     if (flashlight.isOn) monsters.setLure(player.getPosition());
+    // The crawler's short sight reads this: a lit player is visible to a floor reader at arm's
+    // length, a dark one is not visible at all.
+    monsters.setPlayerLit(flashlight.isOn);
     // He is walking his room before the player is in it, and the moment the player crosses the
     // threshold the round is his: no trigger, no wake, just a man already doing his job.
     if (inControlRoom(player.getPosition())) startWardenRound();

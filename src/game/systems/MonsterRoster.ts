@@ -248,6 +248,12 @@ export const MONSTERS: MonsterDefinition[] = [
     trait: "skitter",
     // It reads the floor rather than the room: walking is loud, standing still is silent, and it
     // cannot see up. The laundry is the room it owns because the floor there is the loudest.
+    //
+    // The floor is not its only sense, and treating it as one made standing still a universal
+    // defence: a player could stand four metres away with the torch on and be invisible, which is
+    // a pause button rather than a creature. So it also SEES, short and only in light - about three
+    // metres, and nothing at all in the dark. The rule a player can learn is the one worth having:
+    // hold still AND kill the light, and she cannot find you; stand still in the light and she can.
     senses: "floor",
     behavior: { awakenRadius: 16, noticeRadius: 9, noticeCone: 180, huntRadius: 6.5, scareRadius: 1.3, resetRadius: 8 },
     threatLine: "في حاجة واطية جاية في الممر",
