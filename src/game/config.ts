@@ -27,6 +27,29 @@ export const GAME_CONFIG = {
   cameraRoomYawSteps: [0, 0.45, -0.45, 0.9, -0.9] as number[],
   /** How fast the camera commits to a different angle or height when the room forces one. */
   cameraRoomSearchRate: 6,
+  /**
+   * Vertical orbit limits, in radians of camera elevation above the pivot.
+   *
+   * Positive is the camera above him looking down; negative is the camera dropped behind him
+   * looking up. The lower limit is not a taste: the camera sits at pivot (0.8 m) + cameraHeight
+   * (1.4 m) + sin(pitch) * cameraDistance (4.4 m), so at the old -0.55 the camera was at -0.09 m -
+   * under the floor - and looking up put it below the level. -0.42 keeps it at 0.41 m, which is
+   * still a look-up at the ceiling and still above the ground he is standing on.
+   */
+  cameraPitchMin: -0.42,
+  cameraPitchMax: 0.35,
+  /** The pitch the camera rests at, and the point above which looking up starts to lift the aim. */
+  cameraPitchRest: -0.12,
+  /**
+   * Metres the aim point rises at full upward pitch.
+   *
+   * The camera's view angle is set by the boom's vertical offset, and that offset is already
+   * 1.4 m of camera height before the orbit starts, so an orbit camera runs out of upward travel
+   * when the boom reaches the floor - about 17 degrees up against 35 down. Lifting the aim point
+   * buys the angle back without moving the camera or changing the framing at rest, where the lift
+   * is zero.
+   */
+  cameraLookUpAim: 1.2,
   cameraSensitivity: 0.0022,
   /** Orbit angles follow input at this rate; high enough to feel direct, low enough to de-jitter touch drag. */
   cameraLookRate: 30,

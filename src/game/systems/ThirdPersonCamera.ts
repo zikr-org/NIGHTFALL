@@ -15,9 +15,9 @@ import type { TouchControls } from "./TouchControls";
  */
 export class ThirdPersonCamera {
   private yaw = 0;
-  private pitch = -0.12;
+  private pitch: number = GAME_CONFIG.cameraPitchRest;
   private yawTarget = 0;
-  private pitchTarget = -0.12;
+  private pitchTarget: number = GAME_CONFIG.cameraPitchRest;
   /** Smoothed point the camera orbits and looks at. */
   private readonly lookAt = new pc.Vec3();
   private readonly playerPoint = new pc.Vec3();
@@ -69,6 +69,13 @@ export class ThirdPersonCamera {
   private clampHold = 0;
   /** Blocked collapses seen, for tests. */
   private clampCount = 0;
+  /** How far above the orbit point the camera is aiming this frame, in metres. */
+  private aimLift = 0;
+
+  /** Aim lift applied this frame, for scripts/touch-look-sim.mts. */
+  get aimLiftMetres(): number {
+    return this.aimLift;
+  }
 
   constructor(
     app: pc.Application,
@@ -115,10 +122,26 @@ export class ThirdPersonCamera {
     return this.clampCount;
   }
 
-  /** Adds a look delta in radians. Mouse and touch both land here. */
+  /**
+   * Adds a look delta in radians. Mouse and touch both land here.
+   *
+   * Horizontal: a drag to the right turns the view to the right (yaw is subtracted because the
+   * camera orbits behind the player, so a smaller yaw is a camera further round to his left).
+   *
+   * Vertical: a drag upwards looks up. `pitch` is the camera's elevation above the pivot, so
+   * looking up means dropping the camera behind him, which is a *negative* pitchDelta added, not
+   * subtracted. Subtracting inverted every vertical drag - measured in scripts/touch-look-sim.mts
+   * before this line changed: a 100 px upward drag took the pitch from 11.3 to 35.1 degrees and
+   * climbed the camera from 1.67 m to 3.71 m, which is the view tilting down while the thumb went
+   * up. That is the inversion the player reported.
+   */
   addLook(yawDelta: number, pitchDelta: number): void {
     this.yawTarget -= yawDelta;
-    this.pitchTarget = pc.math.clamp(this.pitchTarget - pitchDelta, -0.55, 0.35);
+    this.pitchTarget = pc.math.clamp(
+      this.pitchTarget + pitchDelta,
+      GAME_CONFIG.cameraPitchMin,
+      GAME_CONFIG.cameraPitchMax
+    );
   }
 
   update(dt: number, sprintAmount = 0): void {
@@ -239,7 +262,17 @@ export class ThirdPersonCamera {
     this.trace.roomYaw = this.roomYaw;
     this.trace.roomFlatten = this.roomFlatten;
 
+    // Aim above the orbit point as the player looks up. The camera's view angle is set by the
+    // boom's own vertical offset, so the only way to look up past the point where the boom meets
+    // the floor is to stop aiming at the pivot and aim at something higher. The orbit is
+    // untouched - the boom still measures and collides from lookAt - so at rest, where upness is
+    // zero, nothing about the framing changes at all.
+    const upness = Math.max(0, Math.min(1,
+      (GAME_CONFIG.cameraPitchRest - this.pitch) / (GAME_CONFIG.cameraPitchRest - GAME_CONFIG.cameraPitchMin)));
+    this.aimLift = upness * GAME_CONFIG.cameraLookUpAim;
+
     this.lookPoint.copy(this.lookAt);
+    this.lookPoint.y += this.aimLift;
     const boomLength = length * this.boomScale;
     this.boomValue = boomLength;
     this.position.copy(this.lookAt).add(this.direction.clone().mulScalar(boomLength));
@@ -275,7 +308,10 @@ export class ThirdPersonCamera {
       }
       // Aim from the shoulder too, but never move the look point itself: it is the state
       // the spring is built on, and offsetting it in place would drift off the player.
-      if (applied > 0) this.lookPoint.copy(this.lookAt).add(this.shoulder);
+      if (applied > 0) {
+        this.lookPoint.copy(this.lookAt).add(this.shoulder);
+        this.lookPoint.y += this.aimLift;
+      }
     }
     this.shoulderValue = collapse * applied;
 
