@@ -30,3 +30,28 @@ html[data-high-contrast="true"] #horror-vignette {
     rgba(0, 0, 0, 0.98) 100%
   );
 }
+
+/*
+ * Film grain. Created and driven by HorrorAtmosphereSystem; this is only how it sits on the page.
+ *
+ * inset: -128px makes the layer one tile larger than the viewport on every side, so the tile can be
+ * moved by transform without ever exposing an edge. z-index 1 puts it over the canvas and under the
+ * HUD (3 and 4) and under every story overlay, so the grain never sits on top of text the player has
+ * to read - it is a property of the image, not of the interface. High contrast turns it off: grain
+ * is noise, and noise is the first thing that should go when someone asks for legibility.
+ */
+#film-grain {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background-repeat: repeat;
+  /* Proportional, not additive: the speckle moves a lit surface and barely touches a black one.
+     See the comment in HorrorAtmosphereSystem - this line is the difference between film grain and
+     a grey filter over a dark room. */
+  mix-blend-mode: overlay;
+}
+
+html[data-high-contrast="true"] #film-grain {
+  display: none;
+}
