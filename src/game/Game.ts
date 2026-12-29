@@ -235,6 +235,64 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   });
   dressHospital(app, level);
   // The corridor shell: modular walls, door sets, ceiling grid and signage.
+  // What this page is running, for any harness that needs to know it is shooting the working tree.
+  (window as unknown as Record<string, unknown>).__buildStamp =
+    document.querySelector("meta[name=build-stamp]")?.getAttribute("content") ?? "unstamped";
+  // GLOW() IS NOT A WAY TO MAKE A SURFACE VISIBLE. It means "this is the part that lights up", and
+  // it has been used for "this is the part you can see" - the corridor AED's whole face was one glow
+  // material, 0.09 m2 of unlit green that reads from inside a ward across the corridor. Unlit means
+  // it ignores distance and lighting, so a big enough glow is a beacon rather than a detail.
+  //
+  // The check: any object carrying a glow-like material (emissive above 0.5 with a near-black
+  // diffuse) whose largest face is over GLOW_AREA_LIMIT is reported. 0.01 m2 = 100 cm2 was chosen so
+  // that the AED's 0.34 x 0.26 m face (0.088 m2) fails it and its 0.02 x 0.06 m status window
+  // (0.0012 m2) passes with room to spare. Genuinely lit surfaces are allowlisted with their reason,
+  // because a diffuser is supposed to be the brightest thing on the ceiling.
+  {
+    const GLOW_AREA_LIMIT = 0.01;
+    const GLOW_ALLOWED: Record<string, string> = {
+      Luminaire_Diffuser: "a diffuser is a lit surface by definition, and it is in a housing",
+      Ceiling_Panel: "the greybox ceiling panel is a light fitting",
+      Ceiling_Panel_Hanging: "a hanging light fitting",
+      ExitVestibule_ExitSign: "an exit sign is a lit panel and has to be readable across a room",
+      ServicePassage_Light_hot: "the hot core of a fitting",
+      Nurse_Monitor_screen: "a monitor face, 0.62 x 0.43 m, is a lit surface",
+      Desk_Monitor_Screen: "a monitor face",
+      Ward_Monitor_Screen: "a monitor face",
+      // 3.06 m2 of unlit pale blue over the garage: a deliberate gap of sky between the shutter and
+      // the wall, not a prop using glow to be visible. Listed here rather than in a comment
+      // somewhere else, because the next person to read the warning needs the reason with it.
+      Garage_SkyGap: "a gap of sky, deliberately unlit, not a prop"
+    };
+    const fails: Array<Record<string, unknown>> = [];
+    app.root.forEach((node) => {
+      const e = node as pc.Entity;
+      const render = e.render;
+      if (!render || render.enabled === false) return;
+      for (const mi of render.meshInstances) {
+        const mat = mi.material as pc.StandardMaterial;
+        if (!mat || !mat.emissive) continue;
+        const em = Math.max(mat.emissive.r, mat.emissive.g, mat.emissive.b);
+        const df = mat.diffuse ? Math.max(mat.diffuse.r, mat.diffuse.g, mat.diffuse.b) : 0;
+        if (!(em > 0.5 && df < 0.06)) continue;
+        const sc = e.getLocalScale();
+        const dims = [sc.x, sc.y, sc.z].sort((a, b) => b - a);
+        const area = Math.round(dims[0] * dims[1] * 10000) / 10000;
+        if (area <= GLOW_AREA_LIMIT) continue;
+        if (GLOW_ALLOWED[e.name]) continue;
+        fails.push({ name: e.name, area, dims: [Math.round(dims[0] * 1000) / 1000, Math.round(dims[1] * 1000) / 1000, Math.round(dims[2] * 1000) / 1000], material: mat.name });
+        // Print what was counted, not just that the limit was passed: the number and the two
+        // dimensions that produced it, so a person reading the warning can disagree with the
+        // threshold instead of taking it on faith.
+        console.warn(
+          `[glow] ${e.name}: ${dims[0].toFixed(2)} x ${dims[1].toFixed(2)} m face = ${area} m2 of unlit emissive, limit ${GLOW_AREA_LIMIT} m2, material "${mat.name}"`
+        );
+      }
+    });
+    (window as unknown as Record<string, unknown>).__glowAreaFails = fails;
+    if (fails.length) console.warn(`[glow] ${fails.length} object(s) use glow() as a visible surface`);
+  }
+
   console.info("[arch] build start");
   try {
     installHospitalArchitecture(app, level, isMobile);

@@ -36,3 +36,6 @@ declare module "virtual:credits" {
   const payload: { credits: Credit[]; notUsed: DroppedModel[] };
   export default payload;
 }
+
+/** Injected by vite.config.ts: the head, the dirty count and a hash of the sources. */
+declare const __BUILD_STAMP__: string;

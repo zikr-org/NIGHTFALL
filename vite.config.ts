@@ -1,6 +1,7 @@
 import { readRegister, readNotUsed, registerProblems } from "./scripts/licence-register.mjs";
 import { resolve } from "node:path";
 import { defineConfig, type Plugin } from "vite";
+import { buildStamp } from "./scripts/build-stamp.mjs";
 
 const VIRTUAL_ID = "virtual:credits";
 const RESOLVED_ID = "\0" + VIRTUAL_ID;
@@ -38,5 +39,20 @@ function creditsPlugin(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [creditsPlugin()]
+  plugins: [
+    creditsPlugin(),
+    {
+      // The stamp is computed when the page is SERVED, not when the server started: a server that
+      // has been up for an hour must still tell a harness what the tree looked like at the moment
+      // this page loaded, or the stamp reports the wrong kind of staleness.
+      name: "nightfall-build-stamp",
+      transformIndexHtml(html) {
+        const stamp = buildStamp(process.cwd());
+        return html.replace(
+          "</head>",
+          `  <meta name="build-stamp" content="${stamp}" />\n</head>`
+        );
+      }
+    }
+  ]
 });
