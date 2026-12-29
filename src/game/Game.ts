@@ -38,6 +38,7 @@ import { CompanionVoice } from "./systems/CompanionVoice";
 import { applyHospitalLook, loadHospitalTextures } from "./HospitalLook";
 import { nameMaterials } from "./systems/MaterialNaming";
 import { dressHospital } from "./HospitalDressing";
+import { GLOW_ALLOWED, GLOW_AREA_LIMIT } from "./architecture/glowAllowlist";
 import { installHospitalArchitecture } from "./architecture/HospitalArchitecture";
 import { lightHospital } from "./HospitalLighting";
 import { CinematicRender } from "./RenderQuality";
@@ -249,21 +250,6 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   // (0.0012 m2) passes with room to spare. Genuinely lit surfaces are allowlisted with their reason,
   // because a diffuser is supposed to be the brightest thing on the ceiling.
   {
-    const GLOW_AREA_LIMIT = 0.01;
-    const GLOW_ALLOWED: Record<string, string> = {
-      Luminaire_Diffuser: "a diffuser is a lit surface by definition, and it is in a housing",
-      Ceiling_Panel: "the greybox ceiling panel is a light fitting",
-      Ceiling_Panel_Hanging: "a hanging light fitting",
-      ExitVestibule_ExitSign: "an exit sign is a lit panel and has to be readable across a room",
-      ServicePassage_Light_hot: "the hot core of a fitting",
-      Nurse_Monitor_screen: "a monitor face, 0.62 x 0.43 m, is a lit surface",
-      Desk_Monitor_Screen: "a monitor face",
-      Ward_Monitor_Screen: "a monitor face",
-      // 3.06 m2 of unlit pale blue over the garage: a deliberate gap of sky between the shutter and
-      // the wall, not a prop using glow to be visible. Listed here rather than in a comment
-      // somewhere else, because the next person to read the warning needs the reason with it.
-      Garage_SkyGap: "a gap of sky, deliberately unlit, not a prop"
-    };
     const fails: Array<Record<string, unknown>> = [];
     app.root.forEach((node) => {
       const e = node as pc.Entity;
