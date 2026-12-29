@@ -49,7 +49,7 @@ export interface RoomLight {
 export const ROOM_LIGHTS: Record<RoomId, RoomLight> = {
   // The one room that is lit. Its practicals are the only light the player can navigate by without
   // the torch, and the panels read as fittings that are actually on.
-  corridor: { lit: true, fittingIntensity: 0.24, panelEmissive: 1.1, fittingRange: 8 },
+  corridor: { lit: true, fittingIntensity: 0.48, panelEmissive: 1.1, fittingRange: 8 },
   // The service passage had no row, and roomForName sends every "service" name to the corridor, so
   // the stairwell's two fittings were lit at the corridor's 0.24 over its 8 m. That is a fitting
   // authored at less than half the building's own band (0.24 to 0.6), and on a stair it shows: the
