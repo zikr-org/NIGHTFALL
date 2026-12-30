@@ -42,11 +42,18 @@ await new Promise((r) => server.listen(PORT, "127.0.0.1", r));
 const browser = await launchGuarded({ executablePath: "/usr/bin/google-chrome", headless: true, args: ["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage", "--enable-unsafe-swiftshader", "--use-gl=angle", "--use-angle=swiftshader", "--mute-audio"] });
 let failed = false;
 try {
+  // Timed in stages, because a gate that takes two minutes is a gate nobody runs: the point of the
+  // stamps is to say which stage costs what, not to make the run look instrumented.
+  const t0 = Date.now();
+  const stamp = (label) => console.log(`[creature-feet] ${label}: ${((Date.now() - t0) / 1000).toFixed(1)} s`);
   const page = await browser.newPage();
   await page.setViewport({ width: 480, height: 270 });
   await page.goto(`http://127.0.0.1:${PORT}/?pg=${Date.now()}`, { waitUntil: "domcontentloaded", timeout: 60000 });
+  stamp("page loaded");
   await page.waitForFunction("window.__nightfall && window.__nightfall.player", { timeout: 180000, polling: 500 });
+  stamp("player present");
   await page.waitForFunction("window.__nightfall.monsters && window.__nightfall.monsters.status.length > 0", { timeout: 180000, polling: 500 });
+  stamp("monsters present");
 
   const audit = async () => page.evaluate(({ TOLERANCE }) => {
     const nf = window.__nightfall;
