@@ -87,6 +87,14 @@ export interface MoveTuning {
  *   1.70  1.667x playback, 2.50 steps/s, garage crossing 6.18 s. Feet plant, legs hurry.
  *   1.45  1.422x playback, 2.13 steps/s, garage crossing 7.24 s.
  *   1.30  1.274x playback, 1.91 steps/s, garage crossing 8.08 s.
+ *
+ * AT THIS SPEED THE WALK CLIP PLAYS AT 1.285x, so his feet move 28.5% faster than the ground. That
+ * is accepted, and only because it cannot be seen: NIGHTFALL is first person with the camera at
+ * 1.6 m and the player never sees his own feet, so the slide is invisible in a way it would be
+ * glaring in a third-person game. It stops being invisible the moment the body is on screen - a
+ * player shadow, a mirror, a death camera that pulls back, a cutscene with him in frame - and then
+ * it is a bug again and this line is where to start. Recorded as a decision, not a rediscovery;
+ * asserted in scripts/run-vs-walk-sim.mts, which also prints the playback rate every run.
  */
 export const WALK_SPEED = 1.45;
 
