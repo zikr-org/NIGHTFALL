@@ -97,6 +97,37 @@ export const REVERB_SPACES: Record<ReverbSpace, SpaceShape> = {
  */
 const PLACED_FLOOR = 0.708;
 
+/**
+ * The output ceiling, linear, and the knee under it.
+ *
+ * A DynamicsCompressorNode is not a ceiling. It applies automatic makeup gain derived from its
+ * threshold, knee and ratio, so the -6 in AUDIO_MIX squashes a 6.4 dB overshoot to about 0.5 dB
+ * and then lifts the whole output back up by the makeup. Measured 30 Dec 2026 at the master node:
+ * the opening spoken line peaked at +0.4 dBFS going into the limiter and -1.46 dBFS coming out,
+ * with the reduction meter reading -0.0001 dB. So the ceiling is a soft clipper as the last stage
+ * in the chain, and the number that matters is the peak measured at its output, not a parameter.
+ */
+const OUTPUT_CEILING = 0.5012; // -6.0 dBFS
+const OUTPUT_KNEE = 0.35; // about -9 dBFS: at or under this the clipper is exactly linear
+
+/**
+ * The soft-clip curve: identity under the knee, asymptotic to the ceiling above it, so a hot
+ * input is bent rather than cut. WebAudio clamps the shaper's input to [-1, 1], which means
+ * anything at or over 0 dBFS lands on the last point of the curve and therefore on the ceiling.
+ */
+function outputClipCurve(): Float32Array<ArrayBuffer> {
+  const n = 8192;
+  const curve = new Float32Array(new ArrayBuffer(n * 4));
+  const span = Math.max(1e-4, OUTPUT_CEILING - OUTPUT_KNEE);
+  for (let i = 0; i < n; i += 1) {
+    const x = (i / (n - 1)) * 2 - 1;
+    const a = Math.abs(x);
+    const y = a <= OUTPUT_KNEE ? a : OUTPUT_KNEE + span * Math.tanh((a - OUTPUT_KNEE) / span);
+    curve[i] = x < 0 ? -y : y;
+  }
+  return curve;
+}
+
 export const AUDIO_MIX = {
   master: 0.85,
   buses: { ambience: 0.16, footsteps: 0.6, monsters: 0.8, voice: 1, cues: 0.72 },
@@ -116,6 +147,8 @@ export class AudioEngine {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
   private limiter: DynamicsCompressorNode | null = null;
+  /** The last stage: the soft clipper that actually holds the output ceiling. */
+  private clipNode: WaveShaperNode | null = null;
   private readonly channels = new Map<AudioBusName, Bus>();
   /** The two convolvers the tail alternates between, and the gain that decides which is live. */
   private readonly spaces: { node: ConvolverNode; gain: GainNode }[] = [];
@@ -232,8 +265,9 @@ export class AudioEngine {
    * measured is what the player would hear.
    */
   connectTap(node: AudioNode): boolean {
-    if (!this.limiter) return false;
-    this.limiter.connect(node);
+    const out = this.clipNode ?? this.limiter;
+    if (!out) return false;
+    out.connect(node);
     return true;
   }
 
@@ -416,6 +450,7 @@ export class AudioEngine {
     this.ctx = null;
     this.master = null;
     this.limiter = null;
+    this.clipNode = null;
     this.channels.clear();
     this.spaces.length = 0;
     this.impulses.clear();
@@ -502,8 +537,13 @@ export class AudioEngine {
     limiter.attack.value = AUDIO_MIX.limiter.attack;
     limiter.release.value = AUDIO_MIX.limiter.release;
 
+    const clip = ctx.createWaveShaper();
+    clip.curve = outputClipCurve();
+    clip.oversample = "4x";
+
     master.connect(limiter);
-    limiter.connect(ctx.destination);
+    limiter.connect(clip);
+    clip.connect(ctx.destination);
 
     // Two convolvers so a room change can cross-fade instead of cutting the old tail.
     for (let i = 0; i < 2; i += 1) {
@@ -552,6 +592,7 @@ export class AudioEngine {
     this.ctx = ctx;
     this.master = master;
     this.limiter = limiter;
+    this.clipNode = clip;
   }
 
   /** The impulse for a room, built once and kept: a room does not change shape. */
