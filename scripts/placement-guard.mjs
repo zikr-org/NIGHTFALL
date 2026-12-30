@@ -3,6 +3,12 @@
  *
  *  1. CEILING FITTINGS - a bezel must hang within 0.25 m of the ceiling directly above it.
  *  2. STOREY PLACEMENT - a wall's foot must sit on the floor of the room it stands in.
+ *  3. SPAWN POINTS - a creature must not be placed inside geometry. A body standing in a collider
+ *     is invisible from every other instrument this project has: it renders, its state machine looks
+ *     healthy, and resolveMovement will not move a body that starts blocked, so the beat it belongs
+ *     to dies in silence. That is what happened to the crawler under the laundry chute - it woke,
+ *     hunted and never moved. A blocked spawn prints the nearest free cell and the distance to it,
+ *     because the free-cell distance is the whole margin on a beat that has to be survivable.
  *
  * Both classes were latent, not live, when this was written: a photograph of a clean scene proves
  * nothing about a guard, so the guard carries its own red case. `--red-case` displaces one fitting
@@ -34,6 +40,36 @@ if (!existsSync(path.join(DIR, "index.html"))) {
   process.exit(3);
 }
 
+/**
+ * Spawn points, read from the roster source rather than from the running scene: the scene cannot
+ * tell you a body is inside a wall, because a body inside a wall looks exactly like a body.
+ * Radius and the body band are the director's own: resolveMovement is called with 0.34 m and
+ * feetY + 0.2 to feetY + eyeHeight, so this checks the same disc the game does.
+ */
+const BODY_RADIUS = 0.34;
+const rosterText = await readFile("src/game/systems/MonsterRoster.ts", "utf8");
+const spawns = [];
+{
+  const marks = [...rosterText.matchAll(/\n    id: "([a-z-]+)",/g)].map((m) => ({ id: m[1], at: m.index }));
+  for (let i = 0; i < marks.length; i += 1) {
+    const body = rosterText.slice(marks[i].at, i + 1 < marks.length ? marks[i + 1].at : rosterText.length);
+    const sp = body.match(/spawn: \{([^}]*)\}/);
+    if (!sp) continue;
+    const num = (key, fallback) => {
+      const m = sp[1].match(new RegExp(`${key}:\\s*(-?[\\d.]+)`));
+      return m ? Number(m[1]) : fallback;
+    };
+    const eye = body.match(/eyeHeight:\s*(-?[\d.]+)/);
+    const x = num("x", NaN); const z = num("z", NaN);
+    if (!Number.isFinite(x) || !Number.isFinite(z)) continue;
+    spawns.push({ id: marks[i].id, x, y: num("y", 0), z, eyeHeight: eye ? Number(eye[1]) : 1.6 });
+  }
+}
+if (!spawns.length) {
+  console.error("MISSING: no spawn points parsed out of src/game/systems/MonsterRoster.ts - the guard has no input.");
+  process.exit(3);
+}
+
 const PORT = 4269;
 const TOLERANCE = 0.25;
 /** Benign, by name of the CEILING the fitting hangs under, and by measurement rather than excuse. */
@@ -57,7 +93,7 @@ try {
   await page.goto(`http://127.0.0.1:${PORT}/?pg=${Date.now()}`, { waitUntil: "domcontentloaded", timeout: 60000 });
   await page.waitForFunction("window.__nightfall && window.__nightfall.player", { timeout: 150000, polling: 500 });
 
-  const audit = async () => page.evaluate(({ TOLERANCE, EXCEPTIONS }) => {
+  const audit = async (extraSpawns) => page.evaluate(({ TOLERANCE, EXCEPTIONS, SPAWNS, BODY_RADIUS }) => {
     const nf = window.__nightfall;
     // Read authored position and scale, not mesh AABBs: in this harness a scaled box mesh reports
     // its bounds with the scale applied twice, which is how a 9 m room measured 81 m.
@@ -107,24 +143,63 @@ try {
       if (sunk > TOLERANCE) wallFaults.push({ name: w.name, floor: floor.name, gap: -sunk, why: "foot below its floor" });
       else if (short > TOLERANCE) wallFaults.push({ name: w.name, floor: floor.name, gap: short, why: "stops short of its ceiling" });
     }
+    // 3. SPAWN POINTS. The same disc the director's resolveMovement uses: 0.34 m radius, from
+    // feet + 0.2 m to feet + eyeHeight. A blocked body never moves, so this class is silent in play.
+    const CONTACT_SKIN = 1e-4; const FOOT_EPSILON = 1e-3;
+    const colliders = nf.colliders ?? [];
+    const blockedAt = (x, z, radius, feetY, headY) => {
+      const limit = radius * radius - CONTACT_SKIN;
+      for (const c of colliders) {
+        if (c.max.y <= feetY + FOOT_EPSILON || c.min.y >= headY) continue;
+        const nx = Math.min(Math.max(x, c.min.x), c.max.x);
+        const nz = Math.min(Math.max(z, c.min.z), c.max.z);
+        const dx = x - nx; const dz = z - nz;
+        if (dx * dx + dz * dz < limit) return true;
+      }
+      return false;
+    };
+    const spawnChecked = []; const spawnFaults = []; const spawnUnresolved = [];
+    for (const s of SPAWNS) {
+      if (!colliders.length) { spawnUnresolved.push(s.id); continue; }
+      const feetY = s.y + 0.2; const headY = s.y + s.eyeHeight;
+      if (!blockedAt(s.x, s.z, BODY_RADIUS, feetY, headY)) { spawnChecked.push({ id: s.id, x: s.x, z: s.z }); continue; }
+      // Nearest free cell, on a 5 cm ring search out to 8 m: the distance is the margin.
+      let nearest = null;
+      for (let r = 0.05; r <= 8 && !nearest; r += 0.05) {
+        const steps = Math.max(8, Math.round((2 * Math.PI * r) / 0.05));
+        for (let i = 0; i < steps; i += 1) {
+          const a = (i / steps) * Math.PI * 2;
+          const x = +(s.x + Math.cos(a) * r).toFixed(2); const z = +(s.z + Math.sin(a) * r).toFixed(2);
+          if (!blockedAt(x, z, BODY_RADIUS, feetY, headY)) { nearest = { x, z, distance: +r.toFixed(2) }; break; }
+        }
+      }
+      spawnFaults.push({ id: s.id, x: s.x, z: s.z, nearest });
+    }
     return {
       fittings: { checked: bezels.length - fittingUnresolved.length, unresolved: fittingUnresolved.length, faults: fittingFaults, exceptions: fittingExceptions },
-      walls: { checked: walls.length - wallUnresolved.length, unresolved: wallUnresolved.length, faults: wallFaults }
+      walls: { checked: walls.length - wallUnresolved.length, unresolved: wallUnresolved.length, faults: wallFaults },
+      spawns: { checked: spawnChecked.length, unresolved: spawnUnresolved.length, faults: spawnFaults, at: spawnChecked }
     };
-  }, { TOLERANCE, EXCEPTIONS: CEILING_EXCEPTIONS });
+  }, { TOLERANCE, EXCEPTIONS: CEILING_EXCEPTIONS, SPAWNS: extraSpawns ? spawns.concat(extraSpawns) : spawns, BODY_RADIUS });
 
   const report = (label, r) => {
-    const fit = r.fittings; const wall = r.walls;
+    const fit = r.fittings; const wall = r.walls; const spawn = r.spawns;
     console.log(`[placement] ${label} ceiling fittings: ${fit.checked} checked against the ceiling above them, ${fit.faults.length} fault(s), ${fit.exceptions.length} exception(s), ${fit.unresolved} with no ceiling box to measure against`);
     for (const f of fit.faults) console.log(`[placement]   FAULT ${f.name}: ${f.gap} m from ${f.ceiling}`);
     for (const e of fit.exceptions) console.log(`[placement]   exception ${e.name}: ${e.gap} m from ${e.ceiling} - ${CEILING_EXCEPTIONS[e.ceiling]}`);
     console.log(`[placement] ${label} storey placement: ${wall.checked} walls checked against the floor they stand on, ${wall.faults.length} fault(s), ${wall.unresolved} with no floor box to measure against`);
     for (const w of wall.faults) console.log(`[placement]   FAULT ${w.name}: ${w.gap} m, ${w.why} (${w.floor})`);
+    console.log(`[placement] ${label} spawn points: ${spawn.checked} checked against the collision list at the director's own 0.34 m body, ${spawn.faults.length} fault(s), ${spawn.unresolved} with no collision list to check against`);
+    for (const s2 of spawn.at) console.log(`[placement]   ok ${s2.id} at (${s2.x}, ${s2.z}) stands clear`);
+    for (const f of spawn.faults) {
+      const near = f.nearest ? `nearest free cell (${f.nearest.x}, ${f.nearest.z}) is ${f.nearest.distance} m away` : "no free cell within 8 m";
+      console.log(`[placement]   FAULT ${f.id} at (${f.x}, ${f.z}) starts inside geometry - ${near}`);
+    }
   };
 
   const clean = await audit();
   report("clean:", clean);
-  const cleanOk = clean.fittings.faults.length === 0 && clean.walls.faults.length === 0;
+  const cleanOk = clean.fittings.faults.length === 0 && clean.walls.faults.length === 0 && clean.spawns.faults.length === 0;
   if (!cleanOk) { console.error("[placement] FAIL on the current scene"); failed = true; }
 
   if (RED) {
@@ -161,10 +236,28 @@ try {
       console.log(`[placement] red case: fitting caught ${fittingCaught ? "yes" : "NO"}, wall caught ${wallCaught ? "yes" : "NO"}`);
       if (!fittingCaught || !wallCaught) { console.error("[placement] FAIL the guard did not catch its own red case"); failed = true; }
       else console.log("[placement] ok: both classes fail when displaced by one storey, and both pass when restored");
+      // SPAWN RED CASE: a body in the middle of the largest collider, which is the fault that ate the
+      // laundry chute beat. A class that has never caught anything is a comment, not a guard.
+      const inside = await page.evaluate(() => {
+        const nf = window.__nightfall; const cs = nf.colliders ?? [];
+        if (!cs.length) return null;
+        const area = (c) => (c.max.x - c.min.x) * (c.max.z - c.min.z);
+        const big = cs.slice().sort((a, b) => area(b) - area(a))[0];
+        return { id: "red-inside-geometry", x: +((big.min.x + big.max.x) / 2).toFixed(2), z: +((big.min.z + big.max.z) / 2).toFixed(2), y: +big.min.y.toFixed(2), eyeHeight: 1.6 };
+      });
+      if (!inside) { console.error("[placement] red case could not run for spawns: no colliders"); failed = true; }
+      else {
+        const redSpawn = await audit([inside]);
+        const caught = redSpawn.spawns.faults.some((f) => f.id === inside.id);
+        const fault = redSpawn.spawns.faults.find((f) => f.id === inside.id);
+        console.log(`[placement] spawn red case: body placed at (${inside.x}, ${inside.z}) inside the largest collider - caught ${caught ? "yes" : "NO"}${fault && fault.nearest ? `, nearest free cell ${fault.nearest.distance} m away` : ""}`);
+        if (!caught) { console.error("[placement] FAIL the spawn check did not catch a body inside geometry"); failed = true; }
+        else console.log("[placement] ok: the spawn class catches a body placed inside geometry");
+      }
     }
   }
   if (failed) process.exit(1);
-  console.log("[placement] ok: every fitting hangs from its own ceiling and every wall stands on its own floor");
+  console.log("[placement] ok: every fitting hangs from its own ceiling, every wall stands on its own floor, and every creature spawn stands clear of geometry");
 } finally {
   await browser.close();
   server.close();
