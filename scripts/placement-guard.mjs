@@ -65,6 +65,34 @@ const spawns = [];
     spawns.push({ id: marks[i].id, x, y: num("y", 0), z, eyeHeight: eye ? Number(eye[1]) : 1.6 });
   }
 }
+/**
+ * Scripted placements, read from the content file the beats import. A coordinate written inside a
+ * beat body is uncheckable; this file is the one place a beat's placement can be read from. A
+ * `derived` entry has no fixed point - the ward-door hold is measured off the door's hinge - so it
+ * is reported as resolved-at-runtime rather than tested against a number it does not have.
+ */
+const placementsText = await readFile("src/game/content/creaturePlacements.ts", "utf8");
+const placementConsts = {};
+for (const m of placementsText.matchAll(/export const ([A-Z0-9_]+) = \{([^}]*)\}/g)) {
+  const x = m[2].match(/x:\s*(-?[\d.]+)/); const z = m[2].match(/z:\s*(-?[\d.]+)/);
+  if (x && z) placementConsts[m[1]] = { x: Number(x[1]), z: Number(z[1]) };
+}
+const scripted = [];
+for (const m of placementsText.matchAll(/\{ id: "([a-z-]+)", label: "([^"]*)", x: ([^,]+), z: ([^,}]+)([^}]*)\}/g)) {
+  const resolve = (expr) => {
+    const t = expr.trim();
+    const ref = t.match(/^([A-Z0-9_]+)\.([xz])$/);
+    if (ref && placementConsts[ref[1]]) return placementConsts[ref[1]][ref[2]];
+    const n = Number(t);
+    return Number.isFinite(n) ? n : null;
+  };
+  scripted.push({ id: m[1], label: m[2], x: resolve(m[3]), z: resolve(m[4]), derived: /derived:\s*true/.test(m[5]) });
+}
+if (!scripted.length) {
+  console.error("MISSING: no scripted placements parsed out of src/game/content/creaturePlacements.ts.");
+  process.exit(3);
+}
+
 if (!spawns.length) {
   console.error("MISSING: no spawn points parsed out of src/game/systems/MonsterRoster.ts - the guard has no input.");
   process.exit(3);
@@ -93,7 +121,7 @@ try {
   await page.goto(`http://127.0.0.1:${PORT}/?pg=${Date.now()}`, { waitUntil: "domcontentloaded", timeout: 60000 });
   await page.waitForFunction("window.__nightfall && window.__nightfall.player", { timeout: 150000, polling: 500 });
 
-  const audit = async (extraSpawns) => page.evaluate(({ TOLERANCE, EXCEPTIONS, SPAWNS, BODY_RADIUS }) => {
+  const audit = async (extraSpawns, extraScripted) => page.evaluate(({ TOLERANCE, EXCEPTIONS, SPAWNS, BODY_RADIUS, SCRIPTED }) => {
     const nf = window.__nightfall;
     // Read authored position and scale, not mesh AABBs: in this harness a scaled box mesh reports
     // its bounds with the scale applied twice, which is how a 9 m room measured 81 m.
@@ -175,15 +203,36 @@ try {
       }
       spawnFaults.push({ id: s.id, x: s.x, z: s.z, nearest });
     }
+    // 4. SCRIPTED PLACEMENTS - where a beat puts a body, at the same disc. A derived entry has no
+    // fixed point, so it is listed rather than tested: the guard says so instead of passing it.
+    const scriptedFaults = []; const scriptedChecked = []; const scriptedDerived = [];
+    for (const p of SCRIPTED) {
+      if (p.derived || p.x == null || p.z == null) { scriptedDerived.push({ id: p.id, label: p.label }); continue; }
+      const roster = SPAWNS.find((sp) => sp.id === p.id);
+      const baseY = roster ? roster.y : 0; const eye = roster ? roster.eyeHeight : 1.6;
+      const feetY = baseY + 0.2; const headY = baseY + eye;
+      if (!blockedAt(p.x, p.z, BODY_RADIUS, feetY, headY)) { scriptedChecked.push({ id: p.id, label: p.label, x: p.x, z: p.z }); continue; }
+      let nearest = null;
+      for (let r = 0.05; r <= 8 && !nearest; r += 0.05) {
+        const steps = Math.max(8, Math.round((2 * Math.PI * r) / 0.05));
+        for (let i = 0; i < steps; i += 1) {
+          const a = (i / steps) * Math.PI * 2;
+          const x = +(p.x + Math.cos(a) * r).toFixed(2); const z = +(p.z + Math.sin(a) * r).toFixed(2);
+          if (!blockedAt(x, z, BODY_RADIUS, feetY, headY)) { nearest = { x, z, distance: +r.toFixed(2) }; break; }
+        }
+      }
+      scriptedFaults.push({ id: p.id, label: p.label, x: p.x, z: p.z, nearest });
+    }
     return {
+      scripted: { checked: scriptedChecked.length, derived: scriptedDerived, faults: scriptedFaults, at: scriptedChecked },
       fittings: { checked: bezels.length - fittingUnresolved.length, unresolved: fittingUnresolved.length, faults: fittingFaults, exceptions: fittingExceptions },
       walls: { checked: walls.length - wallUnresolved.length, unresolved: wallUnresolved.length, faults: wallFaults },
       spawns: { checked: spawnChecked.length, unresolved: spawnUnresolved.length, faults: spawnFaults, at: spawnChecked }
     };
-  }, { TOLERANCE, EXCEPTIONS: CEILING_EXCEPTIONS, SPAWNS: extraSpawns ? spawns.concat(extraSpawns) : spawns, BODY_RADIUS });
+  }, { TOLERANCE, EXCEPTIONS: CEILING_EXCEPTIONS, SPAWNS: extraSpawns ? spawns.concat(extraSpawns) : spawns, BODY_RADIUS, SCRIPTED: extraScripted ? scripted.concat(extraScripted) : scripted });
 
   const report = (label, r) => {
-    const fit = r.fittings; const wall = r.walls; const spawn = r.spawns;
+    const fit = r.fittings; const wall = r.walls; const spawn = r.spawns; const scriptedR = r.scripted;
     console.log(`[placement] ${label} ceiling fittings: ${fit.checked} checked against the ceiling above them, ${fit.faults.length} fault(s), ${fit.exceptions.length} exception(s), ${fit.unresolved} with no ceiling box to measure against`);
     for (const f of fit.faults) console.log(`[placement]   FAULT ${f.name}: ${f.gap} m from ${f.ceiling}`);
     for (const e of fit.exceptions) console.log(`[placement]   exception ${e.name}: ${e.gap} m from ${e.ceiling} - ${CEILING_EXCEPTIONS[e.ceiling]}`);
@@ -195,11 +244,18 @@ try {
       const near = f.nearest ? `nearest free cell (${f.nearest.x}, ${f.nearest.z}) is ${f.nearest.distance} m away` : "no free cell within 8 m";
       console.log(`[placement]   FAULT ${f.id} at (${f.x}, ${f.z}) starts inside geometry - ${near}`);
     }
+    console.log(`[placement] ${label} scripted placements: ${scriptedR.checked} checked, ${scriptedR.faults.length} fault(s), ${scriptedR.derived.length} derived at runtime and not tested here`);
+    for (const s3 of scriptedR.at) console.log(`[placement]   ok ${s3.id} (${s3.label}) at (${s3.x}, ${s3.z}) stands clear`);
+    for (const d of scriptedR.derived) console.log(`[placement]   derived ${d.id} (${d.label}): resolved from level geometry at runtime, not tested here`);
+    for (const f of scriptedR.faults) {
+      const near = f.nearest ? `nearest free cell (${f.nearest.x}, ${f.nearest.z}) is ${f.nearest.distance} m away` : "no free cell within 8 m";
+      console.log(`[placement]   FAULT ${f.id} (${f.label}) at (${f.x}, ${f.z}) starts inside geometry - ${near}`);
+    }
   };
 
   const clean = await audit();
   report("clean:", clean);
-  const cleanOk = clean.fittings.faults.length === 0 && clean.walls.faults.length === 0 && clean.spawns.faults.length === 0;
+  const cleanOk = clean.fittings.faults.length === 0 && clean.walls.faults.length === 0 && clean.spawns.faults.length === 0 && clean.scripted.faults.length === 0;
   if (!cleanOk) { console.error("[placement] FAIL on the current scene"); failed = true; }
 
   if (RED) {
@@ -253,11 +309,18 @@ try {
         console.log(`[placement] spawn red case: body placed at (${inside.x}, ${inside.z}) inside the largest collider - caught ${caught ? "yes" : "NO"}${fault && fault.nearest ? `, nearest free cell ${fault.nearest.distance} m away` : ""}`);
         if (!caught) { console.error("[placement] FAIL the spawn check did not catch a body inside geometry"); failed = true; }
         else console.log("[placement] ok: the spawn class catches a body placed inside geometry");
+        // RUNTIME RED CASE: the same body, but arriving as a scripted placement rather than a roster
+        // spawn - the class that would have caught the literal in the laundry beat.
+        const redScripted = await audit(null, [{ id: "crawler", label: "red case, placed by a beat", x: inside.x, z: inside.z }]);
+        const caughtScripted = redScripted.scripted.faults.some((f) => f.id === "crawler" && Math.abs(f.x - inside.x) < 0.01);
+        console.log(`[placement] runtime red case: scripted placement at (${inside.x}, ${inside.z}) inside geometry - caught ${caughtScripted ? "yes" : "NO"}`);
+        if (!caughtScripted) { console.error("[placement] FAIL the scripted-placement check did not catch a body inside geometry"); failed = true; }
+        else console.log("[placement] ok: the scripted-placement class catches a body placed inside geometry by a beat");
       }
     }
   }
   if (failed) process.exit(1);
-  console.log("[placement] ok: every fitting hangs from its own ceiling, every wall stands on its own floor, and every creature spawn stands clear of geometry");
+  console.log("[placement] ok: every fitting hangs from its own ceiling, every wall stands on its own floor, and every creature spawn and scripted placement stands clear of geometry");
 } finally {
   await browser.close();
   server.close();
