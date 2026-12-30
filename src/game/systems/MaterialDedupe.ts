@@ -61,9 +61,12 @@ export function dedupeMaterials(app: pc.Application): DedupeReport {
     if (!render) return;
     for (const instance of render.meshInstances) {
       const material = instance.material as pc.StandardMaterial | null;
-      if (!material) continue;
+      // A meshless instance has no geometry to draw and nothing to merge; skipping it is the only
+      // correct answer, because a material shared onto no mesh saves no draw call.
+      const mesh = instance.mesh;
+      if (!material || !mesh) continue;
       instances += 1;
-      pairsBefore.add(`${instance.mesh.id}|${material.id}`);
+      pairsBefore.add(`${mesh.id}|${material.id}`);
       const key = signature(material);
       const existing = canonical.get(key);
       if (existing && existing !== material) {
@@ -72,7 +75,7 @@ export function dedupeMaterials(app: pc.Application): DedupeReport {
       } else if (!existing) {
         canonical.set(key, material);
       }
-      pairsAfter.add(`${instance.mesh.id}|${(instance.material as pc.Material).id}`);
+      pairsAfter.add(`${mesh.id}|${(instance.material as pc.Material).id}`);
     }
   });
 
@@ -124,7 +127,10 @@ export function batchStaticGeometry(app: pc.Application): BatchReport {
 
   for (const render of app.root.findComponents("render") as pc.RenderComponent[]) {
     if (render.batchGroupId !== -1) continue;
+    // The scene graph is typed as nodes, and this pass only makes sense for entities: a bare graph
+    // node has no enable flag to walk and no name to check against the exclusion list.
     const entity = render.entity;
+    if (!(entity instanceof pc.Entity)) continue;
     if (NEVER_BATCH.test(entity.name)) { report.skippedMoving += 1; continue; }
     if (!enabledInHierarchy(entity)) { report.skippedDisabled += 1; continue; }
     render.batchGroupId = group.id;
