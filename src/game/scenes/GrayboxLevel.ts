@@ -669,7 +669,7 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   addBox(app, "ServicePassage_End_Lintel", new pc.Vec3(0, UNDERCROFT_DROP + WALL_HEIGHT + mouthBand / 2, -23.2), new pc.Vec3(1.96, mouthBand, WALL_THICKNESS), wall, colliders);
 
   // Undercroft access corridor and generator chamber — the second playable area.
-  addBox(app, "Undercroft_Corridor_Floor", new pc.Vec3(0, UNDERCROFT_DROP - 0.15, -30.55), new pc.Vec3(4.2, 0.3, 14.7), concrete);
+  addBox(app, "Undercroft_Corridor_Floor", new pc.Vec3(0, UNDERCROFT_DROP - 0.15, -30.55), new pc.Vec3(4.2, 0.3, 14.7), concrete, colliders);
   // Chapter 04 (laundry) opens west off the undercroft corridor, chapter 05 (records and
   // isolation) east of it. Both are lit doorways, so neither is a blind corner.
   addWallAlongZ(app, "Undercroft_Corridor_Left", -2.1, -37.9, -23.2, [{ center: LAUNDRY_DOOR_Z, width: DOOR_WIDTH }, { center: GARAGE_SHUTTER_Z, width: GARAGE_SHUTTER_WIDTH }], wall, colliders, UNDERCROFT_DROP);
@@ -706,7 +706,7 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   addBox(app, "Control_Ceiling", new pc.Vec3((CONTROL.minX + CONTROL.maxX) / 2, SLAB, (CONTROL.minZ + CONTROL.maxZ) / 2), new pc.Vec3(CONTROL.maxX - CONTROL.minX, 0.2, CONTROL.maxZ - CONTROL.minZ), concrete);
   addBox(app, "Generator_Room_Ceiling", new pc.Vec3(0, SLAB, -43.25), new pc.Vec3(10.2, 0.2, 11.1), concrete);
   addBox(app, "Garage_Ceiling", new pc.Vec3(-8.1, 3.7, -22.5), new pc.Vec3(12.0, 0.2, 9.0), concrete);
-  addBox(app, "Generator_Room_Floor", new pc.Vec3(0, -0.15, -43.25), new pc.Vec3(10.2, 0.3, 11.0), concrete);
+  addBox(app, "Generator_Room_Floor", new pc.Vec3(0, -0.15, -43.25), new pc.Vec3(10.2, 0.3, 11.0), concrete, colliders);
   addWallAlongZ(app, "Generator_Room_Left", -5.1, -48.8, -37.7, [], wall, colliders);
   addWallAlongZ(app, "Generator_Room_Right", 5.1, -48.8, -37.7, [{ center: CONTROL_DOOR_Z, width: DOOR_WIDTH }], wall, colliders);
   // The end wall opens into the chapter 07 exit vestibule, so the switch and the door are
@@ -805,7 +805,8 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
     "Laundry_Floor",
     new pc.Vec3((LAUNDRY.minX + LAUNDRY.maxX) / 2, -0.15, (LAUNDRY.minZ + LAUNDRY.maxZ) / 2),
     new pc.Vec3(laundryWidth, 0.3, laundryDepth),
-    concrete
+    concrete,
+    colliders
   );
   addWallAlongX(app, "Laundry_WallNorth", LAUNDRY.maxZ, LAUNDRY.minX, LAUNDRY.maxX, wall, colliders);
   addWallAlongX(app, "Laundry_WallSouth", LAUNDRY.minZ, LAUNDRY.minX, LAUNDRY.maxX, wall, colliders);
@@ -1127,7 +1128,8 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
     "Records_Floor",
     new pc.Vec3((RECORDS.minX + RECORDS.maxX) / 2, -0.15, (RECORDS.minZ + RECORDS.maxZ) / 2),
     new pc.Vec3(recordsWidth, 0.3, recordsDepth),
-    concrete
+    concrete,
+    colliders
   );
   addWallAlongX(app, "Records_WallNorth", RECORDS.maxZ, RECORDS.minX, RECORDS.maxX, wall, colliders);
   addWallAlongX(app, "Records_WallSouth", RECORDS.minZ, RECORDS.minX, RECORDS.maxX, wall, colliders);
@@ -1203,7 +1205,8 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
     "Control_Floor",
     new pc.Vec3((CONTROL.minX + CONTROL.maxX) / 2, -0.15, (CONTROL.minZ + CONTROL.maxZ) / 2),
     new pc.Vec3(controlWidth, 0.3, controlDepth),
-    concrete
+    concrete,
+    colliders
   );
   addWallAlongX(app, "Control_WallNorth", CONTROL.maxZ, CONTROL.minX, CONTROL.maxX, wall, colliders);
   addWallAlongX(app, "Control_WallSouth", CONTROL.minZ, CONTROL.minX, CONTROL.maxX, wall, colliders);
@@ -1290,7 +1293,8 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
     // the second flight climbs out of, so a slab across it would roof over the stairs.
     new pc.Vec3((EXIT.minX + EXIT.maxX) / 2, -0.15, EXIT.minZ + 0.2),
     new pc.Vec3(exitWidth, 0.3, 0.4),
-    concrete
+    concrete,
+    colliders
   );
   addWallAlongZ(app, "ExitVestibule_WallLeft", EXIT.minX, EXIT.minZ, EXIT.maxZ, [{ center: -50.8, width: 1.15 }], wall, colliders, UNDERCROFT_DROP, WALL_HEIGHT - UNDERCROFT_DROP);
   addWallAlongZ(app, "ExitVestibule_WallRight", EXIT.maxX, EXIT.minZ, EXIT.maxZ, [], wall, colliders, UNDERCROFT_DROP, WALL_HEIGHT - UNDERCROFT_DROP);
@@ -1341,7 +1345,7 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   // corridor, so the player meets it head on. A steel shelf has collapsed against the door.
   CURRENT_FLOOR_Y = UNDERCROFT_DROP;
   const storeMat = material(new pc.Color(0.26, 0.28, 0.29), 1, "wallPaint");
-  addBox(app, "LinenStore_Floor", new pc.Vec3(-1.1, -0.14, -30.7), new pc.Vec3(1.9, 0.02, 2.6), concrete);
+  addBox(app, "LinenStore_Floor", new pc.Vec3(-1.1, -0.14, -30.7), new pc.Vec3(1.9, 0.02, 2.6), concrete, colliders);
   addWallAlongX(app, "LinenStore_South", -32.0, -2.05, -0.15, storeMat, colliders);
   addWallAlongZ(app, "LinenStore_East", -0.15, -32.0, -29.4, [], storeMat, colliders);
   // North face is split around a splayed doorway.
@@ -1844,7 +1848,7 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   const storeDepth = STORE.maxZ - STORE.minZ;
   const storeMidX = (STORE.minX + STORE.maxX) / 2;
   const storeMidZ = (STORE.minZ + STORE.maxZ) / 2;
-  addBox(app, "LowerStore_Floor", new pc.Vec3(storeMidX, -0.15, storeMidZ), new pc.Vec3(storeWidth, 0.3, storeDepth), concrete);
+  addBox(app, "LowerStore_Floor", new pc.Vec3(storeMidX, -0.15, storeMidZ), new pc.Vec3(storeWidth, 0.3, storeDepth), concrete, colliders);
   const chairWood = material(new pc.Color(0.3, 0.24, 0.18), 0.3, "wood");
   const ceilingDark = material(new pc.Color(0.09, 0.1, 0.11), 0.1, "ceilingTile");
   const beamSteel = material(new pc.Color(0.16, 0.17, 0.18), 0.5, "steel");
