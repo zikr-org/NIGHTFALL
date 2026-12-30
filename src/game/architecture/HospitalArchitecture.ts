@@ -1210,6 +1210,37 @@ export interface ArchitectureHandle {
  * Builds the corridor from the kit and hands back a handle. The corridor is the room that is
  * proved first: same camera, same lighting, so the difference is the architecture and nothing else.
  */
+/** A room's floor and ceiling, so a prop list can be checked against the room it stands in. */
+interface RoomBounds {
+  readonly name: string;
+  readonly floorY: number;
+  readonly ceilingY: number;
+  readonly minX: number;
+  readonly maxX: number;
+  readonly minZ: number;
+  readonly maxZ: number;
+}
+
+/**
+ * Names, prop by prop, anything that is not standing inside the room it was written for. Two faults
+ * in two nights were a mesh built at the wrong plane - a corridor floor 32 mm under a box, and
+ * sixteen laundry props baked into the ceiling above their own room - and neither showed up in any
+ * count of meshes or draw calls. A prop outside its room's floor and ceiling is one line naming the
+ * prop, the room, and both heights.
+ */
+function auditPropsInRoom(room: RoomBounds, specs: readonly PropSpec[]): void {
+  for (const spec of specs) {
+    const [x, y, z] = spec.position;
+    const insideFootprint = x >= room.minX - 0.5 && x <= room.maxX + 0.5 && z >= room.minZ - 0.5 && z <= room.maxZ + 0.5;
+    if (!insideFootprint) continue;
+    if (y < room.floorY - 0.25 || y > room.ceilingY) {
+      console.error(
+        `[props] ${spec.model} stands at y ${y.toFixed(2)} in ${room.name}, whose floor is ${room.floorY.toFixed(2)} and ceiling ${room.ceilingY.toFixed(2)}`,
+      );
+    }
+  }
+}
+
 export function installHospitalArchitecture(app: pc.Application, level: GrayboxScene, mobile: boolean): ArchitectureHandle {
   const detail: "full" | "cheap" = mobile ? "cheap" : "full";
   const wardMats = createArchitectureMaterials(WARD_PALETTE);
@@ -2389,30 +2420,36 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
   // The laundry and the undercroft: the room a player stands in, dressed with the equipment that
   // was actually in it - a washer, a dryer, a drying rack, a cleaning cupboard, shelving, a mop and
   // a bucket. Baked into the service palette's materials like everything else.
+  // The laundry and the undercroft corridor are 3.2 m below the main level. A list that says y 0
+  // for a prop puts it in the ceiling of the room above the one it belongs to - which is where
+  // sixteen of these sat, five washing machines among them, until the frames were shot from the
+  // room's own floor. The floor is named once, and every prop in this list stands on it.
+  const laundryFloor = (x: number, z: number, y = 0): [number, number, number] => [x, UNDERCROFT_DROP + y, z];
+
   const laundryProps: PropSpec[] = [
-    { model: "CLN001_front-loading-washing-machine", position: [-10.35, 0, -28.3], yaw: 90, role: "enamel", maxTriangles: 12000 },
-    { model: "CLN002_clothes-dryer", position: [-10.35, 0, -29.35], yaw: 90, role: "enamel", maxTriangles: 12000 },
-    { model: "CLN001_front-loading-washing-machine", position: [-10.35, 0, -30.4], yaw: 90, role: "enamel", maxTriangles: 12000 },
+    { model: "CLN001_front-loading-washing-machine", position: laundryFloor(-10.35, -28.3), yaw: 90, role: "enamel", maxTriangles: 12000 },
+    { model: "CLN002_clothes-dryer", position: laundryFloor(-10.35, -29.35), yaw: 90, role: "enamel", maxTriangles: 12000 },
+    { model: "CLN001_front-loading-washing-machine", position: laundryFloor(-10.35, -30.4), yaw: 90, role: "enamel", maxTriangles: 12000 },
     // One machine stands away from the wall, a stride inside the door. From the threshold the room
     // read as empty with every machine against the far west wall; a washer at arm's length is what
     // tells a player what this room is in one frame.
-    { model: "CLN001_front-loading-washing-machine", position: [-3.35, 0, -30.35], yaw: 180, role: "enamel", maxTriangles: 12000 },
-    { model: "CLN002_clothes-dryer", position: [-10.35, 0, -32.5], yaw: 90, role: "enamel", maxTriangles: 12000 },
-    { model: "CLN004_laundry-basket", position: [-4.6, 0, -27.6], yaw: 34, role: "plastic", maxTriangles: 12000 },
-    { model: "CLN004_laundry-basket", position: [-5.4, 0, -27.9], yaw: -12, role: "plastic", maxTriangles: 12000 },
-    { model: "CLN003_folding-drying-rack", position: [-7.9, 0, -31.4], yaw: -24, role: "steel", maxTriangles: 12000 },
-    { model: "CLN003_folding-drying-rack", position: [-8.9, 0, -32.2], yaw: 12, role: "steel", maxTriangles: 12000 },
-    { model: "CLN004_laundry-basket", position: [-7.4, 0, -27.4], yaw: -18, role: "plastic", maxTriangles: 12000 },
-    { model: "CLN010_lockable-cleaning-cupboard", position: [-2.75, 0, -26.95], yaw: 0, role: "paint", maxTriangles: 12000 },
-    { model: "CLN006_cleaning-bucket", position: [-3.4, 0, -32.6], yaw: 24, role: "plastic", maxTriangles: 12000 },
-    { model: "CLN005_flat-floor-mop", position: [-3.9, 0, -32.3], yaw: 68, role: "wood", maxTriangles: 12000 },
-    { model: "CLN011_pedal-rubbish-bin", position: [-2.6, 0, -33.0], yaw: -12, role: "plastic", maxTriangles: 12000 },
-    { model: "FUR007_deep-toy-bin", position: [-10.4, 0, -31.4], yaw: 90, role: "plastic", maxTriangles: 12000 },
-    { model: "cardboardBoxClosed", position: [-9.9, 0, -26.95], yaw: 34, role: "wood", maxTriangles: 600 },
+    { model: "CLN001_front-loading-washing-machine", position: laundryFloor(-3.35, -30.35), yaw: 180, role: "enamel", maxTriangles: 12000 },
+    { model: "CLN002_clothes-dryer", position: laundryFloor(-10.35, -32.5), yaw: 90, role: "enamel", maxTriangles: 12000 },
+    { model: "CLN004_laundry-basket", position: laundryFloor(-4.6, -27.6), yaw: 34, role: "plastic", maxTriangles: 12000 },
+    { model: "CLN004_laundry-basket", position: laundryFloor(-5.4, -27.9), yaw: -12, role: "plastic", maxTriangles: 12000 },
+    { model: "CLN003_folding-drying-rack", position: laundryFloor(-7.9, -31.4), yaw: -24, role: "steel", maxTriangles: 12000 },
+    { model: "CLN003_folding-drying-rack", position: laundryFloor(-8.9, -32.2), yaw: 12, role: "steel", maxTriangles: 12000 },
+    { model: "CLN004_laundry-basket", position: laundryFloor(-7.4, -27.4), yaw: -18, role: "plastic", maxTriangles: 12000 },
+    { model: "CLN010_lockable-cleaning-cupboard", position: laundryFloor(-2.75, -26.95), yaw: 0, role: "paint", maxTriangles: 12000 },
+    { model: "CLN006_cleaning-bucket", position: laundryFloor(-3.4, -32.6), yaw: 24, role: "plastic", maxTriangles: 12000 },
+    { model: "CLN005_flat-floor-mop", position: laundryFloor(-3.9, -32.3), yaw: 68, role: "wood", maxTriangles: 12000 },
+    { model: "CLN011_pedal-rubbish-bin", position: laundryFloor(-2.6, -33.0), yaw: -12, role: "plastic", maxTriangles: 12000 },
+    { model: "FUR007_deep-toy-bin", position: laundryFloor(-10.4, -31.4), yaw: 90, role: "plastic", maxTriangles: 12000 },
+    { model: "cardboardBoxClosed", position: laundryFloor(-9.9, -26.95), yaw: 34, role: "wood", maxTriangles: 600 },
     // The undercroft corridor itself: what is left against the walls of a service passage.
-    { model: "CLN012_recycling-collection-bin", position: [-1.78, 0, -25.4], yaw: 8, role: "plastic", maxTriangles: 12000 },
-    { model: "cardboardBoxClosed", position: [1.75, 0, -33.6], yaw: -24, role: "wood", maxTriangles: 600 },
-    { model: "ADM001_compact-staff-desk", position: [1.6, 0, -24.4], yaw: -90, role: "wood", maxTriangles: 12000 },
+    { model: "CLN012_recycling-collection-bin", position: laundryFloor(-1.78, -25.4), yaw: 8, role: "plastic", maxTriangles: 12000 },
+    { model: "cardboardBoxClosed", position: laundryFloor(1.75, -33.6), yaw: -24, role: "wood", maxTriangles: 600 },
+    { model: "ADM001_compact-staff-desk", position: laundryFloor(1.6, -24.4), yaw: -90, role: "wood", maxTriangles: 12000 },
   ];
 
   // The shell first, on its own: walls, ceiling and services are already in the buckets by now, and
@@ -2420,6 +2457,11 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
   kit.finalize();
   service.finalize();
   reportShell(app, "install");
+
+  auditPropsInRoom(
+    { name: "the laundry", floorY: UNDERCROFT_DROP, ceilingY: UNDERCROFT_DROP + 3.4, minX: -11.1, maxX: -2.1, minZ: -33.4, maxZ: -26.6 },
+    laundryProps,
+  );
 
   void Promise.all([bakeProps(app, kit, corridorProps), bakeProps(app, service, laundryProps)]).then(() => {
     kit.finalize();
