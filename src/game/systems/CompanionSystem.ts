@@ -3,6 +3,7 @@ import { resolveMovement, raycastBoxes, type BoxCollider } from "./Collision";
 import type { StalkerState } from "./StalkerAISystem";
 import { CompanionRigAnimator, type CompanionRig } from "./CompanionRig";
 import type { CompanionVoice } from "./CompanionVoice";
+import { GAME_CONFIG } from "../config";
 
 export type CompanionOrder = "follow" | "wait" | "guide";
 export type CompanionState = "trapped" | "following" | "waiting" | "guiding" | "downed" | "dead";
@@ -21,6 +22,17 @@ export interface CompanionHooks {
   onDeath: () => void;
 }
 
+/**
+ * Her hips sit this far above the floor she is standing on.
+ *
+ * It used to be a world height: revive() wrote 0.78 and layDown() wrote 0.28 straight into the
+ * position, which is the ground floor's hip height and nothing else. In the undercroft, where the
+ * floor is 3.2 m lower, that pinned her four metres over the player's head - measured in a run at
+ * (7.84, 0.78, -33.33) while the player stood at y -2.3 in the records room. Everything that
+ * places her now asks the floor, not the world.
+ */
+const HIP_HEIGHT = 0.78;
+const PRONE_HEIGHT = 0.28;
 const DOWN_WINDOW = 12;
 const REVIVE_RADIUS = 1.6;
 const REVIVE_TIME = 2.5;
@@ -158,6 +170,10 @@ export class CompanionSystem {
     if (this.state !== "trapped") return;
     this.met = true;
     this.state = "following";
+    // The store is upstairs from nothing: she is met on the ground floor today, but the snap costs
+    // one line and means a rescue anywhere in the building puts her on that room's floor.
+    const met = this.entity.getPosition().clone();
+    this.entity.setPosition(met.x, this.standY(), met.z);
     // Two lines, in the order the moment happens: the door gives way and she reacts to it, and
     // then she asks who he is. "pry" was written, clipped and never spoken by anything.
     this.voice.say("pry");
@@ -245,6 +261,7 @@ export class CompanionSystem {
 
     const speedRatio = this.state === "guiding" ? 0.6 : Math.min(1, distance / 6);
     this.animator.update(dt, this.rig, this.moving, speedRatio, frozen);
+    this.holdHeight();
     this.refreshPanel();
   }
 
@@ -279,7 +296,7 @@ export class CompanionSystem {
     this.state = "following";
     this.reviveProgress = 0;
     const position = this.entity.getPosition().clone();
-    position.y = 0.78;
+    position.y = this.standY();
     this.entity.setPosition(position);
     this.entity.setLocalEulerAngles(0, this.entity.getLocalEulerAngles().y, 0);
     this.voice.say("revived");
@@ -314,9 +331,31 @@ export class CompanionSystem {
 
   private layDown(): void {
     const position = this.entity.getPosition().clone();
-    position.y = 0.28;
+    position.y = this.standY() - (HIP_HEIGHT - PRONE_HEIGHT);
     this.entity.setPosition(position);
     this.entity.setLocalEulerAngles(-82, this.entity.getLocalEulerAngles().y, 0);
+  }
+
+  /** Her hips over the floor under her, which is the floor under the player. */
+  private standY(): number {
+    return this.player.getPosition().y - GAME_CONFIG.playerHeight * 0.5 + HIP_HEIGHT;
+  }
+
+  /**
+   * Her height is not hers to keep.
+   *
+   * Every path that places her - the catch-up teleport, the rescue, the revive, a walk - sets her
+   * x and z and nothing else, so a y written once at the ground floor stayed written: measured in a
+   * run at 0.78 while the player stood at -2.3 in the records room, which is her model's feet 3.2 m
+   * over that room's floor. One invariant instead of four call sites: while she is up, her hips are
+   * over the floor under the player.
+   */
+  private holdHeight(): void {
+    if (!this.isPresent || this.state === "downed") return;
+    const position = this.entity.getPosition();
+    const stand = this.standY();
+    if (Math.abs(position.y - stand) < 0.001) return;
+    this.entity.setPosition(position.x, stand, position.z);
   }
 
   private computeGrade(senses: CompanionSenses): SilenceGrade {
@@ -394,6 +433,7 @@ export class CompanionSystem {
     direction.y = 0;
     direction.normalize().mulScalar(Math.min(speed * dt, distance));
     resolveMovement(position, direction, 0.28, position.y - 0.75, position.y + 0.75, this.colliders);
+    position.y = this.standY();
     this.entity.setPosition(position);
     this.entity.lookAt(target.x, position.y, target.z);
     return true;

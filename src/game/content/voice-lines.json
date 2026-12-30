@@ -315,96 +315,84 @@
       "speaker": "lilian",
       "kind": "speech",
       "group": "lilian",
-      "text": "",
-      "note": "audio only: the words are the companion script's"
+      "text": "في حد؟ … أنا سامع نفس. لو انت بره، متجيش بسرعة. في حاجة في الممر."
     },
     {
       "id": "lilian.pry",
       "speaker": "lilian",
       "kind": "speech",
       "group": "lilian",
-      "text": "",
-      "note": "audio only: the words are the companion script's"
+      "text": "استنى… استنى، أنا ورا الباب."
     },
     {
       "id": "lilian.names",
       "speaker": "lilian",
       "kind": "speech",
       "group": "lilian",
-      "text": "",
-      "note": "audio only: the words are the companion script's"
+      "text": "أنا ليليان. أنا كنت شغالة هنا… الكهربا. وأنت شكلك تعبان أوي."
     },
     {
       "id": "lilian.stalker-first",
       "speaker": "lilian",
       "kind": "speech",
       "group": "lilian",
-      "text": "",
-      "note": "audio only: the words are the companion script's"
+      "text": "شفت ده؟ … ده مش عيان. العيان مش بيمشي كده."
     },
     {
       "id": "lilian.chase",
       "speaker": "lilian",
       "kind": "speech",
       "group": "lilian",
-      "text": "",
-      "note": "audio only: the words are the companion script's"
+      "text": "اجري يا ليل! متبصش ورا!"
     },
     {
       "id": "lilian.calm",
       "speaker": "lilian",
       "kind": "speech",
       "group": "lilian",
-      "text": "",
-      "note": "audio only: the words are the companion script's"
+      "text": "خلاص يا ليل. أنا معاك. خد نفس، إحنا لسه هنا."
     },
     {
       "id": "lilian.wait",
       "speaker": "lilian",
       "kind": "speech",
       "group": "lilian",
-      "text": "",
-      "note": "audio only: the words are the companion script's"
+      "text": "ماشي، هستنى. بس متطولش… أنا مش هستنى كتير تاني."
     },
     {
       "id": "lilian.follow",
       "speaker": "lilian",
       "kind": "speech",
       "group": "lilian",
-      "text": "",
-      "note": "audio only: the words are the companion script's"
+      "text": "أنا وراك."
     },
     {
       "id": "lilian.light",
       "speaker": "lilian",
       "kind": "speech",
       "group": "lilian",
-      "text": "",
-      "note": "audio only: the words are the companion script's"
+      "text": "هشيل النور… خلي عينك على الممر."
     },
     {
       "id": "lilian.leave",
       "speaker": "lilian",
       "kind": "speech",
       "group": "lilian",
-      "text": "",
-      "note": "audio only: the words are the companion script's"
+      "text": "لو سامعني… متسيبنيش."
     },
     {
       "id": "lilian.revived",
       "speaker": "lilian",
       "kind": "speech",
       "group": "lilian",
-      "text": "",
-      "note": "audio only: the words are the companion script's"
+      "text": "أنا لسه معاك… بس مش هقدر أجري."
     },
     {
       "id": "lilian.dying",
       "speaker": "lilian",
       "kind": "speech",
       "group": "lilian",
-      "text": "",
-      "note": "audio only: the words are the companion script's"
+      "text": "ليل… خد بالك من نفسك."
     }
   ]
 }
