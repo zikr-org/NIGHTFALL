@@ -7,7 +7,16 @@ import { AudioEngine } from "./AudioEngine";
 import { atSpeedScale } from "./MovementModel";
 import { MONSTER_LINE_IDS, type VoicePlayer } from "./VoicePlayer";
 
-export type DirectorState = "asleep" | "present" | "notice" | "hunt" | "scare" | "retreat";
+/**
+ * "seek" is the beat's arrival, not a sense.
+ *
+ * A creature that has just been let out of a hold knows where the player is because it heard him a
+ * metre away, not because it can see him: measured in a run, the crawler released under the laundry
+ * chute woke, stayed in "present" and moved 0.00 m in twenty seconds at 4.97 m - correct for a
+ * creature that has to see you, and the exact opposite of what the beat is paying for. Seek closes
+ * on the player regardless of line of sight for a few seconds, then hands back to the machine.
+ */
+export type DirectorState = "asleep" | "present" | "seek" | "notice" | "hunt" | "scare" | "retreat";
 
 interface MonsterRuntime {
   definition: MonsterDefinition;
@@ -256,8 +265,13 @@ export class MonsterDirector {
   }
 
   /** Let a held creature behave normally again. A beat releases it when it is ready to be seen. */
-  release(id: MonsterId): void {
+  release(id: MonsterId, seekSeconds = 0): void {
     this.held.delete(id);
+    if (seekSeconds <= 0) return;
+    const entry = this.runtime.find((item) => item.definition.id === id);
+    if (!entry) return;
+    this.enter(entry, "seek");
+    entry.timer = seekSeconds;
   }
 
   /** True while a beat is holding this creature down. */
@@ -560,6 +574,15 @@ export class MonsterDirector {
             this.voices.cue(definition.id, "calm");
           }
           break;
+        case "seek": {
+          // It heard him: face him, close on him, and let the machine take over when the moment is
+          // over, or the instant it is close enough to matter.
+          this.face(entry, playerPosition);
+          if (distance > definition.behavior.scareRadius) this.approach(entry, playerPosition, dt);
+          entry.timer -= dt;
+          if (entry.timer <= 0 || distance <= definition.behavior.scareRadius) this.enter(entry, "notice");
+          break;
+        }
         case "present":
           if (entry.route.length > 0) this.walkRoute(entry, dt);
           // A light is not something to be noticed from inside a cone: it is visible down a dark
@@ -879,6 +902,8 @@ export class MonsterDirector {
       case "retreat":
         return "move";
       case "notice":
+        return "move";
+      case "seek":
         return "move";
       case "present":
         return entry.definition.id === "nurse" || entry.definition.id === "warden" ? "move" : "idle";

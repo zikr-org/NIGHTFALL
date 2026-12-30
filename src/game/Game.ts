@@ -1631,7 +1631,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
    * walks in and stands still does not leave a sleeping creature behind him for the rest of the run.
    */
   const LAUNDRY_BEAT = {
-    bedX: -8.9, bedZ: -29.6, chuteX: -10.3, chuteZ: -27.0,
+    bedX: -8.9, bedZ: -29.6, chuteX: -9.1, chuteZ: -27.6,
     minX: -11.1, maxX: -2.1, minZ: -33.4, maxZ: -26.6
   };
   const LAUNDRY_RISE_SECONDS = 1.5;
@@ -1661,7 +1661,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     laundryClock += dt;
     if (laundryClock >= LAUNDRY_RISE_SECONDS) {
       laundryPhase = "done";
-      monsters.release("crawler");
+      monsters.release("crawler", 3);
       const warning = document.querySelector<HTMLElement>("#threat-warning");
       if (warning) {
         warning.hidden = false;
