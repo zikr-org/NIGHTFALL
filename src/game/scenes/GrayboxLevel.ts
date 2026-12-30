@@ -839,12 +839,32 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   // The machines are CC0 models now (CLN001 washer, CLN002 dryer, placed from the prop list in
   // HospitalArchitecture). These boxes stay as the collider and are hidden: a baked prop carries no
   // collision, and a player walking through a washing machine is worse than a flat box.
-  for (const z of [-32.2, -30.2, -28.2]) {
-    addBox(app, `Laundry_Washer_${z}`, new pc.Vec3(-10.2, 0.78, z), new pc.Vec3(1.5, 1.56, 1.5), appliance, colliders).enabled = false;
+  //
+  // THE FOOTPRINT IS THE MACHINE'S, NOT A CUBE. These three boxes were 1.5 m cubes centred at z
+  // -28.2, -30.2 and -32.2, which is not where any machine stands: the props are at z -28.3,
+  // -29.35, -30.4 and -32.5, so the box at -30.2 stood between two machines, the dryer at -29.35
+  // had no box at all, and every cube reached 0.9 m out into open floor past the face of the thing
+  // it was standing for. The one machine that stands away from the wall - the one that tells a
+  // player at the threshold what this room is - had no collider anywhere near it, so it was the
+  // only machine in the laundry a player could walk through.
+  //
+  // One box per machine, at the machine's own position, 0.7 m deep and 0.9 m wide: the props face
+  // east on yaw 270, so the depth is x and the width is z. Named by the prop's z so the look pass
+  // still recognises them (`HospitalLook.ts:799`).
+  for (const machine of [
+    { x: -10.35, z: -28.3 },
+    { x: -10.35, z: -29.35 },
+    { x: -10.35, z: -30.4 },
+    { x: -10.35, z: -32.5 },
+    { x: -3.35, z: -30.35 }
+  ]) {
+    addBox(app, `Laundry_Washer_${machine.z}`, new pc.Vec3(machine.x, 0.45, machine.z), new pc.Vec3(0.7, 0.9, 0.9), appliance, colliders).enabled = false;
   }
   // The bin, its lid and the bucket are CLN011 and CLN006 in the prop list; the boxes are collider
   // only now.
-  addBox(app, "Laundry_Bin", new pc.Vec3(-2.9, 0.55, -32.9), new pc.Vec3(0.9, 1.1, 0.9), trim, colliders).enabled = false;
+  // The bin stands at (-2.6, -33.0) in the prop list, not at the box's (-2.9, -32.9), and a pedal
+  // bin is 0.5 m across, not 0.9.
+  addBox(app, "Laundry_Bin", new pc.Vec3(-2.6, 0.45, -33.0), new pc.Vec3(0.5, 0.9, 0.5), trim, colliders).enabled = false;
   addBox(app, "Laundry_Bucket", new pc.Vec3(-2.9, 0.22, -27.6), new pc.Vec3(0.5, 0.44, 0.5), appliance, colliders).enabled = false;
   // Sluice sink in the south corner.
   addBox(app, "Laundry_Sluice", new pc.Vec3(-5.0, 0.55, -32.6), new pc.Vec3(2.4, 1.1, 0.95), appliance, colliders);

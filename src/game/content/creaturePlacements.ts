@@ -31,7 +31,7 @@ export interface ScriptedPlacement {
  * is the one point in the room with the drag mark leading away from it, and the body has to be
  * inside the chute's own footprint or the arrival reads as a creature standing in a corner.
  */
-export const CRAWLER_CHUTE_SPAWN = { x: -9.1, z: -27.6 } as const;
+export const CRAWLER_CHUTE_SPAWN = { x: -10.6, z: -27.5 } as const;
 
 /**
  * The patient, held at the ward door while it is shut. The body is not at a fixed point: it is
