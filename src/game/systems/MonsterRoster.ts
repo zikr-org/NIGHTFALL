@@ -365,6 +365,9 @@ export const MONSTERS: MonsterDefinition[] = [
     threatLine: "سمعت كعبين في العنبر.",
     scareLine: "بصتلي ووقفت. الكعب فضل بيرن."
   },
+  // MEASURED 30 Dec: the patient drew 0.87 m on the silhouette instrument at 3 m against the
+  // stalker's 1.53 m; at scale 1.5 he draws 1.53 m, the stalker's own height. Collision radius and
+  // the laundry spawn cell are unchecked at this size.
   {
     id: "patient",
     name: "المريض",
@@ -379,7 +382,7 @@ export const MONSTERS: MonsterDefinition[] = [
     // the player's face, and the chart is what brings him up rather than proximity.
     spawn: { x: -6.4, z: -14.0 },
     yaw: 250,
-    scale: 1,
+    scale: 1.5,
     eyeHeight: 1.6,
     tone: 1.3,
     gait: {
