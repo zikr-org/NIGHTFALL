@@ -119,7 +119,7 @@ export function createCompanionRig(root: pc.Entity): CompanionRig {
  * The one line that swaps Lilian's body. The import pipeline writes the file; this
  * constant is the whole change. Null keeps the procedural rig.
  */
-export const COMPANION_MODEL_URL: string | null = "/models/nf_companion_mpfb.glb";
+export const COMPANION_MODEL_URL: string | null = "/models/nf_companion_v2.glb";
 
 /** Height her body is fitted to, measured from the feet. */
 const COMPANION_MODEL_HEIGHT = 1.72;
@@ -170,8 +170,30 @@ export function updateCompanionClips(moving: boolean, speedRatio: number, frozen
     currentClip = wanted;
     modelAnim.baseLayer?.play(wanted);
   }
-  modelAnim.speed = hurrying && wanted !== chase ? 1.35 : 1;
+  // HER FEET, KEYED BY CLIP NAME AND NOT BY BODY. Each clip covers a fixed amount of ground per
+  // cycle, so the ratio that stops her sliding is the speed she is actually travelling at divided by
+  // the ground her clip covers at speed 1.0. Keyed by clip name, so the next body swap inherits it:
+  // these clips came from the UAL library and the other characters play the same names.
+  const ground = COMPANION_CLIP_GROUND_SPEED[wanted] ?? 0;
+  const desired = hurrying ? COMPANION_CATCH_UP_SPEED : COMPANION_WALK_SPEED;
+  modelAnim.speed = ground > 0.01 ? Math.min(3, Math.max(0.4, desired / ground)) : 1;
 }
+
+/**
+ * Metres per second each clip covers at playback speed 1.0, measured by the survivor lane from the
+ * files with scripts/clip-stride.py and reported with the model. A clip with no row keeps speed 1.
+ */
+export const COMPANION_CLIP_GROUND_SPEED: Record<string, number> = {
+  Idle_Loop: 0,
+  Walk_Loop: 0.596,
+  Jog_Fwd_Loop: 1.541,
+  Hit_Chest: 0
+};
+
+/** Her movement speeds, from CompanionSystem. Kept here so the ratio above can be computed without
+ * threading a new argument through four call sites; if those constants move, these move with them. */
+const COMPANION_WALK_SPEED = 1.75;
+const COMPANION_CATCH_UP_SPEED = 3.1;
 
 function attachModel(root: pc.Entity, primitives: pc.Entity[]): void {
   const app = pc.Application.getApplication() as pc.Application | null;
