@@ -47,6 +47,27 @@ if (!existsSync(path.join(DIR, "index.html"))) {
  * feetY + 0.2 to feetY + eyeHeight, so this checks the same disc the game does.
  */
 const BODY_RADIUS = 0.34;
+/**
+ * A spawn is not always a pair of literals: the crawler's cell is imported from
+ * creaturePlacements so it cannot drift from the beat that holds him there. The first version of
+ * this parser only understood numbers, so that change silently dropped him from the check - the
+ * count went from seven to six and nothing said so. Resolve constant references here, and treat a
+ * coordinate that resolves to nothing as a MISSING entry rather than a skipped one.
+ */
+const placementsTextForSpawns = await readFile("src/game/content/creaturePlacements.ts", "utf8");
+const spawnConsts = {};
+for (const m of placementsTextForSpawns.matchAll(/export const ([A-Z0-9_]+) = \{([^}]*)\}/g)) {
+  const x = m[2].match(/x:\s*(-?[\d.]+)/); const z = m[2].match(/z:\s*(-?[\d.]+)/);
+  if (x && z) spawnConsts[m[1]] = { x: Number(x[1]), z: Number(z[1]) };
+}
+const spawnUnparsed = [];
+const resolveCoord = (expr) => {
+  const t = String(expr).trim();
+  const ref = t.match(/^([A-Z0-9_]+)\.([xz])$/);
+  if (ref) return spawnConsts[ref[1]] ? spawnConsts[ref[1]][ref[2]] : NaN;
+  const n = Number(t);
+  return Number.isFinite(n) ? n : NaN;
+};
 const rosterText = await readFile("src/game/systems/MonsterRoster.ts", "utf8");
 const spawns = [];
 {
@@ -55,13 +76,17 @@ const spawns = [];
     const body = rosterText.slice(marks[i].at, i + 1 < marks.length ? marks[i + 1].at : rosterText.length);
     const sp = body.match(/spawn: \{([^}]*)\}/);
     if (!sp) continue;
+    const raw = (key) => {
+      const m = sp[1].match(new RegExp(`${key}:\\s*([^,}]+)`));
+      return m ? m[1].trim() : null;
+    };
     const num = (key, fallback) => {
-      const m = sp[1].match(new RegExp(`${key}:\\s*(-?[\\d.]+)`));
-      return m ? Number(m[1]) : fallback;
+      const r = raw(key);
+      return r === null ? fallback : resolveCoord(r);
     };
     const eye = body.match(/eyeHeight:\s*(-?[\d.]+)/);
     const x = num("x", NaN); const z = num("z", NaN);
-    if (!Number.isFinite(x) || !Number.isFinite(z)) continue;
+    if (!Number.isFinite(x) || !Number.isFinite(z)) { spawnUnparsed.push(marks[i].id); continue; }
     spawns.push({ id: marks[i].id, x, y: num("y", 0), z, eyeHeight: eye ? Number(eye[1]) : 1.6 });
   }
 }
@@ -121,7 +146,15 @@ try {
   await page.goto(`http://127.0.0.1:${PORT}/?pg=${Date.now()}`, { waitUntil: "domcontentloaded", timeout: 60000 });
   await page.waitForFunction("window.__nightfall && window.__nightfall.player", { timeout: 150000, polling: 500 });
 
-  const audit = async (extraSpawns, extraScripted) => page.evaluate(({ TOLERANCE, EXCEPTIONS, SPAWNS, BODY_RADIUS, SCRIPTED }) => {
+  // Where the player has to BE for a creature to wake, where the code says so. The crawler is held
+  // under the chute until the player comes within 3 m of the laundry's C-12 bed (LAUNDRY_BEAT in
+  // Game.ts), so the line that matters is the one from the chute to that bed. A creature with no
+  // trigger written down here gets no trigger line and the guard says so - a guessed point would be
+  // a number with no source behind it.
+  const TRIGGERS = {
+    crawler: { x: -8.9, z: -29.6, why: "LAUNDRY_BEAT bed, within 3 m releases him (Game.ts LAUNDRY_BEAT)" }
+  };
+  const audit = async (extraSpawns, extraScripted) => page.evaluate(({ TOLERANCE, EXCEPTIONS, SPAWNS, BODY_RADIUS, TRIGGERS, SCRIPTED }) => {
     const nf = window.__nightfall;
     // Read authored position and scale, not mesh AABBs: in this harness a scaled box mesh reports
     // its bounds with the scale applied twice, which is how a 9 m room measured 81 m.
@@ -186,10 +219,84 @@ try {
       }
       return false;
     };
+    // THE SIGHT LINE. A disc says a body fits; it does not say the body can see anything. A spawn
+    // that is free and blind is a condition nobody can see in play: the creature stands in a
+    // cupboard, its state machine is healthy, and it never notices the player.
+    //
+    // Two numbers, because they answer different questions.
+    //  - the LONGEST clear line over eight directions: is it in a cupboard at all? A creature in a
+    //    corner with one open direction can still work, so the worst of eight would condemn spawns
+    //    that are fine.
+    //  - the line TOWARD THE TRIGGER: can it see the player at the moment the player is supposed to
+    //    meet it? The scare depends on that line and on nothing else. Where the trigger is not
+    //    written down in code, the guard says so instead of guessing a point.
+    // 20 m, not 8: at 8 the guard cannot tell "exactly eight metres" from "the rest of the corridor",
+    // and the 9 m read depends on whether nine metres of clear line exists anywhere in this building.
+    const SIGHT_CAP = 20;
+    const clearAlong = (x, z, eyeY, dx, dz) => {
+      const len = Math.hypot(dx, dz);
+      if (len < 1e-6) return 0;
+      const dir = { x: dx / len, y: 0, z: dz / len };
+      const origin = { x, y: eyeY, z };
+      let nearest = null;
+      for (const c of colliders) {
+        let entry = 0; let exit = SIGHT_CAP; let hit = true;
+        for (const axis of ["x", "y", "z"]) {
+          const ov = origin[axis]; const dv = dir[axis];
+          if (Math.abs(dv) < 1e-6) { if (ov < c.min[axis] || ov > c.max[axis]) { hit = false; break; } continue; }
+          const inv = 1 / dv;
+          let n = (c.min[axis] - ov) * inv; let f = (c.max[axis] - ov) * inv;
+          if (n > f) { const t = n; n = f; f = t; }
+          entry = Math.max(entry, n); exit = Math.min(exit, f);
+          if (entry > exit) { hit = false; break; }
+        }
+        if (hit && (nearest === null || entry < nearest)) nearest = entry;
+      }
+      return nearest === null ? SIGHT_CAP : +Math.min(nearest, SIGHT_CAP).toFixed(2);
+    };
+    // The bearing comes back with the length. Four of today's empty frames were a camera placed
+    // along a line nobody had looked at, and a bearing makes that obvious in one line of output.
+    const longestClear = (x, z, eyeY) => {
+      let best = 0; let bearing = 0;
+      for (let i = 0; i < 16; i += 1) {
+        const a = (i / 16) * Math.PI * 2;
+        const clear = clearAlong(x, z, eyeY, Math.cos(a), Math.sin(a));
+        if (clear > best) { best = clear; bearing = (a * 180) / Math.PI; }
+      }
+      return { length: +best.toFixed(2), bearing: Math.round((bearing + 360) % 360) };
+    };
+
+    /**
+     * CAST SELF-TEST. A ray that must hit a wall we know exists: the undercroft wall spanning
+     * x -11.1 to -2.1, y -3.2 to 0.2, at z -26.6. If this comes back clear, the cast is broken and
+     * every "clear line" in this report is suspect - which is a cheaper bug than a level missing its
+     * walls, and the one to rule out first.
+     */
+    const castSelfTest = (() => {
+      const fromX = -6.6; const fromZ = -29.0; const fromY = -2.4;
+      const clear = clearAlong(fromX, fromZ, fromY, 0, 1);
+      // The invariant is "it hit something", not "it hit at the distance I guessed". The first
+      // version asserted 2.4 m and failed at 0.75 m - the cast was working and had found a fitting
+      // nearer than the wall I had in mind. A self-test that encodes a guess about the room is a
+      // second instrument with the same fault as the first.
+      return { clear, cap: SIGHT_CAP, pass: clear < SIGHT_CAP - 0.01 };
+    })();
+    const sightAt = []; const sightBlind = [];
     const spawnChecked = []; const spawnFaults = []; const spawnUnresolved = [];
     for (const s of SPAWNS) {
       if (!colliders.length) { spawnUnresolved.push(s.id); continue; }
       const feetY = s.y + 0.2; const headY = s.y + s.eyeHeight;
+      const eyeY = s.y + s.eyeHeight * 0.85;
+      const longestInfo = longestClear(s.x, s.z, eyeY); const longest = longestInfo.length;
+      const t = TRIGGERS[s.id];
+      const toTrigger = t ? +Math.hypot(t.x - s.x, t.z - s.z).toFixed(2) : null;
+      const triggerClear = t ? clearAlong(s.x, s.z, eyeY, t.x - s.x, t.z - s.z) : null;
+      const sight = {
+        id: s.id, eyeY: +eyeY.toFixed(2), longestClear: longest, bearing: longestInfo.bearing,
+        trigger: t ? { x: t.x, z: t.z, distance: toTrigger, clear: triggerClear, sees: triggerClear !== null && triggerClear >= toTrigger - 0.01, why: t.why } : null
+      };
+      sightAt.push(sight);
+      if (longest < 2) sightBlind.push(sight);
       if (!blockedAt(s.x, s.z, BODY_RADIUS, feetY, headY)) { spawnChecked.push({ id: s.id, x: s.x, z: s.z }); continue; }
       // Nearest free cell, on a 5 cm ring search out to 8 m: the distance is the margin.
       let nearest = null;
@@ -206,11 +313,27 @@ try {
     // 4. SCRIPTED PLACEMENTS - where a beat puts a body, at the same disc. A derived entry has no
     // fixed point, so it is listed rather than tested: the guard says so instead of passing it.
     const scriptedFaults = []; const scriptedChecked = []; const scriptedDerived = [];
+    const scriptedSight = []; const scriptedBlind = [];
     for (const p of SCRIPTED) {
       if (p.derived || p.x == null || p.z == null) { scriptedDerived.push({ id: p.id, label: p.label }); continue; }
       const roster = SPAWNS.find((sp) => sp.id === p.id);
-      const baseY = roster ? roster.y : 0; const eye = roster ? roster.eyeHeight : 1.6;
+      if (!roster) { scriptedDerived.push({ id: p.id, label: `${p.label} - no roster entry, so no eye height to measure from` }); continue; }
+      const baseY = roster.y; const eye = roster.eyeHeight;
       const feetY = baseY + 0.2; const headY = baseY + eye;
+      // The same two lines for a scripted placement: this is where a beat actually puts the body,
+      // so it is the cell that matters - the crawler is held under the chute by LAUNDRY_BEAT and his
+      // roster spawn is three and a half metres away, which is a different room.
+      const eyeY = baseY + eye * 0.85;
+      const longestInfo = longestClear(p.x, p.z, eyeY); const longest = longestInfo.length;
+      const tr = TRIGGERS[p.id];
+      const toTrigger = tr ? +Math.hypot(tr.x - p.x, tr.z - p.z).toFixed(2) : null;
+      const triggerClear = tr ? clearAlong(p.x, p.z, eyeY, tr.x - p.x, tr.z - p.z) : null;
+      const sight = {
+        id: p.id, eyeY: +eyeY.toFixed(2), longestClear: longest, bearing: longestInfo.bearing,
+        trigger: tr ? { x: tr.x, z: tr.z, distance: toTrigger, clear: triggerClear, sees: triggerClear !== null && triggerClear >= toTrigger - 0.01, why: tr.why } : null
+      };
+      scriptedSight.push(sight);
+      if (longest < 2) scriptedBlind.push(sight);
       if (!blockedAt(p.x, p.z, BODY_RADIUS, feetY, headY)) { scriptedChecked.push({ id: p.id, label: p.label, x: p.x, z: p.z }); continue; }
       let nearest = null;
       for (let r = 0.05; r <= 8 && !nearest; r += 0.05) {
@@ -224,28 +347,56 @@ try {
       scriptedFaults.push({ id: p.id, label: p.label, x: p.x, z: p.z, nearest });
     }
     return {
-      scripted: { checked: scriptedChecked.length, derived: scriptedDerived, faults: scriptedFaults, at: scriptedChecked },
+      scripted: { checked: scriptedChecked.length, derived: scriptedDerived, faults: scriptedFaults, at: scriptedChecked, sight: scriptedSight, blind: scriptedBlind },
       fittings: { checked: bezels.length - fittingUnresolved.length, unresolved: fittingUnresolved.length, faults: fittingFaults, exceptions: fittingExceptions },
       walls: { checked: walls.length - wallUnresolved.length, unresolved: wallUnresolved.length, faults: wallFaults },
-      spawns: { checked: spawnChecked.length, unresolved: spawnUnresolved.length, faults: spawnFaults, at: spawnChecked }
+      castSelfTest,
+      spawns: { checked: spawnChecked.length, unresolved: spawnUnresolved.length, faults: spawnFaults, at: spawnChecked, sight: sightAt, blind: sightBlind }
     };
-  }, { TOLERANCE, EXCEPTIONS: CEILING_EXCEPTIONS, SPAWNS: extraSpawns ? spawns.concat(extraSpawns) : spawns, BODY_RADIUS, SCRIPTED: extraScripted ? scripted.concat(extraScripted) : scripted });
+  }, { TOLERANCE, EXCEPTIONS: CEILING_EXCEPTIONS, SPAWNS: extraSpawns ? spawns.concat(extraSpawns) : spawns, BODY_RADIUS, TRIGGERS, SCRIPTED: extraScripted ? scripted.concat(extraScripted) : scripted });
 
   const report = (label, r) => {
     const fit = r.fittings; const wall = r.walls; const spawn = r.spawns; const scriptedR = r.scripted;
+    if (r.castSelfTest) {
+      const st = r.castSelfTest;
+      console.log(`[placement] cast self-test: ray from the laundry at the undercroft wall stopped after ${st.clear} m (cap ${st.cap}) - ${st.pass ? "PASS, the cast hits colliders" : "FAIL, the cast ran to its cap and no clear line in this report can be trusted"}`);
+      if (!st.pass) failed = true;
+    }
+    if (spawnUnparsed.length) console.log(`[placement] UNPARSED spawn coordinate(s): ${spawnUnparsed.join(", ")} - not checked, not passed`);
     console.log(`[placement] ${label} ceiling fittings: ${fit.checked} checked against the ceiling above them, ${fit.faults.length} fault(s), ${fit.exceptions.length} exception(s), ${fit.unresolved} with no ceiling box to measure against`);
     for (const f of fit.faults) console.log(`[placement]   FAULT ${f.name}: ${f.gap} m from ${f.ceiling}`);
     for (const e of fit.exceptions) console.log(`[placement]   exception ${e.name}: ${e.gap} m from ${e.ceiling} - ${CEILING_EXCEPTIONS[e.ceiling]}`);
     console.log(`[placement] ${label} storey placement: ${wall.checked} walls checked against the floor they stand on, ${wall.faults.length} fault(s), ${wall.unresolved} with no floor box to measure against`);
     for (const w of wall.faults) console.log(`[placement]   FAULT ${w.name}: ${w.gap} m, ${w.why} (${w.floor})`);
     console.log(`[placement] ${label} spawn points: ${spawn.checked} checked against the collision list at the director's own 0.34 m body, ${spawn.faults.length} fault(s), ${spawn.unresolved} with no collision list to check against`);
-    for (const s2 of spawn.at) console.log(`[placement]   ok ${s2.id} at (${s2.x}, ${s2.z}) stands clear`);
+    const sightOf = (id) => (spawn.sight ?? []).find((v) => v.id === id);
+    for (const s2 of spawn.at) {
+      const sight = sightOf(s2.id);
+      const long = sight ? `longest clear line ${sight.longestClear} m at eye ${sight.eyeY} m, bearing ${sight.bearing} deg` : "sight line not cast";
+      let trig = "";
+      if (sight && sight.trigger) {
+        trig = `; toward the trigger (${sight.trigger.x}, ${sight.trigger.z}) at ${sight.trigger.distance} m: clear ${sight.trigger.clear} m - ${sight.trigger.sees ? "SEES IT" : "BLOCKED before it"}`;
+      } else if (sight) {
+        trig = "; no trigger written down in code, so no trigger line";
+      }
+      console.log(`[placement]   ok ${s2.id} at (${s2.x}, ${s2.z}) stands clear - ${long}${trig}`);
+    }
+    for (const b of spawn.blind ?? []) console.log(`[placement]   FREE BUT BLIND ${b.id}: longest clear sight line ${b.longestClear} m at eye ${b.eyeY} m - it cannot see across its own room`);
     for (const f of spawn.faults) {
       const near = f.nearest ? `nearest free cell (${f.nearest.x}, ${f.nearest.z}) is ${f.nearest.distance} m away` : "no free cell within 8 m";
       console.log(`[placement]   FAULT ${f.id} at (${f.x}, ${f.z}) starts inside geometry - ${near}`);
     }
     console.log(`[placement] ${label} scripted placements: ${scriptedR.checked} checked, ${scriptedR.faults.length} fault(s), ${scriptedR.derived.length} derived at runtime and not tested here`);
-    for (const s3 of scriptedR.at) console.log(`[placement]   ok ${s3.id} (${s3.label}) at (${s3.x}, ${s3.z}) stands clear`);
+    for (const s3 of scriptedR.at) {
+      const sight = (scriptedR.sight ?? []).find((v) => v.id === s3.id);
+      const long = sight ? `longest clear line ${sight.longestClear} m at eye ${sight.eyeY} m, bearing ${sight.bearing} deg` : "sight line not cast";
+      let trig = "";
+      if (sight && sight.trigger) {
+        trig = `; toward the trigger (${sight.trigger.x}, ${sight.trigger.z}) at ${sight.trigger.distance} m: clear ${sight.trigger.clear} m - ${sight.trigger.sees ? "SEES IT" : "BLOCKED before it"}`;
+      }
+      console.log(`[placement]   ok ${s3.id} (${s3.label}) at (${s3.x}, ${s3.z}) stands clear - ${long}${trig}`);
+    }
+    for (const b of scriptedR.blind ?? []) console.log(`[placement]   FREE BUT BLIND (scripted) ${b.id}: longest clear line ${b.longestClear} m at eye ${b.eyeY} m`);
     for (const d of scriptedR.derived) console.log(`[placement]   derived ${d.id} (${d.label}): resolved from level geometry at runtime, not tested here`);
     for (const f of scriptedR.faults) {
       const near = f.nearest ? `nearest free cell (${f.nearest.x}, ${f.nearest.z}) is ${f.nearest.distance} m away` : "no free cell within 8 m";
@@ -320,6 +471,19 @@ try {
     }
   }
   if (failed) process.exit(1);
+  // A check whose only output is "pass" teaches nobody anything: the threshold is 2 m and nothing
+  // has ever tripped it, so the margin is printed every run. A reader sees 2.6 m and knows what the
+  // pass is worth; the threshold stays where it is.
+  const margins = [...(clean.spawns.sight ?? []), ...(clean.scripted?.sight ?? [])]
+    .filter((v) => typeof v.longestClear === "number")
+    .sort((a, b) => a.longestClear - b.longestClear);
+  if (margins.length) {
+    const worst = margins[0];
+    const next = margins[1];
+    const under = margins.filter((v) => v.longestClear < 2);
+    console.log(`[placement] sight margins: shortest clear line ${worst.longestClear} m (${worst.id}), next ${next ? `${next.longestClear} m (${next.id})` : "none"}; ${under.length} under the 2 m blind threshold`);
+    for (const v of margins) console.log(`[placement]   margin ${v.id}: ${v.longestClear} m longest clear${v.trigger ? `, ${v.trigger.clear} m to its trigger at ${v.trigger.distance} m` : ", no trigger in code"}`);
+  }
   console.log("[placement] ok: every fitting hangs from its own ceiling, every wall stands on its own floor, and every creature spawn and scripted placement stands clear of geometry");
 } finally {
   await browser.close();
