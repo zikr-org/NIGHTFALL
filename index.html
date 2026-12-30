@@ -150,7 +150,13 @@
             <div id="flashlight-status">الكشاف: لسه ملقيتهوش</div>
             <div id="defense-status">الوميض: فاضي</div>
             <div id="puzzle-status">دايرة الأمن مقفولة</div>
-            <div id="puzzle-hint" hidden>ترتيب الدايره: أزرق → أحمر → أخضر</div>
+            <!-- The arrow is a direction, not a decoration. U+2192 is bidi-neutral and the bidi
+                 algorithm does NOT mirror it, so in this right-to-left line it rendered with its
+                 head pointing back at the colour that came before it and the sequence read
+                 backwards. U+2190 carries the direction itself, so it stays correct wherever the
+                 string is composed or translated. Do not swap it for "->" or wrap the sequence in
+                 an ltr span: the line is RTL and stays RTL. -->
+            <div id="puzzle-hint" hidden>ترتيب الدايره: أزرق ← أحمر ← أخضر</div>
             <div id="undercroft-status">المحطة: مقفولة</div>
             <div id="save-status">نقطة الحفظ: مفيش حفظ لسه</div>
             <div id="hide-status">استخبى: دوّر على دولاب أو سرير</div>
