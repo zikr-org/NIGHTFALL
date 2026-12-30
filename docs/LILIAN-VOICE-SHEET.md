@@ -21,14 +21,14 @@ Text is Egyptian colloquial Arabic. Nothing here is processed, pitched, filtered
 | `lilian.pry` | lilian | The shelf starts to move. Panic she is controlling badly, half a second too fast. | استنى… استنى، أنا ورا الباب. |
 | `lilian.names` | lilian | First look at him, standing. Dry and appraising: she sizes him up before she thanks him. The last clause is almost amused. | أنا ليليان. أنا كنت شغالة هنا… الكهربا. وأنت شكلك تعبان أوي. |
 | `lilian.stalker-first` | lilian | Whisper. The only time she whispers on purpose. Flat disbelief, not a scream. | شفت ده؟ … ده مش عيان. العيان مش بيمشي كده. |
-| `lilian.chase` | lilian | Shouted, but only as loud as it needs to be to carry two metres. Urgent, not hysterical. | اجري يا ليل! متبصش ورا! |
-| `lilian.calm` | lilian | Close, quiet, slower than her normal speech. She is steadying him, not herself. | خلاص يا ليل. أنا معاك. خد نفس، إحنا لسه هنا. |
+| `lilian.chase` | lilian | Shouted, but only as loud as it needs to be to carry two metres. Urgent, not hysterical. | اجري! متبصش ورا! |
+| `lilian.calm` | lilian | Close, quiet, slower than her normal speech. She is steadying him, not herself. | خلاص. أنا معاك. خد نفس، إحنا لسه هنا. |
 | `lilian.wait` | lilian | Agreeing, then the second half is not a joke: she has been left before. | ماشي، هستنى. بس متطولش… أنا مش هستنى كتير تاني. |
 | `lilian.follow` | lilian | Two words. Practically a shrug. | أنا وراك. |
 | `lilian.light` | lilian | Taking the torch. Businesslike, with the attention moving outward to the corridor. | هشيل النور… خلي عينك على الممر. |
 | `lilian.leave` | lilian | He is walking away. Quiet, level, no pleading. One attempt only. | لو سامعني… متسيبنيش. |
 | `lilian.revived` | lilian | On her feet again, hurt. Grateful and annoyed in the same breath. | أنا لسه معاك… بس مش هقدر أجري. |
-| `lilian.dying` | lilian | Her last line. No tremor, no sob. She uses his name and then it is over. | ليل… خد بالك من نفسك. |
+| `lilian.dying` | lilian | Her last line. No tremor, no sob. She uses his name and then it is over. | خد بالك من نفسك. |
 
 ## Not in this sheet
 
