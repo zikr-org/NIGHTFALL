@@ -116,10 +116,13 @@ export function batchStaticGeometry(app: pc.Application): BatchReport {
   const group = batcher.addGroup("nightfall_static_shell", false, 240);
   report.groups = 1;
 
+  // Walked as a GraphNode, not as an Entity: an entity's parent is typed GraphNode, and a node that
+  // is not an entity genuinely has no enabled flag - it must not be read as disabled, because then
+  // every batch candidate under a bare node would be skipped for a reason that does not exist.
   const enabledInHierarchy = (entity: pc.Entity): boolean => {
-    let node: pc.Entity | null = entity;
+    let node: pc.GraphNode | null = entity;
     while (node) {
-      if (!node.enabled) return false;
+      if (node instanceof pc.Entity && !node.enabled) return false;
       node = node.parent;
     }
     return true;
