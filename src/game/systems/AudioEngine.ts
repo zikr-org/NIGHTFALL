@@ -130,7 +130,11 @@ function outputClipCurve(): Float32Array<ArrayBuffer> {
 
 export const AUDIO_MIX = {
   master: 0.85,
-  buses: { ambience: 0.16, footsteps: 0.6, monsters: 0.8, voice: 1, cues: 0.72 },
+  // The voice bus was 1.0, which made the opening spoken line the loudest thing in the game: peak
+  // -4.0 dBFS on its own bus, about 5 s of speech at -14 dBFS RMS over an ambience bed at -30.
+  // Measured 30 Dec 2026 with real node taps. 0.62 is -4.2 dB: the line now sits about 12 dB over
+  // the bed, which is a voice you can hear over a room without it being the loudest event of the game.
+  buses: { ambience: 0.16, footsteps: 0.6, monsters: 0.8, voice: 0.62, cues: 0.72 },
   sends: { ambience: 0.05, footsteps: 0.08, monsters: 0.16, voice: 0.2, cues: 0.14 },
   limiter: { threshold: -6, knee: 4, ratio: 12, attack: 0.003, release: 0.18 },
   muteRampSeconds: 0.05,
