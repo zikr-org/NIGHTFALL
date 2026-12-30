@@ -33,7 +33,8 @@
     "check:props": "node scripts/prop-guard.mjs",
     "check:objects": "node scripts/creature-objects.mjs public/models/*.glb",
     "check:clips": "node scripts/clip-resolve-check.mjs",
-    "check:clipnames": "node scripts/clip-name-check.mjs"
+    "check:clipnames": "node scripts/clip-name-check.mjs",
+    "check:floors": "node scripts/floor-collider-guard.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.7.1",
