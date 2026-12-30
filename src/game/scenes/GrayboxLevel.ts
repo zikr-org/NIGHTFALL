@@ -609,7 +609,10 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   // `FLIGHT.top` is -16.4 and the head is at -15.3, so `FLIGHT.top + 15.3` is -1.1: the mesh mirrored
   // itself and drew, and boxCollider computed min.z -15.30 / max.z -16.40, a box containing no point.
   // That left 1.1 m between the ground slab (ends -15.2) and the first tread with no support at all.
-  addBox(app, "ServicePassage_Floor", new pc.Vec3(0, -0.15, (-15.3 + FLIGHT.top) / 2), new pc.Vec3(FLIGHT.width, 0.3, -15.3 - FLIGHT.top), concrete, colliders);
+  // The head of the passage floor is -15.2, not -15.3, so it meets the ground slab edge to edge: the
+  // slab's collider ends at -15.2, and a 10 cm gap between two floors is a hole bridged by the player's
+  // footprint radius rather than by geometry. It overlaps the slab by 10 cm, which is invisible.
+  addBox(app, "ServicePassage_Floor", new pc.Vec3(0, -0.15, (-15.2 + FLIGHT.top) / 2), new pc.Vec3(FLIGHT.width, 0.3, -15.2 - FLIGHT.top), concrete, colliders);
   addWallAlongZ(app, "ServicePassage_Left", -2.1, -23.2, -15.3, [], wall, colliders, UNDERCROFT_DROP, WALL_HEIGHT - UNDERCROFT_DROP);
   addWallAlongZ(app, "ServicePassage_Right", 2.1, -23.2, -15.3, [], wall, colliders, UNDERCROFT_DROP, WALL_HEIGHT - UNDERCROFT_DROP);
   for (let step = 0; step < FLIGHT.risers; step += 1) {
