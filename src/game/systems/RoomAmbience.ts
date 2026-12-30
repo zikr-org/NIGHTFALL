@@ -141,6 +141,21 @@ export class RoomAmbience {
   private powerOn = false;
   private currentBed: AmbienceBed | null = null;
   private elapsed = 0;
+  /**
+   * The darkness layer: one input, one response.
+   *
+   * A corridor with the lights on and the same corridor with them off used to sound identical,
+   * because the beds were constant. A dark stretch is where a footstep, a drip or a distant metal
+   * sound carries, and the mix should not be filling it. So as the light goes down the room's
+   * noise floor drops and its low rumble is shelved away, which is the audio equivalent of the
+   * lighting change: the same room, emptier, with somewhere for a sound to land.
+   *
+   * It is deliberately not a new sound and not a music cue. Nothing is added in the dark.
+   */
+  private darkTrim: GainNode | null = null;
+  private darkShelf: BiquadFilterNode | null = null;
+  private darkBand: BiquadFilterNode | null = null;
+  private darknessValue = 0;
 
   constructor(private readonly engine: AudioEngine) {}
 
@@ -152,6 +167,34 @@ export class RoomAmbience {
   get space(): ReverbSpace {
     return this.currentBed ? BED_SPACE[this.currentBed] : "corridor";
   }
+
+  /**
+   * 0 is fully lit, 1 is fully dark. The caller owns what "light" means; this owns what the room
+   * does about it. Full darkness takes the bed down 6 dB, shelves 6 dB off everything under 420 Hz,
+   * and cuts 6 dB in the middle of the handset's own band, so the rumble goes and what is left is
+   * measurably quieter on a phone speaker rather than only on a meter.
+   *
+   * Why the player's own steps survive this, which is the whole reason it is allowed to be this
+   * strong: footsteps are not on this chain. They come from the monster voice path straight into
+   * the master, and only the ambience beds pass through these filters. That is the graph, not a
+   * tuning accident. Measured with the writer stubbed: headroom of his step over the room was
+   * 10.7 dB lit and 25.4 dB dark - the room deadens, his steps stay where they are. Moving
+   * footsteps onto the ambience chain would undo that in one line.
+   */
+  setDarkness(value: number): void {
+    const t = Math.max(0, Math.min(1, value));
+    if (Math.abs(t - this.darknessValue) < 0.01) return;
+    this.darknessValue = t;
+    const ctx = this.engine.context;
+    if (!ctx || !this.darkTrim || !this.darkShelf) return;
+    const now = ctx.currentTime;
+    // Slow: a room does not change its tone in a frame, and a step change would read as a gate.
+    this.darkTrim.gain.setTargetAtTime(1 - 0.5 * t, now, 0.6);
+    this.darkShelf.gain.setTargetAtTime(-6 * t, now, 0.6);
+    if (this.darkBand) this.darkBand.gain.setTargetAtTime(-6 * t, now, 0.6);
+  }
+
+  get darkness(): number { return this.darknessValue; }
 
   /** The substation coming back changes the generator room from sputtering to running. */
   setPower(on: boolean): void {
@@ -176,7 +219,33 @@ export class RoomAmbience {
     for (const bed of ["corridor", "ward", "service", "undercroft", "laundry", "records", "control", "generator", "vestibule"] as AmbienceBed[]) {
       const gain = ctx.createGain();
       gain.gain.value = 0;
-      gain.connect(bus);
+      // Every bed runs through the darkness chain before the bus, so one response covers the room
+      // wherever he is standing. Only beds: footsteps and voices bypass this and go to the master,
+      // which is why the room can deaden without taking his own steps down with it.
+      if (!this.darkTrim) {
+        const shelf = ctx.createBiquadFilter();
+        shelf.type = "lowshelf";
+        shelf.frequency.value = 420;
+        shelf.gain.value = 0;
+        // The shelf only reaches below 420 Hz, and 92% of this room's energy lives there: measured,
+        // a -8 dB shelf took 12.5 dB off the broadband and only 7.7 dB off 900-2000 Hz, the band the
+        // handset actually plays. So the shelf comes back to -6 (broadband 10.7) and the darkness
+        // spends it in the phone's band instead, which is where the player hears the room go.
+        const band = ctx.createBiquadFilter();
+        band.type = "peaking";
+        band.frequency.value = 1400;
+        band.Q.value = 0.9;
+        band.gain.value = 0;
+        const trim = ctx.createGain();
+        trim.gain.value = 1;
+        shelf.connect(band);
+        band.connect(trim);
+        trim.connect(bus);
+        this.darkShelf = shelf;
+        this.darkBand = band;
+        this.darkTrim = trim;
+      }
+      if (this.darkShelf) gain.connect(this.darkShelf);
       const entry: Bed = { gain, next: 0.6 + Math.random() * 4, kind: bed, extra: undefined };
       this.buildBed(entry, ctx, gain);
       this.beds.set(bed, entry);

@@ -1760,6 +1760,11 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     }
     previousFear = dhikr.fearLevel;
     ambience.update(dt, player.getPosition());
+    // The room responds to the light. Until the lighting lane exposes a real illuminance at the
+    // player, the honest input available here is his own torch and the generator cut: a dark
+    // stretch of corridor is one where nothing of his is lit. One line changes when a light
+    // level exists.
+    ambience.setDarkness(blackout.active ? 1 : flashlight.isOn ? 0 : 1);
     // The room he is standing in shapes everything else he hears. One call per frame is fine:
     // the engine ignores a room that has not changed and cross-fades the doorway.
     soundscape.setSpace(ambience.space);
