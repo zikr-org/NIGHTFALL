@@ -43,3 +43,22 @@ This work was written against `main` and rebased onto `integration/playable` (f5
 - `npm run build` passes.
 - `npm run verify:content` passes, with new guards for the companion UI, the level placement, the game-loop wiring, Reduced Motion and the Quran red line.
 - Captured in a real browser at 1280x720 and 390x844: the meeting, a close-up, the silent reaction with the Stalker placed next to her, and the phone layout. Panel state read back as `WAITING`, `SILENT`, `FOLLOWING`, and the fear multiplier as 0.85 while talking and 1.0 while silent.
+
+## Her body, as of b992965
+
+`nf_companion_v2.glb`, md5 e8284aa02f74ac43f61c605ad79ab654, 2,097,544 B: 6 meshes, 9 materials, 8
+images, 52 joints, 13 clips, 299 channels, 35,278 triangles, feet at 0.0000. The load path is a fixed
+name, `COMPANION_MODEL_URL = "/models/nf_companion_v2.glb"` at `CompanionRig.ts:122` - the bundles
+carry the same literal, so replacing the file is the whole change and no manifest moves.
+
+**Why adding shoes LOWERED the triangle count by 400** (35,678 to 35,278). Shoes03 carries an mhclo
+delete-mask that removes the body geometry it covers below Y 0.210 and the toenail mesh - the same
+mechanism that already removes her body under the jeans and the coat. Read out of both files and
+compared mesh by mesh: the body mesh loses 4,528 triangles (4,128 of foot, 400 of toenail) and shoes03
+adds 4,128, so the net is -400. Nothing else changed: lips, fingernails, ears, hair, tee, coat and the
+low-poly mesh are identical counts.
+
+A file-level fact worth keeping, because it cost a lane an afternoon: its worktree was cut at 43518bc,
+before main moved this constant to the v2 name, so its own harness kept requesting an older file and
+reported a hashed name that exists nowhere in this tree. The name in this tree is v2 and always has
+been since the swap.
