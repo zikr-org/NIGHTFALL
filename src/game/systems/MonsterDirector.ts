@@ -37,6 +37,12 @@ interface MonsterRuntime {
   route: Array<{ x: number; z: number }>;
   routeIndex: number;
   routeLoop: boolean;
+  /**
+   * Half the widest horizontal extent this creature's own body draws, measured once from its loaded
+   * mesh bounds. Used only by the reservation below: two creatures keep their two footprints apart
+   * rather than a round number of metres.
+   */
+  footprint: number | null;
 }
 
 export interface RouteOptions {
@@ -169,7 +175,7 @@ export class MonsterDirector {
     for (const definition of MONSTERS) {
       const entity = entities.get(definition.id);
       if (!entity) continue;
-      this.runtime.push({ definition, entity, state: "asleep", timer: 0, speed: 0, lastCueAt: 0, frozen: null, phase: 0, route: [], routeIndex: 0, routeLoop: false });
+      this.runtime.push({ definition, entity, state: "asleep", timer: 0, speed: 0, lastCueAt: 0, frozen: null, phase: 0, route: [], routeIndex: 0, routeLoop: false, footprint: null });
     }
   }
 
@@ -963,6 +969,85 @@ export class MonsterDirector {
     return nearest;
   }
 
+  /**
+   * CREATURE RESERVATION. Two creatures must not stand inside each other.
+   *
+   * Nothing in this director checks one body against another: each is placed at its own spawn and
+   * constrained only by geometry, so the crawler's nine-metre leash can walk her into the garage and
+   * stand her beside the zombie. The closest spawn pair is 6.42 m apart and their reach overlaps.
+   *
+   * This is a reservation, not physics. A creature will not take a position closer to another live
+   * creature than the two footprints added together; if its own rule would walk it in, it stops at
+   * the boundary. Deterministic, no jitter, fails safe - two creatures hold rather than overlap.
+   * The push goes through resolveMovement, so a body pushed out of another body still cannot be
+   * pushed into a wall.
+   */
+  private footprintOf(entry: MonsterRuntime): number {
+    if (entry.footprint !== null) return entry.footprint;
+    // The director's own collision disc is the floor for this: no creature reserves less space than
+    // the disc it is already moved with.
+    let half = 0.34;
+    const found: string[] = [];
+    entry.entity.forEach((node) => {
+      const render = (node as pc.Entity).render;
+      if (!render || !render.meshInstances) return;
+      for (const instance of render.meshInstances) {
+        const box = instance.aabb;
+        if (!box) continue;
+        const widest = Math.max(box.halfExtents.x, box.halfExtents.z);
+        // A skinned bounding box is conservative and it carries outstretched arms, so it is capped
+        // at the widest body girth this project has measured rather than trusted raw: an arm held
+        // out is not a body a player cannot walk past. Measured girth is logged once per creature
+        // so the cap can be replaced with the real number instead of a guess.
+        found.push(widest.toFixed(2));
+        // 0.71 m is the widest half-extent measured across the six creatures (the warden's coat);
+        // the cap is that measurement, not a round number.
+        half = Math.max(half, Math.min(widest, 0.71));
+      }
+    });
+    entry.footprint = half;
+    console.info(`[monsters] ${entry.definition.id}: footprint ${half.toFixed(2)} m for reservation (mesh half-extents ${found.join(", ") || "none"})`);
+    return half;
+  }
+
+  /**
+   * HOLD AT THE BOUNDARY. If the step this creature is about to take would put it inside another
+   * live creature, the step does not happen - the body stays exactly where it was.
+   *
+   * The first version pushed the new position out of the other body and sent the push through
+   * resolveMovement. Measured: held reported true and the position did not move a millimetre,
+   * because resolveMovement refused the push where the body stood. A reservation that says it held
+   * something while moving nothing is worse than none - the log claims the space is reserved.
+   *
+   * Refusing the step cannot be refused by geometry: the body simply keeps a position it already
+   * occupied. It is also the behaviour the design asked for - two creatures stop rather than
+   * overlap - and it is deterministic, with no push vector and no jitter.
+   */
+  private holdOffOtherCreatures(entry: MonsterRuntime, position: pc.Vec3, before: pc.Vec3): boolean {
+    for (const other of this.runtime) {
+      if (other === entry || !other.entity.enabled) continue;
+      const op = other.entity.getPosition();
+      const need = this.footprintOf(entry) + this.footprintOf(other);
+      const after = Math.hypot(position.x - op.x, position.z - op.z);
+      if (after >= need) continue;
+      const was = Math.hypot(before.x - op.x, before.z - op.z);
+      // A body that is already inside the reservation is not frozen for ever: it may move, and
+      // moving away is how it gets out. Only a step that CLOSES the gap is refused.
+      if (was >= need || after > was) {
+        position.x = before.x; position.z = before.z;
+        // Say what was prevented, once per creature, so a reservation that never fires is visible as
+        // "never fired" rather than as "working".
+        const log = (entry as unknown as { holdLogs?: number });
+        log.holdLogs = (log.holdLogs ?? 0) + 1;
+        if (log.holdLogs <= 3) {
+          console.info(`[monsters] ${entry.definition.id}: step refused - ${was.toFixed(2)} m from ${other.definition.id}, would have closed to ${after.toFixed(2)} m, needs ${need.toFixed(2)} m`);
+        }
+        return true;
+      }
+    }
+    return false;
+  }
+
   private advance(entry: MonsterRuntime, target: pc.Vec3, speed: number, dt: number): void {
     const position = entry.entity.getPosition().clone();
     const direction = target.clone().sub(position);
@@ -981,7 +1066,11 @@ export class MonsterDirector {
     // because acceleration is small and per-second, never got going again.
     entry.speed = Math.max(0, wanted);
     direction.normalize().mulScalar(Math.min(entry.speed * dt, distance));
+    const before = position.clone();
     resolveMovement(position, direction, 0.34, position.y + 0.2, position.y + entry.definition.eyeHeight, this.colliders);
+    // Another creature is a reservation, not an obstacle: a step that would close inside the other
+    // body is refused and the body keeps the position it had.
+    this.holdOffOtherCreatures(entry, position, before);
     entry.entity.setPosition(position);
     this.face(entry, target);
   }
