@@ -56,7 +56,22 @@ const POSE_OFFSETS: Record<string, { bone: string; euler: [number, number, numbe
   // The grip held out at rail height, away from the body: the arm that is holding something.
   patient: [
     { bone: "mixamorig:RightArm", euler: [-58, 0, -10] },
-    { bone: "mixamorig:RightForeArm", euler: [-14, 0, 0] }
+    { bone: "mixamorig:RightForeArm", euler: [-14, 0, 0] },
+    // The posture is the whole creature at 9 m, where he is 17 px of head on a 120 px body and a
+    // hem is a horizontal line across 20 px. A man standing upright with his arms at his sides is
+    // a man standing upright with his arms at his sides: the fix is the spine, the shoulders and
+    // where the head sits, all rotations, so no bone length and no clip changes.
+    // Direction is deliberate: frail is down and forward with the head hanging, which reads old.
+    // Wrong is the torso hunched with the head tipped BACK and cocked, looking up from under a
+    // lowered brow. Negative X on a spine leans it forward (the stalker's Spine2 X-15 was +39 mm
+    // of shoulder travel forward); negative X on a shoulder lifts the arm root.
+    { bone: "mixamorig:Spine1", euler: [-5, 7, 0] },
+    { bone: "mixamorig:Spine2", euler: [-6, 6, 0] },
+    { bone: "mixamorig:LeftShoulder", euler: [-14, 0, -8] },
+    { bone: "mixamorig:RightShoulder", euler: [6, 0, 4] },
+    { bone: "mixamorig:Neck", euler: [-8, 0, 4] },
+    { bone: "head", euler: [10, 9, 8] },
+    { bone: "mixamorig:LeftArm", euler: [-6, 0, -14] }
   ],
   // The wind's resting twist. The live amount, driven by how often the player looks away, is a
   // separate pass; this is the pose it starts from.
@@ -65,6 +80,42 @@ const POSE_OFFSETS: Record<string, { bone: string; euler: [number, number, numbe
     { bone: "mixamorig:Spine2", euler: [0, 8, 0] }
   ]
 };
+
+/**
+ * The pose a creature takes when it has noticed the player. Same shape as POSE_OFFSETS, and the
+ * offsets are LERPED between the two tables, never swapped: a creature that snaps from one pose to
+ * another reads as a machine, and the whole beat is that a folded thing slowly becomes a man while
+ * the player watches it decide.
+ *
+ * The rest pose is the one a creature is met in. For the patient that is a fold: a metre of curled
+ * gown at 9 m, measured at 28.8 px of silhouette, which is why he reads as a bundle and not a man.
+ * The notice pose is a near-stand that is still wrong - shoulders unequal, a twist left in the
+ * spine - because a fully upright patient is just a man and this creature never is one.
+ *
+ * A creature with no entry here has no unfold: it holds its rest pose, which is what every creature
+ * except the patient does today.
+ */
+const NOTICE_OFFSETS: Record<string, { bone: string; euler: [number, number, number] }[]> = {
+  patient: [
+    { bone: "mixamorig:Spine1", euler: [-2, 3, 0] },
+    { bone: "mixamorig:Spine2", euler: [-2, 3, 0] },
+    { bone: "mixamorig:LeftShoulder", euler: [-6, 0, -4] },
+    { bone: "mixamorig:RightShoulder", euler: [3, 0, 2] },
+    { bone: "mixamorig:Neck", euler: [-3, 0, 2] },
+    { bone: "head", euler: [4, 5, 4] },
+    { bone: "mixamorig:LeftArm", euler: [-3, 0, -8] },
+    { bone: "mixamorig:RightArm", euler: [-52, 0, -8] },
+    { bone: "mixamorig:RightForeArm", euler: [-12, 0, 0] }
+  ]
+};
+
+/** Bones whose motion leads the unfold: the head arrives before the body, or it is a man getting up. */
+const HEAD_LEAD_BONES = ["mixamorig:Neck", "head"];
+/** Fraction of the blend at which the head chain has finished. The spine finishes at 1.0. */
+const HEAD_LEAD_FRACTION = 0.45;
+/** Seconds for a natural unfold. A lunge overrides it with NOTICE_SNAP_SECONDS. */
+const NOTICE_SECONDS = 2.0;
+const NOTICE_SNAP_SECONDS = 0.15;
 
 interface LoadedMonster {
   anim: pc.AnimComponent;
@@ -79,7 +130,21 @@ interface LoadedMonster {
   /** The model's local Y as the load-time grounding left it: the pose baseline. */
   groundBaseY: number;
   /** Bones this creature's posture table offsets after the animation has run. */
-  pose: { bone: pc.Entity; euler: [number, number, number]; written: [number, number, number] }[];
+  pose: {
+    bone: pc.Entity;
+    /** The offset actually applied this frame: lerp(rest, notice, factor). */
+    euler: [number, number, number];
+    rest: [number, number, number];
+    notice: [number, number, number];
+    /** True for the neck and head: they run on the lead curve, not the torso curve. */
+    lead: boolean;
+    written: [number, number, number];
+  }[];
+  /** 0 = rest pose, 1 = notice pose. Owned here, driven by the state machine. */
+  noticeBlend: number;
+  noticeTarget: number;
+  /** Seconds for the current transition; a lunge sets NOTICE_SNAP_SECONDS. */
+  noticeSeconds: number;
   /** Where this body is in its own stride, for the roll and pitch overlay. */
   gaitPhase: number;
 }
@@ -274,8 +339,19 @@ export class MonsterModelSystem {
             console.warn(`[monsters] ${definition.id}: no bone "${offset.bone}" for its posture offset; that offset is skipped`);
             return [];
           }
-          return [{ bone, euler: offset.euler, written: [0, 0, 0] as [number, number, number] }];
+          const notice = (NOTICE_OFFSETS[definition.id] ?? []).find((o) => o.bone === offset.bone)?.euler ?? offset.euler;
+          return [{
+            bone,
+            euler: [offset.euler[0], offset.euler[1], offset.euler[2]] as [number, number, number],
+            rest: [offset.euler[0], offset.euler[1], offset.euler[2]] as [number, number, number],
+            notice: [notice[0], notice[1], notice[2]] as [number, number, number],
+            lead: HEAD_LEAD_BONES.includes(offset.bone),
+            written: [0, 0, 0] as [number, number, number]
+          }];
         }),
+        noticeBlend: 0,
+        noticeTarget: 0,
+        noticeSeconds: NOTICE_SECONDS,
         groundingElapsed: 0,
         groundingCorrections: 0,
         groundBaseY: model.getLocalPosition().y,
@@ -620,6 +696,13 @@ export class MonsterModelSystem {
     const calm = reducedMotion() ? 0.22 : 1;
     const elapsed = Math.min(Math.max(dt, 0), 0.25);
     for (const [id, entry] of this.loaded) {
+      // The unfold advances here and is applied in applyPosture. It is a number the state machine
+      // owns, not a timer: setNotice can drag it either way mid-transition, so a creature that is
+      // hit or that lunges does not finish its animation politely.
+      if (entry.noticeBlend !== entry.noticeTarget) {
+        const step = elapsed / Math.max(NOTICE_SNAP_SECONDS, entry.noticeSeconds);
+        entry.noticeBlend += Math.sign(entry.noticeTarget - entry.noticeBlend) * Math.min(step, Math.abs(entry.noticeTarget - entry.noticeBlend));
+      }
       if (entry.anim.speed === 0) entry.anim.speed = calm;
       // The body's own walk, on top of whatever clip it is playing.
       //
@@ -689,8 +772,18 @@ export class MonsterModelSystem {
    */
   applyPosture(): void {
     const EPSILON = 1e-3;
+    const easeOut = (t: number): number => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
     for (const entry of this.loaded.values()) {
+      // Two curves from one number. The torso takes the whole transition; the neck and head finish
+      // at HEAD_LEAD_FRACTION, so at the midpoint the head is already up and turned at the player on
+      // a body that is still folded. That frame is the scare; a single curve gives a man standing up.
+      const torso = easeOut(entry.noticeBlend);
+      const head = easeOut(entry.noticeBlend / HEAD_LEAD_FRACTION);
       for (const offset of entry.pose) {
+        const f = offset.lead ? head : torso;
+        offset.euler[0] = offset.rest[0] + (offset.notice[0] - offset.rest[0]) * f;
+        offset.euler[1] = offset.rest[1] + (offset.notice[1] - offset.rest[1]) * f;
+        offset.euler[2] = offset.rest[2] + (offset.notice[2] - offset.rest[2]) * f;
         const current = offset.bone.getLocalEulerAngles();
         const untouched =
           Math.abs(current.x - offset.written[0]) < EPSILON &&
@@ -706,6 +799,24 @@ export class MonsterModelSystem {
         offset.written = [x, y, z];
       }
     }
+  }
+
+  /**
+   * Drive a creature between its rest and notice poses. Called by whatever knows the creature has
+   * seen the player; `seconds` is how long the transition should take, and passing a small number
+   * snaps it (a lunge, a hit). Safe to call every frame with the same value.
+   */
+  setNotice(id: string, target: number, seconds = NOTICE_SECONDS): void {
+    const entry = this.loaded.get(id);
+    if (!entry) return;
+    const clamped = Math.min(1, Math.max(0, target));
+    if (entry.noticeTarget !== clamped) entry.noticeTarget = clamped;
+    entry.noticeSeconds = Math.max(NOTICE_SNAP_SECONDS, seconds);
+  }
+
+  /** How far a creature is between its rest and notice poses, for tests and frames. */
+  noticeBlendOf(id: string): number {
+    return this.loaded.get(id)?.noticeBlend ?? 0;
   }
 
   /**

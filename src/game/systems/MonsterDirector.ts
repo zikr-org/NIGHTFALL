@@ -1002,6 +1002,14 @@ export class MonsterDirector {
     if (state === "scare") entry.timer = 1.4;
     if (state === "retreat") entry.timer = 2.2;
     if (state === "present") entry.timer = behavior.resetRadius * 0.1;
+    // The unfold. Notice is the beat: a creature that has been a bundle on the floor starts to
+    // become a man, two seconds, head first. Anything past noticing - a scare, a hunt - snaps it
+    // up in 0.15 s instead of letting it finish politely, and losing the player folds it back
+    // down. The blend is a number this state machine owns, so it can be dragged either way
+    // mid-transition.
+    const unfolding = state === "notice" || state === "scare" || state === "hunt";
+    const seconds = state === "scare" || state === "hunt" ? 0.15 : 2.0;
+    this.models.setNotice(entry.definition.id, unfolding ? 1 : 0, seconds);
     entry.lastCueAt = this.elapsed;
   }
 
