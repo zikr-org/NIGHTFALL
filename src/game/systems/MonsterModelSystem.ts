@@ -683,10 +683,12 @@ export class MonsterModelSystem {
     const clipName = resolveClipName(entry.clips, this.wantedClip(definition, motion), definition.id).clip
       ?? resolveClipName(entry.clips, this.wantedClip(definition, "idle"), definition.id).clip;
     if (!clipName) return;
-    // Reduced Motion calms the animation instead of removing it: the creature still
-    // moves, it just stops being busy about it.
-    const calm = reducedMotion() ? 0.22 : 1;
-    const rate = (motion === "idle" ? 1 : speed) * calm;
+    // The clip plays at the rate the body is travelling, and Reduced Motion does not scale that.
+    // It used to multiply by calm (0.22), which played a walking creature's cycle at a fifth of its
+    // speed while the body kept covering ground: the same 72% slide the player rig had. What comfort
+    // setting governs is motion on screen, so the creature's body rock is calmed in update() and its
+    // stride stays matched to its feet.
+    const rate = motion === "idle" ? 1 : speed;
     entry.anim.speed = rate;
     const layer = entry.anim.baseLayer;
     if (!layer) return;
@@ -725,7 +727,8 @@ export class MonsterModelSystem {
         const step = elapsed / Math.max(NOTICE_SNAP_SECONDS, entry.noticeSeconds);
         entry.noticeBlend += Math.sign(entry.noticeTarget - entry.noticeBlend) * Math.min(step, Math.abs(entry.noticeTarget - entry.noticeBlend));
       }
-      if (entry.anim.speed === 0) entry.anim.speed = calm;
+      // A creature with no speed plays its idle at its own rate; comfort does not slow the cycle.
+      if (entry.anim.speed === 0) entry.anim.speed = 1;
       // The body's own walk, on top of whatever clip it is playing.
       //
       // Six of the seven creatures share one 52-joint rig and the same four clips, so a crawler and a
@@ -736,7 +739,8 @@ export class MonsterModelSystem {
       const definition = this.definitions.find((d) => d.id === id);
       if (definition) {
         const gait = definition.gait;
-        entry.gaitPhase += elapsed * Math.max(0.2, entry.anim.speed) * gait.bobRate;
+        // The body's rock is where Reduce Motion still acts: it is on-screen motion, not a stride.
+        entry.gaitPhase += elapsed * Math.max(0.2, entry.anim.speed) * gait.bobRate * calm;
         // The body's yaw is what the loader set, and it is a constant: the imported body faces +Z,
         // so it is yawed 180 to meet the rig's -Z convention, plus any per-creature correction.
         // It must NOT be read back off the node. getEulerAngles() is a decomposition, not a yaw:

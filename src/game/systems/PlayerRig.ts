@@ -1,4 +1,5 @@
 import * as pc from "playcanvas";
+import { clipPlaybackRate } from "./MovementModel";
 
 import { createProceduralCharacter, type ProceduralCharacterRig } from "./CharacterRigSystem";
 import { resolveClipName } from "./clipNames";
@@ -363,23 +364,26 @@ export function createPlayerBody(
     elapsed += dt;
 
     if (model) {
-      // Reduced Motion CALMS the animation instead of removing it.
+      // Reduced Motion does NOT touch the locomotion playback rate.
       //
-      // It used to disable the anim component and hold the pose, and on a phone with "Remove
-      // animations" switched on in the OS that is a survivor who slides down the corridor standing
-      // still - the body translates, the pose does not, and he flies. The creatures have always been
-      // calmed rather than stopped for this setting (MonsterModelSystem: calm = 0.22), so the body
-      // does the same: the same clip, a fifth of the speed. Nothing else about the motion changes.
-      const calm = reducedMotion() ? 0.22 : 1;
+      // It used to multiply it by calm (0.22 with the setting on), which played the walk clip at
+      // 0.28x while the body still travelled at 1.45 m/s: his feet moved at about a fifth of the
+      // ground speed, a 72% slide, in the one configuration where the setting is on - for the people
+      // who turned on an accessibility setting. Reduce Motion is about motion on screen: camera,
+      // shake, bob, UI. A stride match is not a preference to be multiplied. If the character is ever
+      // meant to move less for comfort, his MOVEMENT slows, which is visible and honest, rather than
+      // his legs playing at a fifth rate under a body that does not.
+      //
+      // The animation is still not disabled: that was the older fault, a pose held while the body
+      // translated, which is the same slide with nothing moving at all.
       if (anim && !anim.enabled) anim.enabled = true;
       play(!moving ? "idle" : running ? "run" : "move");
       if (anim) {
         // Stride-matched playback: the clip runs at the rate the ground is going past. A stand is
-        // not travelling anywhere, so it plays at its own rate and is calmed by the factor alone.
+        // not travelling anywhere, so it plays at its own rate.
         const clipTable = CLIP_GROUND_SPEED[modelUrl ?? ""] ?? {};
         const authored = (currentClip ? clipTable[currentClip] : undefined) ?? FALLBACK_GROUND_SPEED;
-        const matched = moving && speed > 0.05 ? speed / authored : 1;
-        anim.speed = Math.max(0.35, Math.min(2.6, matched)) * calm;
+        anim.speed = clipPlaybackRate(speed, authored, moving && speed > 0.05);
       }
       return;
     }

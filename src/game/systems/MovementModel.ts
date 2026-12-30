@@ -88,13 +88,20 @@ export interface MoveTuning {
  *   1.45  1.422x playback, 2.13 steps/s, garage crossing 7.24 s.
  *   1.30  1.274x playback, 1.91 steps/s, garage crossing 8.08 s.
  *
- * AT THIS SPEED THE WALK CLIP PLAYS AT 1.285x, so his feet move 28.5% faster than the ground. That
- * is accepted, and only because it cannot be seen: NIGHTFALL is first person with the camera at
- * 1.6 m and the player never sees his own feet, so the slide is invisible in a way it would be
- * glaring in a third-person game. It stops being invisible the moment the body is on screen - a
- * player shadow, a mirror, a death camera that pulls back, a cutscene with him in frame - and then
- * it is a bug again and this line is where to start. Recorded as a decision, not a rediscovery;
- * asserted in scripts/run-vs-walk-sim.mts, which also prints the playback rate every run.
+ * THE WALK CLIP IS DRIVEN FROM THE GROUND SPEED, so his feet are planted. PlayerRig.update sets
+ * anim.speed from clipPlaybackRate(speed, authored, moving): at 1.45 over this body's authored
+ * 1.128 m/s the clip plays at 1.285x, and 1.45/1.128 is 1.285 - that is the rate that plants the
+ * feet, not a slide. The run is the same arithmetic at 1.017x. scripts/run-vs-walk-sim.mts prints
+ * the rate the ground needs beside the rate the rig asks for, and fails if they differ by 2%.
+ *
+ * TWO THINGS WERE BELIEVED ABOUT THIS LINE AND BOTH WERE WRONG, which is why it is written down.
+ * First, that a 1.285x clip was a 28.5% slide: it is the compensation for a slow-authored clip.
+ * Second, that the camera was at his eyes and the slide could not be seen: NIGHTFALL is third
+ * person, the boom sits 3.703 m behind him and his body is about 45% of frame height. And the real
+ * slide was in the same line - Reduce Motion multiplied the rate by 0.22 for comfort, so a player
+ * with that OS setting had his legs play at a fifth of the speed he was travelling at, a 72% slide,
+ * in the one configuration where it happens. Reduce Motion no longer touches a locomotion cycle; it
+ * calms the body rock and the camera, which is what it is for.
  */
 export const WALK_SPEED = 1.45;
 
@@ -113,6 +120,20 @@ export const atSpeedScale = (baseline: number): number => baseline * SPEED_SCALE
 
 /** A duration in seconds that was measured at BASELINE_WALK_SPEED, at today's walk speed. */
 export const atTimeScale = (baseline: number): number => baseline / SPEED_SCALE;
+
+/**
+ * Playback rate for a locomotion clip: the ground speed over the clip's authored speed, clamped to
+ * what PlayCanvas' anim component will take.
+ *
+ * This lives here, not in the rig, because it is a movement number and because a probe has to be
+ * able to import it without a renderer. It deliberately takes NO comfort factor: Reduce Motion must
+ * never slow a locomotion cycle while the body keeps travelling at full speed, which is a 72% foot
+ * slide for exactly the players who turned the accessibility setting on.
+ */
+export function clipPlaybackRate(speed: number, authored: number, moving: boolean): number {
+  const matched = moving && speed > 0.05 && authored > 0 ? speed / authored : 1;
+  return Math.max(0.35, Math.min(2.6, matched));
+}
 
 export const MOVE_TUNING: MoveTuning = {
   walkSpeed: WALK_SPEED,
