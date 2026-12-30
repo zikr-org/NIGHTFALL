@@ -777,7 +777,9 @@ html[data-high-contrast="true"] #inventory-panel { background: #000; }
   /* The top-right cell has to be allowed to shrink, or the accessibility button runs
      off the right edge of a 390 px screen and reads "ACCESS". */
   #hud-controls { flex-direction: column; align-items: flex-end; gap: 5px; min-width: 0; max-width: 100%; }
-  #hud-controls button { min-height: 26px; padding: 0 8px; font-size: 7px; min-width: 0; max-width: 100%; white-space: nowrap; }
+  /* 10 px, not 7: on his 873 px landscape screen 7 px is under 1.5 mm of type. The buttons keep
+     their 26 px height and their corner, so the HUD does not grow - only the words in it do. */
+  #hud-controls button { min-height: 26px; padding: 0 8px; font-size: 10px; min-width: 0; max-width: 100%; white-space: nowrap; }
   #audio-action { overflow: hidden; text-overflow: ellipsis; }
   #settings-action { padding-inline: 8px; font-size: clamp(8px, 2.8vw, 11px); }
   #settings-action .label-full { display: none; }
@@ -948,7 +950,10 @@ body {
   #status { font-size: 10px; }
   #objective { font-size: 13px; }
   .objective-kicker { font-size: 10px; }
-  #hud-controls button { font-size: 10px; min-height: 28px; }
+  /* 11 px, not 10: this is the rule that actually wins on his phone layout (the 7 px and 10 px
+     declarations earlier in the file are both overridden by this block), and 10 px was already
+     the smallest type on the screen after the prompt moved to 13. */
+  #hud-controls button { font-size: 11px; min-height: 30px; }
   #threat-chip { font-size: 10px; }
   #vitals #survival-status, #vitals #fear-status { font-size: 10px; width: 100%; min-width: 0; }
   #hud-toast { font-size: 10px; }

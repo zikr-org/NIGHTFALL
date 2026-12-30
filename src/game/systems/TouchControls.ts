@@ -34,6 +34,8 @@ const LOOK_SENSITIVITY = 0.0095;
 const LOOK_PITCH_SCALE = 0.45;
 /** Distance from the screen edges where the stick may not be placed. */
 const STICK_EDGE_MARGIN = 8;
+/** Clear space between the resting ring's bottom edge and the dock's top edge. */
+const STICK_REST_GAP = 8;
 
 /**
  * Thumbstick and camera-drag layer for touch devices.
@@ -190,11 +192,11 @@ export class TouchControls {
       // Any strip whose top sits in the lower two thirds of the screen is a dock and has to
       // be cleared; anything starting higher is a full panel, and the cap keeps that sane.
       if (reachesLeft && rect.height > 0 && rect.top > window.innerHeight * 0.3) {
-        offset = Math.min(220, Math.max(0, Math.round(window.innerHeight - rect.top + 12)));
+        offset = Math.min(220, Math.max(0, Math.round(window.innerHeight - rect.top + 2)));
       }
     }
     moveZone.style.bottom = `${offset}px`;
-    moveZone.style.height = `${Math.min(300, Math.max(200, window.innerHeight * 0.46 - offset * 0.35))}px`;
+    moveZone.style.height = `${Math.min(300, Math.max(220, window.innerHeight * 0.46 - offset * 0.35))}px`;
     // Never yank the stick out from under a thumb that is already dragging.
     if (this.movePointer === null) this.restStick();
   }
@@ -313,11 +315,18 @@ export class TouchControls {
 
     const half = STICK_RADIUS + 12;
     const localX = half + STICK_EDGE_MARGIN;
-    // The dock sits in this same corner, so the resting ring has to clear it rather than open under
-    // the torch button. Measured, not guessed: whatever the dock's own height is, plus a gap.
+    // THE RING'S BOTTOM EDGE IS WHAT CLEARS THE DOCK, so the resting place is placed from the
+    // dock's top edge and not from the zone's height. Deriving it from the zone's height put the
+    // ring's centre at 195 px in a 393 px viewport - the middle of the screen, where no thumb
+    // rests - and still measured 84 px of clearance: an overlap cleared by lifting the control
+    // 66 px further than it needed to go.
     const dock = document.getElementById("action-dock")?.getBoundingClientRect();
-    const clearance = dock && dock.height > 0 ? dock.height + 10 : 0;
-    const localY = Math.max(half, bounds.height - half - STICK_EDGE_MARGIN - clearance);
+    const dockTop = dock && dock.height > 0 ? dock.top : bounds.bottom + STICK_REST_GAP;
+    const ringBottom = dockTop - STICK_REST_GAP;
+    const localY = Math.min(
+      Math.max(half, bounds.height - STICK_RADIUS - 4),
+      Math.max(half, Math.round(ringBottom - bounds.top - STICK_RADIUS))
+    );
     this.stick.style.left = `${Math.round(localX)}px`;
     this.stick.style.top = `${Math.round(localY)}px`;
     this.originX = bounds.left + localX;
