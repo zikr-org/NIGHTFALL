@@ -300,6 +300,30 @@ function bakeUvs(mesh: pc.Mesh, tiling: [number, number], offset: [number, numbe
  */
 const MOVING = /Door|Gate|Leaf|Pickup|Player|Companion|Stalker|Monster|Crawler|Presence|Nurse|Warden|Patient|Torch|Flashlight|Rig|Bone|Body/;
 
+/**
+ * True when an entity and every one of its ancestors is enabled.
+ *
+ * A BATCH GROUP OUTLIVES THE ABILITY TO TOGGLE AN ENTITY. `batcher.addGroup(..., false, ...)`
+ * merges its members into one static mesh, and a merged batch cannot drop a member - so an entity
+ * that joined a group while enabled is drawn for as long as the batch exists, whatever its own
+ * `enabled` flag says afterwards. The level disables a good many greybox boxes at boot because the
+ * architecture kit replaces them (`addBox(...).enabled = false`), and this pass used to assign them
+ * a group anyway: measured 30 Dec, `Laundry_Washer_-32.2`, `-30.2`, `-28.2` and `Laundry_Bin` were
+ * merged into `hospital_surfaces` while switched off, which is a greybox washer drawn inside the
+ * kit's finished one and a bin nobody can delete.
+ *
+ * The guard belongs at collection rather than only at assignment: an entity that is off at boot
+ * should not pay for its UVs to be baked or its material cloned either.
+ */
+function isEnabledInHierarchy(entity: pc.Entity): boolean {
+  let node: pc.Entity | null = entity;
+  while (node) {
+    if (!node.enabled) return false;
+    node = (node.parent as pc.Entity | null) ?? null;
+  }
+  return true;
+}
+
 function applySurface(material: pc.StandardMaterial, surface: Surface, tiling: [number, number]): void {
   const repeat = new pc.Vec2(tiling[0], tiling[1]);
   material.diffuseMap = surface.color;
@@ -760,6 +784,9 @@ export async function applyHospitalLook(app: pc.Application, level: GrayboxScene
   const surfaceEntities: Array<{ entity: pc.Entity; surface: Surface }> = [];
   app.root.forEach((node) => {
     const entity = node as pc.Entity;
+    // Off at boot means off: the level hides the greybox boxes the architecture kit replaces, and a
+    // static batch would put them back on screen. See isEnabledInHierarchy.
+    if (!isEnabledInHierarchy(entity)) return;
     const material = entity.render?.meshInstances?.[0]?.material;
     if (!material || !(material instanceof pc.StandardMaterial)) return;
     // The dressing pass builds the dado and the upper band as separate boxes with their own flat
@@ -822,7 +849,7 @@ export async function applyHospitalLook(app: pc.Application, level: GrayboxScene
     if (!baked) applySurface(material, surface, tiling);
     entity.render!.meshInstances.forEach((instance) => { instance.material = material; });
     // Static shell only: the batcher merges every panel that shares this material into one mesh.
-    if (batchId !== null && !MOVING.test(entity.name)) entity.render!.batchGroupId = batchId;
+    if (batchId !== null && !MOVING.test(entity.name) && isEnabledInHierarchy(entity)) entity.render!.batchGroupId = batchId;
   }
   // This pass now runs after the kit's textures land, which is after the batcher's own first
   // generate. Assignments made that late do not rebuild a static group on their own: without this
