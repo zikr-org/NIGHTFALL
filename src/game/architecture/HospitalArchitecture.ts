@@ -1721,6 +1721,25 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
     const c12 = cell.side === 1 && cell.centre === -10;
     if (c12) {
       kit.luminaire(new pc.Vec3(cell.side * (wardOuterX - 1.2), ceilingY - 0.01, cell.centre));
+      // THE ROOM'S LUMINAIRE HAD NO LIGHT BEHIND IT. C-12 is the one cell that leaves this block
+      // early, and the lamp is created at the bottom of the block - so the room three documents
+      // name, and the one the ending leans on, was the only ward cell with a fitting and nothing
+      // in it. A frame shot from its doorway came back uniformly black, 2.1 KB, and could not be
+      // told apart from a missing room. Dim is scarier than unlit: unlit is unreadable, and
+      // unreadable is just dark. Same parameters as every other cell's fitting, at the level the
+      // outer cells carry, so the room reads as a ward with its lights on low rather than a hole.
+      const c12Lamp = new pc.Entity(`WardDownlight_${cell.side}_${cell.centre}`);
+      c12Lamp.addComponent("light", {
+        type: "point",
+        color: new pc.Color(0.8, 0.87, 1),
+        intensity: 0.1,
+        range: 9,
+        castShadows: true,
+        shadowResolution: 512,
+        falloffMode: pc.LIGHTFALLOFF_INVERSESQUARED
+      });
+      c12Lamp.setLocalPosition(cell.side * (wardOuterX - 1.2), ceilingY - 0.2, cell.centre);
+      app.root.addChild(c12Lamp);
       const wornX = cell.side * (wardOuterX - 0.9);
       kit.piece("C12_Worn_Floor", new pc.Vec3(1.02, 0.012, 2.14), new pc.Vec3(wornX, 0.008, cell.centre + 2.6), cabinetMat);
       kit.piece("C12_Worn_Floor", new pc.Vec3(1.02, 0.012, 2.14), new pc.Vec3(wornX, 0.008, cell.centre - 2.6), cabinetMat);

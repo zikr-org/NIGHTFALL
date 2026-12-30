@@ -1542,18 +1542,15 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
     addCeilingLight(app, name, 0, z, ceilingPanel, fittingIntensityFor(name), 0);
   }
 
-  // Wards carry a fixture each; the two middle ones are actually lit.
-  for (const center of WARD_CENTERS) {
-    if (center === 0) {
-      addCeilingLight(app, "WardLight_Left", -5.5, 0, ceilingPanel, fittingIntensityFor("WardLight_Left"), 0);
-      addCeilingLight(app, "WardLight_Right", 5.5, 0, ceilingPanel, fittingIntensityFor("WardLight_Right"), 0);
-      continue;
-    }
-    // No ward fixture until the ward has a ceiling to hang it from: these two boxes floated at
-    // ceiling height in an open room and read from the corridor spawn as dark quads hanging in the
-    // air - holes in the wall at the top of the opening frame.
-    void center;
-  }
+  // THE WARD'S OWN FITTINGS LIVE IN THE ARCHITECTURE KIT, one per cell, with a per-cell level and
+  // one cell deliberately dead - see wardFitting in HospitalArchitecture. This block used to hang a
+  // greybox WardLight_Left and WardLight_Right over the middle cells as well, and that meant two
+  // faults in the room the player spends the most time in. The middle right ward carried two lights
+  // where every other cell carries one: WardLight_Right at 0.3 from (5.5, 3.0, 0) against the kit's
+  // WardDownlight_1_0 at 0.34 from (7.8, 3.1, 0), measured in the ward census on 30 Dec. And the
+  // cell the kit makes a dead fitting - no diffuser, a dark rectangle in the grid - was lit at 0.3
+  // by WardLight_Left with no housing behind it, so the room's most deliberate detail was
+  // contradicted by a light from the level. Removed rather than retuned: the kit owns the ward.
 
   const pickups: PickupTarget[] = [
     addPickup(
