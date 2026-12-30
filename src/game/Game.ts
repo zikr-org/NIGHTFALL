@@ -2051,7 +2051,16 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   exitAlone?.addEventListener("click", handleExitAlone);
 
   void loadHospitalTextures(app).then((textures) => {
-    if (textures) applyHospitalLook(app, level, textures);
+    // THE LOOK PASS BUILDS THE WALLS AND IT IS ASYNC. `applyHospitalLook` adds the architecture kit,
+    // and the static batch below runs on a frame counter that fires long before it resolves - so the
+    // wall shell, the largest population in the level, was never offered to the batcher at all. Run
+    // the batch again when the dressing has actually landed; the pass skips anything already batched,
+    // so the second run only picks up what arrived late.
+    if (textures) {
+      void applyHospitalLook(app, level, textures).then(() => {
+        batchStaticGeometry(app);
+      });
+    }
     // Names only, after the look pass has dressed everything: a material that cannot be named cannot
     // be measured, and 235 of them could not be named at e4f6e73.
     // Twice, not once: the level's own dressing and the creature rigs create materials after this

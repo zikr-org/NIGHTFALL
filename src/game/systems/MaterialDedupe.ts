@@ -99,7 +99,20 @@ export function dedupeMaterials(app: pc.Application): DedupeReport {
  * out. That is a deliberate loss of draw calls in exchange for not inventing a bug that only shows
  * up in one room.
  */
-const NEVER_BATCH = /Door|Gate|Leaf|Shutter|Hatch|Pickup|Player|Companion|Stalker|Monster|Crawler|Presence|Nurse|Warden|Patient|Torch|Flashlight|Rig|Bone|Body|Story|Checkpoint|Linen|Vent|Panel|Decal|Glass/i;
+// TOKENS ARE WORD-BOUNDED, AND THAT IS NOT COSMETIC. An unbounded `Rig` matches inside "Right", so it
+// swallowed every right-hand wall in the hospital - corridor, outer, undercroft, generator room,
+// service passage - and the whole right side of the level was never offered to the batcher. The same
+// question was asked of the other short tokens: `Gate` matched `SecurityGate_Lintel`, which is static
+// architecture. A guard that protects more than it was written to protect is a silent exclusion.
+const B = (word: string): string => `(^|[^a-z])${word}([^a-z]|$)`;
+const NEVER_BATCH = new RegExp(
+  ["Door", "Gate", "Leaf", "Shutter", "Hatch", "Pickup", "Player", "Companion", "Stalker", "Monster",
+    "Crawler", "Presence", "Nurse", "Warden", "Patient", "Torch", "Flashlight", "Rig", "Bone", "Body",
+    "Story", "Checkpoint", "Linen", "Vent", "Decal", "Glass"].map(B).join("|") +
+  // Panels stay out, but only where the name does not end in a wall-panel index: `Wall_*_panel_3` is a
+  // wall surface and `Wall_Utility_Panel` is a control panel somebody opens.
+  "|Panel(?!s?_?\\d)",
+  "i");
 
 export interface BatchReport {
   batched: number;
@@ -108,12 +121,23 @@ export interface BatchReport {
   groups: number;
 }
 
+let shellBatch: { batcher: pc.BatchManager; group: pc.BatchGroup } | null = null;
+
 export function batchStaticGeometry(app: pc.Application): BatchReport {
   const batcher = (app as pc.Application & { batcher?: pc.BatchManager }).batcher;
   const report: BatchReport = { batched: 0, skippedMoving: 0, skippedDisabled: 0, groups: 0 };
   if (!batcher) return report;
 
-  const group = batcher.addGroup("nightfall_static_shell", false, 240);
+  // ONE group for the life of the batcher. This pass now runs more than once - the architecture kit
+  // builds its walls inside an async look pass, after the first run - and `addGroup` with no id mints
+  // a NEW group on every call, so a second run would leave the shell split across two groups with the
+  // same name and a third of the level in each.
+  if (!shellBatch || shellBatch.batcher !== batcher) {
+    const created = batcher.addGroup("nightfall_static_shell", false, 240);
+    if (!created) return report;
+    shellBatch = { batcher, group: created };
+  }
+  const group = shellBatch.group;
   report.groups = 1;
 
   // Walked as a GraphNode, not as an Entity: an entity's parent is typed GraphNode, and a node that
@@ -140,8 +164,17 @@ export function batchStaticGeometry(app: pc.Application): BatchReport {
     report.batched += 1;
   }
 
+  // NOTHING OFFERED MEANS NOTHING TO DO. `generate()` rebuilds every group the batcher holds, and on
+  // this level the second pass offers 0 entities - so running it anyway buys a hitch on the phone for
+  // zero work, a cost that never shows up in a log and always shows up in the hand. Return before it,
+  // and do not print a batch line for a batch that did not happen.
+  if (report.batched === 0) return report;
   batcher.generate();
-  console.info(`[materials] static batch: ${report.batched} entities merged into "${group.name}", ` +
+  // "offered", not "merged": this pass only assigns batchGroupId. Whether the batcher actually folds
+  // an instance in depends on material identity, shader defs and the group's max AABB, and it decides
+  // that inside generate(). A line that says "merged" when it means "offered" is an instrument that
+  // lies in the one place every probe trusts.
+  console.info(`[materials] static batch: ${report.batched} entities offered to "${group.name}", ` +
     `${report.skippedMoving} left out by name, ${report.skippedDisabled} disabled at boot`);
   return report;
 }
