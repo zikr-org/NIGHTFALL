@@ -584,15 +584,34 @@ export class MonsterModelSystem {
       return material instanceof pc.StandardMaterial && Boolean(material.diffuseMap || material.normalMap);
     });
     if (authored.length > 0) {
+      // TONE EVERY INSTANCE, NOT ONLY THE TEXTURED ONES.
+      //
+      // This used to tone only the instances that carry a diffuse or normal map, so on a model
+      // built from a mix - the stalker is 6 textured of 15, the nurse 6 of 9 - the flat parts kept
+      // the container's untinted colour while the textured parts were graded. Two halves of one
+      // creature at different exposures, which nobody notices until two of them stand together.
+      //
+      // Idempotent by construction: the colour the container authored is recorded on the material
+      // the first time, and the tone is recomputed from that base every time, so the three call
+      // paths into load() cannot compound the grade.
       const tone = 0.95 * definition.tone;
-      for (const instance of authored) {
-        const material = instance.material as pc.StandardMaterial;
+      let textured = 0;
+      let flat = 0;
+      for (const instance of instances) {
+        const material = instance.material;
+        if (!(material instanceof pc.StandardMaterial)) continue;
+        const store = material as pc.StandardMaterial & { __nfAuthoredDiffuse?: pc.Color };
+        if (!store.__nfAuthoredDiffuse) store.__nfAuthoredDiffuse = material.diffuse.clone();
+        const base = store.__nfAuthoredDiffuse;
         // In PlayCanvas the diffuse colour multiplies the albedo map: this grades the model
         // into the hospital's night without throwing a single texel away.
-        material.diffuse = new pc.Color(tone, tone, tone);
+        material.diffuse = new pc.Color(base.r * tone, base.g * tone, base.b * tone);
         material.update();
+        if (material.diffuseMap || material.normalMap) textured += 1;
+        else flat += 1;
       }
-      console.info(`[monsters] ${definition.id}: kept the model's own materials on ${authored.length} of ${instances.length} mesh instance(s)`);
+      console.info(`[monsters] ${definition.id}: kept the model's own materials on ${authored.length} of ${instances.length} mesh instance(s); ` +
+        `toned ${textured + flat} at ${tone.toFixed(2)} (${textured} textured, ${flat} flat)`);
       this.reportModelCost(definition, instances, container);
       return;
     }
