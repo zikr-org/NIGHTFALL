@@ -53,10 +53,31 @@ const POSE_OFFSETS: Record<string, { bone: string; euler: [number, number, numbe
     { bone: "mixamorig:RightUpLeg", euler: [-3, 0, -2] },
     { bone: "mixamorig:RightLeg", euler: [8, 0, 0] }
   ],
-  // The grip held out at rail height, away from the body: the arm that is holding something.
+  // THE FOLD. A body folded over at the waist, arms hanging down its sides, legs still under it.
+  //
+  // Measured 30 Dec at scale 1.5, blend 0, 3 m, torch lit: silhouette 1.03 m, geometry 1.39 m
+  // (upper bound - a skinned MeshInstance aabb is a conservative box, and it reads HIGHER once a
+  // limb swings out of the rest envelope, so it is not a fold-depth instrument; the silhouette is).
+  // Two columns, never one: silhouette = what reads at 9 m, geometry = the standing body only.
+  //
+  // Amplitude is the whole point and it is why the first attempt failed: the shipped table asked
+  // for 5-6 degrees of spine, which is two pixels of silhouette. 40 and 45 degrees is a fold.
+  // Arms need 70 to undo what 40 degrees of spine does to the arm line - at 40 they still point at
+  // the ceiling, which reads as a wave, not a fold.
+  //
+  // Spine only, no knee bend: bending the knees swings the feet up and hangs the body 32 cm in the
+  // air, and the penetration corrector cannot help because it only removes penetration - it made
+  // it worse by 2.8 cm. A spine fold keeps the feet planted, so this pose needs no root offset and
+  // no fight with the corrector.
+  //
+  // The floor reference is a range, not a point: the contact point moved 3.4 cm between identical
+  // runs (-0.069 against -0.103 m). Do not quote a contact height to the millimetre.
+  //
+  // NOTICE_OFFSETS already interpolates to a near-stand, so the blend from this rest pose to the
+  // notice pose is a real unfold - the fold is the shape at 9 m and the head coming up is the beat.
   patient: [
-    { bone: "mixamorig:RightArm", euler: [-58, 0, -10] },
-    { bone: "mixamorig:RightForeArm", euler: [-14, 0, 0] },
+    { bone: "mixamorig:RightArm", euler: [70, 0, -10] },
+    { bone: "mixamorig:RightForeArm", euler: [25, 0, 0] },
     // The posture is the whole creature at 9 m, where he is 17 px of head on a 120 px body and a
     // hem is a horizontal line across 20 px. A man standing upright with his arms at his sides is
     // a man standing upright with his arms at his sides: the fix is the spine, the shoulders and
@@ -65,13 +86,14 @@ const POSE_OFFSETS: Record<string, { bone: string; euler: [number, number, numbe
     // Wrong is the torso hunched with the head tipped BACK and cocked, looking up from under a
     // lowered brow. Negative X on a spine leans it forward (the stalker's Spine2 X-15 was +39 mm
     // of shoulder travel forward); negative X on a shoulder lifts the arm root.
-    { bone: "mixamorig:Spine1", euler: [-5, 7, 0] },
-    { bone: "mixamorig:Spine2", euler: [-6, 6, 0] },
+    { bone: "mixamorig:Spine1", euler: [-40, 7, 0] },
+    { bone: "mixamorig:Spine2", euler: [-45, 6, 0] },
     { bone: "mixamorig:LeftShoulder", euler: [-14, 0, -8] },
     { bone: "mixamorig:RightShoulder", euler: [6, 0, 4] },
-    { bone: "mixamorig:Neck", euler: [-8, 0, 4] },
-    { bone: "head", euler: [10, 9, 8] },
-    { bone: "mixamorig:LeftArm", euler: [-6, 0, -14] }
+    { bone: "mixamorig:Neck", euler: [-25, 0, 4] },
+    { bone: "head", euler: [-20, 9, 8] },
+    { bone: "mixamorig:LeftArm", euler: [70, 0, -14] },
+    { bone: "mixamorig:LeftForeArm", euler: [25, 0, 0] }
   ],
   // The wind's resting twist. The live amount, driven by how often the player looks away, is a
   // separate pass; this is the pose it starts from.
