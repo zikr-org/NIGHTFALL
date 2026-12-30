@@ -678,9 +678,14 @@ export class CinematicRender {
         if (light.shadowUpdateMode !== pc.SHADOWUPDATE_NONE) light.shadowUpdateMode = pc.SHADOWUPDATE_NONE;
         continue;
       }
-      if (this.frameIndex % 3 === 0 && light.shadowUpdateMode !== pc.SHADOWUPDATE_THISFRAME) {
-        light.shadowUpdateMode = pc.SHADOWUPDATE_THISFRAME;
-      }
+      // PlayCanvas's light constructor defaults shadowUpdateMode to SHADOWUPDATE_REALTIME, which
+      // means "re-render the map every frame". So a frame that writes nothing here does not skip
+      // the map - it renders it at full price. The refresh therefore has to be written as a pair:
+      // THISFRAME on the frame that refreshes, and NONE on the two frames that do not. Without the
+      // NONE the one-in-three refresh in the comment above never happened and the shadow pass cost
+      // the same as no pacing at all.
+      const want = this.frameIndex % 3 === 0 ? pc.SHADOWUPDATE_THISFRAME : pc.SHADOWUPDATE_NONE;
+      if (light.shadowUpdateMode !== want) light.shadowUpdateMode = want;
     }
   }
 
