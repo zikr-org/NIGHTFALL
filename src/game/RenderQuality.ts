@@ -614,7 +614,12 @@ export class CinematicRender {
     // also the light that moves every frame, so it is the first thing to give up when the frame
     // budget is tight. Low tier is where the frame budget is tight.
     const beam = this.app.root.findByName("PlayerFlashlightBeam") as pc.Entity | null;
-    if (beam?.light) beam.light.castShadows = this.tier !== "low";
+    // The torch casts at every tier. It is the only light the player owns, and its shadow is how he
+    // reads depth, distance and whether something is standing between him and the wall - a low tier
+    // that switches it off makes the corridor go flat on exactly the phones that can least afford to
+    // look bad. Low pays for it out of the caster budget instead: the beam sits at the camera, so it
+    // is the nearest caster and it wins the single slot on its own.
+    if (beam?.light) beam.light.castShadows = true;
     this.refreshCasters();
     this.selectCasters(true);
   }
