@@ -60,8 +60,21 @@ try {
   stamp("player present");
   await page.waitForFunction("window.__nightfall.monsters && window.__nightfall.monsters.status.length > 0", { timeout: 180000, polling: 500 });
   stamp("monsters present");
-  await page.mouse.click(240, 135);
-  await new Promise((r) => setTimeout(r, 1500));
+  // The first click can be swallowed - by the loading screen or by the tap-to-start overlay - and a
+  // game that never started reads downstream as a door whose prompt never arms. So click until the
+  // game answers: the player entity is already there, the check is that the interaction system runs.
+  for (let attempt = 1; attempt <= 4; attempt += 1) {
+    await page.mouse.click(240, 135);
+    await new Promise((r) => setTimeout(r, 1200));
+    const started = await page.evaluate(() => {
+      const nf = window.__nightfall;
+      const before = nf.player.getPosition().z;
+      nf.step(1 / 60, 5);
+      return { frame: nf.render?.frameIndex ?? null, z: +nf.player.getPosition().z.toFixed(2), moved: Math.abs(nf.player.getPosition().z - before) > 1e-6 };
+    });
+    if (attempt === 1 || started.frame !== null) console.log(`[functional] start attempt ${attempt}: frameIndex ${started.frame}`);
+    if (started.frame !== null && started.frame > 0) break;
+  }
 
   const exclusion = await page.evaluate(() => {
     const nf = window.__nightfall;
