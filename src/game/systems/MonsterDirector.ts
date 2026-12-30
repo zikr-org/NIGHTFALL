@@ -52,6 +52,16 @@ export interface MonsterStatus {
  */
 export class MonsterDirector {
   private readonly runtime: MonsterRuntime[] = [];
+  /**
+   * Creatures a scripted beat is holding down.
+   *
+   * The awaken check is distance and a loaded model, and that is right for a room a player walks
+   * into. It is wrong for a beat that needs the room to be empty first: the laundry is 6.8 m deep
+   * and the crawler's awaken radius is 16 m, so it was awake and hunting before the player's foot
+   * was over the threshold, and chapter 4's set-piece had nothing left to reveal. A held creature
+   * stays asleep whatever the distance until the beat releases it.
+   */
+  private readonly held = new Set<MonsterId>();
   private readonly models: MonsterModelSystem;
   private preloadOrder: string[] | null = null;
   /** When the first parse was kicked off, and when each creature's parse started. */
@@ -238,6 +248,21 @@ export class MonsterDirector {
     if (!entry || entry.state !== "asleep") return;
     this.enter(entry, "present");
     this.voices.cue(id, "calm");
+  }
+
+  /** Hold a creature asleep regardless of distance, for a beat that needs the room empty first. */
+  hold(id: MonsterId): void {
+    this.held.add(id);
+  }
+
+  /** Let a held creature behave normally again. A beat releases it when it is ready to be seen. */
+  release(id: MonsterId): void {
+    this.held.delete(id);
+  }
+
+  /** True while a beat is holding this creature down. */
+  isHeld(id: MonsterId): boolean {
+    return this.held.has(id);
   }
 
   /** Point a light-seeking creature at a light. Null clears it. */
@@ -530,7 +555,7 @@ export class MonsterDirector {
           // still be parsing, so the first thing a player saw of a creature closing on them was a
           // placeholder - or, if the stand-in were hidden, nothing at all. Distance and a loaded
           // model together; the model is what makes the threat visible, so it gates the threat.
-          if (distance <= definition.behavior.awakenRadius && this.models.isModelLoaded(definition.id)) {
+          if (!this.held.has(definition.id) && distance <= definition.behavior.awakenRadius && this.models.isModelLoaded(definition.id)) {
             this.enter(entry, "present");
             this.voices.cue(definition.id, "calm");
           }

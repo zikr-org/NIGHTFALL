@@ -2702,6 +2702,12 @@
       "where": [
         "src/game/Game.ts"
       ]
+    },
+    {
+      "text": "ده بيتسحب… مش هينفع أكون على الأرض معاه.",
+      "where": [
+        "src/game/Game.ts"
+      ]
     }
   ]
 }

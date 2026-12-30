@@ -1612,6 +1612,64 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     }
   };
 
+  /**
+   * Chapter 4's beat: the room that is not empty when you walk in.
+   *
+   * The laundry's own trace is in the sluice note - something comes down the chute, the drain was
+   * full, and there is a drag mark from under the chute to the drain that is wider than a boot and
+   * closer to the floor. The room has the chute, the drain and the C-12 bed; what it did not have
+   * was a moment. The crawler was awake before the player reached the door, so the room's only
+   * event was the generic loop.
+   *
+   * Now it is held under the chute. The player walks in to a room that reads empty, comes within
+   * three metres of the bed - the chapter's own object, a hospital bed in a laundry - and hears
+   * something come down a chute that has no upper floor. One and a half seconds later the thing
+   * that makes the drag mark is on its feet. The rise is the fairness: at 5.7 m and 3.1 m/s it
+   * needs 1.4 s to close on him and he needs 1.0 s to reach the bed.
+   *
+   * If he never goes near the bed, ten seconds in the room releases it anyway, so a player who
+   * walks in and stands still does not leave a sleeping creature behind him for the rest of the run.
+   */
+  const LAUNDRY_BEAT = {
+    bedX: -8.9, bedZ: -29.6, chuteX: -10.3, chuteZ: -27.0,
+    minX: -11.1, maxX: -2.1, minZ: -33.4, maxZ: -26.6
+  };
+  const LAUNDRY_RISE_SECONDS = 1.5;
+  const LAUNDRY_FALLBACK_SECONDS = 10;
+  let laundryPhase: "idle" | "rise" | "done" = "idle";
+  let laundryClock = 0;
+  let laundryInside = 0;
+  monsters.hold("crawler");
+  const crawlerBody = monsters.entityFor("crawler");
+  if (crawlerBody) {
+    crawlerBody.setPosition(LAUNDRY_BEAT.chuteX, UNDERCROFT_FLOOR_Y, LAUNDRY_BEAT.chuteZ);
+  }
+  const updateLaundryBeat = (dt: number, at: pc.Vec3): void => {
+    if (laundryPhase === "done") return;
+    const inside = at.x > LAUNDRY_BEAT.minX && at.x < LAUNDRY_BEAT.maxX && at.z > LAUNDRY_BEAT.minZ && at.z < LAUNDRY_BEAT.maxZ;
+    if (!inside) return;
+    if (laundryPhase === "idle") {
+      laundryInside += dt;
+      const nearBed = Math.hypot(at.x - LAUNDRY_BEAT.bedX, at.z - LAUNDRY_BEAT.bedZ) <= 3.0;
+      if (nearBed || laundryInside >= LAUNDRY_FALLBACK_SECONDS) {
+        laundryPhase = "rise";
+        laundryClock = 0;
+        soundscape.playCueAt("metal", new pc.Vec3(LAUNDRY_BEAT.chuteX, UNDERCROFT_FLOOR_Y + 1.4, LAUNDRY_BEAT.chuteZ));
+      }
+      return;
+    }
+    laundryClock += dt;
+    if (laundryClock >= LAUNDRY_RISE_SECONDS) {
+      laundryPhase = "done";
+      monsters.release("crawler");
+      const warning = document.querySelector<HTMLElement>("#threat-warning");
+      if (warning) {
+        warning.hidden = false;
+        warning.textContent = "ده بيتسحب… مش هينفع أكون على الأرض معاه.";
+      }
+    }
+  };
+
   const SUBSTEP = 1 / 60;
   const MAX_FRAME_SIM = 0.25;
   const simulate = (dt: number): void => {
@@ -1682,6 +1740,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     const playerPosition = player.getPosition();
     chapters.update(dt, playerPosition.x, playerPosition.z);
     updateIsolationBeat(dt, playerPosition);
+    updateLaundryBeat(dt, playerPosition);
     soundscape.update(dt, stalkerState, playerHidden, controller.isRunning, dhikr.fearLevel, breath);
     // The garage wind masks him, and masking works both ways: while it is blowing he hears less
     // of what is coming. The zone and the shutter state both come from `inWind` above, which the
