@@ -90,3 +90,25 @@ And the general rule that keeps catching this project: a **visibility probe must
   `chase`. The harness exposes the engine as `nf.pc`; `pc` is **not** a page global.
 - **What the threat state changes**: `html[data-threat]` in the CSS reveals `#defense-action` and
   `#breath-action`, so a scare frame is also the only frame that shows the full dock.
+
+## Nothing is clickable until the roster gate opens, and that wait is not a constant
+
+`#loading-screen` is a full-bleed overlay at `z-index: 90`, so until it lifts, every point on the
+screen belongs to it: `document.elementFromPoint` at the pause button returns the loading screen, not
+the button. A probe that taps before the gate opens is not testing the pause menu.
+
+The gate opens from **inside the simulation** - `monsters.pumpLoads()` runs in the update loop and the
+screen goes on the frame the last model parses, not on a timer - so pumping frames is what opens it.
+Measured twice, same head, same 873x393 DPR 2.75 viewport, opening the drawer with real taps:
+
+| run | pumped frames to lift the gate | models parsed per pumped frame |
+| --- | --- | --- |
+| A | 9 | 4, 4, 4, 4, 4, 5, 5, 5, 6 |
+| B | 13 | 2, 2, 2, 2, 2, 3, 3, 4, 5, 5, 5, 5, 6 |
+
+Both end at 6 of 6, and the count where they start differs because the first gesture lands at a
+different point in the parse. So the wait between the page appearing and the game being reachable
+**varies with what else the box is doing**: 9 to 13 pumped frames here, and on a phone it is a real
+duration the player sits through, not a fixed one. The load-dependence is the fact; the number is a
+sample of it. If that ever becomes a complaint, the answer is a loading state that says something is
+happening rather than a faster load.
