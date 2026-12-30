@@ -1667,10 +1667,22 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
    * pools of light where objects are. The cell the player enters (side 1, centre 0) is the one that
    * works, because a room you cannot see at all is not atmospheric, it is broken.
    */
+  // THE TWO CELLS THE PLAYER WALKS THROUGH ARE LIT AT DOUBLE, the two he passes are not.
+  //
+  // Measured on 30 Dec with the torch suppressed, at the pose a player stands in: the middle right
+  // cell's fitting at 0.34 was 13 levels of the 41.5 the floor beside its bed reads - 46% of the
+  // room's light, the rest of it spill through the doorway. So the fitting was never decorative and
+  // the room was not under-lit by a rounding error: 0.34 inverse-square from 3.1 m is simply a small
+  // number. Doubling is the smallest change that makes the fitting the dominant term in the room it
+  // belongs to instead of about half of it, and it keeps a 6.5:1 ratio against the abandoned cells
+  // at 0.1, which is what keeps this a failing ward and not a lit one. The dead cell stays dead.
+  //
+  // Do not lift these further without re-shooting the pair: the contrast between a live cell, an
+  // abandoned cell and a cell with no light is the whole character of this room.
   const wardFitting: Record<string, { level: number; dead?: boolean }> = {
-    "1:0": { level: 0.34 },
+    "1:0": { level: 0.65 },
     "1:-10": { level: 0.14 },
-    "-1:-10": { level: 0.3 },
+    "-1:-10": { level: 0.65 },
     "-1:0": { level: 0, dead: true },
     "-1:10": { level: 0.1 },
     "1:10": { level: 0.1 }
