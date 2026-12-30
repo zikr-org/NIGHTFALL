@@ -1504,6 +1504,114 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   // difference between "choppy" and "slow", and he said slow. Sub-stepping keeps one second of
   // play one second long down to SUBSTEP resolution; the cap on catch-up is what stops a slow
   // frame from asking for more simulation than the next frame can afford.
+  /**
+   * Chapter 5's beat: the room that was locked from the inside.
+   *
+   * The bay's card says a man heard something at night, locked himself in, and was gone two days
+   * before the evacuation. Every fact in it is delivered by paper today, in the one chapter of the
+   * seven with no creature, no cue and nothing that happens. This is the same fact delivered by the
+   * door: he walks in, the leaf shuts behind him, a bolt turns on the far side, and nine seconds
+   * later it opens on its own onto an empty archive.
+   *
+   * It cannot trap him. The leaf opens on a timer whatever he does, because a lock a player can be
+   * stuck behind is a soft-lock and this room's fact is not that the man was trapped - it is that
+   * he locked himself in and it did not help. The swing also holds if he is standing in the door
+   * band, so the leaf can never close on him.
+   */
+  const ISOLATION_BAY = {
+    minX: 6.6, maxX: 10.1, minZ: -37.5, maxZ: -31.8,
+    doorZ: -34.6, hingeX: 6.6, hingeZ: -34.025, reach: 0.575
+  };
+  const ISOLATION_SHUT_SECONDS = 1.1;
+  const ISOLATION_LOCKED_SECONDS = 9.0;
+  const ISOLATION_OPEN_SECONDS = 1.4;
+  let isolationPhase: "idle" | "locking" | "locked" | "opening" | "done" = "idle";
+  let isolationClock = 0;
+  const isolationWarning = document.querySelector<HTMLElement>("#threat-warning");
+  let isolationLineText = "";
+  let isolationLineTimer = 0;
+  const sayIsolation = (text: string): void => {
+    if (!isolationWarning) return;
+    isolationWarning.hidden = false;
+    isolationWarning.textContent = text;
+    isolationLineText = text;
+    isolationLineTimer = 4.5;
+  };
+  const placeIsolationLeaf = (angle: number): void => {
+    const rad = (angle * Math.PI) / 180;
+    level.isolationLeaf.setPosition(
+      ISOLATION_BAY.hingeX + ISOLATION_BAY.reach * Math.cos(rad),
+      UNDERCROFT_FLOOR_Y + 1.2,
+      ISOLATION_BAY.hingeZ - ISOLATION_BAY.reach * Math.sin(rad)
+    );
+    level.isolationLeaf.setEulerAngles(0, angle, 0);
+  };
+  const isolationCollider = (shut: boolean): void => {
+    const box = level.isolationLeafCollider;
+    if (shut) {
+      box.min.set(ISOLATION_BAY.hingeX - 0.15, UNDERCROFT_FLOOR_Y, ISOLATION_BAY.doorZ - ISOLATION_BAY.reach);
+      box.max.set(ISOLATION_BAY.hingeX + 0.15, UNDERCROFT_FLOOR_Y + 2.4, ISOLATION_BAY.doorZ + ISOLATION_BAY.reach);
+    } else {
+      box.min.set(0, -100, 0);
+      box.max.set(0, -99, 0);
+    }
+  };
+  isolationCollider(false);
+  const updateIsolationBeat = (dt: number, at: pc.Vec3): void => {
+    if (isolationLineTimer > 0) {
+      isolationLineTimer -= dt;
+      if (isolationLineTimer <= 0 && isolationWarning && isolationWarning.textContent === isolationLineText) {
+        isolationWarning.hidden = true;
+      }
+    }
+    if (isolationPhase === "done") return;
+    const inBay = at.x > ISOLATION_BAY.minX && at.x < ISOLATION_BAY.maxX && at.z > ISOLATION_BAY.minZ && at.z < ISOLATION_BAY.maxZ;
+    const inDoorBand = at.x > 6.2 && at.x < 7.05 && at.z > ISOLATION_BAY.doorZ - 0.9 && at.z < ISOLATION_BAY.doorZ + 0.9;
+    if (isolationPhase === "idle") {
+      // A player being hunted is not given a door shutting behind him: the beat is a fright, and
+      // adding it to a chase is the one way it can kill him.
+      const busy = monsters.status.some((entry) => entry.state === "hunt" || entry.state === "scare");
+      if (inBay && !inDoorBand && !busy) {
+        isolationPhase = "locking";
+        isolationClock = 0;
+        soundscape.playCueAt("gate", level.isolationLeaf.getPosition());
+      }
+      return;
+    }
+    if (isolationPhase === "locking") {
+      if (inDoorBand) return;
+      isolationClock += dt;
+      const t = Math.min(1, isolationClock / ISOLATION_SHUT_SECONDS);
+      placeIsolationLeaf(90 * t);
+      if (t >= 1) {
+        isolationPhase = "locked";
+        isolationClock = 0;
+        isolationCollider(true);
+        soundscape.playCueAt("metal", level.isolationLeaf.getPosition());
+        sayIsolation("قفل الباب. من بره. وأنا اللي جوه.");
+      }
+      return;
+    }
+    if (isolationPhase === "locked") {
+      isolationClock += dt;
+      if (isolationClock >= ISOLATION_LOCKED_SECONDS) {
+        isolationPhase = "opening";
+        isolationClock = 0;
+        soundscape.playCueAt("metal", level.isolationLeaf.getPosition());
+      }
+      return;
+    }
+    isolationClock += dt;
+    const t = Math.min(1, isolationClock / ISOLATION_OPEN_SECONDS);
+    placeIsolationLeaf(90 * (1 - t));
+    if (t >= 1) {
+      isolationPhase = "done";
+      isolationCollider(false);
+      soundscape.playCueAt("gate", level.isolationLeaf.getPosition());
+      sayIsolation("اتفتح لوحده. أنا مش قاعد هنا أستنى.");
+    }
+  };
+
   const SUBSTEP = 1 / 60;
   const MAX_FRAME_SIM = 0.25;
   const simulate = (dt: number): void => {
@@ -1573,6 +1681,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     };
     const playerPosition = player.getPosition();
     chapters.update(dt, playerPosition.x, playerPosition.z);
+    updateIsolationBeat(dt, playerPosition);
     soundscape.update(dt, stalkerState, playerHidden, controller.isRunning, dhikr.fearLevel, breath);
     // The garage wind masks him, and masking works both ways: while it is blowing he hears less
     // of what is coming. The zone and the shutter state both come from `inWind` above, which the

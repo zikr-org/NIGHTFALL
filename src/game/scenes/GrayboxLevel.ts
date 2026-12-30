@@ -48,6 +48,9 @@ export interface GrayboxScene {
   /** The C-12 call panel at the nurses' station, and its face, which the call system lights. */
   c12Panel: pc.Entity;
   c12Face: pc.StandardMaterial;
+  /** The isolation bay's leaf and its collider: the door that shuts on him in chapter 5. */
+  isolationLeaf: pc.Entity;
+  isolationLeafCollider: BoxCollider;
   lowerStoreDoorCollider: BoxCollider;
   linenShelfCollider: BoxCollider;
   switches: Record<PowerSwitchId, pc.Entity>;
@@ -75,6 +78,20 @@ export const UNDERCROFT_FLOOR_Y = UNDERCROFT_DROP;
 let CURRENT_FLOOR_Y = 0;
 const DOOR_HEIGHT = 2.4;
 const DOOR_WIDTH = 1.8;
+/**
+ * The isolation bay's own door, and its window.
+ *
+ * The bay is 3.5 by 5.7 m and a 1.8 m opening on it reads as a ward entrance, so the bay gets its
+ * own 1.15 m door and a leaf that actually fills it. The window is cut at the frame's own width so
+ * the sill and the head line up with the glass rather than with the wall.
+ */
+const ISOLATION_DOOR_WIDTH = 1.15;
+const ISOLATION_HINGE_X = 6.6; // RECORDS.isolationX, repeated because RECORDS is declared below
+const ISOLATION_HINGE_Z = -34.025;
+const ISOLATION_WINDOW_Z = -36.5;
+const ISOLATION_WINDOW_WIDTH = 1.3;
+const ISOLATION_WINDOW_SILL_Y = 1.21;
+const ISOLATION_WINDOW_HEAD_Y = 2.03;
 const CORRIDOR_HALF_WIDTH = 1.9;
 const ROOM_END = 15;
 const WARD_CENTERS = [-10, 0, 10];
@@ -1096,11 +1113,20 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   addWallAlongX(app, "Records_WallSouth", RECORDS.minZ, RECORDS.minX, RECORDS.maxX, wall, colliders);
   addWallAlongZ(app, "Records_WallEast", RECORDS.maxX, RECORDS.minZ, RECORDS.maxZ, [], wall, colliders);
   // Isolation bay: the eastern third, one lit opening, wall on the archive side.
-  addWallAlongZ(app, "Records_Isolation_Wall", RECORDS.isolationX, RECORDS.minZ, RECORDS.maxZ, [{ center: RECORDS.isolationDoorZ, width: DOOR_WIDTH }], wall, colliders);
+  addWallAlongZ(app, "Records_Isolation_Wall", RECORDS.isolationX, RECORDS.minZ, RECORDS.maxZ, [
+    { center: RECORDS.isolationDoorZ, width: ISOLATION_DOOR_WIDTH },
+    { center: ISOLATION_WINDOW_Z, width: ISOLATION_WINDOW_WIDTH }
+  ], wall, colliders);
   // A window is a frame with glass in it, not a lit panel: the frame takes the room's light and the
   // glass is a dim view through to the isolation side.
   addBox(app, "Records_Isolation_Window_Frame", new pc.Vec3(RECORDS.isolationX, 1.62, -36.5), new pc.Vec3(0.09, 0.82, 1.3), fittingBody());
   addBox(app, "Records_Isolation_Window", new pc.Vec3(RECORDS.isolationX - 0.052, 1.62, -36.5), new pc.Vec3(0.014, 0.7, 1.16), insetMaterial(new pc.Color(0.3, 0.36, 0.34), "isolationGlass", 0.3));
+  // The opening the frame sits in. The wall run cuts full height and puts a lintel over it, so a
+  // window is that hole plus a sill below the frame and a filler between the frame's head and the
+  // lintel. Without them the pane is a picture hung on solid wall and the bay cannot be seen into,
+  // which is what it was: chapter 5's beat opens with him looking through this glass at a made bed.
+  addBox(app, "Records_Isolation_Window_Sill", new pc.Vec3(RECORDS.isolationX, ISOLATION_WINDOW_SILL_Y / 2, ISOLATION_WINDOW_Z), new pc.Vec3(WALL_THICKNESS, ISOLATION_WINDOW_SILL_Y, ISOLATION_WINDOW_WIDTH), wall, colliders);
+  addBox(app, "Records_Isolation_Window_Head", new pc.Vec3(RECORDS.isolationX, (ISOLATION_WINDOW_HEAD_Y + DOOR_HEIGHT) / 2, ISOLATION_WINDOW_Z), new pc.Vec3(WALL_THICKNESS, DOOR_HEIGHT - ISOLATION_WINDOW_HEAD_Y, ISOLATION_WINDOW_WIDTH), wall, colliders);
   // Archive shelving: two open rows north of the corridor doorway, built as posts, slabs and
   // files rather than solid blocks, so the room reads as an archive and not as pillars.
   for (const x of [3.2, 5.4]) {
@@ -1126,7 +1152,18 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   // Inside the bay: one made bed, one bedside table, and the leaf of the door swung back.
   addBed(app, "Records_Isolation_Bed", 8.4, -36.4, frame, linen, colliders, false);
   addBox(app, "Records_BedsideTable", new pc.Vec3(7.4, 0.3, -36.8), new pc.Vec3(0.7, 0.6, 0.5), desk, colliders);
-  addBox(app, "Records_Isolation_DoorLeaf", new pc.Vec3(7.5, 1.2, -33.7), new pc.Vec3(1.15, 2.4, 0.08), darkGlass);
+  // The leaf hangs on the north jamb and stands open into the archive, its own width from the
+  // hinge, so the beat can swing it shut on the same hinge rather than moving a box that was never
+  // attached to anything. Shut, it is the opening: 1.15 m of leaf in a 1.15 m doorway.
+  const isolationLeaf = addBox(
+    app,
+    "Records_Isolation_DoorLeaf",
+    new pc.Vec3(ISOLATION_HINGE_X + ISOLATION_DOOR_WIDTH / 2, 1.2, ISOLATION_HINGE_Z),
+    new pc.Vec3(ISOLATION_DOOR_WIDTH, 2.4, 0.08),
+    darkGlass,
+    colliders
+  );
+  const isolationLeafCollider = colliders[colliders.length - 1];
   // Below the ward, not at it. Measured before this: records floor mean 152, p95 223, bright enough
   // that textured surfaces on every box in the room changed the frame by 0.8% - the light swamped
   // them. A room with no windows and no reason to be lit is the one room where the dark is the point.
@@ -2259,7 +2296,7 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
 
   return {
     player, camera, colliders, cameraBlockers, pickups, securityDoor, securityDoorCollider, stalker, playerRig, playerBody, horrorLight, switches,
-    companion, companionRig, linenDoor, linenDoorLeaf, linenDoorCollider, linenShelf, linenShelfCollider, wardDoor, wardDoorHinge, wardDoorLeaf, wardDoorCollider, lowerStoreDoor, c12Panel, c12Face, garageShutter, garageShutterCollider, garageShutterClosedY, garageShutterOpenY, garageShutterClosedHeight, garageShutterOpenHeight, lowerStoreDoorCollider,
+    companion, companionRig, linenDoor, linenDoorLeaf, linenDoorCollider, linenShelf, linenShelfCollider, wardDoor, wardDoorHinge, wardDoorLeaf, wardDoorCollider, lowerStoreDoor, c12Panel, c12Face, isolationLeaf, isolationLeafCollider, garageShutter, garageShutterCollider, garageShutterClosedY, garageShutterOpenY, garageShutterClosedHeight, garageShutterOpenHeight, lowerStoreDoorCollider,
     materials: { wall, floor: corridorFloor, concrete, trim }
   };
 }

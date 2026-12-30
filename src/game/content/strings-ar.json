@@ -2690,6 +2690,18 @@
         "src/game/architecture/HospitalProps.ts"
       ],
       "note": "Dialect colour name on the power lever plate (the blue one), not a general palette word. Matches the interaction prompt word for word."
+    },
+    {
+      "text": "قفل الباب. من بره. وأنا اللي جوه.",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
+      "text": "اتفتح لوحده. أنا مش قاعد هنا أستنى.",
+      "where": [
+        "src/game/Game.ts"
+      ]
     }
   ]
 }
