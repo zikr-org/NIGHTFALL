@@ -11,7 +11,9 @@
  * 2. THE RECITATION IS NEVER PROCESSED. It goes to its own gain straight to the master, with no
  *    room send, no reverb, no pitch and no ducking by any creature. If something in the monster
  *    mix ever wants to sit under it, the recitation wins and the monster moves. This is why the
- *    audio path below does not touch the world buses at all.
+ *    audio path below does not touch the world buses at all. The one thing that does move is the
+ *    room tone, which dips under him and comes back: a gain on the ambience, never on the Quran
+ *    (RECITATION_ROOM_DUCK).
  *
  * THE SILENT FALLBACK IS THE DEFAULT. If the recordings are missing - not licensed, not
  * shipped, failed to decode - he recites silently: the text on screen and the breathing, and
@@ -27,6 +29,11 @@ export interface RecitationClip {
   reference: string;
   /** First ayah's text, for the subtitle when the audio is missing. */
   text: string;
+  /**
+   * Gain on the way to the master: this clip's own peak held 4 dB under the limiter. A level,
+   * never a shape. See RECITATION_ROOM_DUCK for how it was measured.
+   */
+  gain: number;
 }
 
 /**
@@ -36,16 +43,43 @@ export interface RecitationClip {
  * caller, not by this rotation.
  */
 export const RECITATION_CLIPS: RecitationClip[] = [
-  { id: "dhikr-falaq", reference: "الفلق ١١٣: ١-٥", text: "قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ" },
-  { id: "dhikr-nas", reference: "الناس ١١٤: ١-٦", text: "قُلْ أَعُوذُ بِرَبِّ النَّاسِ" },
-  { id: "dhikr-ikhlas", reference: "الإخلاص ١١٢: ١-٤", text: "قُلْ هُوَ اللَّهُ أَحَدٌ" }
+  { id: "dhikr-falaq", reference: "الفلق ١١٣: ١-٥", text: "قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ", gain: 0.42 },
+  { id: "dhikr-nas", reference: "الناس ١١٤: ١-٦", text: "قُلْ أَعُوذُ بِرَبِّ النَّاسِ", gain: 0.42 },
+  { id: "dhikr-ikhlas", reference: "الإخلاص ١١٢: ١-٤", text: "قُلْ هُوَ اللَّهُ أَحَدٌ", gain: 0.3 }
 ];
 
 export const LONG_RECITATION: RecitationClip = {
   id: "dhikr-baqarah",
   reference: "البقرة ٢: ٢٨٥-٢٨٦",
-  text: "آمَنَ الرَّسُولُ بِمَا أُنزِلَ إِلَيْهِ مِن رَّبِّهِ"
+  text: "آمَنَ الرَّسُولُ بِمَا أُنزِلَ إِلَيْهِ مِن رَّبِّهِ",
+  // No recording in the tree yet, so this gain is the same ceiling, unmeasured.
+  gain: 0.42
 };
+
+/**
+ * The recitation's mix: one gain per clip, and the room ducked under it. Both are gains on the
+ * way to the master. The recordings themselves are never touched.
+ *
+ * The peak rule. The master limiter's threshold is -6 dBFS, and a limiter acting on a recitation
+ * is processing like any filter, so each clip's own peak is held 4 dB under that threshold, at
+ * -10 dBFS. The measured peaks are Al-Ikhlas +0.30 dBFS (a single sample), Al-Falaq -2.52 and
+ * An-Nas -2.51, so the factors are 0.3, 0.42 and 0.42: after them the peaks are -10.16, -10.05
+ * and -10.03 dBFS. Normalising by peak rather than by one factor for all three is why An-Nas is
+ * not 2.8 dB quieter than it needs to be; the three land at -26.5, -25.9 and -26.4 dBFS rms.
+ *
+ * The duck. The recitation has to sit low because the room bed does not go anywhere, so the bed
+ * goes somewhere: the ambience bus dips 6.9 dB (0.45) while he recites and comes back over about
+ * a second. That is a gain on the room, never on the recitation, and it is the sound of the
+ * hospital going quiet around a man who has stopped moving. It buys about 10 dB over the room
+ * tone instead of a decibel more on the Quran.
+ */
+export const RECITATION_ROOM_DUCK = 0.45;
+export const RECITATION_ROOM_RESTORE_SECONDS = 1.2;
+/**
+ * A safety net only: the episode restores the room itself when it ends. This long hold exists so
+ * that a crashed episode cannot leave the room ducked forever.
+ */
+export const RECITATION_ROOM_HOLD_SECONDS = 90;
 
 export interface DhikrControllerDeps {
   /** Current world state, read once a frame. */
@@ -56,6 +90,8 @@ export interface DhikrControllerDeps {
   startClip: (clip: RecitationClip) => Promise<number>;
   /** Stops it, with a short fade: never a cut. */
   stopClip: (fadeSeconds: number) => void;
+  /** Dips the room tone under the recitation and lets it back: a gain on the ambience, not on the Quran. */
+  duckRoom: (factor: number, seconds: number) => void;
   /** The subtitle line, or null to clear it. */
   showText: (line: { text: string; reference: string } | null) => void;
 }
@@ -101,7 +137,14 @@ export class DhikrController {
     this.deps.applyEffects(values);
 
     if (!this.machine.isReciting) {
-      if (this.clip) { this.deps.stopClip(0.35); this.deps.showText(null); this.clip = null; this.clipSeconds = 0; this.played = 0; }
+      if (this.clip) {
+        this.deps.stopClip(0.35);
+        this.deps.duckRoom(1, RECITATION_ROOM_RESTORE_SECONDS);
+        this.deps.showText(null);
+        this.clip = null;
+        this.clipSeconds = 0;
+        this.played = 0;
+      }
       return;
     }
 
@@ -111,6 +154,8 @@ export class DhikrController {
       this.clip = chosen;
       this.played = 0;
       this.deps.showText({ text: chosen.text, reference: chosen.reference });
+      // The room goes quiet under him. The hold is a safety net; the episode restores it itself.
+      this.deps.duckRoom(RECITATION_ROOM_DUCK, RECITATION_ROOM_HOLD_SECONDS);
       this.clipSeconds = 0;
       void this.deps.startClip(chosen).then((seconds) => {
         // The fallback: no recording means no audio, and the episode is then paced by the text
@@ -126,6 +171,7 @@ export class DhikrController {
     if (this.clipSeconds > 0 && this.played >= this.clipSeconds) {
       this.machine.stop();
       this.deps.stopClip(0.35);
+      this.deps.duckRoom(1, RECITATION_ROOM_RESTORE_SECONDS);
       this.deps.showText(null);
       this.clip = null;
       this.clipSeconds = 0;
@@ -136,6 +182,11 @@ export class DhikrController {
   /** A cutscene, a death or a chapter change: stop now, whatever the machine thinks. */
   forceStop(): void {
     this.machine.stop();
-    if (this.clip) { this.deps.stopClip(0.2); this.deps.showText(null); this.clip = null; }
+    if (this.clip) {
+      this.deps.stopClip(0.2);
+      this.deps.duckRoom(1, RECITATION_ROOM_RESTORE_SECONDS);
+      this.deps.showText(null);
+      this.clip = null;
+    }
   }
 }

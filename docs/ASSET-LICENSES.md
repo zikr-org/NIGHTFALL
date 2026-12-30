@@ -20,8 +20,12 @@ GLB أو تسجيلات صوتية خارجية، وذلك كان خطأً. ال
 - اللاعب: `nf_survivor_arberry.glb`، Arberry، بترخيص CGTrader Royalty Free — الأصل الوحيد في
   المستودع الذي ليس CC0، والوحيد الذي يحتاج سطرًا على الشاشة.
 - خامات الأسطح: Poly Haven وambientCG، كلها CC0 1.0، مسجّلة في `architecture.csv`.
-- الصوت: كل ملف في `public/audio` مولّد — ثلاثة وخمسون مقطعًا من `src/game/content/voice-lines.json` —
-  ولا يوجد أي تسجيل خارجي ولا ملف صوتي مُرخّص.
+- الصوت المولّد: كل ملف في `public/audio/voice` مولّد من `src/game/content/voice-lines.json`
+  (خمسون مقطعًا)، ولا شيء فيه مُرخّص.
+- تسجيلات القرآن: `public/audio/dhikr` فيه ثلاثة تسجيلات حقيقية بصوت القارئ عاقب عزيز
+  (الإخلاص، الفلق، الناس)، بترخيص CC0 1.0 من ويكيميديا كومنز. سجلها الكامل، بالبصمة وصفحة
+  المصدر، في `public/audio/dhikr/LICENSES.json`، وشرحها في `public/audio/dhikr/LICENSES.md`.
+  الترخيص لا يطلب نسبة، ونكتبها مع ذلك: «Quran recitation: Aaqib Azeez, CC0 1.0, via Wikimedia Commons.»
 
 ## ضوابط الاستيراد
 

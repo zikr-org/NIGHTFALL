@@ -428,9 +428,11 @@ export class AudioEngine {
    * THE RECITATION'S OWN PATH. source -> gain -> master, and nothing else in between.
    *
    * It does not go through a bus, so it has no room send, no occlusion filter, no creature
-   * lowpass and no ducking. That is the rule in code rather than in a design note: a recitation
-   * is never processed, never reverbed into a haunted room and never pitched, and no monster
-   * mix may sit on top of it. If something has to give way, the monster moves.
+   * lowpass and no ducking of the recitation itself. That is the rule in code rather than in a
+   * design note: a recitation is never processed, never reverbed into a haunted room and never
+   * pitched, and no monster mix may sit on top of it. If something has to give way, the monster
+   * moves. What gives way is the room tone, ducked on the ambience bus by the caller; that is a
+   * gain on the room, not on this path.
    *
    * Resolves to the clip's real length in seconds, or 0 when there is no usable recording.
    * 0 is not a failure to be papered over: the caller falls back to a silent recitation with

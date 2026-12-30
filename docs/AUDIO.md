@@ -97,8 +97,8 @@ very different amplitudes: played alone at 15 m with the room ducked away, the s
 `src/game/content/voice-lines.json` is the only place the words live. `VoicePlayer.ts` plays
 `public/audio/voice/<id>.ogg` through the voice bus.
 
-- 41 lines: the survivor's barks by state, his whispers, the six dhikr lines, and the twelve
-  creature lines. Plus Lilian's twelve, which the companion owns and this player carries.
+- 50 lines: the survivor's barks by state, his whispers, the three dhikr phrases and the twelve
+  creature lines, plus Lilian's twelve, which the companion owns and this player carries.
 - Spatial for creatures, in the player's head for the survivor.
 - Held for the clip's real length, so the subtitle and the fear system follow the performance
   instead of an estimate.
@@ -107,9 +107,59 @@ very different amplitudes: played alone at 15 m with the room ducked away, the s
 played exactly as generated. No pitch shift, no filter, no chopping, never layered under a
 scare. Only the six creatures are treated, and `verify:content` fails if that ever changes.
 
-The six dhikr lines are generated performances. Three of them are Quran, and the script
-document asks for a human recording reviewed word by word; that recording drops into the same
-slot with no code change. Lilian's scream is the same: it must be a human recording.
+The three dhikr phrases in this file are generated performances. The Quran is not in this file
+at all: a synthesised recitation is not something this game ships, and `verify:content` fails if
+a `kind: "quran"` line ever appears here or in `DHIKR_CYCLE`.
+
+### The recitations
+
+`DhikrController` plays three real recordings from `public/audio/dhikr`, named by
+`RECITATION_CLIPS`:
+
+| id | Surah | Length |
+|---|---|---|
+| `dhikr-falaq` | Al-Falaq 113: 1-5 | 35.2 s |
+| `dhikr-nas` | An-Nas 114: 1-6 | 50.1 s |
+| `dhikr-ikhlas` | Al-Ikhlas 112: 1-4 | 25.4 s |
+
+Reciter Aaqib Azeez (عاقب عزيز), Hafs an Asim, murattal. CC0 1.0, via Wikimedia Commons. The
+files are Wikimedia's own Ogg Vorbis transcodes of the CC0 MP3s; the licence record, with the
+sha256 of each file and the page it came from, is `public/audio/dhikr/LICENSES.json`.
+
+**Credit: Quran recitation: Aaqib Azeez, CC0 1.0, via Wikimedia Commons.** CC0 requires no
+attribution. It is written because it is right.
+
+**The recitation is never processed.** Its buffer goes through one gain straight to the master:
+no room send, no reverb, no pitch, no ducking of the recitation, no layering under a scare. The
+gain is per clip, on `RECITATION_CLIPS` in `DhikrController.ts`, and it is a level, set so the
+limiter never touches the signal either, because a limiter acting on a recitation is processing
+like any other. Each clip's own peak is held 4 dB under the limiter's -6 dBFS threshold, at
+-10 dBFS. The measured peaks are Al-Ikhlas +0.30 dBFS (a single sample), Al-Falaq -2.52 and
+An-Nas -2.51, so the factors are 0.3, 0.42 and 0.42, and the peaks after them are -10.16, -10.05
+and -10.03 dBFS. Normalising by peak rather than by one factor for all three is why An-Nas is not
+2.8 dB quieter than it has any reason to be: the three land at -26.5, -25.9 and -26.4 dBFS rms,
+about 17.5 dB under the survivor's spoken line at -8.5. Computed from the files' own peak and rms
+levels against a master gain of 1, not re-measured through the graph; the first real measurement
+will be a listening check.
+
+**The room ducks under him.** `RECITATION_ROOM_DUCK` dips the ambience bus 6.9 dB (0.45) for as
+long as he recites and lets it back over about a second (`RECITATION_ROOM_RESTORE_SECONDS`), with
+a 90 s safety hold in case an episode dies. The duck is on the room, never on the recitation:
+with room tone at about -30 dBFS at the master tap, it puts the three recordings roughly 10 dB
+over the room while they play instead of 0.6 to 3.5 dB. It is also the right sound. He has
+stopped moving and he is whispering, so the hospital's hum falling away under him is what that
+should sound like, and it gives the fear drop the mechanic already applies a sound to go with it.
+
+**The silent fallback is the default.** If a recording is missing, fails to fetch or fails to
+decode, `playRecitation` returns 0 and he recites silently: the line on screen and the
+breathing, with the same three effects. `dhikr-baqarah` (Al-Baqarah 2: 285-286) has no file in
+the tree, so the long one is the fallback in use today.
+
+**The line that is not a mixing decision.** No monster quotes or mocks a verse, and no creature
+sound may be derived from these recordings. `verify:content` requires each file to be present,
+to hash to the file its licence row describes, to be a real Ogg Vorbis recording rather than a
+clip from `public/audio/voice`, and to have no synthesised clip of the same id in the tree.
+Lilian's scream is the same as the recitation: it must be a human recording.
 
 ## 6. Stings
 

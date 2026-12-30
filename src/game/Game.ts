@@ -465,7 +465,8 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       dhikr.setNoiseMultiplier(values.noise);
       atmosphere.breathRateScale = values.breathRate;
     },
-    startClip: (clip) => audio.playRecitation(`/audio/dhikr/${clip.id}.ogg`),
+    startClip: (clip) => audio.playRecitation(`/audio/dhikr/${clip.id}.ogg`, clip.gain),
+    duckRoom: (factor, seconds) => audio.duck("ambience", factor, seconds),
     stopClip: (fadeSeconds) => audio.stopRecitation(fadeSeconds),
     showText: (line) => {
       if (dhikrSubtitle) dhikrSubtitle.textContent = line ? line.text : "";

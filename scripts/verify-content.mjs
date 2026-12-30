@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { needsNoCredit, readNotUsed, registerProblems } from "./licence-register.mjs";
 
@@ -26,6 +27,7 @@ const companionVoice = read("src/game/systems/CompanionVoice.ts");
 const stalkerAi = read("src/game/systems/StalkerAISystem.ts");
 const dhikr = read("src/game/systems/DhikrSystem.ts");
 const dhikrLines = read("src/game/content/dhikrLines.ts");
+const dhikrController = read("src/game/systems/DhikrController.ts");
 const soundscape = read("src/game/systems/SoundscapeSystem.ts");
 const audioEngine = read("src/game/systems/AudioEngine.ts");
 const voicePlayer = read("src/game/systems/VoicePlayer.ts");
@@ -335,6 +337,78 @@ for (const line of voiceLines.lines) {
 }
 for (const group of ["stalker", "crawler", "presence", "nurse", "patient", "warden"]) {
   assert.ok(voiceLines.lines.some((line) => line.group === group), `No spoken line for the ${group}.`);
+}
+
+// THE RECITATIONS THEMSELVES: a real recording, or nothing. The two rules above keep Quran out of
+// every synthesised path; this is the other half of the same rule, because "no file at all" was
+// never what it meant. The surahs DhikrController plays have to be in the tree as recordings, and
+// have to be the recordings their licence record describes: present, whole, licensed, and not a
+// clip from the generated voice. A missing file, an edited one, a synthesised one copied in under
+// the same name, or one with no licence row all fail here.
+{
+  const CREDIT_LINE = "Quran recitation: Aaqib Azeez, CC0 1.0, via Wikimedia Commons.";
+
+  const cycleStart = dhikrLines.indexOf("export const DHIKR_CYCLE");
+  const cycleEnd = cycleStart >= 0 ? dhikrLines.indexOf("];", cycleStart) : -1;
+  const cycleBlock = cycleStart >= 0 && cycleEnd > cycleStart ? dhikrLines.slice(cycleStart, cycleEnd) : "";
+  const cycleIds = [...cycleBlock.matchAll(/id: "([^"]+)"/g)].map((match) => match[1]);
+
+  const clipsStart = dhikrController.indexOf("export const RECITATION_CLIPS");
+  const clipsEnd = clipsStart >= 0 ? dhikrController.indexOf("];", clipsStart) : -1;
+  const clipsBlock = clipsStart >= 0 && clipsEnd > clipsStart ? dhikrController.slice(clipsStart, clipsEnd) : "";
+  const clipIds = [...clipsBlock.matchAll(/id: "(dhikr-[a-z]+)"/g)].map((match) => match[1]);
+  assert.equal(clipIds.length, 3, "DhikrController must name the three surahs it plays.");
+
+  const record = JSON.parse(read("public/audio/dhikr/LICENSES.json"));
+  const rows = record.recordings ?? [];
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  assert.equal(byId.size, rows.length, "Two recordings share an id in public/audio/dhikr/LICENSES.json.");
+  assert.deepEqual(
+    [...byId.keys()].sort(),
+    [...clipIds].sort(),
+    "Every surah DhikrController plays needs a licence row, and every row must be a surah it plays."
+  );
+
+  const generated = new Set(
+    readdirSync("public/audio/voice").map((name) =>
+      createHash("sha256").update(readFileSync(`public/audio/voice/${name}`)).digest("hex")
+    )
+  );
+  const synthesisedIds = new Set((voiceLines.lines ?? []).map((line) => line.id));
+
+  for (const id of clipIds) {
+    const row = byId.get(id);
+    const file = `public/audio/dhikr/${id}.ogg`;
+    assert.ok(existsSync(file), `Missing recitation recording: ${file}. A surah plays as a recording or it does not play.`);
+    const bytes = readFileSync(file);
+    const digest = createHash("sha256").update(bytes).digest("hex");
+    assert.ok(
+      !generated.has(digest),
+      `${file} is a generated voice clip. A synthesised recitation is not shippable, and copying one in here does not make it a recording.`
+    );
+    assert.equal(bytes.length, row.bytes, `${file} is not the file the licence record describes: ${bytes.length} bytes, not ${row.bytes}.`);
+    assert.equal(digest, row.sha256, `${file} is not the file the licence record describes. A recording that was edited, trimmed or re-encoded is a different recording.`);
+    assert.equal(bytes.subarray(0, 4).toString("latin1"), "OggS", `${file} is not an Ogg container.`);
+    assert.ok(bytes.includes("\x01vorbis"), `${file} carries no Vorbis identification header.`);
+    assert.ok(row.duration_seconds >= 10, `${file} is too short to be the surah it claims.`);
+    assert.ok(!synthesisedIds.has(id), `${id} also exists in voice-lines.json. A surah must have no synthesised clip at all.`);
+    assert.equal(row.licence, "CC0 1.0", `${file} has no CC0 licence record.`);
+    assert.match(row.licence_url ?? "", /^https:\/\/creativecommons\.org\/publicdomain\/zero\/1\.0\//, `${file} has no link to the CC0 deed.`);
+    assert.match(row.source_page ?? "", /^https:\/\/commons\.wikimedia\.org\/wiki\/File:/, `${file} has no source page on Wikimedia Commons.`);
+    assert.ok((row.reciter ?? "").length > 0, `${file} names no reciter.`);
+    assert.equal(row.credit_line, CREDIT_LINE, `${file} does not carry the credit line.`);
+  }
+
+  // The silent fallback is the default and stays: a missing or undecodable clip is the line on
+  // screen and the breathing, never an error and never a generated voice standing in for it.
+  assert.match(audioEngine, /if \(!response\.ok\) return 0;/, "The recitation must fall back to silence when the file is missing.");
+  assert.match(game, /\/audio\/dhikr\/\$\{clip\.id\}\.ogg/, "The recitation path must read public/audio/dhikr.");
+  // The three phrases that are not Quran stay in the generated voice, where they belong.
+  for (const id of ["dhikr-istiaadha", "dhikr-tahlil", "dhikr-istighfar"]) {
+    assert.ok(cycleIds.includes(id), `${id} left the dhikr cycle. Only the Quran came out of it.`);
+    const line = (voiceLines.lines ?? []).find((entry) => entry.id === id);
+    assert.ok(line && line.kind === "dhikr", `${id} must stay a generated dhikr line, played by the voice player.`);
+  }
 }
 // The hard line from the script document: the survivor's lines and the dhikr are played
 // exactly as generated. Only the six creatures are treated.
