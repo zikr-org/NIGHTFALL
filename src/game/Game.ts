@@ -21,6 +21,10 @@ import { InventorySystem } from "./systems/InventorySystem";
 import { ChapterSystem } from "./systems/ChapterSystem";
 import { C12Call } from "./systems/C12Call";
 import { ENDING_LINE, ENDING_LINE_ALONE } from "./content/storyBeats";
+import {
+  CRAWLER_CHUTE_SPAWN,
+  PATIENT_WARD_DOOR_HOLD
+} from "./content/creaturePlacements";
 import { ObjectiveSystem } from "./systems/ObjectiveSystem";
 import { SoundscapeSystem } from "./systems/SoundscapeSystem";
 import { AudioEngine } from "./systems/AudioEngine";
@@ -738,7 +742,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     }
     const hinge = level.wardDoorHinge.getPosition();
     const at = patient.getPosition();
-    const doorZ = hinge.z + 0.9;
+    const doorZ = hinge.z + PATIENT_WARD_DOOR_HOLD.offsetZ;
     const onWardSide = at.x < hinge.x && at.x > hinge.x - 3.4 && Math.abs(at.z - doorZ) < 1.7;
     if (!onWardSide) {
       patientDoorSeconds = 0;
@@ -746,7 +750,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     }
     // Held AT THE DOOR, not at the wall beside it: clamping x alone let him stand 0.9 m north of
     // the opening, so when the gate opened he walked into a wall panel and stopped there.
-    patient.setPosition(hinge.x - 0.6, at.y, doorZ);
+    patient.setPosition(hinge.x + PATIENT_WARD_DOOR_HOLD.offsetX, at.y, doorZ);
     patientDoorSeconds += dt;
     if (patientDoorSeconds >= PATIENT_DOOR_SECONDS) {
       patientDoorSeconds = 0;
@@ -1631,7 +1635,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
    * walks in and stands still does not leave a sleeping creature behind him for the rest of the run.
    */
   const LAUNDRY_BEAT = {
-    bedX: -8.9, bedZ: -29.6, chuteX: -9.1, chuteZ: -27.6,
+    bedX: -8.9, bedZ: -29.6, chuteX: CRAWLER_CHUTE_SPAWN.x, chuteZ: CRAWLER_CHUTE_SPAWN.z,
     minX: -11.1, maxX: -2.1, minZ: -33.4, maxZ: -26.6
   };
   const LAUNDRY_RISE_SECONDS = 1.5;
