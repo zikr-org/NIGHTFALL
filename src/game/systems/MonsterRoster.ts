@@ -24,6 +24,7 @@
  */
 
 import { atSpeedScale } from "./MovementModel";
+import { CRAWLER_CHUTE_SPAWN } from "../content/creaturePlacements";
 
 /*
  * Every gait speed below is written as `atSpeedScale(<the value it was measured at>)`, and the
@@ -237,14 +238,22 @@ export const MONSTERS: MonsterDefinition[] = [
     // door is inside the player's face. At that range the frame edge cuts the crawler at the chest
     // and a creature cut by the frame edge has no silhouette to read, so there is nothing to react
     // to - only something already on you. Measured: 21.8 mean, 21.4% below 15, a body at your feet.
-    // -7.0 / -30 is 4.2 m in on the same axis and it is where the room reads him: head and
-    // shoulders dark against the lit counter, legs trailing toward the camera, 19.8 / 36.9%.
-    // Checked against every collider this time, not just the level source: the nearest solids are
-    // Laundry_Bed_C12 at (-8.5, -30.4), 1.0-1.5 m west, and Laundry_FoldingTable at (-6.4, -27.5),
-    // 1.75 m north, and nothing is in the body band. Three spawns in this building have now been
-    // wrong the same way - chosen from the level source without asking the colliders - so the
-    // collider check comes before the comment, not after it.
-    spawn: { x: -7.0, y: -3.2, z: -30.0 },
+    // ONE CELL, and it is the beat's cell. This used to be -7.0 / -30, chosen because the room
+    // read him well from there (19.8 mean, 36.9% below 15). LAUNDRY_BEAT then started holding him
+    // under the chute at the chute mouth, three and a half metres away, so the roster was naming a
+    // cell he never stands in: a second placement nobody checked. The placement guard measures
+    // both and gets different answers from each (3.3 m of clear line at the old cell, 2.6 m at the
+    // chute), which is how a dead cell gets caught.
+    //
+    // The chute mouth is the set piece and the cell he is met in, so it is the one cell, imported
+    // from creaturePlacements rather than copied - a literal here would drift again.
+    //
+    // SIGHT, recorded as a decision: from the chute his eye is 0.36 m above the undercroft floor
+    // and the washing machines stand between him and the C-12 bed that triggers him - the guard
+    // reads 0.45 m of clear line toward a trigger 2.7 m away. He is POSITION-triggered, not
+    // sight-triggered. The room must not rely on him having noticed anything; the player is the
+    // one who must be able to see him, and from the door he is visible under the chute.
+    spawn: { x: CRAWLER_CHUTE_SPAWN.x, y: -3.2, z: CRAWLER_CHUTE_SPAWN.z },
     yaw: 0,
     scale: 1,
     eyeHeight: 0.42,
