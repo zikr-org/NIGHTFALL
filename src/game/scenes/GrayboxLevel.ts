@@ -496,7 +496,7 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   const outerWallX = corridorWallX + 6.8 + WALL_THICKNESS / 2;
 
   // Floor and corridor inlay.
-  addBox(app, "Floor_Main", new pc.Vec3(0, -0.15, 0), new pc.Vec3(outerWallX * 2 + 0.3, 0.3, ROOM_END * 2 + 0.3), concrete);
+  addBox(app, "Floor_Main", new pc.Vec3(0, -0.15, 0), new pc.Vec3(outerWallX * 2 + 0.3, 0.3, ROOM_END * 2 + 0.3), concrete, colliders);
   addBox(app, "Floor_Corridor", new pc.Vec3(0, 0.005, 0), new pc.Vec3(CORRIDOR_HALF_WIDTH * 2, 0.02, ROOM_END * 2), corridorFloor);
 
   // THE CORRIDOR'S SURFACES, given something to catch light on. The walls are one flat plane of
