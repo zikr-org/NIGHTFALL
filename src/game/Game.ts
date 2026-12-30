@@ -1635,6 +1635,14 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
    *
    * If he never goes near the bed, ten seconds in the room releases it anyway, so a player who
    * walks in and stands still does not leave a sleeping creature behind him for the rest of the run.
+   *
+   * POSITION-TRIGGERED, NOT SIGHT-TRIGGERED. Measured by the placement guard: from the chute his
+   * eye sits 0.36 m above the undercroft floor and the washing machines block the line to the bed -
+   * 0.45 m of clear line toward a trigger 2.7 m away. He does not see the player arrive and this
+   * beat must never assume he did: the room releases him on the player's position, the sound comes
+   * from the chute whatever he can see, and everything after the rise is driven by the director's
+   * own hunt, not by this beat. The player's side of it is intact - from the door he is visible
+   * under the chute before he moves, which is the rule this project actually keeps.
    */
   const LAUNDRY_BEAT = {
     bedX: -8.9, bedZ: -29.6, chuteX: CRAWLER_CHUTE_SPAWN.x, chuteZ: CRAWLER_CHUTE_SPAWN.z,
