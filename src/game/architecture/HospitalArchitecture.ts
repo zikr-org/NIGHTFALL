@@ -1417,6 +1417,18 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
   }
   if (bedsHidden > 0) console.info(`[architecture] hid ${bedsHidden} greybox ward bed(s) the kit replaces`);
 
+  // THE CORRIDOR'S SHEET IS THE FLOOR, AND THE BOX UNDER IT IS A COLLIDER THAT HAPPENS TO DRAW. The
+  // box's surface is at 0.032 and the sheet is now built at the same height, so the box's render is
+  // a duplicate of the floor: same fault as the beds, same fix. The entity and its collider stay -
+  // the player walks on the box, and the level's own checks measure it.
+  {
+    const corridorBox = app.root.findByName("Floor_Corridor") as pc.Entity | null;
+    if (corridorBox && corridorBox.render) {
+      corridorBox.render.enabled = false;
+      console.info("[architecture] hid the corridor floor box; the sheet is the floor");
+    }
+  }
+
   // Ceiling field, fittings, services.
   const rect = { minX: -half, maxX: half, minZ: -end, maxZ: end };
   kit.ceiling(rect, ceilingY);
@@ -2230,7 +2242,107 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
   corridorSheet.metalness = 0;
   corridorSheet.gloss = 0.34;
   corridorSheet.update();
-  buildCorridorFloor(app, corridorSheet, half, end, 0.015, 0.35);
+  buildCorridorFloor(app, corridorSheet, half, end, 0.032, 0.35);
+
+  // THE WARD FLOORS WERE THE LEVEL'S BOXES: one flat value per room, with the same absence the
+  // corridor had before its sheet went in - no weld, no wear at the walls, nothing to tell the eye
+  // how big the room is. The corridor's sheet is built by buildCorridorFloor with its bank of dirt
+  // and its welds; this is the same idea for a room rather than a run: one mesh for all six cells,
+  // vertex-coloured for the dirt the mop misses at the walls, with the roll welds as geometry so
+  // they survive at 480x270 with no texture.
+  {
+    const rects = wardCells.map((cell) => ({
+      minX: cell.side === -1 ? -wardOuterX : wardInnerX,
+      maxX: cell.side === -1 ? -wardInnerX : wardOuterX,
+      minZ: cell.centre - wardHalf,
+      maxZ: cell.centre + wardHalf
+    }));
+    const floorTop = 0.013;
+    const gridStep = 0.35;
+    const pos: number[] = [];
+    const nrm: number[] = [];
+    const tan: number[] = [];
+    const uvs2: number[] = [];
+    const col: number[] = [];
+    const idx: number[] = [];
+    const push = (x: number, y: number, z: number, shade: number): number => {
+      pos.push(x, y, z);
+      nrm.push(0, 1, 0);
+      tan.push(1, 0, 0, 1);
+      uvs2.push(x / CORRIDOR_UV_METRES, z / CORRIDOR_UV_METRES);
+      col.push(shade, shade, shade, 1);
+      return pos.length / 3 - 1;
+    };
+    for (const rect of rects) {
+      const cols = Math.max(2, Math.round((rect.maxX - rect.minX) / gridStep));
+      const rows = Math.max(2, Math.round((rect.maxZ - rect.minZ) / gridStep));
+      const base = pos.length / 3;
+      for (let row = 0; row <= rows; row += 1) {
+        const z = rect.minZ + ((rect.maxZ - rect.minZ) * row) / rows;
+        for (let c = 0; c <= cols; c += 1) {
+          const x = rect.minX + ((rect.maxX - rect.minX) * c) / cols;
+          // TWO TERMS, NOT ONE. The first pass had a single tight bank and the room still read as
+          // one flat field at 480x270: a 36 cm band of dirt is a skirting shadow, not a floor that
+          // has been walked on. The near term is the mop's edge, the wide term is the whole half of
+          // the room nearest a wall going off a little, and together they give the eye a gradient
+          // to read the room's size from.
+          const toWall = Math.min(x - rect.minX, rect.maxX - x, z - rect.minZ, rect.maxZ - z);
+          const near = Math.exp(-(toWall * toWall) / (0.42 * 0.42));
+          const wide = Math.exp(-(toWall * toWall) / (1.35 * 1.35));
+          const n = Math.sin(x * 91.7 + z * 47.3) * 43758.5453;
+          const noise = 0.93 + 0.07 * (n - Math.floor(n));
+          push(x, floorTop, z, Math.max(0.5, Math.min(1.05, (1 - 0.30 * near) * (1 - 0.13 * wide) * noise)));
+        }
+      }
+      for (let row = 0; row < rows; row += 1) {
+        for (let c = 0; c < cols; c += 1) {
+          const a = base + row * (cols + 1) + c;
+          const b = a + 1;
+          const d = a + cols + 1;
+          const e = d + 1;
+          idx.push(a, d, b, b, d, e);
+        }
+      }
+      // THE WELDS HAVE TO BE A GROOVE, NOT A LINE. A flat strip of a darker vertex colour is 2 px
+      // wide at this size and reads as a scratch if it reads at all; what the eye picks up on a
+      // vinyl floor is the shading step where the sheet turns down into the weld. So each weld is
+      // two shoulders and a floor: 9 cm of slope either side of a 3 cm groove 6 mm deep, which at
+      // a player's eye is a shadow line along the whole room.
+      const WELD_HALF = 0.065;
+      const WELD_DEPTH = 0.003;
+      const quad = (ax: number, ay: number, az: number, bx: number, by: number, bz: number, cx: number, cy: number, cz: number, dx: number, dy: number, dz: number): void => {
+        const base = pos.length / 3;
+        push(ax, ay, az, 0.55);
+        push(bx, by, bz, 0.55);
+        push(cx, cy, cz, 0.18);
+        push(dx, dy, dz, 0.18);
+        idx.push(base, base + 2, base + 1, base, base + 3, base + 2);
+        idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+      };
+      for (let i = 1; i * 2 < rect.maxZ - rect.minZ; i += 1) {
+        const z0 = rect.minZ + i * 2;
+        // The groove is 3 mm, not 13: the sheet itself is 13 mm above the level's floor box, so a
+        // deep groove is a groove cut through the sheet into the box underneath, and it disappears
+        // rather than reading. What carries the weld at this size is the colour step either side of
+        // it, and 3 mm is enough to catch the torch at a grazing angle.
+        quad(rect.minX, floorTop + 0.0004, z0 - WELD_HALF, rect.maxX, floorTop + 0.0004, z0 - WELD_HALF,
+          rect.maxX, floorTop - WELD_DEPTH, z0, rect.minX, floorTop - WELD_DEPTH, z0);
+        quad(rect.minX, floorTop - WELD_DEPTH, z0, rect.maxX, floorTop - WELD_DEPTH, z0,
+          rect.maxX, floorTop + 0.0004, z0 + WELD_HALF, rect.minX, floorTop + 0.0004, z0 + WELD_HALF);
+      }
+    }
+    const mesh = new pc.Mesh(app.graphicsDevice);
+    mesh.setPositions(pos);
+    mesh.setNormals(nrm);
+    mesh.setUvs(0, uvs2);
+    mesh.setVertexStream(pc.SEMANTIC_TANGENT, tan, 4);
+    mesh.setVertexStream(pc.SEMANTIC_COLOR, col, 4);
+    mesh.setIndices(idx);
+    mesh.update(pc.PRIMITIVE_TRIANGLES);
+    const sheetEntity = new pc.Entity("Ward_Floor_Sheet");
+    sheetEntity.addComponent("render", { meshInstances: [new pc.MeshInstance(mesh, corridorSheet)] });
+    app.root.addChild(sheetEntity);
+  }
 
   // The pickups stop being glowing boxes: a torch looks like a torch.
   // A hide spot is a worn patch of the floor, not an object lying on it. The patch is a piece of
@@ -2469,7 +2581,12 @@ function buildCorridorFloor(
     const z = -end + (end * 2 * row) / rows;
     for (let col = 0; col <= cols; col += 1) {
       const x = -halfWidth + (halfWidth * 2 * col) / cols;
-      positions.push(x, 0, z);
+      // AT `top`, NOT AT 0. The first version of this built the sheet plane at y 0 and used `top`
+      // only for the welds, so the whole floor - bank, walk band, scuffs, fifteen welds - sat under
+      // the level's corridor box, whose surface is at 0.032. Thirty-two millimetres of floor
+      // treatment that has never been on screen. A sheet built at y 0 against a box at 0.032 is not
+      // a subtle floor, it is no floor.
+      positions.push(x, top, z);
       normals.push(0, 1, 0);
       // A tangent, because the kit's boxes carry one and a normal-mapped surface without it derives
       // tangents from screen-space derivatives - which on a large flat plane at a grazing angle is
@@ -2505,13 +2622,19 @@ function buildCorridorFloor(
     const len = Math.hypot(nx, ny, nz) || 1;
     nx /= len; ny /= len; nz /= len;
     if (ny < 0) { nx = -nx; ny = -ny; nz = -nz; }
-    for (const [px, py, pz] of [[ax, ay, az], [bx, by, bz], [cx, cy, cz], [dx, dy, dz]] as Array<[number, number, number]>) {
+    // THE WELD NEEDS ITS OWN COLOUR, NOT THE FLOOR'S. These four points used to be coloured with
+    // shadeAt, the same function the sheet uses, so the weld geometry was the same value as the
+    // surface it was cut into and the only thing that could make it read was the groove catching
+    // light at a grazing angle - which, in a corridor lit by a fitting every 6 m, it does not.
+    const weldShade = [0.55, 0.55, 0.18, 0.18];
+    const corners = [[ax, ay, az], [bx, by, bz], [cx, cy, cz], [dx, dy, dz]] as Array<[number, number, number]>;
+    for (let i = 0; i < corners.length; i += 1) {
+      const [px, py, pz] = corners[i];
       positions.push(px, py, pz);
       normals.push(nx, ny, nz);
       tangents.push(1, 0, 0, 1);
       uvs.push(px / CORRIDOR_UV_METRES, pz / CORRIDOR_UV_METRES);
-      const weld = shadeAt(px, pz);
-      colors.push(weld, weld, weld, 1);
+      colors.push(weldShade[i], weldShade[i], weldShade[i], 1);
     }
     // Both windings: a groove face is a sliver a few millimetres wide, and which way it faces is a
     // coin toss that decides whether the weld exists at all. Two triangles of overdraw is cheaper
