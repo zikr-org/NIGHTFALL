@@ -43,6 +43,7 @@ import { applyHospitalLook, loadHospitalTextures } from "./HospitalLook";
 import { nameMaterials } from "./systems/MaterialNaming";
 import { dressHospital } from "./HospitalDressing";
 import { batchStaticGeometry, dedupeMaterials } from "./systems/MaterialDedupe";
+import { thinCeilingLights } from "./systems/CeilingThinning";
 import { GLOW_ALLOWED, GLOW_AREA_LIMIT } from "./architecture/glowAllowlist";
 import { installHospitalArchitecture } from "./architecture/HospitalArchitecture";
 import { lightHospital } from "./HospitalLighting";
@@ -2051,7 +2052,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       nameMaterials(app);
       // Every clone is a draw call that can never batch with its twin. Run after the naming passes
       // have settled, because a material that has no name cannot be told apart from a different one.
-      if (namingPasses === 3) { dedupeMaterials(app); batchStaticGeometry(app); }
+      if (namingPasses === 3) { dedupeMaterials(app); batchStaticGeometry(app); thinCeilingLights(app, player.getPosition()); }
       requestAnimationFrame(nameLater);
     };
     requestAnimationFrame(nameLater);
