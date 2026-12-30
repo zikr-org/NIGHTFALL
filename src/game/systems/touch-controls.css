@@ -48,7 +48,10 @@
   width: 0;
   height: 0;
   /* A control he has to hunt for is not a control. At 55% the ring's border composited to 2.2:1
-     against the corridor floor he has to find it on; at 80% it is 4.3:1. */
+     against the corridor floor he has to find it on. At 80% it measures 3.76:1 in a frame at
+     873x393 DPR 2.75, not the 4.33:1 this note used to claim: that figure was computed on the
+     border's own alpha and did not include THIS opacity, which composites the border down again.
+     Every contrast ratio on a child inside a translucent parent has to be read off the pixels. */
   opacity: 0.8;
   transition: opacity 120ms ease-out;
 }

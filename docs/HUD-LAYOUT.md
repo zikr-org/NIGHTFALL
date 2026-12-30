@@ -64,18 +64,51 @@ frame - and the scrim dimmed the character into the floor at the exact moment th
 The middle of the frame belongs to the room; a beat that fires mid-play cannot take it. At the top
 edge the card sits over the ceiling, the survivor stays lit, and 7.5 s later it is gone.
 
-## What stays on screen
+## What is on screen, and when
 
-| Element | Why it is always visible |
-| --- | --- |
-| `#survival-status` (health) | the only number that can kill you |
-| `#fear-status` (fear) | drives the dhikr voice and the Stalker's hearing |
-| `#enemy-state` in `#threat-chip` | coloured by state; quiet when dormant, red and pulsing in a chase |
-| `#objective` + `#objective-count` | one line: what you are doing next |
-| `#interaction-prompt` | only while something is in front of you |
+The five questions the HUD answers are still the five. What changed is that most of the answers are
+not always worth a permanent block, so the CSS shows each one only when it can matter. This table is
+the CSS, not the intent - keep it that way, and if a rule below changes, change the row with it.
+
+| Element | On screen when | Where the rule lives |
+| --- | --- | --- |
+| `#objective` + `#objective-count` | always: one line, what you are doing next | `#objective-block` in the grid |
+| `#interaction-prompt` | only while something is in front of you | `hidden` until `Interactions` arms it |
+| `#survival-status` (health) | only when he is hurt - full health is not information | `styles.css` `#vitals[data-hurt="true"]` |
+| `#fear-status` (fear) | the word, when fear is high; never a bar | `#vitals[data-fear="high"]` |
+| `#threat-chip` (`#enemy-state`) | only while a creature is awake: dormant is silence | `#threat-chip { display: none }`, opened by the chip's own state |
+| `#flashlight-action` | always, dimmed until the torch is owned | `#touch-controls`, `opacity: .42` while disabled |
+| `#defense-action`, `#breath-action` | only while a creature is near | `html[data-threat="investigate"|"search"|"chase"]` |
+| `#audio-action` | until the first tap teaches the gesture | `#audio-action:not(.needs-tap) { display: none }` |
+| `#settings-action`, `#inventory-action` | never in the bar: both are in the pause menu | `styles.css` 413 and 416 |
+| `#threat-warning` (alert banner) | 5.5 s after the event that raised it | `HudSystem` fade |
+| `#chapter-card` | 7.5 s per beat; the HUD's readings stand down under it | `ChapterSystem`, `html[data-card-shown]` |
+
+A frame of the whole HUD at 873 x 393 DPR 2.75 (three poses: start card, torch lit, a chase) shows
+what that adds up to: the dock is one button until a creature is close, then three; the health row is
+absent until he is hit; and the middle of the screen - the survivor, the corridor, the thing coming
+down it - is never covered.
 
 The dhikr subtitle (`#voice-line`, `#voice-text`, `#voice-mode`) appears only while the survivor
 is speaking, and keeps its `PLACEHOLDER VOICE` label.
+
+### The stick's contrast, as delivered rather than as calculated
+
+The touch stick is judged against the corridor floor it sits on, and the delivered numbers are lower
+than the ones the patch that fixed it quoted, because `.nf-touch__stick` carries `opacity: 0.8` and
+the arithmetic was done on the border's own alpha. Measured from a frame at 873 x 393 DPR 2.75, floor
+`rgb(23,26,28)`:
+
+| Part | Composited pixel | Contrast |
+| --- | --- | --- |
+| ring border | `rgb(112,117,118)` | 3.76:1 (the note said 4.33:1) |
+| knob rim | `rgb(140,146,151)` | 5.58:1 (the note said 5.97:1) |
+| knob fill | `rgb(19,24,28)` | 1.02:1, deliberately darker than the floor |
+
+Both borders clear the 3:1 non-text minimum, which is the standard that applies to a control's
+outline, and the fill is meant to sit under the floor so the rim carries the shape. The lesson is the
+number, not a change: a contrast ratio computed on a child's own colour is wrong whenever a parent
+composites it, and this one is re-derived wrong every time it is quoted.
 
 ## What becomes a toast
 
