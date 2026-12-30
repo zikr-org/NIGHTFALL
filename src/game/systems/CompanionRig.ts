@@ -154,7 +154,11 @@ export function updateCompanionClips(moving: boolean, speedRatio: number, frozen
     }
     return;
   }
-  if (document.documentElement.dataset.reducedMotion === "true" || frozen) {
+  // Only a scripted pin freezes her. Reduce Motion used to freeze her too, which held her pose
+  // while she walked to catch up: a 100% foot slide, on the character who is beside him for most of
+  // the game, for exactly the players who asked for less on-screen motion. Her stride is matched to
+  // the ground she covers (below), and comfort settings do not touch a locomotion cycle.
+  if (frozen) {
     modelAnim.enabled = false;
     return;
   }
@@ -369,7 +373,9 @@ export class CompanionRigAnimator {
       updateCompanionClips(moving, speedRatio, frozen);
       return;
     }
-    if (document.documentElement.dataset.reducedMotion === "true" || frozen) {
+    // As above: a scripted pin holds her still, a comfort setting does not. The primitive body is
+    // only what shows when no model loaded, and it slides the same way if it is frozen mid-walk.
+    if (frozen) {
       this.reset(rig);
       return;
     }

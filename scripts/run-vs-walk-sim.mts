@@ -20,6 +20,8 @@
  * needs, and this probe prints that difference rather than the rate itself, because the rate on its
  * own has been misread as a fault twice.
  */
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { MOVE_TUNING, clipPlaybackRate, createMoveState, stepMovement, type MoveInput } from "../src/game/systems/MovementModel.ts";
 
 const HZ = 60;
@@ -114,6 +116,36 @@ check("run feet are planted", slide(runRate, runNeeded) <= 0.02, `${(slide(runRa
 check("a stand plays the clip at its own rate", Math.abs(clipPlaybackRate(0, CLIP.walk, false) - 1) < 0.001, `${clipPlaybackRate(0, CLIP.walk, false).toFixed(3)}x`);
 check("the run is not slower-legged than the walk", runCadence > walkCadence, `${runCadence.toFixed(2)} vs ${walkCadence.toFixed(2)} steps/s`);
 check("idle to run within a second", timeTo(sprint, 0.9) < 1, `${timeTo(sprint, 0.9).toFixed(2)} s`);
+
+/**
+ * The check that catches the place nobody has thought of: no rig may multiply a locomotion clip's
+ * playback rate by a comfort factor. The multiply that caused the 72% Reduce Motion slide was one
+ * such line, and fixing it in one caller would leave the next one to be written the same way.
+ */
+function locomotionRateAssignments(dir: string): string[] {
+  const found: string[] = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      found.push(...locomotionRateAssignments(path));
+      continue;
+    }
+    if (!entry.name.endsWith(".ts")) continue;
+    const source = readFileSync(path, "utf8");
+    const pattern = /\b(?:anim|modelAnim)\.speed\s*=\s*([^;]*);/g;
+    for (const match of source.matchAll(pattern)) {
+      if (/calm|reducedMotion|0\.22/.test(match[1])) found.push(`${path}: ${match[0].replace(/\s+/g, " ").slice(0, 90)}`);
+    }
+  }
+  return found;
+}
+
+const comfortMultiplied = locomotionRateAssignments("src/game");
+check(
+  "no rig scales a locomotion rate by a comfort factor",
+  comfortMultiplied.length === 0,
+  comfortMultiplied.length === 0 ? "none" : comfortMultiplied.join(" | ")
+);
 
 console.log(failures === 0 ? "\nPASS: the run holds up against the walk" : `\nFAIL: ${failures} check(s)`);
 if (failures > 0) process.exit(1);

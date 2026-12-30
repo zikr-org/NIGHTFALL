@@ -60,8 +60,6 @@ export interface PlayerBody {
   setOpacity(value: number): void;
 }
 
-const reducedMotion = (): boolean => document.documentElement.dataset.reducedMotion === "true";
-
 /** Every mesh instance under an entity, for opacity and measuring. */
 function meshInstancesOf(entity: pc.Entity): pc.MeshInstance[] {
   const instances: pc.MeshInstance[] = [];
@@ -328,7 +326,8 @@ export function createPlayerBody(
       model = loaded;
       hidePrimitives();
       setOpacity(opacity);
-      if (reducedMotion()) anim.enabled = false;
+      // No Reduced Motion branch here: update() re-enables the component on the next frame, so a
+      // disable at load was a no-op that read like a policy. Locomotion is never frozen for comfort.
       play("idle");
       if (app) {
         groundModelToFloor(app, loaded, "player", () =>
@@ -388,15 +387,9 @@ export function createPlayerBody(
       return;
     }
 
-    // Procedural fallback: the same swing the shipped body has always used.
-    if (reducedMotion()) {
-      rig.head.setLocalEulerAngles(0, 0, 0);
-      rig.leftArm.setLocalEulerAngles(0, 0, 0);
-      rig.rightArm.setLocalEulerAngles(0, 0, 0);
-      rig.leftLeg.setLocalEulerAngles(0, 0, 0);
-      rig.rightLeg.setLocalEulerAngles(0, 0, 0);
-      return;
-    }
+    // Procedural fallback: the same swing the shipped body has always used. It used to hold the
+    // pose under Reduce Motion, which is the same slide in the one body nobody looks at - it only
+    // shows when no model loaded, which is exactly when nobody is watching for it.
     const phase = elapsed * (running ? 10.5 : 6.5);
     const stride = moving ? Math.sin(phase) * (running ? 0.62 : 0.34) : 0;
     rig.leftLeg.setLocalEulerAngles(stride * 48, 0, 0);
