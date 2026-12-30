@@ -81,7 +81,21 @@ const RULES: Array<[RegExp, string]> = [
   [/^Hospital_ExitSwitch/i, "exitSwitch"],
   [/^Station_Records/i, "stationLedger"],
   [/^CircuitSwitch_/i, "circuitSwitch"],
-  [/^Generator_Console/i, "consoleBody"]
+  [/^Generator_Console/i, "consoleBody"],
+  // THE LAST 109 UNNAMED SURFACES IN THE BUILD, named 30 Dec from a census rather than from memory.
+  // Sixty of them are the corridor's floor wear, which is the largest single group and the one that
+  // matters most for batching: thirty patches a side, all wearing the same unnamed material, so they
+  // were identifiable neither in a frame nor in a probe. The rest are small props that were given a
+  // mesh and never a role. Named by role, not by place, like every rule above.
+  [/^Wear_TileBase/i, "floorWear"],
+  [/^Wear_DadoChip/i, "wallWear"],
+  [/^Prop_power-/i, "powerCell"],
+  [/^Prop_hospital-exit/i, "exitSign"],
+  [/^Corridor_HoseReel/i, "hoseReel"],
+  [/^Corridor_AED_Status/i, "aedStatus"],
+  [/^Generator_Extinguisher/i, "extinguisher"],
+  [/^WardC_Door_Handle/i, "doorHandle"],
+  [/^FarEnd_(Panel|Fill)_Housing/i, "lightHousing"]
 ];
 
 /** The role name for a material on an entity called `entityName`, or null when no rule matches. */
