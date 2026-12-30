@@ -605,12 +605,19 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   const FLIGHT = { top: -16.4, risers: 18, rise: 0.178, tread: 0.28, width: 4.2 };
   const flightRun = FLIGHT.risers * FLIGHT.tread;
   const flightFoot = FLIGHT.top - flightRun;
-  addBox(app, "ServicePassage_Floor", new pc.Vec3(0, -0.15, (-15.3 + FLIGHT.top) / 2), new pc.Vec3(FLIGHT.width, 0.3, FLIGHT.top + 15.3), concrete, colliders);
+  // DEPTH RUNS FROM THE HEAD OF THE FLIGHT DOWN TO ITS FIRST TREAD, AND IT MUST BE POSITIVE.
+  // `FLIGHT.top` is -16.4 and the head is at -15.3, so `FLIGHT.top + 15.3` is -1.1: the mesh mirrored
+  // itself and drew, and boxCollider computed min.z -15.30 / max.z -16.40, a box containing no point.
+  // That left 1.1 m between the ground slab (ends -15.2) and the first tread with no support at all.
+  addBox(app, "ServicePassage_Floor", new pc.Vec3(0, -0.15, (-15.3 + FLIGHT.top) / 2), new pc.Vec3(FLIGHT.width, 0.3, -15.3 - FLIGHT.top), concrete, colliders);
   addWallAlongZ(app, "ServicePassage_Left", -2.1, -23.2, -15.3, [], wall, colliders, UNDERCROFT_DROP, WALL_HEIGHT - UNDERCROFT_DROP);
   addWallAlongZ(app, "ServicePassage_Right", 2.1, -23.2, -15.3, [], wall, colliders, UNDERCROFT_DROP, WALL_HEIGHT - UNDERCROFT_DROP);
   for (let step = 0; step < FLIGHT.risers; step += 1) {
     const top = -FLIGHT.rise * (step + 1);
-    const height = top - UNDERCROFT_DROP;
+    // The last riser lands exactly on the undercroft floor, so `top - UNDERCROFT_DROP` is 0.00 there
+    // and the box - mesh and collider alike - has no thickness. A tread with no thickness is a tread
+    // with no support: give it the 2 cm the nosings already use.
+    const height = Math.max(top - UNDERCROFT_DROP, 0.02);
     addBox(
       app,
       `ServicePassage_Step_${step}`,
@@ -653,7 +660,10 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   // One fitting at the bottom of the well, still on: a stair you cannot see the bottom of is not a
   // descent, and a light left burning in a place somebody left in a hurry is the right story for it.
   addCeilingLight(app, "ServicePassage_Light", 0, -21.5, ceilingPanel, fittingIntensityFor("ServicePassage_Light"), UNDERCROFT_DROP);
-  addBox(app, "ServicePassage_BottomLanding", new pc.Vec3(0, UNDERCROFT_DROP - 0.15, (flightFoot - 23.2) / 2), new pc.Vec3(FLIGHT.width, 0.3, -23.2 - flightFoot), concrete, colliders);
+  // Depth runs from the foot of the flight (-21.44) to the undercroft corridor wall (-23.2), so it is
+  // 1.76 m and positive. `-23.2 - flightFoot` is -1.76: the landing mirrored itself and its collider
+  // contained no point, the same sign error as the passage floor above the flight.
+  addBox(app, "ServicePassage_BottomLanding", new pc.Vec3(0, UNDERCROFT_DROP - 0.15, (flightFoot - 23.2) / 2), new pc.Vec3(FLIGHT.width, 0.3, flightFoot + 23.2), concrete, colliders);
   // A handrail down the east side, so the descent has a wall you can put a hand on.
   addBox(app, "ServicePassage_Handrail", new pc.Vec3(1.94, UNDERCROFT_DROP + 1.9, (FLIGHT.top + flightFoot) / 2), new pc.Vec3(0.06, 0.06, flightRun + 0.4), trim, undefined, new pc.Vec3(-18, 0, 0));
   // The threshold at the bottom: a 2.0 m doorway, with wall above it all the way to the passage
@@ -1356,7 +1366,9 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   // in the wall is 1.8 m and the reveal is splayed back to the leaf: the door the player meets is
   // the same 1.1 m door, and the camera gets a 0.35 m pocket either side to retreat into.
   addWallAlongX(app, "LinenStore_North_Left", -29.4, -2.05, -1.8, storeMat, colliders);
-  addWallAlongX(app, "LinenStore_North_Right", -29.4, 0.0, -0.15, storeMat, colliders);
+  // From the room's east edge (-0.15) out to the opening (0.0). Given the other way round the length
+  // is -0.15: a mirrored stub whose collider had no width.
+  addWallAlongX(app, "LinenStore_North_Right", -29.4, -0.15, 0.0, storeMat, colliders);
   addBox(app, "LinenStore_Door_Lintel", new pc.Vec3(-0.9, 2.78, -29.4), new pc.Vec3(1.8, 0.62, 0.12), storeMat, colliders);
   for (const side of [-1, 1]) {
     // From the outer corner of the 1.8 m opening to the edge of the 1.1 m leaf, over the wall depth.
