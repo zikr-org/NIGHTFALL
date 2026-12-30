@@ -720,7 +720,11 @@ assert.ok(game.includes("beginPatientRise()") && game.includes('monsters.wake("p
 // exactly the drift these guards exist to catch.
 assert.ok((game.match(/monsters\.wake\("patient"\)/g) ?? []).length === 1,
   "The patient is woken from more than one place.");
-assert.ok(/id: "patient"[\s\S]{0,1600}?awakenRadius: 0/.test(rosterSource), "The patient can still be woken by distance.");
+// Anchored on the patient's behavior block, not on its id: the id-to-field window was 1600
+// characters and a four-line comment pushed it to 1981, so the guard failed on a correct invariant
+// and the next person to add a field would have loosened it. The window is the same 1600; only the
+// anchor moved, so this still checks that the behavior block the game reads has awakenRadius 0.
+assert.ok(/id: "patient"[\s\S]{0,3000}?behavior: \{[\s\S]{0,1600}?awakenRadius: 0/.test(rosterSource), "The patient can still be woken by distance.");
 // The fighter wakes to the shutter, not to the player: distance never wakes him, and the only
 // caller of the wake is the shutter's own movement inside the garage.
 assert.ok(game.includes('monsters.wake("zombie")') && game.includes("inGarage(player.getPosition())"),
