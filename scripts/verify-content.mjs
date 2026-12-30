@@ -52,7 +52,39 @@ for (const id of ["companion-panel", "companion-state", "companion-line", "compa
 assert.ok(level.includes("createCompanionRig") && level.includes('"linen-door"'), "Lilian is not placed in the level.");
 assert.ok(game.includes("companion.update") && game.includes("openLinenDoor"), "The companion is not driven by the game loop.");
 assert.ok(companionSystem.includes("silenceGrade") && companionSystem.includes("fearMultiplier"), "Companion silence or fear coupling is missing.");
-assert.ok(companionRig.includes("dataset.reducedMotion"), "Companion motion must respect Reduced Motion.");
+// NO REDUCED-MOTION FACTOR MAY SCALE HER LOCOMOTION RATE.
+//
+// This assertion used to demand the opposite: it required CompanionRig.ts to contain
+// "dataset.reducedMotion", i.e. the marker of a comfort factor multiplying the animation rate. c325425
+// took that factor off the locomotion cycle because at calm = 0.22 an accessibility user got her walk
+// clip at 0.28x while she travelled at her ground speed - a 72% foot slide, in the one configuration
+// where the slide is real. So the old assertion was demanding the bug back, and it is inverted here.
+//
+// Reduced motion may change camera behaviour and effects. It may not change how fast her legs move
+// relative to how fast she travels, because that ratio is what plants the feet.
+//
+// The check is a grep over the file, and it can only see the text on the line that assigns
+// anim.speed: a factor applied to `desired` or `ground` before that line, or inside a helper the
+// assignment calls, would not be caught here. It prints what it read either way, because a negative
+// assertion that says nothing on the way past is the trap this project has spent a day pulling out.
+{
+  const rigLines = companionRig.split("\n");
+  const rates = rigLines
+    .map((line, i) => ({ line: line.trim(), n: i + 1 }))
+    .filter((entry) => /\.speed\s*=/.test(entry.line));
+  assert.ok(rates.length > 0, "CompanionRig.ts no longer sets anim.speed - the locomotion rate this rule guards has moved or gone.");
+  for (const rate of rates) {
+    assert.ok(
+      !/reducedMotion|calm/i.test(rate.line),
+      `Companion locomotion rate is scaled by a reduced-motion factor at CompanionRig.ts:${rate.n}: ${rate.line}`,
+    );
+  }
+  const comfort = rigLines
+    .map((line, i) => ({ line: line.trim(), n: i + 1 }))
+    .filter((entry) => /reducedMotion|calm/i.test(entry.line) && !entry.line.startsWith("*") && !entry.line.startsWith("//"));
+  console.info(`[verify] companion locomotion rate at CompanionRig.ts:${rates.map((r) => r.n).join(",")} - ${rates.map((r) => r.line).join(" | ")}`);
+  console.info(`[verify] reduced-motion references in CompanionRig.ts (code, not comments): ${comfort.length === 0 ? "none" : comfort.map((c) => `${c.n}: ${c.line}`).join(" | ")}`);
+}
 // The player must always be told her voice is generated. The marker is Arabic like the rest of the
 // interface. The word was "صوت مؤقت" - temporary - which promised a recording was coming and implied
 // the current voice was a stand-in. It is not a stand-in: it is what she sounds like. "صوت مُولَّد"
