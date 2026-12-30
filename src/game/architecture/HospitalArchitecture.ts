@@ -2426,15 +2426,18 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
   // room's own floor. The floor is named once, and every prop in this list stands on it.
   const laundryFloor = (x: number, z: number, y = 0): [number, number, number] => [x, UNDERCROFT_DROP + y, z];
 
+  // A prop's yaw turns its own -z axis, which is the face a model calls FRONT: CLN001's FRONT node
+  // sits at z -0.67, so yaw 90 pointed every machine at the west wall and the room showed their
+  // back panels. 270 turns the drum door, the drawer and the control band into the room.
   const laundryProps: PropSpec[] = [
-    { model: "CLN001_front-loading-washing-machine", position: laundryFloor(-10.35, -28.3), yaw: 90, role: "enamel", maxTriangles: 12000 },
-    { model: "CLN002_clothes-dryer", position: laundryFloor(-10.35, -29.35), yaw: 90, role: "enamel", maxTriangles: 12000 },
-    { model: "CLN001_front-loading-washing-machine", position: laundryFloor(-10.35, -30.4), yaw: 90, role: "enamel", maxTriangles: 12000 },
+    { model: "CLN001_front-loading-washing-machine", position: laundryFloor(-10.35, -28.3), yaw: 270, role: "enamel", maxTriangles: 12000 },
+    { model: "CLN002_clothes-dryer", position: laundryFloor(-10.35, -29.35), yaw: 270, role: "enamel", maxTriangles: 12000 },
+    { model: "CLN001_front-loading-washing-machine", position: laundryFloor(-10.35, -30.4), yaw: 270, role: "enamel", maxTriangles: 12000 },
     // One machine stands away from the wall, a stride inside the door. From the threshold the room
     // read as empty with every machine against the far west wall; a washer at arm's length is what
     // tells a player what this room is in one frame.
-    { model: "CLN001_front-loading-washing-machine", position: laundryFloor(-3.35, -30.35), yaw: 180, role: "enamel", maxTriangles: 12000 },
-    { model: "CLN002_clothes-dryer", position: laundryFloor(-10.35, -32.5), yaw: 90, role: "enamel", maxTriangles: 12000 },
+    { model: "CLN001_front-loading-washing-machine", position: laundryFloor(-3.35, -30.35), yaw: 270, role: "enamel", maxTriangles: 12000 },
+    { model: "CLN002_clothes-dryer", position: laundryFloor(-10.35, -32.5), yaw: 270, role: "enamel", maxTriangles: 12000 },
     { model: "CLN004_laundry-basket", position: laundryFloor(-4.6, -27.6), yaw: 34, role: "plastic", maxTriangles: 12000 },
     { model: "CLN004_laundry-basket", position: laundryFloor(-5.4, -27.9), yaw: -12, role: "plastic", maxTriangles: 12000 },
     { model: "CLN003_folding-drying-rack", position: laundryFloor(-7.9, -31.4), yaw: -24, role: "steel", maxTriangles: 12000 },

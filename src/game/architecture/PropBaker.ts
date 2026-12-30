@@ -89,6 +89,16 @@ export function roleForPart(materialName: string, fallback: PropRole, colour?: {
   // be noise on every prop that names its main part that way. Anything with a colour, a material or
   // a function in its name is still unmatched and still warns. Keep this line narrow.
   if (/body|shell|housing/.test(name)) return fallback;
+  // Parts the bake was already naming in its warning line, each given the palette material that
+  // shows what the part is for. They came from the laundry's washing machine, which read as a white
+  // cube at 1.5 m: the drum door, the detergent drawer, the status panel and the cabinet's shadow
+  // seams all fell through to the prop's declared enamel, so a detailed model came out one colour.
+  // Additive only, and narrow: every rule above still matches first, and each pattern below names a
+  // part no other model in the library has.
+  if (/cabinet shadow seam/.test(name)) return "plastic";
+  if (/detergent tray/.test(name)) return "plastic";
+  if (/wash status/.test(name)) return "glass";
+  if (/visible panel outline/.test(name)) return "plastic";
   // The fallback used to be silent, which is how a graphite bezel and a perforated drum were baked
   // as enamel on every prop that had them: the part is not wrong enough to look wrong on a dark
   // prop, and nothing ever said a word. One warning per distinct part name, so a bake names the
