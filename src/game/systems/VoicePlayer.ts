@@ -102,6 +102,13 @@ export class VoicePlayer {
   /** When the line currently playing stops, on the audio clock. 0 when nothing is speaking. */
   private speakingUntil = 0;
 
+  /**
+   * The last line to start, and when. Twelve Lilian lines, the survivor's own lines and the chapter
+   * beats all arrive at play(), and until this field existed nothing in a build said which one had
+   * fired - every audio measurement had to infer it from timing. A probe reads this; a log names it.
+   */
+  lastLine: { id: string; speaker: string; volume: number; at: number; seconds: number } | null = null;
+
   /** True while the survivor or anyone else is actually saying something. */
   get isSpeaking(): boolean {
     const ctx = this.engine.context;
@@ -138,6 +145,9 @@ export class VoicePlayer {
     const volume = options.volume ?? 1;
     const start = ctx.currentTime + 0.01;
     this.speakingUntil = start + buffer.duration;
+    this.lastLine = { id, speaker: definition?.speaker ?? "survivor", volume, at: start, seconds: buffer.duration };
+    // One line of log per spoken line, so a recorded run says what it heard instead of when.
+    console.debug(`[voice] ${id} at ${start.toFixed(2)}s vol ${volume} ${buffer.duration.toFixed(2)}s`);
     const out = ctx.createGain();
     out.gain.value = volume;
 
