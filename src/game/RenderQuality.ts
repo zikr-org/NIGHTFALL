@@ -657,7 +657,30 @@ export class CinematicRender {
       .map((entry) => ({ entry, distance: entry.entity.getPosition().distance(origin) }))
       .sort((a, b) => a.distance - b.distance);
     const budget = Math.max(0, Math.min(this.casterBudget, ranked.length));
-    const wanted = ranked.slice(0, budget).map((item) => item.entry.entity);
+    let wanted = ranked.slice(0, budget).map((item) => item.entry.entity);
+    // ONE SLOT BELONGS TO THE ROOM THE PLAYER IS STANDING IN.
+    //
+    // Ranked purely by metres, the torch takes the nearest slot - it sits at the camera - and every
+    // other fitting in the level competes for what is left on distance alone. Measured from inside
+    // the left ward cell on 31 Dec: the fitting 1.5 m overhead was not casting, while a corridor
+    // light 12.8 m away was, so the room the player was standing in had no shadow in it at all and
+    // the corridor he had left had one. A fitting whose range actually reaches him is by definition
+    // the light of the room he is in, so it takes a slot ahead of anything further away.
+    //
+    // Same number of maps, not one more: this decides which light gets the budget, not how big it is.
+    // BALANCED AND ABOVE ONLY, and the reason is the weakest device rather than the look. At low
+    // tier the budget is ONE map and the torch already owns it, so reserving a slot for the room
+    // there would cost a second depth pass on exactly the phone that cannot afford one. So the
+    // reservation only applies when there are at least two slots: on balanced (3) the torch keeps
+    // one and the room takes one, which is the same count as before - a different light, not an
+    // extra map. On low, the room keeps no shadow and the torch keeps its single map, unchanged.
+    const inside = budget >= 2
+      ? ranked.find((item) => item.entry.entity.name !== "PlayerFlashlightBeam"
+        && item.entry.light.range > item.distance)
+      : undefined;
+    if (inside && !wanted.includes(inside.entry.entity)) {
+      wanted = [inside.entry.entity, ...wanted.slice(0, budget - 1)];
+    }
 
     if (!force) {
       const casting = this.casterLights.filter((entry) => entry.light.castShadows);
