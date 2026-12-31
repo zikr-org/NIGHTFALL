@@ -776,11 +776,28 @@ assert.ok((game.match(/monsters\.setLure\(/g) ?? []).length === 1,
   "The lure is set from more than one place.");
 assert.ok(read("src/game/systems/MonsterDirector.ts").includes("setLure(") && read("src/game/systems/MonsterDirector.ts").includes('case "lure"'),
   "Nothing walks to a lure.");
-// The window is a proxy for "inside the warden's own definition", and the per-clip reference table
-// made that definition longer: trait: "lure" now sits 2,307 characters after id: "warden" instead
-// of under 2,000. Widened rather than moved, because the assertion is about the trait belonging to
-// the warden and not about how many lines his gait takes.
-assert.ok(/id: "warden"[\s\S]{0,4000}?trait: "lure"/.test(rosterSource), "The warden does not follow the light.");
+// STRUCTURAL, NOT A CHARACTER WINDOW. The assertion is that the warden's OWN entry carries the
+// lure trait; a window of N characters after `id: "warden"` reaches into whichever creature
+// happens to be defined next, so a warden who lost his trait could pass on the neighbour's. The
+// entry is sliced by its own braces and the trait has to be inside the slice.
+const wardenEntry = (() => {
+  const start = rosterSource.indexOf('id: "warden"');
+  if (start < 0) return null;
+  const open = rosterSource.lastIndexOf("{", start);
+  if (open < 0) return null;
+  let depth = 0;
+  for (let i = open; i < rosterSource.length; i += 1) {
+    const ch = rosterSource[i];
+    if (ch === "{") depth += 1;
+    else if (ch === "}") {
+      depth -= 1;
+      if (depth === 0) return rosterSource.slice(open, i + 1);
+    }
+  }
+  return null;
+})();
+assert.ok(wardenEntry !== null, "The warden's definition could not be sliced out of the roster.");
+assert.ok(/trait: "lure"/.test(wardenEntry), "The warden does not follow the light.");
 // A drawn slope whose collider is the untilted box it was cut from lies flat across the room at
 // whatever height the mesh centre has. The ramp is built as stepped colliders now; if it goes back
 // to one box, the garage fills with an invisible slab again.
