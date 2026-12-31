@@ -2177,6 +2177,36 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
       noDoorSet: true
     });
   }
+
+  // THE LAUNDRY, clad the same way and for the same reason. The corridor's run above clad the
+  // corridor face of the wall at x -2.1; the room behind it was still four bare boxes, with the
+  // level's own cupboard, machines and bed standing in them. Service palette again - a laundry is a
+  // service room, not a ward - so skirting and paint to the ceiling and no dado.
+  //
+  // Two openings in the corridor face and neither is dressed here: the laundry door at z -30 and
+  // the duct the companion crawls through at z -28.6, both cut by the corridor's own run above.
+  const LAUNDRY_ROOM = { minX: -11.1, maxX: -2.1, minZ: -33.4, maxZ: -26.6, doorZ: -30, ductZ: -28.6 };
+  service.wallRun({
+    axis: "z", at: LAUNDRY_ROOM.maxX, from: LAUNDRY_ROOM.minZ, to: LAUNDRY_ROOM.maxZ, inward: -1,
+    height: CORRIDOR.wallHeight, baseY: UNDERCROFT_DROP,
+    doors: [
+      { center: LAUNDRY_ROOM.doorZ, width: CORRIDOR.doorWidth },
+      { center: LAUNDRY_ROOM.ductZ, width: 0.6 }
+    ],
+    noDoorSet: true
+  });
+  service.wallRun({
+    axis: "z", at: LAUNDRY_ROOM.minX, from: LAUNDRY_ROOM.minZ, to: LAUNDRY_ROOM.maxZ, inward: 1,
+    height: CORRIDOR.wallHeight, baseY: UNDERCROFT_DROP, doors: []
+  });
+  service.wallRun({
+    axis: "x", at: LAUNDRY_ROOM.minZ, from: LAUNDRY_ROOM.minX, to: LAUNDRY_ROOM.maxX, inward: 1,
+    height: CORRIDOR.wallHeight, baseY: UNDERCROFT_DROP, doors: []
+  });
+  service.wallRun({
+    axis: "x", at: LAUNDRY_ROOM.maxZ, from: LAUNDRY_ROOM.minX, to: LAUNDRY_ROOM.maxX, inward: -1,
+    height: CORRIDOR.wallHeight, baseY: UNDERCROFT_DROP, doors: []
+  });
   // The threshold from the service passage, with the doorway the player comes through.
   // The mouth of the undercroft, open to the full height of the dropped room. Built as two side
   // pieces rather than one run with a door in it: the kit's doorway is 2.0 m tall, and a 2.0 m
