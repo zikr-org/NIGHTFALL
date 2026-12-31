@@ -34,6 +34,57 @@ const REQUIRED_COLUMNS = ["role", "in_game_role", "model_title", "author", "lice
 const VALID_STATUS = new Set(["in_use", "removed", "source", "rejected_for_now", "candidate", "pending_login"]);
 
 /**
+ * THE REGISTER IS HAND-EDITED AND THE GATE DOES NOT READ THE FILE IT DESCRIBES.
+ *
+ * That is how a row for the companion sat with clips = 4 while the GLB in the tree had thirteen: the
+ * swap replaced the size and missed the count, the checker compared nothing against the asset, and it
+ * passed. The same shape as the floor that had no collider: a record and the thing it records, never
+ * compared.
+ *
+ * So every in_use row that names a file in public/models is checked against that file: the clip count
+ * against the GLB's own animation count, and the recorded size against the file's byte length. A row
+ * whose file is not in the tree is not an error here - the register also records files that live
+ * elsewhere - but it is printed, because "not checked" and "checked and correct" must not look alike.
+ *
+ * The GLB is read by walking its JSON chunk: no dependency, and it is the same reader the asset lanes
+ * use to count what they delivered.
+ */
+export function assetProblems(register, dir = "public/models") {
+  const problems = [];
+  const unchecked = [];
+  for (const row of register.rows) {
+    if (row.status !== "in_use" || !row.planned_file) continue;
+    // Props live one level down; a row is looked for where the file actually is rather than where the
+    // first guess expected it, so "not in the tree" means not in the tree.
+    const candidates = [`${dir}/${row.planned_file}`, `${dir}/props/${row.planned_file}`];
+    const path = candidates.find((candidate) => fs.existsSync(candidate));
+    if (!path) { unchecked.push(row); continue; }
+    const bytes = fs.statSync(path).size;
+    const recordedSize = Number(row.size_bytes || 0);
+    if (recordedSize && recordedSize !== bytes) {
+      problems.push(`${row.role}: ${row.planned_file} is ${bytes} B but the row records ${recordedSize} B`);
+    }
+    if (row.planned_file.endsWith(".glb")) {
+      let clips = null;
+      try {
+        const buf = fs.readFileSync(path);
+        const jsonLength = buf.readUInt32LE(12);
+        const gltf = JSON.parse(buf.subarray(20, 20 + jsonLength).toString("utf8"));
+        clips = (gltf.animations ?? []).length;
+      } catch (error) {
+        problems.push(`${row.role}: ${row.planned_file} could not be read as a GLB (${error.message})`);
+        continue;
+      }
+      const recordedClips = Number(row.clips || 0);
+      if (recordedClips !== clips) {
+        problems.push(`${row.role}: ${row.planned_file} carries ${clips} animation(s) but the row records ${recordedClips}`);
+      }
+    }
+  }
+  return { problems, unchecked };
+}
+
+/**
  * Read a CSV with quoted fields, doubled quotes and commas inside quotes.
  * Written out rather than pulled in because the file is small and a dependency here
  * would be one more thing between the register and the check.
@@ -166,6 +217,10 @@ function main() {
     console.log(`[register]   ${row.role.padEnd(10)} ${String(row.triangles).padStart(6)} tris  ${String(row.clips).padStart(2)} clip(s)  ${row.planned_file}`);
   }
   console.log(`[register] ${total} triangles in use`);
+
+  const assets = assetProblems(register);
+  for (const row of assets.unchecked) console.log(`[register]   not checked against a file in the tree: ${row.planned_file}`);
+  for (const problem of assets.problems) problems.push(problem);
 
   if (problems.length) {
     for (const problem of problems) console.error(`[register] FAIL ${problem}`);
