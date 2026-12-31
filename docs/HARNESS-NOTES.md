@@ -73,6 +73,12 @@ Every case in this file would have been caught by that assertion:
 - **A frame that is a uniform field is a result, not a render.** Measure the lit-pixel count and
   refuse to hand the frame over below a threshold. The title card, two flat brown walls and a pale
   dot were all low-information frames that looked like output.
+- **Which way `check:strings` compares, settled.** It scans `index.html` and `src`, harvests the
+  Arabic strings, and reports any that are NOT in the register - tree against register, never the
+  other way - and `--write` regenerates the register from that same scan. Measured 31 Dec on
+  2b74c5c: `--write` produced 446 strings and the register held the same 446, a zero delta, so the
+  register was complete on that head. A report of ~200 unregistered strings did not reproduce here
+  and most likely came from a tree with content this one does not have.
 - **A harness build in `dist/`.** `verify:content` fails with "The debug harness leaked into the
   production bundle" - correctly. The harness build writes `dist-harness/`.
 
