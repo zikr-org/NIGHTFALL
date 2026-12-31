@@ -969,7 +969,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
    * - THE ANTAGONIST IS NEVER LOST. If he walks out of the passage without it playing, the AI
    *   starts anyway. A sighting that cancels the monster is worse than no sighting.
    */
-  const CROSSING = { z: -23.0, fromX: -2.1, toX: 2.1, speed: 1.6, lead: 1.5 };
+  const CROSSING = { z: -22.4, fromX: -2.1, toX: 2.1, speed: 1.6, lead: 1.5 };
   let crossingPhase: "off" | "armed" | "lead" | "walk" | "done" = "off";
   let crossingClock = 0;
   const passageDirection = new pc.Vec3();
