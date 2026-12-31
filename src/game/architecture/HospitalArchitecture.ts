@@ -2231,6 +2231,99 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
     height: CORRIDOR.wallHeight, baseY: UNDERCROFT_DROP, doors: []
   });
 
+  // THE GENERATOR ROOM, the last big room in the building and the one the Warden walks. Its side
+  // walls run from the end wall at z -48.8 to z -37.7 and then stop: the room opens into the
+  // undercroft corridor at its north end, so there is no north run to build and building one would
+  // wall off the corridor. The end wall has a 1.8 m opening on its centre line with a lintel over
+  // it, which is why it is two runs and not one - the same shape as the corridor's own threshold.
+  const GENERATOR_ROOM = { minX: -5.1, maxX: 5.1, minZ: -48.8, maxZ: -37.7, opening: 0.9 };
+  service.wallRun({
+    axis: "z", at: GENERATOR_ROOM.minX, from: GENERATOR_ROOM.minZ, to: GENERATOR_ROOM.maxZ, inward: 1,
+    height: CORRIDOR.wallHeight, baseY: UNDERCROFT_DROP, doors: []
+  });
+  service.wallRun({
+    axis: "z", at: GENERATOR_ROOM.maxX, from: GENERATOR_ROOM.minZ, to: GENERATOR_ROOM.maxZ, inward: -1,
+    height: CORRIDOR.wallHeight, baseY: UNDERCROFT_DROP,
+    doors: [{ center: -46, width: CORRIDOR.doorWidth }], noDoorSet: true
+  });
+  service.wallRun({
+    axis: "x", at: GENERATOR_ROOM.minZ, from: GENERATOR_ROOM.minX, to: -GENERATOR_ROOM.opening, inward: 1,
+    height: CORRIDOR.wallHeight, baseY: UNDERCROFT_DROP, doors: []
+  });
+  service.wallRun({
+    axis: "x", at: GENERATOR_ROOM.minZ, from: GENERATOR_ROOM.opening, to: GENERATOR_ROOM.maxX, inward: 1,
+    height: CORRIDOR.wallHeight, baseY: UNDERCROFT_DROP, doors: []
+  });
+
+  // THE EXIT VESTIBULE AND THE LOWER STORE, which share a wall. The vestibule is the last room in
+  // the game and the store is the room beside it, and neither had a skin. The opening between them
+  // is cut on both faces at z -50.8 and neither builds a door set: the level hung that leaf.
+  const EXIT_ROOM = { minX: -2.6, maxX: 2.6, minZ: -54.6, maxZ: -48.8, opening: 0.9, sideDoorZ: -50.8, sideDoorWidth: 1.15 };
+  const STORE_ROOM = { minX: -7.6, maxX: -2.6, minZ: -52.8, maxZ: -48.8 };
+  service.wallRun({
+    axis: "z", at: EXIT_ROOM.minX, from: EXIT_ROOM.minZ, to: EXIT_ROOM.maxZ, inward: 1,
+    height: CORRIDOR.wallHeight, baseY: UNDERCROFT_DROP,
+    doors: [{ center: EXIT_ROOM.sideDoorZ, width: EXIT_ROOM.sideDoorWidth }], noDoorSet: true
+  });
+  service.wallRun({
+    axis: "z", at: EXIT_ROOM.maxX, from: EXIT_ROOM.minZ, to: EXIT_ROOM.maxZ, inward: -1,
+    height: CORRIDOR.wallHeight, baseY: UNDERCROFT_DROP, doors: []
+  });
+  service.wallRun({
+    axis: "x", at: EXIT_ROOM.minZ, from: EXIT_ROOM.minX, to: EXIT_ROOM.maxX, inward: 1,
+    height: CORRIDOR.wallHeight, baseY: UNDERCROFT_DROP, doors: []
+  });
+  // The vestibule's north face is the generator room's end wall, so it carries the same 1.8 m
+  // opening, again as two runs.
+  service.wallRun({
+    axis: "x", at: EXIT_ROOM.maxZ, from: EXIT_ROOM.minX, to: -EXIT_ROOM.opening, inward: -1,
+    height: CORRIDOR.wallHeight, baseY: UNDERCROFT_DROP, doors: []
+  });
+  service.wallRun({
+    axis: "x", at: EXIT_ROOM.maxZ, from: EXIT_ROOM.opening, to: EXIT_ROOM.maxX, inward: -1,
+    height: CORRIDOR.wallHeight, baseY: UNDERCROFT_DROP, doors: []
+  });
+  service.wallRun({
+    axis: "z", at: STORE_ROOM.minX, from: STORE_ROOM.minZ, to: STORE_ROOM.maxZ, inward: 1,
+    height: CORRIDOR.wallHeight, baseY: UNDERCROFT_DROP, doors: []
+  });
+  service.wallRun({
+    axis: "z", at: STORE_ROOM.maxX, from: STORE_ROOM.minZ, to: STORE_ROOM.maxZ, inward: -1,
+    height: CORRIDOR.wallHeight, baseY: UNDERCROFT_DROP,
+    doors: [{ center: EXIT_ROOM.sideDoorZ, width: EXIT_ROOM.sideDoorWidth }], noDoorSet: true
+  });
+  service.wallRun({
+    axis: "x", at: STORE_ROOM.minZ, from: STORE_ROOM.minX, to: STORE_ROOM.maxX, inward: 1,
+    height: CORRIDOR.wallHeight, baseY: UNDERCROFT_DROP, doors: []
+  });
+  service.wallRun({
+    axis: "x", at: STORE_ROOM.maxZ, from: STORE_ROOM.minX, to: STORE_ROOM.maxX, inward: -1,
+    height: CORRIDOR.wallHeight, baseY: UNDERCROFT_DROP, doors: []
+  });
+
+  // THE LINEN CUPBOARD off the undercroft corridor. It is 1.9 by 2.6 m and it stands inside the
+  // corridor as its own box, so its walls are the only ones in the building with no corridor run
+  // behind them to hide the level's slab. Its door is cut at the north face, 1.8 m wide, with the
+  // level's own leaf and lintel.
+  const LINEN_ROOM = { minX: -2.05, maxX: -0.15, minZ: -32.0, maxZ: -29.4, doorZ: -29.4, doorWidth: 1.8 };
+  service.wallRun({
+    axis: "z", at: LINEN_ROOM.minX, from: LINEN_ROOM.minZ, to: LINEN_ROOM.maxZ, inward: 1,
+    height: CORRIDOR.wallHeight, baseY: UNDERCROFT_DROP, doors: []
+  });
+  service.wallRun({
+    axis: "z", at: LINEN_ROOM.maxX, from: LINEN_ROOM.minZ, to: LINEN_ROOM.maxZ, inward: -1,
+    height: CORRIDOR.wallHeight, baseY: UNDERCROFT_DROP, doors: []
+  });
+  service.wallRun({
+    axis: "x", at: LINEN_ROOM.minZ, from: LINEN_ROOM.minX, to: LINEN_ROOM.maxX, inward: 1,
+    height: CORRIDOR.wallHeight, baseY: UNDERCROFT_DROP, doors: []
+  });
+  service.wallRun({
+    axis: "x", at: LINEN_ROOM.maxZ, from: LINEN_ROOM.minX, to: LINEN_ROOM.maxX, inward: -1,
+    height: CORRIDOR.wallHeight, baseY: UNDERCROFT_DROP,
+    doors: [{ center: -0.9, width: LINEN_ROOM.doorWidth }], noDoorSet: true
+  });
+
   // The threshold from the service passage, with the doorway the player comes through.
   // The mouth of the undercroft, open to the full height of the dropped room. Built as two side
   // pieces rather than one run with a door in it: the kit's doorway is 2.0 m tall, and a 2.0 m
