@@ -859,6 +859,16 @@ export class MonsterModelSystem {
     entry.noticeSeconds = Math.max(NOTICE_SNAP_SECONDS, seconds);
   }
 
+  /**
+   * The clip a creature is playing right now. An instrument that has to ASSERT a pose rather than
+   * assume it needs this: a loaded model is not a still one, and a bound sampled mid-motion is a
+   * different pose rather than a different body.
+   */
+  activeClipOf(id: string): string | null {
+    const layer = this.loaded.get(id)?.anim.baseLayer as unknown as { activeState?: string } | undefined;
+    return layer?.activeState ?? null;
+  }
+
   /** How far a creature is between its rest and notice poses, for tests and frames. */
   noticeBlendOf(id: string): number {
     return this.loaded.get(id)?.noticeBlend ?? 0;

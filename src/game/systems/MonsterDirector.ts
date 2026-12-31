@@ -77,6 +77,10 @@ export class MonsterDirector {
    * stays asleep whatever the distance until the beat releases it.
    */
   private readonly held = new Set<MonsterId>();
+  /** Creatures whose footprint table entry has been checked against their loaded body. */
+  private readonly footprintChecked = new Set<MonsterId>();
+  /** Frames spent waiting for each creature to reach its rest pose before the check runs. */
+  private readonly footprintAttempts = new Map<MonsterId, number>();
   private readonly models: MonsterModelSystem;
   private preloadOrder: string[] | null = null;
   /** When the first parse was kicked off, and when each creature's parse started. */
@@ -535,6 +539,23 @@ export class MonsterDirector {
   update(dt: number): void {
     this.loadNearby();
     this.preload();
+    // The table is checked against the body once, and only once the creature is demonstrably at
+    // rest - which the check itself decides and prints, rather than assuming a loaded model is a
+    // still one.
+    for (const entry of this.runtime) {
+      const id = entry.definition.id;
+      if (this.footprintChecked.has(id) || !this.models.isModelLoaded(id)) continue;
+      if (this.verifyFootprint(entry)) {
+        this.footprintChecked.add(id);
+        continue;
+      }
+      const attempts = (this.footprintAttempts.get(id) ?? 0) + 1;
+      this.footprintAttempts.set(id, attempts);
+      if (attempts > 240) {
+        this.footprintChecked.add(id);
+        console.warn(`[monsters] ${id}: footprint check gave up after ${attempts} frames without ever seeing the rest pose; the table is unverified for this creature`);
+      }
+    }
     this.noteArrivals();
     this.elapsed += dt;
     const playerPosition = this.player.getPosition();
@@ -982,12 +1003,62 @@ export class MonsterDirector {
    * The push goes through resolveMovement, so a body pushed out of another body still cannot be
    * pushed into a wall.
    */
+  /**
+   * The measured footprint per creature, in metres: the widest half-extent of the body measured once
+   * per creature from the loaded meshes, in the pose it loads in.
+   *
+   * This used to be sampled and cached at the first reservation query, and a sampled skinned bound is
+   * not a constant - it depends on the pose the creature happened to be in at that moment. Two runs
+   * of the same test read the same crawler as 0.53 m and as 0.71 m (the cap), which means the same
+   * pair could be told they needed 1.12 m apart in one run and 1.24 m in the next with nothing in the
+   * log to explain it. A table is reproducible, reviewable, and cannot depend on which frame asked
+   * first.
+   */
+  private static readonly FOOTPRINTS: Record<string, number> = {
+    warden: 0.71,
+    zombie: 0.59,
+    crawler: 0.53,
+    presence: 0.51,
+    nurse: 0.51,
+    patient: 0.45
+  };
+  /** No creature reserves less than the collision disc it is already moved with. */
+  private static readonly FOOTPRINT_FLOOR = 0.34;
+  /** The widest measured girth (the warden's coat). A guard against a bad measurement, not a setting. */
+  private static readonly FOOTPRINT_CAP = 0.71;
+  /**
+   * How far a rest-pose sample may drift from the table before it is worth a warning: 3 cm, about 4%
+   * of the widest footprint (0.71 m) and well under the smallest table entry (0.45 m). This is a
+   * judgement call, not a measurement. A body sampled in a fixed pose is deterministic to the
+   * millimetre, so a real model change shows up at the centimetre level; a sample taken in a pose
+   * that is not quite at rest can move a skinned bound by several centimetres. The band sits above
+   * the second and below the first, and stays quiet on a clean run without hiding a real change.
+   */
+  private static readonly FOOTPRINT_DRIFT = 0.03;
+
   private footprintOf(entry: MonsterRuntime): number {
     if (entry.footprint !== null) return entry.footprint;
-    // The director's own collision disc is the floor for this: no creature reserves less space than
-    // the disc it is already moved with.
-    let half = 0.34;
-    const found: string[] = [];
+    const measured = MonsterDirector.FOOTPRINTS[entry.definition.id];
+    entry.footprint =
+      measured !== undefined
+        ? measured
+        : Math.min(MonsterDirector.FOOTPRINT_CAP, this.sampleFootprint(entry) ?? MonsterDirector.FOOTPRINT_FLOOR);
+    console.info(
+      `[monsters] ${entry.definition.id}: footprint ${entry.footprint.toFixed(2)} m for reservation (${
+        measured !== undefined ? "measured table" : "sampled fallback"
+      })`
+    );
+    return entry.footprint;
+  }
+
+  /**
+   * The widest half-extent of the body as it stands right now, capped. This is a check on the table,
+   * never the value the reservation uses: a skinned bound is conservative, it carries outstretched
+   * arms, and it depends on the pose the creature happens to be in.
+   */
+  private sampleFootprint(entry: MonsterRuntime): number | null {
+    let half = MonsterDirector.FOOTPRINT_FLOOR;
+    let seen = false;
     entry.entity.forEach((node) => {
       const render = (node as pc.Entity).render;
       if (!render || !render.meshInstances) return;
@@ -995,19 +1066,59 @@ export class MonsterDirector {
         const box = instance.aabb;
         if (!box) continue;
         const widest = Math.max(box.halfExtents.x, box.halfExtents.z);
-        // A skinned bounding box is conservative and it carries outstretched arms, so it is capped
-        // at the widest body girth this project has measured rather than trusted raw: an arm held
-        // out is not a body a player cannot walk past. Measured girth is logged once per creature
-        // so the cap can be replaced with the real number instead of a guess.
-        found.push(widest.toFixed(2));
-        // 0.71 m is the widest half-extent measured across the six creatures (the warden's coat);
-        // the cap is that measurement, not a round number.
-        half = Math.max(half, Math.min(widest, 0.71));
+        half = Math.max(half, Math.min(widest, MonsterDirector.FOOTPRINT_CAP));
+        seen = true;
       }
     });
-    entry.footprint = half;
-    console.info(`[monsters] ${entry.definition.id}: footprint ${half.toFixed(2)} m for reservation (mesh half-extents ${found.join(", ") || "none"})`);
-    return half;
+    return seen ? half : null;
+  }
+
+  /**
+   * Check the table against the body, once, in the pose the creature loads in.
+   *
+   * It ASSERTS the pose rather than assuming it. A model reporting loaded is not a creature standing
+   * at rest: the clip may still be settling, and a skinned bound sampled mid-motion is a different
+   * pose, not a drift. So the clip, the notice level and the director state are printed on the same
+   * line as the numbers, and unless the clip is the creature's own idle clip with notice at zero
+   * this returns false and the caller tries again next frame.
+   *
+   * A warning here is a question, not an answer. If the two numbers disagree, the pose line says
+   * whether the sample was taken at rest: only a sample confirmed at rest may overwrite a table
+   * value, and only after someone has looked at why. Obeying a sample taken in the wrong pose would
+   * bake a wrong constant in permanently and hide the fault behind a green run.
+   */
+  private verifyFootprint(entry: MonsterRuntime): boolean {
+    const id = entry.definition.id;
+    const clip = this.models.activeClipOf(id) ?? "unknown";
+    const notice = this.models.noticeBlendOf(id);
+    const idle = entry.definition.gait.idleClip;
+    const pose = `clip ${clip}, notice ${notice.toFixed(2)}, state ${entry.state}`;
+    if (clip !== idle || notice > 0.02) {
+      console.info(`[monsters] ${id}: footprint check waiting for the rest pose (${pose}; idle is ${idle})`);
+      return false;
+    }
+    const sampled = this.sampleFootprint(entry);
+    if (sampled === null) {
+      // NOT a pass. A model reports loaded before its bounds are computed, so no bounds yet means
+      // "not measured", and returning true here cancelled the check for that creature for the whole
+      // run and printed nothing - a creature silently missing from the count, which reads as clean.
+      // The caller retries, and a genuine absence ends in the give-up warning instead.
+      console.info(`[monsters] ${id}: footprint check waiting for mesh bounds (${pose})`);
+      return false;
+    }
+    const table = MonsterDirector.FOOTPRINTS[id];
+    if (table === undefined) {
+      console.info(`[monsters] ${id}: footprint sampled ${sampled.toFixed(2)} m, no table entry (${pose}); the reservation falls back to the sample`);
+      return true;
+    }
+    const drift = Math.abs(sampled - table);
+    const line = `[monsters] ${id}: footprint table ${table.toFixed(2)} m, rest-pose sample ${sampled.toFixed(2)} m, drift ${drift.toFixed(2)} m (${pose})`;
+    if (drift > MonsterDirector.FOOTPRINT_DRIFT) {
+      console.warn(`${line} - the two disagree and the table still governs: find out which pose was measured before changing either`);
+    } else {
+      console.info(line);
+    }
+    return true;
   }
 
   /**
