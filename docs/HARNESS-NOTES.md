@@ -56,6 +56,14 @@ Every case in this file would have been caught by that assertion:
   node's world matrix applies the world matrix twice - the companion's box centre came out at z -59.5
   while her root stood at z -30.6, which reads as a 29 m offset and is not one. Frame off the entity
   root, and print the raw box centre beside the transformed one when the question is the box itself.
+- **A gate reported through a pipe.** `npm run -s check:strings 2>&1 | tail -6; echo "exit=$?"`
+  prints `tail`'s exit status, which is always 0. That reported a red gate as green on 31 Dec and
+  the green was believed for an hour. Redirect to a file, read the exit code from npm itself, and
+  keep the raw output: a gate result without its own exit code is a rumour.
+- **`check:strings` cannot see a glyph swap.** Its comparison normalises the harvested strings, and
+  the circuit-order arrow is a non-Arabic glyph, so a register row reading «→» matches an
+  `index.html` reading «←». Measured 31 Dec: both forms give exit 0. The gate covers strings, not
+  the direction they are drawn in.
 - **A harness build in `dist/`.** `verify:content` fails with "The debug harness leaked into the
   production bundle" - correctly. The harness build writes `dist-harness/`.
 

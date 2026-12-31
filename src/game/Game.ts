@@ -952,6 +952,86 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     stalkerAI.disturb(new pc.Vec3(0, 0.95, -30.7));
   };
 
+  /**
+   * Chapter 2's first sighting: something crosses the far end of the service passage, once.
+   *
+   * The passage is 4.2 m wide and 7.9 m long and has no light of its own, which is the only thing
+   * in this level built for a silhouette. The body walks across the far end at 1.6 m/s and does not
+   * stop, turn, or notice the player - it is going somewhere, which is worse than a monster that
+   * comes at you.
+   *
+   * Three rules, all of them from watching how this kind of beat fails:
+   * - THE SOUND LEADS. Footsteps start a second and a half before the body enters, from the dark at
+   *   the far end, which turns the player's head toward the passage at the moment it matters.
+   * - A BEAT THAT CAN BE MISSED IS NOT SPENT. If the player is looking more than 60 degrees away
+   *   when the moment comes, nothing crosses and the sighting stays armed for the next look. The
+   *   footsteps still fire, so what he hears is something passing in the dark, not a retry.
+   * - THE ANTAGONIST IS NEVER LOST. If he walks out of the passage without it playing, the AI
+   *   starts anyway. A sighting that cancels the monster is worse than no sighting.
+   */
+  const CROSSING = { z: -23.0, fromX: -2.1, toX: 2.1, speed: 1.6, lead: 1.5 };
+  let crossingPhase: "off" | "armed" | "lead" | "walk" | "done" = "off";
+  let crossingClock = 0;
+  const passageDirection = new pc.Vec3();
+  const playerForward = new pc.Vec3();
+  const startStalker = (): void => {
+    if (stalkerAI.currentState !== "dormant") return;
+    stalkerAI.start();
+  };
+  const updateFirstSighting = (dt: number, at: pc.Vec3): void => {
+    if (crossingPhase === "off" || crossingPhase === "done") return;
+    const inPassage = at.z <= -15.3 && at.z >= -23.2 && Math.abs(at.x) <= 2.1;
+    if (crossingPhase === "armed") {
+      if (!inPassage) {
+        // He left without looking. The monster still exists.
+        if (at.z > -15.0) {
+          crossingPhase = "done";
+          startStalker();
+        }
+        return;
+      }
+      playerForward.copy(player.forward);
+      playerForward.y = 0;
+      passageDirection.set(0 - at.x, 0, CROSSING.z - at.z).normalize();
+      playerForward.normalize();
+      const facing = playerForward.dot(passageDirection);
+      if (facing < 0.5) {
+        // More than 60 degrees off the passage. He is not looking; do not spend it.
+        return;
+      }
+      crossingPhase = "lead";
+      crossingClock = 0;
+      for (let step = 0; step < 3; step += 1) {
+        window.setTimeout(() => {
+          soundscape.playCueAt("footstep", new pc.Vec3(CROSSING.fromX + step * 1.2, 0.05, CROSSING.z));
+        }, step * 500);
+      }
+      return;
+    }
+    if (crossingPhase === "lead") {
+      crossingClock += dt;
+      if (crossingClock >= CROSSING.lead) {
+        crossingPhase = "walk";
+        crossingClock = 0;
+        level.stalker.setPosition(CROSSING.fromX, 0.95, CROSSING.z);
+        const warning = document.querySelector<HTMLElement>("#threat-warning");
+        if (warning) {
+          warning.hidden = false;
+          warning.textContent = "عدّى قدامي… ومشى في حاله.";
+        }
+      }
+      return;
+    }
+    crossingClock += dt;
+    const x = CROSSING.fromX + CROSSING.speed * crossingClock;
+    level.stalker.setPosition(Math.min(x, CROSSING.toX), 0.95, CROSSING.z);
+    stalkerModel.setMotion(STALKER.id, "move");
+    if (x >= CROSSING.toX) {
+      crossingPhase = "done";
+      startStalker();
+    }
+  };
+
   securityPuzzle = new SecurityPuzzleSystem(
     level.securityDoor,
     level.securityDoorCollider,
@@ -968,7 +1048,13 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       if (stalkerModel.hasFailed(STALKER.id)) {
         console.error("[stalker] model failed to parse; the first sighting is skipped rather than hunting invisibly");
       } else {
-        stalkerAI.start();
+        // THE GATE ARMS THE SIGHTING; IT DOES NOT START THE HUNT.
+        //
+        // Chapter 2's own card says what is behind this gate, and until now what was behind it was
+        // a creature that happened to be standing in the passage - which is not a reveal. The AI
+        // starts when the crossing below has finished, or when the player has left the passage
+        // without it, so a player who never looks down the corridor still gets his antagonist.
+        crossingPhase = "armed";
       }
       dhikr.notify("first-sighting");
     },
@@ -1755,6 +1841,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     chapters.update(dt, playerPosition.x, playerPosition.z);
     updateIsolationBeat(dt, playerPosition);
     updateLaundryBeat(dt, playerPosition);
+    updateFirstSighting(dt, playerPosition);
     soundscape.update(dt, stalkerState, playerHidden, controller.isRunning, dhikr.fearLevel, breath);
     // The garage wind masks him, and masking works both ways: while it is blowing he hears less
     // of what is coming. The zone and the shutter state both come from `inWind` above, which the
@@ -2111,6 +2198,12 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
           set: (down: boolean) => { holdingBreath = down; },
           /** Harness only: put the meter where a probe needs it, so the empty branch is reachable. */
           setLeft: (value: number) => { breathLeft = Math.max(0, Math.min(1, value)); }
+        },
+        /** The chapter 2 sighting, for the capture harness: the phase, the arm, and the body. */
+        sighting: {
+          phase: () => crossingPhase,
+          arm: () => { crossingPhase = "armed"; crossingClock = 0; },
+          at: () => level.stalker.getPosition().toArray().map((v) => +v.toFixed(2))
         },
         yassin: {
           lift: liftYassin,
