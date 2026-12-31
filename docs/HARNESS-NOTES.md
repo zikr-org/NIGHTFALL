@@ -67,6 +67,12 @@ Every case in this file would have been caught by that assertion:
 - **`rg` over the working tree here times out.** It walks `public/models/*.glb` and the binary
   assets; a whole-tree search killed a 90 s call on 31 Dec. Use `git grep` on the tracked tree
   instead - it skips binaries and answers in a second.
+- **The third screenshot in one session kills the page.** Three `TargetCloseError`s on 31 Dec, every
+  one of them on the third capture of a multi-shot run, while single-shot runs completed every time.
+  One screenshot per browser session, and boot a new one for the next frame.
+- **A frame that is a uniform field is a result, not a render.** Measure the lit-pixel count and
+  refuse to hand the frame over below a threshold. The title card, two flat brown walls and a pale
+  dot were all low-information frames that looked like output.
 - **A harness build in `dist/`.** `verify:content` fails with "The debug harness leaked into the
   production bundle" - correctly. The harness build writes `dist-harness/`.
 
