@@ -1078,6 +1078,37 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     }
   };
 
+  /**
+   * C-12: the empty ward, and the one thing the room has to say.
+   *
+   * The room has been built since the beginning and deliberately empty - the kit draws the worn
+   * rectangle where the beds stood - and nothing in it carried the number or marked the moment.
+   * The line says only what he can see and what the transfer manifest already told him: the bed
+   * that went down to the laundry stood here. Who moved it, why the call came back, and who
+   * answered it from an empty room stay unexplained, which is what the ending is built on.
+   */
+  const C12_WARD = { minX: 2.4, maxX: 8.7, minZ: -14.6, maxZ: -5.4 };
+  let c12RoomLineFired = false;
+  let c12RoomLineText = "";
+  let c12RoomLineTimer = 0;
+  const updateC12Room = (dt: number, at: pc.Vec3): void => {
+    if (c12RoomLineTimer > 0) {
+      c12RoomLineTimer -= dt;
+      const line = document.querySelector<HTMLElement>("#threat-warning");
+      if (c12RoomLineTimer <= 0 && line && line.textContent === c12RoomLineText) line.hidden = true;
+    }
+    if (c12RoomLineFired) return;
+    if (at.x < C12_WARD.minX || at.x > C12_WARD.maxX || at.z < C12_WARD.minZ || at.z > C12_WARD.maxZ) return;
+    c12RoomLineFired = true;
+    c12RoomLineText = "مكان السرير لسه باين في الأرض. C-12 نزل الغسيل.";
+    c12RoomLineTimer = 4.5;
+    const line = document.querySelector<HTMLElement>("#threat-warning");
+    if (line) {
+      line.hidden = false;
+      line.textContent = c12RoomLineText;
+    }
+  };
+
   securityPuzzle = new SecurityPuzzleSystem(
     level.securityDoor,
     level.securityDoorCollider,
@@ -1911,6 +1942,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     chapters.update(dt, playerPosition.x, playerPosition.z);
     updateIsolationBeat(dt, playerPosition);
     updateLaundryBeat(dt, playerPosition);
+    updateC12Room(dt, playerPosition);
     updateFirstSighting(dt, playerPosition);
     updateYassinLines(playerPosition);
     soundscape.update(dt, stalkerState, playerHidden, controller.isRunning, dhikr.fearLevel, breath);
@@ -2317,6 +2349,11 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
             const tag = document.querySelector<HTMLElement>("#companion-line-tag");
             return { shown: box ? !box.hidden : null, text: text ? text.textContent : null, tag: tag ? tag.textContent : null };
           }
+        },
+        c12RoomLine: {
+          fired: () => c12RoomLineFired,
+          text: () => c12RoomLineText,
+          line: () => { const w = document.querySelector<HTMLElement>("#threat-warning"); return w && !w.hidden ? w.textContent : ""; }
         },
         yassin: {
           lift: liftYassin,
