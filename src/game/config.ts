@@ -8,7 +8,7 @@ export const GAME_CONFIG = {
   playerRadius: 0.4,
   playerHeight: 1.8,
   cameraDistance: 3.6,
-  cameraHeight: 1.9,
+  cameraHeight: 2.2,
   /**
    * Clearance the camera itself keeps from a collider, in metres. The boom shortens until its
    * endpoint is this far clear of every wall instead of stopping at a fixed minimum distance,
@@ -39,12 +39,8 @@ export const GAME_CONFIG = {
    * (1.4 m) + sin(pitch) * cameraDistance (4.4 m), so at the old -0.55 the camera was at -0.09 m -
    * under the floor - and looking up put it below the level. -0.42 keeps it at 0.41 m, which is
    * still a look-up at the ceiling and still above the ground he is standing on.
-   *
-   * -0.42 IS GONE. The owner's own screenshots on 1 Jan were two frames of ceiling: twenty-four
-   * degrees of looking up over a third-person character is more than this game needs and it put the
-   * whole frame on the ceiling grid. -0.16 is nine degrees, which is the most a corridor shot wants.
    */
-  cameraPitchMin: -0.16,
+  cameraPitchMin: -0.42,
   cameraPitchMax: 0.35,
   /** The pitch the camera rests at, and the point above which looking up starts to lift the aim. */
   cameraPitchRest: -0.12,
@@ -57,18 +53,7 @@ export const GAME_CONFIG = {
    * buys the angle back without moving the camera or changing the framing at rest, where the lift
    * is zero.
    */
-  cameraLookUpAim: 0.9,
-  /**
-   * Seconds without look input before the pitch eases back to rest, and how fast it goes.
-   *
-   * There was no recentre at all: a drag up stayed up for the rest of the run, so a player could
-   * trap the camera on the ceiling with no way back but an equal drag down. The idle delay is long
-   * enough that a player holding an angle on purpose keeps it, and short enough that a thumb that
-   * slipped on the stick does not leave the view on the ceiling for the rest of the level.
-   */
-  cameraRecentreIdle: 2.5,
-  cameraRecentreRate: 2.5,
-  cameraRecentreRateMoving: 6,
+  cameraLookUpAim: 2.2,
   cameraSensitivity: 0.0022,
   /** Orbit angles follow input at this rate; high enough to feel direct, low enough to de-jitter touch drag. */
   cameraLookRate: 30,

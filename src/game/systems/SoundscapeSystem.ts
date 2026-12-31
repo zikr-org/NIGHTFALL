@@ -31,7 +31,24 @@ export class SoundscapeSystem {
   private readonly placed = new Set<AudioNode>();
   private unsubscribe: (() => void) | null = null;
 
-  private readonly unlockOnGesture = (): void => { void this.unlock(); };
+  /**
+   * Unlock on a gesture, and KEEP TRYING until it works.
+   *
+   * This listener used to be registered with `{ once: true }`, which meant one attempt and no
+   * retry: if that first pointerdown arrived before the context could resume - a WebView that
+   * refuses the first resume, a gesture that lands while the graph is still being built, a resume
+   * that rejects once - the listener was gone and every later tap was ignored. The player then had
+   * a silent game and one HUD button that might bring it back, with nothing anywhere saying why.
+   * A tap that fails to start the audio now costs nothing: the next one tries again, and the
+   * listener takes itself off only when the engine reports it is running.
+   */
+  private readonly unlockOnGesture = (): void => {
+    void this.unlock().then((ok) => {
+      if (!ok) return;
+      window.removeEventListener("pointerdown", this.unlockOnGesture);
+      window.removeEventListener("keydown", this.unlockOnGesture);
+    });
+  };
   private readonly handleButtonPointerDown = (): void => {
     if (!this.engine.isReady) void this.unlock();
   };
@@ -52,8 +69,8 @@ export class SoundscapeSystem {
   };
 
   constructor(private readonly engine: AudioEngine) {
-    window.addEventListener("pointerdown", this.unlockOnGesture, { once: true });
-    window.addEventListener("keydown", this.unlockOnGesture, { once: true });
+    window.addEventListener("pointerdown", this.unlockOnGesture);
+    window.addEventListener("keydown", this.unlockOnGesture);
     window.addEventListener("keydown", this.handleMuteKey);
     this.button?.addEventListener("pointerdown", this.handleButtonPointerDown);
     this.button?.addEventListener("click", this.handleToggle);
