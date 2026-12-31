@@ -39,8 +39,8 @@ export interface RecitationClip {
 /**
  * The three recordings, in the order they are used: the two short protective surahs first,
  * because a frightened man reaches for the short ones, and Al-Ikhlas last as the one that
- * always finishes. Al-Baqarah 285-286 is the long one for the last room and is chosen by the
- * caller, not by this rotation.
+ * always finishes. There is no long clip: see the note under this table for why there is no
+ * Al-Baqarah passage and what it would take to add one.
  */
 export const RECITATION_CLIPS: RecitationClip[] = [
   { id: "dhikr-falaq", reference: "الفلق ١١٣: ١-٥", text: "قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ", gain: 0.42 },
@@ -48,13 +48,21 @@ export const RECITATION_CLIPS: RecitationClip[] = [
   { id: "dhikr-ikhlas", reference: "الإخلاص ١١٢: ١-٤", text: "قُلْ هُوَ اللَّهُ أَحَدٌ", gain: 0.3 }
 ];
 
-export const LONG_RECITATION: RecitationClip = {
-  id: "dhikr-baqarah",
-  reference: "البقرة ٢: ٢٨٥-٢٨٦",
-  text: "آمَنَ الرَّسُولُ بِمَا أُنزِلَ إِلَيْهِ مِن رَّبِّهِ",
-  // No recording in the tree yet, so this gain is the same ceiling, unmeasured.
-  gain: 0.42
-};
+/**
+ * There is no long recitation in the tree, and this note is where that decision lives so nobody
+ * invents one.
+ *
+ * A LONG_RECITATION was declared here for Al-Baqarah 2: 285-286, the passage for the last room,
+ * with no recording behind it. Nothing ever selected it: the only selection site is the
+ * RECITATION_CLIPS rotation above, so its text could not reach the screen and its id could not
+ * reach the speakers. What sat in the tree was a seven-word fragment of scripture displayed
+ * nowhere, and a declaration that reads like a feature. Removed on 2026-12-31.
+ *
+ * If the last room gets it, it arrives the way the other three did: a real CC0 recording (the
+ * same Aaqib Azeez set on Wikimedia Commons carries 2: 285-286 at 1 min 41 s), a row in
+ * public/audio/dhikr/LICENSES.json with its sha256 and its source page, its own measured gain,
+ * and the passage whole. Never trimmed to fit the room, never a synthesised voice.
+ */
 
 /**
  * The recitation's mix: one gain per clip, and the room ducked under it. Both are gains on the

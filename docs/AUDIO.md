@@ -152,8 +152,10 @@ should sound like, and it gives the fear drop the mechanic already applies a sou
 
 **The silent fallback is the default.** If a recording is missing, fails to fetch or fails to
 decode, `playRecitation` returns 0 and he recites silently: the line on screen and the
-breathing, with the same three effects. `dhikr-baqarah` (Al-Baqarah 2: 285-286) has no file in
-the tree, so the long one is the fallback in use today.
+breathing, with the same three effects. There is no Al-Baqarah passage in the tree: a
+`LONG_RECITATION` was declared for 2: 285-286, no recording existed, nothing ever selected it,
+and it was removed on 2026-12-31 rather than left as a fragment of scripture that could only
+ever be text. If the last room gets it, it arrives as a recording added like the other three.
 
 **The line that is not a mixing decision.** No monster quotes or mocks a verse, and no creature
 sound may be derived from these recordings. `verify:content` requires each file to be present,

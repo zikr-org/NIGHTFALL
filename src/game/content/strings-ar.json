@@ -2659,18 +2659,6 @@
       ]
     },
     {
-      "text": "البقرة ٢: ٢٨٥-٢٨٦",
-      "where": [
-        "src/game/systems/DhikrController.ts"
-      ]
-    },
-    {
-      "text": "آمَنَ الرَّسُولُ بِمَا أُنزِلَ إِلَيْهِ مِن رَّبِّهِ",
-      "where": [
-        "src/game/systems/DhikrController.ts"
-      ]
-    },
-    {
       "text": "الخضرا",
       "where": [
         "src/game/architecture/HospitalProps.ts"

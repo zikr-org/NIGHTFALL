@@ -18,9 +18,11 @@ CC0 requires no attribution. It is written here, in `docs/AUDIO.md` and in
 The ids are the ones `RECITATION_CLIPS` in `src/game/systems/DhikrController.ts` plays; the
 file name is the id plus `.ogg`. All three are Ogg Vorbis, 44.1 kHz stereo, 112 kbps.
 
-`dhikr-baqarah` (Al-Baqarah 2: 285-286, the long one for the last room) is declared in
-`LONG_RECITATION` and has no file here. That is deliberate: it falls back to text and
-breathing like any missing recording, and the CC0 recording exists upstream if it is wanted.
+There is no Al-Baqarah passage here. A `LONG_RECITATION` for 2: 285-286 was once declared with
+no recording behind it and no caller that could ever select it; it was removed on 2026-12-31,
+because a fragment of scripture that can only ever be text is not a feature. The same CC0 set
+on Wikimedia Commons carries 2: 285-286 at 1 min 41 s if the last room is ever given one, and it
+would be added here the same way: whole, hash-pinned, and with its own measured gain.
 
 ## The licence
 
