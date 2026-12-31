@@ -54,6 +54,35 @@ interface VoiceChannel {
  * crest factors; equalising on loudness would leave a different spread and would let the
  * warden's sub back over the limiter. Peak is the number the fairness rule is written in.
  */
+/**
+ * Per-creature trim in the band a handset reproduces, 900-2000 Hz, in decibels, applied as a peaking
+ * filter in the channel rather than by moving AMP.
+ *
+ * Measured at each creature's own sight radius in that band at the master, with the room silent and
+ * the player's own boots in the same run (-58.3 dBFS walking, -50.1 running): the six non-seventh
+ * creatures spanned 13.5 dB, patient -34.1 down to zombie -47.6, which is not a roster that can be
+ * equally fair. These four numbers close that spread to about 7 dB. AMP is untouched because AMP is
+ * the peak equalisation the fairness rule is written in; this is a band, not a level.
+ *
+ * The constraint each number had to keep: nobody drops under his own boots at a run.
+ */
+const MID_TRIM: Record<string, number> = {
+  patient: -1.5,
+  crawler: -1.6,
+  nurse: 1.5,
+  zombie: 2
+};
+
+/**
+ * The three bands the trim is applied in. One peaking filter at 1400 Hz moved the band by a quarter
+ * of its nominal decibels - the darkness layer's lesson, that a peak's number is not the band's
+ * number - so it became three overlapping peaks at Q 0.7, which cover 900-2000 as a plateau. Three
+ * stacked peaks overshoot the other way: measured, the band moves by about twice the nominal value
+ * (patient -4 gave -8.2 dB, zombie +6 gave +12.2). The numbers above are the nominal values that
+ * land on the intended deltas - patient -3, crawler -2, nurse +2, zombie +4 - not the deltas.
+ */
+const MID_TRIM_BANDS = [1000, 1400, 2000];
+
 const AMP: Record<string, number> = {
   stalker: 2.6,
   crawler: 7.8,
@@ -146,7 +175,19 @@ export class MonsterVoices {
     panner.rolloffFactor = CARRY[id] ?? 0.5;
     const gain = context.createGain();
     gain.gain.value = 1;
-    gain.connect(panner);
+    // The band trim sits between the channel and the panner, so it moves the creature in the phone's
+    // band without touching its peak or its distance law.
+    let last: AudioNode = gain;
+    for (const hz of MID_TRIM_BANDS) {
+      const mid = context.createBiquadFilter();
+      mid.type = "peaking";
+      mid.frequency.value = hz;
+      mid.Q.value = 0.7;
+      mid.gain.value = MID_TRIM[id] ?? 0;
+      last.connect(mid);
+      last = mid;
+    }
+    last.connect(panner);
     panner.connect(master);
     const channel: VoiceChannel = { panner, gain, nextStep: 0, nextBreath: 3, steps: 0, drone: null };
     this.channels.set(id, channel);
@@ -346,6 +387,15 @@ export class MonsterVoices {
         // reads as something passing rather than something walking.
         this.noise(out, 0.05, "bandpass", 1100, 1.5, 0.42, 0.02);
         this.noise(out, 0.035, "bandpass", 620, 1.1, 0.5, 0.14);
+        // Measured, everything above gave her -51.3 dBFS in 900-2000 Hz at eleven metres, which is
+        // 1.2 dB UNDER the player's own boots while he runs: on a handset she was silent, and a
+        // creature that cannot be heard coming is the defect the fairness rule exists to prevent.
+        // No gain fixes that - her sound was cloth at 1.1 kHz and a sub thump, with nothing the
+        // speaker can play - so this is content: a wet drag, longer and brighter than the cloth,
+        // that only exists while she is moving. Nothing of the recitation is in it; it is noise
+        // through two band-passes and it is generated here, not sampled.
+        this.noise(out, 0.16, "bandpass", 1400, 1.2, 1.95, 0.03);
+        this.noise(out, 0.09, "bandpass", 1900, 2, 1.3, 0.09);
         this.tone(out, 44, 0.6, "sine", 0.05, 34, 0.05);
         break;
       case "nurse":
