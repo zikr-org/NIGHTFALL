@@ -126,7 +126,7 @@ export const MONSTER_VOICES: Record<string, { name: string; language: string; li
     name: "الوحش",
     language: "اللسان المكسور + عربي مكسور",
     lines: [
-      { id: "stalker-1", arabic: "سَكِين… سَكِين…", latin: "sakeen… sakeen…", translation: "الفريسة الهادية", delivery: "همس بطيء، حنجرة مبلولة، بلا أي انفعال" },
+      { id: "stalker-1", arabic: "كَشْرُوم… كَشْرُوم…", latin: "kashruum… kashruum…", translation: "الجسد", delivery: "همس بطيء، حنجرة مبلولة، بلا أي انفعال" },
       { id: "stalker-2", arabic: "خَزْوَلَك…", latin: "khazwal-ak…", translation: "جوعك", delivery: "زفير طويل قبل الكلمة، ثم سحبها" },
       { id: "stalker-3", arabic: "أنت… أنت اللي… فاضل.", latin: "", translation: "عربي مكسور", delivery: "كلمات متقطعة، كل كلمة على نَفَس" }
     ]

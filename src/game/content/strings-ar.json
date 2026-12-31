@@ -868,7 +868,7 @@
       ]
     },
     {
-      "text": "الفريسة الهادية",
+      "text": "الجسد",
       "where": [
         "src/game/content/dhikrLines.ts"
       ]
@@ -1784,7 +1784,7 @@
       ]
     },
     {
-      "text": "سَكِين… سَكِين…",
+      "text": "كَشْرُوم… كَشْرُوم…",
       "where": [
         "src/game/content/dhikrLines.ts"
       ]
