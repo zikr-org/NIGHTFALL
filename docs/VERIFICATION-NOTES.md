@@ -1399,3 +1399,29 @@ them. No recording ever landed: the directory it loads from does not exist and t
 the silent recitation all along. The message was believed for a day, by people who had no reason to
 re-check a sentence that sounded like a settled fact. Describe what the tree does, not what the plan
 is, and leave the plan out of the commit.
+
+**The room is nearly empty in the phone band, and that is a property of the room, not a measurement.**
+
+Measured at the ambience bus and put on the master's scale through the two gain stages between them:
+the room's steady bed reads -35.8 dBFS broadband and -66.6 dBFS in 900-2000 Hz. Thirty-one decibels
+less in the band a handset reproduces than it has overall, because the beds are rumble with almost no
+mid in them. Two consequences worth carrying into any later tuning:
+
+- A creature is not masked by the room in the phone band. Its masker there is the player's own boots
+  (-58.3 walking, -50.1 running, same band, same scale), the cues, and the recitation while it plays.
+  Measure against those, not against the bed.
+- This is why the darkness layer's in-band peaking cut was the fix and the shelf alone was not: the
+  shelf lives under 420 Hz, where the room already has all of its energy and the handset has none.
+
+The bed wanders with the zone he is standing in - -28.6 in one run and -35.8 in another, same code -
+so audibility is zone-dependent by about seven decibels, and the quietest zone is where a creature
+needs the most margin. That is a design fact about the building, not noise in the instrument.
+
+**Reading a creature at the master measures the player's breathing.**
+
+An audibility sweep that taps the master for both the room and the creature reads the player's own
+breath and the room's random events as if they were the creature: levels come back non-monotonic with
+distance, and the loudest frame is often not the thing under test. Tap the creature at its own bus,
+tap the room at the master, and reconcile through the bus gains that sit between them (monsters 0.8
+and master 0.85, -3.35 dB; footsteps 0.6 and master 0.85, -5.8 dB). One scale, two uncontaminated
+sources.
