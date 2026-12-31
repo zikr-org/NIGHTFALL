@@ -309,24 +309,6 @@ function attachModel(root: pc.Entity, primitives: pc.Entity[]): void {
         };
         app.on("update", tick);
       };
-      // The check samples a window and takes its lowest point, because a single frame of a walk
-      // is a pose whose lowest vertex is usually well above the floor - only the instant both
-      // feet are down touches it. A one-frame check fails a body that is standing correctly.
-      const lowestOver = (ms: number, onDone: (low: number) => void): void => {
-        const until = performance.now() + ms;
-        let low = Infinity;
-        const tick = (): void => {
-          const minY = measureMinWorldY(model);
-          if (Number.isFinite(minY) && minY < low) low = minY;
-          if (performance.now() < until) {
-            app.on("update", tick);
-            return;
-          }
-          app.off("update", tick);
-          onDone(low);
-        };
-        app.on("update", tick);
-      };
       const settle = (): void => {
         // Hold the walk clip for the whole measurement: she walks up to the player during it and
         // would otherwise settle into idle, and the floor was then measured on a pose she is not
@@ -338,16 +320,57 @@ function attachModel(root: pc.Entity, primitives: pc.Entity[]): void {
             return;
           }
           console.info(`[companion] grounded by ${(-applied).toFixed(3)} m from the driven pose over a walk cycle (rest min y ${Number.isFinite(restMinY) ? restMinY.toFixed(3) : "n/a"}, cycle low ${cycleLow.toFixed(3)}, floor ${floorWorldY().toFixed(3)})`);
-          lowestOver(2000, (low) => {
-            const delta = low - floorWorldY();
-            if (!Number.isFinite(delta) || Math.abs(delta) > 0.005) {
-              console.warn(`[companion] floor check FAILED: lowest skinned vertex over a cycle is ${(delta * 1000).toFixed(0)} mm off the floor (floor ${floorWorldY().toFixed(3)})`);
-            } else {
-              console.info(`[companion] floor check: lowest skinned vertex over a cycle is ${(delta * 1000).toFixed(1)} mm off the floor`);
+          // MEASURE THE CYCLE BY PHASE, NOT BY WALL CLOCK. A window in milliseconds holds however
+          // many frames the box manages - one or two under software rendering - and the minimum
+          // over two samples is not the minimum over a cycle. That is how a correction measured
+          // 5.5 mm one way and the next window found the low 4.8 mm on the other side: the first
+          // window never saw the true low, and the body was moved by a number that was not one.
+          // Thirty-two phases of the clip's own duration is deterministic at any frame rate, costs
+          // nothing, and gives the same answer here as on the phone.
+          const sweep = (clip: string | null, phases: number): { low: number; phase: number } => {
+            const track = container.animations.find((a) => a.resource?.name === clip)
+              ?? container.animations.find((a) => String(a.resource?.name ?? "").toLowerCase().includes(String(clip ?? "").toLowerCase()));
+            const duration = track?.resource?.duration ?? 0;
+            if (!track || !duration || !clip || !modelAnim?.baseLayer) return { low: NaN, phase: -1 };
+            modelAnim.baseLayer.play(clip);
+            let low = Infinity;
+            let at = -1;
+            for (let i = 0; i < phases; i += 1) {
+              modelAnim.baseLayer.activeStateCurrentTime = (i / phases) * duration;
+              modelAnim.update(0);
+              const minY = measureMinWorldY(model);
+              if (Number.isFinite(minY) && minY < low) { low = minY; at = i; }
             }
+            return { low, phase: at };
+          };
+          // A millimetre above the floor, not on it: rounding and the next phase should never leave
+          // her a fraction under. Floating a millimetre is invisible; sinking is not.
+          const TARGET_ABOVE = 0.001;
+          const PHASES = 32;
+          const first = sweep(pinnedClip, PHASES);
+          if (!Number.isFinite(first.low)) {
+            console.warn(`[companion] no skinned bounds to check over ${PHASES} phases of ${String(pinnedClip)}; feet may float`);
             pinnedClip = null;
-            if (idle && currentClip !== idle) { currentClip = idle; modelAnim?.baseLayer?.play(idle); }
-          });
+            return;
+          }
+          const before = first.low - floorWorldY();
+          const correction = floorWorldY() + TARGET_ABOVE - first.low;
+          if (Math.abs(correction) > 0.0005) {
+            const position = model.getLocalPosition();
+            model.setLocalPosition(position.x, position.y + correction, position.z);
+            applied += correction;
+          }
+          const second = sweep(pinnedClip, PHASES);
+          const delta = second.low - floorWorldY();
+          const deltaMm = (delta * 1000).toFixed(1);
+          console.info(`[companion] floor check window ${PHASES} phases of ${(container.animations.find((a) => a.resource?.name === pinnedClip)?.resource?.duration ?? 0).toFixed(3)} s ${String(pinnedClip)} (was ${(before * 1000).toFixed(1)} mm off at phase ${first.phase}, corrected ${(correction * 1000).toFixed(1)} mm to +${(TARGET_ABOVE * 1000).toFixed(0)} mm)`);
+          if (!Number.isFinite(delta) || Math.abs(delta) > 0.005) {
+            console.warn(`[companion] floor check FAILED: lowest skinned vertex over ${PHASES} phases is ${deltaMm} mm off the floor (phase ${second.phase}, floor ${floorWorldY().toFixed(3)})`);
+          } else {
+            console.info(`[companion] floor check: lowest skinned vertex over ${PHASES} phases is ${deltaMm} mm off the floor (phase ${second.phase})`);
+          }
+          pinnedClip = null;
+          if (idle && currentClip !== idle) { currentClip = idle; modelAnim?.baseLayer?.play(idle); }
         });
       };
       app.once("update", settle);
