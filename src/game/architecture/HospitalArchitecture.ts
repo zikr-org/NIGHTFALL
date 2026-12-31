@@ -1486,8 +1486,11 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
         // 0.26, from 0.35, with the level's own CeilingLight_* taken to 0.45 in HospitalLighting:
         // together that is the 0.75 scale in the measurement there, where the torch stops being a
         // detail on an already-lit corridor and starts being the thing that shows you what is ahead.
-        intensity: 0.43,
-        range: Math.max(9, fittingRangeFor(lamp.name)),
+        // 0.43 -> 1.15 and 9 m -> 11 m on 1 Jan: the owner's opening frames were a dark ceiling
+        // grid, because the first corridor was one 0.43 point light and a 0.15 ambient. The fix is
+        // the practicals carrying the room, not more ambient - he called the old look flat grey.
+        intensity: 1.15,
+        range: Math.max(11, fittingRangeFor(lamp.name)),
         castShadows: false
       });
       lamp.setLocalPosition(0, ceilingY - 0.45, z);

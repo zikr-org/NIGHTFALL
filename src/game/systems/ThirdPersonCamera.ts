@@ -18,6 +18,8 @@ export class ThirdPersonCamera {
   private pitch: number = GAME_CONFIG.cameraPitchRest;
   private yawTarget = 0;
   private pitchTarget: number = GAME_CONFIG.cameraPitchRest;
+  /** Seconds since the last look input, for the recentre. */
+  private lookIdle = 0;
   /** Smoothed point the camera orbits and looks at. */
   private readonly lookAt = new pc.Vec3();
   private readonly playerPoint = new pc.Vec3();
@@ -136,6 +138,7 @@ export class ThirdPersonCamera {
    * up. That is the inversion the player reported.
    */
   addLook(yawDelta: number, pitchDelta: number): void {
+    this.lookIdle = 0;
     this.yawTarget -= yawDelta;
     this.pitchTarget = pc.math.clamp(
       this.pitchTarget + pitchDelta,
@@ -145,6 +148,15 @@ export class ThirdPersonCamera {
   }
 
   update(dt: number, sprintAmount = 0): void {
+    // Recentre: after a couple of seconds with no look input the pitch eases back to rest, faster
+    // while the player is moving. Yaw is left alone - a player who turned to face a door keeps
+    // facing it; it is the vertical angle that trapped the view on the ceiling.
+    this.lookIdle += dt;
+    if (this.lookIdle >= GAME_CONFIG.cameraRecentreIdle && this.pitchTarget !== GAME_CONFIG.cameraPitchRest) {
+      const rate = sprintAmount > 0.01 ? GAME_CONFIG.cameraRecentreRateMoving : GAME_CONFIG.cameraRecentreRate;
+      this.pitchTarget += (GAME_CONFIG.cameraPitchRest - this.pitchTarget) * (1 - Math.exp(-rate * dt));
+      if (Math.abs(this.pitchTarget - GAME_CONFIG.cameraPitchRest) < 0.001) this.pitchTarget = GAME_CONFIG.cameraPitchRest;
+    }
     const lookBlend = 1 - Math.exp(-GAME_CONFIG.cameraLookRate * dt);
     this.yaw += (this.yawTarget - this.yaw) * lookBlend;
     this.pitch += (this.pitchTarget - this.pitch) * lookBlend;

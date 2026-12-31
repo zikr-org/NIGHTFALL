@@ -1485,7 +1485,16 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   // walked him into the corner and stopped him dead - 36 s of holding forward, no movement, in the
   // dark, with the flashlight already behind him. A gurney to walk round is dressing; a gurney that
   // is 2 cm too close to the walking line is a wall nobody can see.
-  addBox(app, "Gurney", new pc.Vec3(-1.05, 0.4, 6.5), new pc.Vec3(0.95, 0.8, 1.9), frame, colliders);
+  // AND PARKED AGAINST THE WALL, not in the middle of the run. At -1.05 its west face stood 0.85 m
+  // off the wall and its east face 0.58 m off the centre line, so it was a slab standing in the
+  // walking line with a hose-reel cabinet hanging over the end of it, and the two read as one dark
+  // mass half inside itself. A gurney in a corridor is parked: against the wall, out of the way,
+  // parallel to the run. -1.38 puts its west face at -1.855, 2 cm clear of the skirting's face at
+  // -1.875, and its east face 0.9 m off the centre line - further from the walking line than the
+  // 0.58 m that was already enough to stop the player, so the fix cannot re-create the corner.
+  // Its 1.9 m length spans z 5.55 to 7.45, clear of the ward opening at z 9.1 and of the one at 0.9,
+  // and it stands under the hose reel (cabinet bottom 1.05, gurney top 0.91 at the headboard).
+  addBox(app, "Gurney", new pc.Vec3(-1.38, 0.4, 6.5), new pc.Vec3(0.95, 0.8, 1.9), frame, colliders);
   addBox(app, "Trolley", new pc.Vec3(0.9, 0.45, -6.2), new pc.Vec3(0.7, 0.9, 0.7), trim, colliders);
 
   // Sprint 08: hospital visual pass — wall rails, conduits, bed details and workstation clutter.
@@ -2324,7 +2333,7 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   ambient.addComponent("light", {
     type: "directional",
     color: new pc.Color(0.4, 0.46, 0.56),
-    intensity: 0.07,
+    intensity: 0.1,
     castShadows: false
   });
   ambient.setEulerAngles(42, 25, 0);

@@ -131,7 +131,7 @@ const WARM_LIGHTS = ["Undercroft_Light_One", "Undercroft_Light_Two", "Generator_
 // warden's suit all slightly blue. The cold belongs in the lamps. It also matters for fairness - a
 // cool band of ceiling between two joists reads as daylight coming in, and it competes with the
 // garage's real opening, which is the dark rectangle the room's fairness depends on.
-const AMBIENT = new pc.Color(0.15, 0.15, 0.155);
+const AMBIENT = new pc.Color(0.2, 0.2, 0.205);
 const FOG = new pc.Color(0.016, 0.022, 0.03);
 
 /**

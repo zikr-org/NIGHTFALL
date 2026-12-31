@@ -243,6 +243,22 @@ export function dressFurniture(app: pc.Application, mats: ArchitectureMaterials)
     entity.setLocalScale(1, 1, 1);
     const group = new pc.Entity(`Prop_${name}`);
     entity.addChild(group);
+    // SEAT THE PROP ON THE FLOOR, not at the placeholder's centre.
+    //
+    // The placeholder is a box whose ORIGIN IS ITS CENTRE: the gurney's is at y 0.4 with a 0.8 m
+    // height, the trolley's at 0.45 with 0.9. The prop is modelled from y 0 upward - castors at
+    // 0.05, mattress at 0.65 - and it is parented at the entity's origin, so every dressed piece
+    // has been floating by half the height of the box it replaced. Measured on the corridor gurney
+    // on 1 Jan: castors at 0.425 instead of 0.025, mattress top at 1.09 instead of 0.69, and the
+    // hose reel cabinet on that wall starts at 1.05 - so the mattress met the cabinet and the two
+    // read as one dark mass with the red drum face in it, half inside each other, which is exactly
+    // what he described as «الطرابزين مش في مكانه».
+    //
+    // The offset is the placeholder's own local bottom, read from its mesh rather than assumed, so a
+    // prop added later seats itself without anyone remembering this rule.
+    const mi = entity.render.meshInstances[0];
+    const bottom = mi?.aabb ? mi.aabb.center.y - mi.aabb.halfExtents.y : 0;
+    group.setLocalPosition(0, bottom, 0);
     build(group, props);
     dressed += 1;
   }
