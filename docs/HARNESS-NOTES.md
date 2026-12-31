@@ -47,6 +47,15 @@ Every case in this file would have been caught by that assertion:
   that contains that string. Use `[h]ttp.server` and check the pattern against the whole script.
 - **Wall clock is not game time.** Use `nf.step(1/60, n)` for fixed-dt simulation; `nf.step` does not
   advance `app.time`, so durations cannot be read from it.
+- **`page.screenshot` at the phone size under SwiftShader.** At 873x393 the capture waits on a
+  surface frame that never arrives: the probe frames the pose, then sits in the capture until it is
+  killed. Boot at 480x270, `graphicsDevice.resizeCanvas` to the capture size, and shoot with
+  `optimizeForSpeed` the way `scripts/_seven-faces.mjs` does; a CDP `Page.captureScreenshot` has the
+  same wait.
+- **A skinned mesh's `aabb` is already in world space.** Reading `meshInstance.aabb` through the
+  node's world matrix applies the world matrix twice - the companion's box centre came out at z -59.5
+  while her root stood at z -30.6, which reads as a 29 m offset and is not one. Frame off the entity
+  root, and print the raw box centre beside the transformed one when the question is the box itself.
 - **A harness build in `dist/`.** `verify:content` fails with "The debug harness leaked into the
   production bundle" - correctly. The harness build writes `dist-harness/`.
 
@@ -64,3 +73,20 @@ A guard is proved by making it fail, not by reading it.
 - The room background gate (`npm run build:harness`) measures one pose per build, chosen by hashing
   HEAD, and exits non-zero over 2% magenta. `ROOM_BG_ALL=1` runs all six where the runner has the
   headroom for six Chrome boots; this sandbox (1992 MB) does not.
+
+## The shared `dist-harness`, and what it was built from
+
+`dist-harness/` is one directory every lane shoots from, so a lane that inherits it inherits an
+assumption unless the build says what it was. Two rules, both cheap:
+
+- **Build it with `npm run build:harness`, never with `vite build --mode harness` alone.** The script
+  is the room background gate as well as the bundle. The bare vite command skips the gate and leaves a
+  directory that looks exactly like a checked one, so the next lane has no way to know. A lane short
+  of time can still shoot a model frame from a bare build, but it has to say so, and the shared copy
+  is rebuilt the honest way afterwards.
+- **Read `dist-harness/HEAD.txt` before quoting a frame.** `build-harness.mjs` stamps the head it was
+  built from, and appends `-dirty` when the tracked tree had uncommitted changes. A frame of a dirty
+  tree is a frame of a tree that exists nowhere else, and the stamp is the only thing that says so.
+
+Built 2026-12-31 by integration from `bafd71f`, with `npm run build:harness`; the room background gate
+ran on the "control" pose and passed at 0.0% against its 2% limit.
