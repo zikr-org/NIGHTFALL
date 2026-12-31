@@ -1,6 +1,6 @@
 import * as pc from "playcanvas";
 import { resolveMovement, raycastBoxes, type BoxCollider } from "./Collision";
-import { MONSTERS, type MonsterDefinition, type MonsterId } from "./MonsterRoster";
+import { MONSTERS, clipReferenceFor, type MonsterDefinition, type MonsterId } from "./MonsterRoster";
 import { MonsterModelSystem, type MonsterMotion } from "./MonsterModelSystem";
 import { MonsterVoices, type VoiceState } from "./MonsterVoices";
 import { AudioEngine } from "./AudioEngine";
@@ -726,7 +726,11 @@ export class MonsterDirector {
       const speed = entry.state === "hunt" ? definition.gait.huntSpeed
         : entry.state === "retreat" ? definition.gait.patrolSpeed
           : entry.speed;
-      this.models.setMotion(definition.id, motion, speed / Math.max(0.2, definition.gait.clipSpeedReference));
+      // Per clip, not per creature: a creature owns clips authored at different rates, and one
+      // reference cannot plant the contacts of both. See clipReferenceFor. The floor drops from
+      // 0.2 to 0.01 because a real authored reference can be small - the presence's glide is
+      // 0.017 m/s - and the old floor would have played it at 8% speed instead of 100%.
+      this.models.setMotion(definition.id, motion, speed / Math.max(0.01, clipReferenceFor(definition.gait, motion)));
 
       voices.push({
         id: definition.id,

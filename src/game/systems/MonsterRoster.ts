@@ -40,6 +40,21 @@ import { CRAWLER_CHUTE_SPAWN } from "../content/creaturePlacements";
  * clipSpeedReference scales with patrolSpeed, so a creature's clip still plays at the same multiple
  * of its authored rate whatever the walk speed is, and footfallInterval - a time - does not scale.
  */
+/**
+ * The rate the clip for this motion was authored at: the clip's own measured number where the
+ * roster carries one, and the creature's single reference otherwise.
+ */
+export const clipReferenceFor = (
+  gait: MonsterGait,
+  motion: "idle" | "move" | "hunt" | "scare",
+): number => {
+  const clip = motion === "hunt" ? gait.huntClip
+    : motion === "move" ? gait.moveClip
+      : motion === "scare" ? gait.scareClip
+        : gait.idleClip;
+  return gait.clipSpeeds?.[clip] ?? gait.clipSpeedReference;
+};
+
 export type MonsterId = "stalker" | "crawler" | "presence" | "nurse" | "patient" | "warden" | "zombie";
 
 /**
@@ -60,6 +75,17 @@ export interface MonsterGait {
   scareClip: string;
   /** Seconds per full cycle at the authored clip speed, used to sync stride to speed. */
   clipSpeedReference: number;
+  /**
+   * Metres of ground the clip itself covers per second, keyed by clip name - the rate the
+   * animation was drawn at, measured from its own contact bones (feet for a walker, hands for
+   * the crawler). ABSOLUTE, deliberately not wrapped in atSpeedScale: a clip's stride is a
+   * property of the animation and does not change when the survivor's walk speed does.
+   *
+   * Playback is speed / reference, so a clip whose reference equals its authored speed plays at
+   * exactly the rate that plants its contacts. A clip missing here falls back to
+   * clipSpeedReference, which is the old single-number-per-creature behaviour.
+   */
+  clipSpeeds?: Record<string, number>;
   /** Sound of one cycle, in seconds, used by the voice scheduler. */
   footfallInterval: number;
   /**
@@ -199,8 +225,11 @@ export const STALKER: MonsterDefinition = {
     eyeHeight: 1.8,
     tone: 1.0,
     gait: {
-      patrolSpeed: atSpeedScale(1.5),
-      huntSpeed: atSpeedScale(3.6),
+      // Authored at 0.350 (Shamble) and 0.504 (Prowl) m/s, measured from the foot bones. A
+      // reference equal to the authored speed plants his feet at playback 1.0x, so the speeds
+      // below are those numbers written in the table's convention (1.45 / 3.2 = 0.453125).
+      patrolSpeed: atSpeedScale(0.772),
+      huntSpeed: atSpeedScale(1.112),
       idleClip: "Idle",
       moveClip: "Shamble",
       // He shambles when he is walking and creeps when he is coming: the prowl is the hunt clip, so
@@ -208,6 +237,7 @@ export const STALKER: MonsterDefinition = {
       huntClip: "Stalker_Prowl_Loop",
       scareClip: "Attack",
       clipSpeedReference: atSpeedScale(1.5),
+      clipSpeeds: { Shamble: 0.350, Stalker_Prowl_Loop: 0.504 },
       footfallInterval: 1.15,
       turnRate: atSpeedScale(2.1), acceleration: 6.0, bodyRoll: 3, bodyPitch: 4, bob: 0.025, bobRate: 1.7, sway: 0.02
     },
@@ -259,8 +289,11 @@ export const MONSTERS: MonsterDefinition[] = [
     eyeHeight: 0.42,
     tone: 1.2,
     gait: {
-      patrolSpeed: atSpeedScale(0.9),
-      huntSpeed: atSpeedScale(3.1),
+      // Crawler contacts are his HANDS, not his feet: measured 0.70 m/s crawling and 0.93
+      // scuttling from hand travel. His feet move 1-4 cm a cycle, so a foot-based reference
+      // made his hands slide backwards along the floor.
+      patrolSpeed: atSpeedScale(1.545),
+      huntSpeed: atSpeedScale(2.052),
       // "Idle" resolved to Idle_Human.rig.001, a man standing still, so a prone creature stood up
       // between bursts. He has no standing pose: his idle is his own crawl loop.
       // He crawls when he is unaware and scuttles when he is coming for you: the change of gait is
@@ -273,6 +306,7 @@ export const MONSTERS: MonsterDefinition[] = [
       huntClip: "Crawler_Scuttle_Loop",
       scareClip: "Attack",
       clipSpeedReference: atSpeedScale(0.9),
+      clipSpeeds: { Crawler_Crawl_Loop: 0.70, Crawler_Scuttle_Loop: 0.93 },
       footfallInterval: 1.5,
       // Low and wrong: it drags, it rocks, and it tips its chest at the floor. Nothing about it walks.
       turnRate: atSpeedScale(3.4), acceleration: 9.0, bodyRoll: 14, bodyPitch: 24, bob: 0.01, bobRate: 2.6, sway: 0.06
@@ -311,8 +345,11 @@ export const MONSTERS: MonsterDefinition[] = [
     eyeHeight: 2.1,
     tone: 1.35,
     gait: {
-      patrolSpeed: atSpeedScale(0.8),
-      huntSpeed: atSpeedScale(1.9),
+      // She glides: 9.5 cm/s walking, 1.7 cm/s on the glide, and no contact bones at all.
+      // Deliberately slow - she is unescapable by speed and irrelevant by speed, and the threat
+      // is that she is between the player and where they need to go, audible before visible.
+      patrolSpeed: atSpeedScale(0.210),
+      huntSpeed: atSpeedScale(0.038),
       idleClip: "Idle",
       // Her own walk, not the inherited Shamble: she patrols the north corridor now, and a route
       // walked on a clip that was never meant for it is a figure skating down a ward.
@@ -320,6 +357,7 @@ export const MONSTERS: MonsterDefinition[] = [
       huntClip: "Presence_Glide_Loop",
       scareClip: "Attack",
       clipSpeedReference: atSpeedScale(0.8),
+      clipSpeeds: { Presence_Walk_Loop: 0.095, Presence_Glide_Loop: 0.017 },
       footfallInterval: 2.6,
       // It does not walk at all: no bob, no sway, and it turns as if it were being aimed.
       turnRate: atSpeedScale(1.1), acceleration: 2.2, bodyRoll: 0, bodyPitch: 2, bob: 0, bobRate: 0.4, sway: 0
@@ -358,14 +396,18 @@ export const MONSTERS: MonsterDefinition[] = [
     eyeHeight: 1.65,
     tone: 1.05,
     gait: {
-      patrolSpeed: atSpeedScale(0.85),
-      huntSpeed: atSpeedScale(2.6),
+      // Authored 0.676 (Shuffle) and 0.781 (Limp) - she speeds up when she hunts, as every
+      // walking creature should. Before this, her clip reference was 0.385, so her feet
+      // outran her body by 2x and she moon-walked.
+      patrolSpeed: atSpeedScale(1.492),
+      huntSpeed: atSpeedScale(1.724),
       idleClip: "Idle",
       // She shuffles her round and limps when she is coming.
       moveClip: "Nurse_Shuffle_Loop",
       huntClip: "Nurse_Limp_Loop",
       scareClip: "Attack",
       clipSpeedReference: atSpeedScale(0.85),
+      clipSpeeds: { Nurse_Shuffle_Loop: 0.676, Nurse_Limp_Loop: 0.781 },
       footfallInterval: 1.6,
       turnRate: atSpeedScale(2.6), acceleration: 5.0, bodyRoll: 5, bodyPitch: 3, bob: 0.02, bobRate: 2.0, sway: 0.03
     },
@@ -395,8 +437,11 @@ export const MONSTERS: MonsterDefinition[] = [
     eyeHeight: 1.6,
     tone: 1.3,
     gait: {
-      patrolSpeed: atSpeedScale(0.6),
-      huntSpeed: atSpeedScale(2.2),
+      // Authored 0.170 (Shuffle) and 0.237 (Limp). He is slow on purpose: a body that has not
+      // walked in weeks. Nothing may depend on him catching the player at speed - his beat is a
+      // scare in a room, not a chase.
+      patrolSpeed: atSpeedScale(0.375),
+      huntSpeed: atSpeedScale(0.523),
       idleClip: "Idle",
       // She shuffles her ward and limps when she comes for you - the limp is the tell, and at
       // 480x270 it is carried by the knee and the pelvis rather than by the whole body.
@@ -404,6 +449,7 @@ export const MONSTERS: MonsterDefinition[] = [
       huntClip: "Patient_Limp_Loop",
       scareClip: "Attack",
       clipSpeedReference: atSpeedScale(0.6),
+      clipSpeeds: { Patient_Shuffle_Loop: 0.170, Patient_Limp_Loop: 0.237 },
       footfallInterval: 1.9,
       turnRate: atSpeedScale(1.8), acceleration: 3.0, bodyRoll: 8, bodyPitch: 8, bob: 0.02, bobRate: 1.3, sway: 0.05
     },
@@ -432,14 +478,20 @@ export const MONSTERS: MonsterDefinition[] = [
     eyeHeight: 2.5,
     tone: 1.7,
     gait: {
-      patrolSpeed: atSpeedScale(1.2),
-      huntSpeed: atSpeedScale(3.0),
+      // Authored 1.104 (Stride) and 1.559 (Limp). He was the only creature in the roster whose
+      // hunt gait was slower than his patrol gait, which is backwards: the two clip assignments
+      // were the wrong way round and are swapped here, so he patrols slower and closes faster.
+      // Consequence: at 1.104 he no longer outpaces the survivor's 1.45 walk while merely
+      // patrolling, and at 1.559 he is the fastest thing in the game once he has seen you.
+      patrolSpeed: atSpeedScale(2.437),
+      huntSpeed: atSpeedScale(3.441),
       idleClip: "Idle",
       // He limps on his round and strides when he hunts: he stops pretending he is damaged.
-      moveClip: "Warden_Limp_Loop",
-      huntClip: "Warden_Stride_Loop",
+      moveClip: "Warden_Stride_Loop",
+      huntClip: "Warden_Limp_Loop",
       scareClip: "Attack",
       clipSpeedReference: atSpeedScale(1.2),
+      clipSpeeds: { Warden_Stride_Loop: 1.104, Warden_Limp_Loop: 1.559 },
       footfallInterval: 1.35,
       // It does not need to hurry: it barely accelerates, it turns like a door, and it does not rock.
       turnRate: atSpeedScale(0.75), acceleration: 1.1, bodyRoll: 2, bodyPitch: 1, bob: 0.035, bobRate: 0.9, sway: 0.015
@@ -484,13 +536,15 @@ export const MONSTERS: MonsterDefinition[] = [
     // purpose - a renamed clip is a clip that does not play. death1, death2 and gethit exist in
     // the file and are deliberately unmapped: the game has no death or hit state for a creature.
     gait: {
-      patrolSpeed: atSpeedScale(0.8),
-      huntSpeed: atSpeedScale(2.6),
+      // Authored 0.407 (walk) and 0.764 (run), the closest to honest in the roster already.
+      patrolSpeed: atSpeedScale(0.898),
+      huntSpeed: atSpeedScale(1.686),
       idleClip: "idle1",
       moveClip: "walk",
       huntClip: "run",
       scareClip: "atack1",
       clipSpeedReference: atSpeedScale(1.0),
+      clipSpeeds: { walk: 0.407, run: 0.764 },
       // His walk clip is 2.467 s at authored speed and he plays it at 0.8x, so one cycle in
       // play is 3.083 s. Counted off the rig by forward kinematics, each foot reaches its
       // lowest point exactly once in that cycle: it is a two-step walk, not a single step, so
