@@ -2207,6 +2207,30 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
     axis: "x", at: LAUNDRY_ROOM.maxZ, from: LAUNDRY_ROOM.minX, to: LAUNDRY_ROOM.maxX, inward: -1,
     height: CORRIDOR.wallHeight, baseY: UNDERCROFT_DROP, doors: []
   });
+
+  // THE CONTROL ROOM, same treatment. It is the room the Warden walks and the breaker lives in, and
+  // its walls were the level's boxes with a desk, three monitors and a chair in them. Its west face
+  // is the generator room's own wall (Generator_Room_Right in the level), cut for the control door
+  // at z -46 and dressed by the level's door set, so noDoorSet here as everywhere else.
+  const CONTROL_ROOM = { minX: 5.1, maxX: 13.1, minZ: -48.8, maxZ: -41.5, doorZ: -46 };
+  service.wallRun({
+    axis: "z", at: CONTROL_ROOM.minX, from: CONTROL_ROOM.minZ, to: CONTROL_ROOM.maxZ, inward: 1,
+    height: CORRIDOR.wallHeight, baseY: UNDERCROFT_DROP,
+    doors: [{ center: CONTROL_ROOM.doorZ, width: CORRIDOR.doorWidth }], noDoorSet: true
+  });
+  service.wallRun({
+    axis: "z", at: CONTROL_ROOM.maxX, from: CONTROL_ROOM.minZ, to: CONTROL_ROOM.maxZ, inward: -1,
+    height: CORRIDOR.wallHeight, baseY: UNDERCROFT_DROP, doors: []
+  });
+  service.wallRun({
+    axis: "x", at: CONTROL_ROOM.minZ, from: CONTROL_ROOM.minX, to: CONTROL_ROOM.maxX, inward: 1,
+    height: CORRIDOR.wallHeight, baseY: UNDERCROFT_DROP, doors: []
+  });
+  service.wallRun({
+    axis: "x", at: CONTROL_ROOM.maxZ, from: CONTROL_ROOM.minX, to: CONTROL_ROOM.maxX, inward: -1,
+    height: CORRIDOR.wallHeight, baseY: UNDERCROFT_DROP, doors: []
+  });
+
   // The threshold from the service passage, with the doorway the player comes through.
   // The mouth of the undercroft, open to the full height of the dropped room. Built as two side
   // pieces rather than one run with a door in it: the kit's doorway is 2.0 m tall, and a 2.0 m
