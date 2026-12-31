@@ -8,7 +8,14 @@ export const GAME_CONFIG = {
   playerRadius: 0.4,
   playerHeight: 1.8,
   cameraDistance: 3.6,
-  cameraHeight: 2.2,
+  /**
+   * Metres the camera rides above the pivot, before the orbit's own pitch.
+   *
+   * At 2.2 the camera sat 2.669 m above the floor and looked down at him from there, which reads as
+   * watching the character from a shelf. 1.43 puts it at 1.90 m above the floor - eye height for a
+   * standing adult, which is where a third-person camera behind a person belongs.
+   */
+  cameraHeight: 1.43,
   /**
    * Clearance the camera itself keeps from a collider, in metres. The boom shortens until its
    * endpoint is this far clear of every wall instead of stopping at a fixed minimum distance,
@@ -35,12 +42,13 @@ export const GAME_CONFIG = {
    * Vertical orbit limits, in radians of camera elevation above the pivot.
    *
    * Positive is the camera above him looking down; negative is the camera dropped behind him
-   * looking up. The lower limit is not a taste: the camera sits at pivot (0.8 m) + cameraHeight
-   * (1.4 m) + sin(pitch) * cameraDistance (4.4 m), so at the old -0.55 the camera was at -0.09 m -
-   * under the floor - and looking up put it below the level. -0.42 keeps it at 0.41 m, which is
-   * still a look-up at the ceiling and still above the ground he is standing on.
+   * looking up. The floor is the hard limit: camera y = player (0.9) + pivot (0.8) +
+   * (cameraHeight - pivot) + sin(pitch) * distance, which at cameraHeight 1.43 and distance 3.6 is
+   * 2.33 + sin(pitch) * 3.6, so -0.16 puts it at 1.76 m - still above the floor and above his own
+   * head, and no longer 24 degrees of ceiling. -0.42 was a ceiling view; the aim lift below is what
+   * turned it into one.
    */
-  cameraPitchMin: -0.42,
+  cameraPitchMin: -0.16,
   cameraPitchMax: 0.35,
   /** The pitch the camera rests at, and the point above which looking up starts to lift the aim. */
   cameraPitchRest: -0.12,
@@ -53,12 +61,31 @@ export const GAME_CONFIG = {
    * buys the angle back without moving the camera or changing the framing at rest, where the lift
    * is zero.
    */
-  cameraLookUpAim: 2.2,
+  cameraLookUpAim: 0.9,
   cameraSensitivity: 0.0022,
   /** Orbit angles follow input at this rate; high enough to feel direct, low enough to de-jitter touch drag. */
   cameraLookRate: 30,
   /** How quickly the camera's look point catches up with the player. */
   cameraFollowRate: 14,
+  /**
+   * Metres of separation beyond which the camera snaps instead of gliding.
+   *
+   * The glide is for walking. A body that is MOVED - a checkpoint restore, entering or leaving a
+   * hiding spot, the control switch to Lilian - is not walked, and gliding after it puts the camera
+   * on the wrong side of a wall for as long as it takes to catch up. Measured with
+   * scripts/camera-recovery-sim.mts: 41 frames of a wall between the camera and the body on a 4 m
+   * restore behind a wall, 0.68 s of black screen. Two metres is well above anything a walk
+   * produces (the steady-state lag at 1.45 m/s and 14 per second is 0.10 m) and well below a room.
+   */
+  cameraSnapDistance: 2,
+  /**
+   * Seconds without a look input before the pitch eases back to its rest angle, and how fast it
+   * goes. Nobody should be able to leave the camera pointed at the ceiling with no way back.
+   */
+  cameraRecentreDelay: 2.5,
+  cameraRecentreRate: 1.2,
+  /** How much faster the recentre runs while he is walking, so the view is level by the next corner. */
+  cameraRecentreMoveBoost: 3,
   /** How quickly the boom returns to full length once geometry clears. */
   cameraReturnRate: 8,
   /**

@@ -15,6 +15,10 @@ import type { TouchControls } from "./TouchControls";
  */
 export class ThirdPersonCamera {
   private yaw = 0;
+  /** Where the followed body was last frame, so "moved" can be told apart from "walked". */
+  private readonly lastPlayerPosition = new pc.Vec3();
+  /** Seconds since the last look input; drives the recentre. */
+  private sinceLook = 0;
   private pitch: number = GAME_CONFIG.cameraPitchRest;
   private yawTarget = 0;
   private pitchTarget: number = GAME_CONFIG.cameraPitchRest;
@@ -136,6 +140,7 @@ export class ThirdPersonCamera {
    * up. That is the inversion the player reported.
    */
   addLook(yawDelta: number, pitchDelta: number): void {
+    this.sinceLook = 0;
     this.yawTarget -= yawDelta;
     this.pitchTarget = pc.math.clamp(
       this.pitchTarget + pitchDelta,
@@ -150,6 +155,20 @@ export class ThirdPersonCamera {
     this.pitch += (this.pitchTarget - this.pitch) * lookBlend;
 
     const p = this.player.getPosition();
+    // Moving is measured off the body itself, because the camera has no other way to know: the
+    // controller owns speed, and a moved body (a restore, a hiding spot, a control switch) must not
+    // count as walking.
+    const moved = Math.hypot(p.x - this.lastPlayerPosition.x, p.y - this.lastPlayerPosition.y, p.z - this.lastPlayerPosition.z);
+    this.lastPlayerPosition.copy(p);
+
+    // The view comes back to level on its own. Without this, a look-up drag leaves the camera on the
+    // ceiling for as long as the player leaves it there, which is a state with no way out on touch.
+    this.sinceLook += dt;
+    if (this.sinceLook > GAME_CONFIG.cameraRecentreDelay) {
+      const boost = moved > 0.004 ? GAME_CONFIG.cameraRecentreMoveBoost : 1;
+      const rate = GAME_CONFIG.cameraRecentreRate * boost;
+      this.pitchTarget += (GAME_CONFIG.cameraPitchRest - this.pitchTarget) * (1 - Math.exp(-rate * dt));
+    }
     // When geometry leaves the camera no room to stand off, the boom collapses toward zero and the
     // camera ends up on the pivot - 0.8 m, chest height, inside the body. Raising the pivot as the
     // boom shortens puts the view at eye level instead: in a corner that is the least bad view, and
@@ -161,7 +180,13 @@ export class ThirdPersonCamera {
       p.y + GAME_CONFIG.cameraPivotHeight + shortfall * GAME_CONFIG.cameraShortBoomLift,
       p.z
     );
-    if (!this.initialised) {
+    // The glide is for walking. A body that was MOVED is not walked: following it at 14 per second
+    // leaves the camera on the far side of a wall for as long as it takes to catch up, and what the
+    // player sees in those frames is the inside of that wall. Measured in
+    // scripts/camera-recovery-sim.mts: 41 frames of a wall between camera and body on a 4 m restore,
+    // 0.68 s of black screen. Past the snap distance the look point goes straight to him instead.
+    const teleported = this.lookAt.distance(this.playerPoint) > GAME_CONFIG.cameraSnapDistance;
+    if (!this.initialised || teleported) {
       this.lookAt.copy(this.playerPoint);
       this.initialised = true;
     } else {
