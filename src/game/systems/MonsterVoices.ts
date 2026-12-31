@@ -394,8 +394,15 @@ export class MonsterVoices {
         // speaker can play - so this is content: a wet drag, longer and brighter than the cloth,
         // that only exists while she is moving. Nothing of the recitation is in it; it is noise
         // through two band-passes and it is generated here, not sampled.
-        this.noise(out, 0.16, "bandpass", 1400, 1.2, 1.95, 0.03);
-        this.noise(out, 0.09, "bandpass", 1900, 2, 1.3, 0.09);
+        // The helper's arguments are (volume, type, frequency, Q, duration, delay): the first number
+        // is the level and the fifth is the length. The first cut of this read the fifth as the
+        // level, so it made a 3.9-second wash at 0.16 instead of a drag - which is why two doublings
+        // bought 0.6 dB of band and a hiss. Measured as it stands now, a 0.9-second drag at 0.45 put
+        // her at -39.0 dBFS in 900-2000 Hz at eleven metres, level with the warden in the band and
+        // too present for a creature that is supposed to be nearly subliminal. 0.32 is the trim back
+        // to about -42: still 8 dB over the player's own boots at a run, and quiet enough to be cloth.
+        this.noise(out, 0.32, "bandpass", 1400, 1.2, 0.9, 0.03);
+        this.noise(out, 0.16, "bandpass", 1900, 2, 0.4, 0.09);
         this.tone(out, 44, 0.6, "sine", 0.05, 34, 0.05);
         break;
       case "nurse":
