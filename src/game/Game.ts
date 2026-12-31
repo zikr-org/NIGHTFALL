@@ -1084,6 +1084,11 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     if (target.kind === "interactive") {
       if (target.id === "garage-shutter") {
         setShutter(!shutterClosed);
+      } else if (target.id === "isolation-door") {
+        // A door that will not open has to sound like a door that will not open. The handle moves,
+        // the weight of it lands, and then it says why - the same two steps the security gate takes.
+        soundscape.playCueAt("door-locked", target.entity.getPosition());
+        sayIsolation("مش هيفتح. اللي قفله لسه برّه.");
       } else if (target.id === "ward-door") {
         setWardDoor(!wardDoorClosed);
       } else if (target.id === "c12-panel") {
@@ -1649,6 +1654,22 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     }
   };
   isolationCollider(false);
+  // THE REFUSAL IS PART OF THE BEAT, NOT AN EXTRA ON TOP OF IT.
+  //
+  // A leaf that will not open and does nothing when pressed reads as a dead input for the whole
+  // nine seconds it is shut, and nine seconds is long enough to be sure it is broken. The press is
+  // the moment he learns the door is held, and that it is held from the other side. One target,
+  // one line, spoken through the same status line the beat already uses so it clears itself the
+  // way the beat's own lines do: only if its own text is still up.
+  const isolationTarget: import("./systems/InteractionSystem").PickupTarget = {
+    id: "isolation-door",
+    entity: level.isolationLeaf,
+    prompt: "افتح باب العزل",
+    radius: 2.6,
+    kind: "interactive",
+    done: true
+  };
+  level.pickups.push(isolationTarget);
   const updateIsolationBeat = (dt: number, at: pc.Vec3): void => {
     if (isolationLineTimer > 0) {
       isolationLineTimer -= dt;
@@ -1666,6 +1687,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       if (inBay && !inDoorBand && !busy) {
         isolationPhase = "locking";
         isolationClock = 0;
+        isolationTarget.done = false;
         soundscape.playCueAt("gate", level.isolationLeaf.getPosition());
       }
       return;
@@ -1689,6 +1711,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       if (isolationClock >= ISOLATION_LOCKED_SECONDS) {
         isolationPhase = "opening";
         isolationClock = 0;
+        isolationTarget.done = true;
         soundscape.playCueAt("metal", level.isolationLeaf.getPosition());
       }
       return;
@@ -2220,6 +2243,13 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
          * ward so it can be walked towards, silence() has two voices because the second
          * silence is the one that stays off and the player has to hear the difference.
          */
+        isolation: {
+          phase: () => isolationPhase,
+          line: () => isolationLineText,
+          target: () => ({ done: isolationTarget.done, prompt: isolationTarget.prompt }),
+          shut: () => { isolationPhase = "locked"; isolationClock = 0; isolationCollider(true); placeIsolationLeaf(90); isolationTarget.done = false; },
+          open: () => { isolationPhase = "done"; isolationClock = 0; isolationCollider(false); placeIsolationLeaf(0); isolationTarget.done = true; }
+        },
         stair: {
           // The landing above the stairs down. Placed below the gate, so it arrives from where
           // he would have to go. When the environment agent sends the coordinates, they go into
