@@ -2231,6 +2231,28 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
     height: CORRIDOR.wallHeight, baseY: UNDERCROFT_DROP, doors: []
   });
 
+  // THE GARAGE, last of the undercroft rooms. It is taller than the corridor - 3.6 m - and its east
+  // wall is the corridor's, so the shutter opening is cut at the shutter's own width and nothing is
+  // built in it: the level hangs the leaf, the drum and the guides. The cladding stops at 3.4 so the
+  // soffit and the drum above keep the bare concrete they are meant to have.
+  const GARAGE_ROOM = { minX: -14.1, maxX: -2.1, minZ: -27.0, maxZ: -18.0, shutterZ: -24.9, shutterWidth: 3.1 };
+  service.wallRun({
+    axis: "z", at: GARAGE_ROOM.maxX, from: GARAGE_ROOM.minZ, to: GARAGE_ROOM.maxZ, inward: -1,
+    height: 3.4, baseY: UNDERCROFT_DROP,
+    doors: [{ center: GARAGE_ROOM.shutterZ, width: GARAGE_ROOM.shutterWidth }], noDoorSet: true
+  });
+  service.wallRun({
+    axis: "z", at: GARAGE_ROOM.minX, from: GARAGE_ROOM.minZ, to: GARAGE_ROOM.maxZ, inward: 1,
+    height: 3.4, baseY: UNDERCROFT_DROP, doors: []
+  });
+  service.wallRun({
+    axis: "x", at: GARAGE_ROOM.minZ, from: GARAGE_ROOM.minX, to: GARAGE_ROOM.maxX, inward: 1,
+    height: 3.4, baseY: UNDERCROFT_DROP, doors: []
+  });
+  service.wallRun({
+    axis: "x", at: GARAGE_ROOM.maxZ, from: GARAGE_ROOM.minX, to: GARAGE_ROOM.maxX, inward: -1,
+    height: 3.4, baseY: UNDERCROFT_DROP, doors: []
+  });
   // The threshold from the service passage, with the doorway the player comes through.
   // The mouth of the undercroft, open to the full height of the dropped room. Built as two side
   // pieces rather than one run with a door in it: the kit's doorway is 2.0 m tall, and a 2.0 m
