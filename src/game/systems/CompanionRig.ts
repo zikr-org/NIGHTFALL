@@ -2,6 +2,7 @@ import * as pc from "playcanvas";
 
 import { resolveClipName } from "./clipNames";
 import { measureMinWorldY } from "./modelBounds";
+import { FLOOR_CHECK_TARGET_ABOVE_M, floorCheck } from "./floorCheck";
 
 /**
  * Lilian's procedural rig. Same primitive budget and shared-material approach as
@@ -345,7 +346,7 @@ function attachModel(root: pc.Entity, primitives: pc.Entity[]): void {
           };
           // A millimetre above the floor, not on it: rounding and the next phase should never leave
           // her a fraction under. Floating a millimetre is invisible; sinking is not.
-          const TARGET_ABOVE = 0.001;
+          const TARGET_ABOVE = FLOOR_CHECK_TARGET_ABOVE_M;
           const PHASES = 32;
           const first = sweep(pinnedClip, PHASES);
           if (!Number.isFinite(first.low)) {
@@ -362,13 +363,9 @@ function attachModel(root: pc.Entity, primitives: pc.Entity[]): void {
           }
           const second = sweep(pinnedClip, PHASES);
           const delta = second.low - floorWorldY();
-          const deltaMm = (delta * 1000).toFixed(1);
           console.info(`[companion] floor check window ${PHASES} phases of ${(container.animations.find((a) => a.resource?.name === pinnedClip)?.resource?.duration ?? 0).toFixed(3)} s ${String(pinnedClip)} (was ${(before * 1000).toFixed(1)} mm off at phase ${first.phase}, corrected ${(correction * 1000).toFixed(1)} mm to +${(TARGET_ABOVE * 1000).toFixed(0)} mm)`);
-          if (!Number.isFinite(delta) || Math.abs(delta) > 0.005) {
-            console.warn(`[companion] floor check FAILED: lowest skinned vertex over ${PHASES} phases is ${deltaMm} mm off the floor (phase ${second.phase}, floor ${floorWorldY().toFixed(3)})`);
-          } else {
-            console.info(`[companion] floor check: lowest skinned vertex over ${PHASES} phases is ${deltaMm} mm off the floor (phase ${second.phase})`);
-          }
+          const verdict = floorCheck("companion", delta, `lowest skinned vertex over ${PHASES} phases`, `phase ${second.phase}, floor ${floorWorldY().toFixed(3)}`);
+          if (verdict.ok) console.info(verdict.line); else console.warn(verdict.line);
           pinnedClip = null;
           if (idle && currentClip !== idle) { currentClip = idle; modelAnim?.baseLayer?.play(idle); }
         });

@@ -1,5 +1,7 @@
 import * as pc from "playcanvas";
 
+import { floorCheck } from "./floorCheck";
+
 /**
  * Where a loaded body actually is, measured from the pose it is in.
  *
@@ -120,7 +122,8 @@ export function skinnedMinWorldY(instance: pc.MeshInstance): number | null {
  * world transforms. So the driven pose is watched for a window, the model is lowered whenever a
  * new low appears, and each measurement is converted back to an unshifted frame so a value taken
  * before a correction stays comparable to one taken after it. A second window then measures the
- * settled pose and warns when the lowest vertex is off the floor by more than the tolerance.
+ * settled pose and warns when the lowest vertex is off the floor by more than the tolerance in
+ * floorCheck.ts, which also owns the wording both rigs print.
  *
  * The caller passes the floor in world space, because the entity a body hangs under usually sits
  * at hip height rather than on the ground.
@@ -131,8 +134,7 @@ export function groundModelToFloor(
   label: string,
   floorWorldY: () => number,
   watchMs = 12000,
-  checkMs = 2000,
-  tolerance = 0.005
+  checkMs = 2000
 ): void {
   let applied = 0;
   let lowest = Infinity;
@@ -168,11 +170,8 @@ export function groundModelToFloor(
     let checked = Infinity;
     window(checkMs, (minY) => { if (minY < checked) checked = minY; }, () => {
       const delta = checked - floorWorldY();
-      if (!Number.isFinite(delta) || Math.abs(delta) > tolerance) {
-        console.warn(`[${label}] floor check FAILED: lowest skinned vertex is ${(delta * 1000).toFixed(0)} mm off the floor (floor ${floorWorldY().toFixed(3)})`);
-      } else {
-        console.info(`[${label}] floor check: lowest skinned vertex is ${(delta * 1000).toFixed(1)} mm off the floor`);
-      }
+      const result = floorCheck(label, delta, "lowest skinned vertex", `floor ${floorWorldY().toFixed(3)}`);
+      if (result.ok) console.info(result.line); else console.warn(result.line);
     });
   });
 }
