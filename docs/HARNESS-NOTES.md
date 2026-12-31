@@ -84,6 +84,17 @@ Every case in this file would have been caught by that assertion:
   strings it would approve is scripture. The register is a human approval; a regeneration is a
   proposal that a person reads. Same rule for any `--write`/`--fix` flag on a gate that certifies
   content rather than formatting.
+- **`enabledInHierarchy` does not exist in PlayCanvas 2.25.** Reading it gives `undefined`, so a
+  selector that filters on it matches nothing and an A/B built that way toggles zero lights while
+  still producing two different pictures. The real field is `_enabledInHierarchy` - private in the
+  type definitions, which is the tell. Verified in this tree: `playcanvas.d.ts` declares only
+  `private _enabledInHierarchy`, and the engine's own `enabled` getter is
+  `_enabled && _enabledInHierarchy`. Print the toggle list and refuse the run if it is empty.
+- **Frames are deterministic across boots, not within one.** Two separate boots at a matched pose
+  gave byte-identical frames; frames 18 and 23 of the SAME session differ with nothing toggled,
+  because something settles over the first frames (a torch ramp or a flicker light). A before/after
+  pair must match the frame index and print it - a matched pose is not enough. "Byte-identical, so
+  there is no noise floor" is true across boots and false within one.
 - **A harness build in `dist/`.** `verify:content` fails with "The debug harness leaked into the
   production bundle" - correctly. The harness build writes `dist-harness/`.
 
