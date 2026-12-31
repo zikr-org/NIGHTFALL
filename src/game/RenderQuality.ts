@@ -607,6 +607,19 @@ export class CinematicRender {
     // five casters are 602 shadow draw calls, three are 388, one is 131, none is 0, against 286
     // forward. The tier decides how many lights are worth that; which lights is decided by where
     // the player is.
+    //
+    // THE FIGURES ABOVE ARE NOT REPRODUCIBLE AT THE CORRIDOR POSE AND SHOULD NOT BE USED TO PRICE A
+    // CASTER. Measured 31 Dec on b77d615, corridor pose (0.9, 1.6, -4.6, yaw 0, pitch -6), 320x180,
+    // torch acquired, four consecutive settled frames after the static-batch line:
+    //   shadowCasters 5 (the high tier)   414 total / 298 forward / 115 shadow
+    //   shadowCasters 4                   414 / 298 / 115
+    //   shadowCasters 3                   414 / 298 / 115
+    // The caster set really did change between those runs - at budget 3 the casting lights were the
+    // beam, Corridor_Practical_0, CeilingLight_0 and Station_Records, and Corridor_Practical_-6 and
+    // _6 had given up their maps - and the shadow draw count did not move by a single call. So at
+    // this pose the shadow pass is not caster-count-bound, and dropping a caster there costs light
+    // and saves nothing. The 602/388/131 figures were taken at 390x844 at some other pose or build;
+    // they are kept rather than deleted so nobody re-derives them, but they do not describe this one.
     this.casterBudget = casters;
     this.shadowResolution = atlasResolution >= 2048 ? 1024 : 512;
     // The player's torch casts a shadow at every tier but the lowest. It is the one light in the
@@ -631,6 +644,11 @@ export class CinematicRender {
    * the far half of it in unshadowed light. Switching re-renders the shadow maps for that frame,
    * so it only happens when an incoming light is meaningfully closer than the farthest light that
    * is casting now.
+   *
+   * Anything A/B testing shadow casters must move `casterBudget` or change this code, and must not
+   * set a light's `castShadows` at runtime: this runs every update and rewrites the flag from
+   * `ranked.slice(0, budget)` (the write is below), so the measurement depends on where the frame
+   * lands relative to the rewrite - a caster turned off by hand reads as on one frame later.
    */
   private selectCasters(force = false): void {
     if (this.casterLights.length === 0) return;
