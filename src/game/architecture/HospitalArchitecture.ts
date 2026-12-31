@@ -2358,7 +2358,21 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
   // The plate the ending leans on: the right-hand ward at centre -10, the room the handset is in.
   // Latin C, hyphen, Latin digits, exactly as the shift log, the transfer manifest and the ending
   // line have it. One plate, on the corridor face, at the height every other doorway plate sits at.
-  kit.sign(["C-12"], new pc.Vec3(1.72, 2.62, -9.28), -90, { w: 0.42, h: 0.18 });
+  //
+  // IT WAS HANGING IN THE HOLE. At z -9.28 the plate's 0.42 m width straddled the jamb: the ward
+  // door is 1.8 m wide, so its opening runs to z -9.1, and the architrave beside it to -8.9 on the
+  // phone path - which put most of the plate inside the reveal, on the one part of that wall with
+  // no wall behind it. A room number that floats in a doorway is worse than no room number, because
+  // it reads as a plate someone forgot to fit. It is now clear of the architrave by 9 cm.
+  //
+  // Matched against the plates that already work, all of which were read rather than guessed:
+  //   size 0.42 x 0.18 - the control room's plate is 0.62 x 0.31 and the security gate's is
+  //     0.95 x 0.34; this is a room code, so it is the smaller of the three by design.
+  //   height 2.62 - the same as غرفة التحكم, المخزن التحتي and طريق الطوارئ; the gate plate is 2.6.
+  //   standoff 0.18 m from the corridor face at x 1.9 - the control plate stands 0.18 off its own
+  //     face, the vestibule's 0.14 and the garage's 0.03, so this is the common standoff.
+  //   facing yaw -90, the same as the control plate: the drawn face looks into the corridor.
+  kit.sign(["C-12"], new pc.Vec3(1.72, 2.62, -8.6), -90, { w: 0.42, h: 0.18 });
 
   // A doorway is a hole unless something is faintly visible through it. These are not lights - a
   // wash on the far wall of each ward, so the opening reads as a room with depth rather than the
