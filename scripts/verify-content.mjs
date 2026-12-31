@@ -362,7 +362,18 @@ for (const line of voiceLines.lines) {
   // public/audio/dhikr and is loaded by the recitation path, so demanding an .ogg here would
   // demand exactly the file the rule above forbids.
   if (line.kind !== "quran") {
-    assert.ok(existsSync(`public/audio/voice/${line.id}.ogg`), `Missing generated voice clip: ${line.id}`);
+    // And a speaker the file declares as voice "none" has no performance to generate, so there is
+    // no clip to demand: Yassin is dying and unrecorded, and his lines ship as subtitles. The
+    // declaration itself is still asserted, so a misspelt speaker cannot silently skip the check
+    // and leave a line with neither a clip nor a subtitle tag.
+    const declared = voiceLines.speakers?.[line.speaker]?.voice;
+    assert.ok(
+      typeof declared === "string" && declared.length > 0,
+      `Voice line ${line.id} names speaker "${line.speaker}", which is not declared in speakers.`
+    );
+    if (declared !== "none") {
+      assert.ok(existsSync(`public/audio/voice/${line.id}.ogg`), `Missing generated voice clip: ${line.id}`);
+    }
   }
   assert.ok(typeof line.text === "string", `Voice line has no text field: ${line.id}`);
   assert.ok(line.text.length > 0 || line.speaker === "lilian", `Voice line has no text: ${line.id}`);

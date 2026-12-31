@@ -529,6 +529,36 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   let carryLineTimer = 0;
   /** He has tried the exit and been told to open the lower-store door. */
   let yassinRequired = false;
+  /**
+   * WHAT THE MAN ON THE FLOOR SAYS, AND WHY IT IS THREE SHORT LINES AND NOT A SCENE.
+   *
+   * He is dying and he is about to be carried, so nothing he says is a speech: the first is the
+   * state of his body, the second releases the player from the promise before the player has to
+   * ask, and the third is the dhikr moment - the one still thing in the game, where the player
+   * whispers and the dying man asks him to keep going. Nothing there is horror, nothing is
+   * processed, and no creature is allowed inside it.
+   */
+  let yassinSeenLine = false;
+  let yassinDhikrLine = false;
+  let yassinLineText = "";
+  const sayYassin = (text: string): void => {
+    yassinLineText = text;
+    companionVoice.sayAs("ياسين", text);
+  };
+  const updateYassinLines = (at: pc.Vec3): void => {
+    if (!yassinFound) return;
+    const seat = yassinSeat.anchor.getPosition();
+    const distance = seat.distance(at);
+    if (!yassinSeenLine && yassinOutcome === "waiting" && distance < 2.8) {
+      yassinSeenLine = true;
+      sayYassin("مش قادر أقوم. من إمبارح وأنا بحاول.");
+      return;
+    }
+    if (!yassinDhikrLine && yassinOutcome === "waiting" && distance < 3.2 && dhikr.isSpeaking) {
+      yassinDhikrLine = true;
+      sayYassin("كمّل.");
+    }
+  };
   /** When the exit warning went up, so a second press can be told from a hurried double-tap. */
   let exitWarningAt = 0;
   /** Where the exit door is, remembered when the choice panel opens, for the ending's own cue. */
@@ -1094,6 +1124,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     yassinSeat.anchor.enabled = false;
     controller.setCarrying(true);
     footsteps.setStrideScale(0.5);
+    sayYassin("لو تعبت، سيبني. أنا مش هزعل.");
   };
 
   interactions = new InteractionSystem(app, camera, player, level.pickups, (target) => {
@@ -1881,6 +1912,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     updateIsolationBeat(dt, playerPosition);
     updateLaundryBeat(dt, playerPosition);
     updateFirstSighting(dt, playerPosition);
+    updateYassinLines(playerPosition);
     soundscape.update(dt, stalkerState, playerHidden, controller.isRunning, dhikr.fearLevel, breath);
     // The garage wind masks him, and masking works both ways: while it is blowing he hears less
     // of what is coming. The zone and the shutter state both come from `inWind` above, which the
@@ -2273,6 +2305,18 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
           phase: () => crossingPhase,
           arm: () => { crossingPhase = "armed"; crossingClock = 0; },
           at: () => level.stalker.getPosition().toArray().map((v) => +v.toFixed(2))
+        },
+        yassinLines: {
+          seen: () => yassinSeenLine,
+          dhikr: () => yassinDhikrLine,
+          text: () => yassinLineText,
+          seat: () => yassinSeat.anchor.getPosition().toArray().map((v) => +v.toFixed(2)),
+          box: () => {
+            const box = document.querySelector<HTMLElement>("#companion-line");
+            const text = document.querySelector<HTMLElement>("#companion-line-text");
+            const tag = document.querySelector<HTMLElement>("#companion-line-tag");
+            return { shown: box ? !box.hidden : null, text: text ? text.textContent : null, tag: tag ? tag.textContent : null };
+          }
         },
         yassin: {
           lift: liftYassin,

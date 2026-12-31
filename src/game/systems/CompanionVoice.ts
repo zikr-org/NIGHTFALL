@@ -114,6 +114,7 @@ export class CompanionVoice {
   say(id: CompanionLineId): void {
     const line = LINES[id];
     if (!line) return;
+    this.setTag(VOICE_TAG);
     this.show(line);
     // A missing clip is not an error: the subtitle already carries the line.
     if (CLIPPED.has(id)) void this.voice?.play("lilian." + id, { volume: 0.9, duck: false }).catch(() => undefined);
@@ -121,6 +122,7 @@ export class CompanionVoice {
 
   /** The one wordless sound she makes. It is never processed, pitched or filtered. */
   scream(): void {
+    this.setTag(VOICE_TAG);
     if (this.textElement) this.textElement.textContent = "— صرخة —";
     // Nothing goes under her line. The gloss that used to sit here was her English translation,
     // shown in dev and harness builds - and a harness APK is a build that reaches a phone, so
@@ -132,7 +134,28 @@ export class CompanionVoice {
   /** Subtitles without speech, for states where she is heard but not talking (breath, a shout). */
   whisper(id: CompanionLineId): void {
     const line = LINES[id];
-    if (line) this.show(line);
+    if (line) {
+      this.setTag(VOICE_TAG);
+      this.show(line);
+    }
+  }
+
+  /**
+   * Someone else speaking through the same box.
+   *
+   * Yassin has a face and no recorded performance: his words are subtitles, and the tag is what
+   * tells the player that the man on the floor is the one talking. The box is hers, the timer is
+   * hers, the words are his.
+   */
+  sayAs(tag: string, arabic: string): void {
+    this.setTag(tag);
+    this.show({ arabic, english: "" });
+  }
+
+  private setTag(tag: string): void {
+    if (!this.tagElement) return;
+    this.tagElement.textContent = tag;
+    this.tagElement.hidden = false;
   }
 
   private show(line: CompanionLine): void {
