@@ -64,6 +64,9 @@ Every case in this file would have been caught by that assertion:
   the circuit-order arrow is a non-Arabic glyph, so a register row reading «→» matches an
   `index.html` reading «←». Measured 31 Dec: both forms give exit 0. The gate covers strings, not
   the direction they are drawn in.
+- **`rg` over the working tree here times out.** It walks `public/models/*.glb` and the binary
+  assets; a whole-tree search killed a 90 s call on 31 Dec. Use `git grep` on the tracked tree
+  instead - it skips binaries and answers in a second.
 - **A harness build in `dist/`.** `verify:content` fails with "The debug harness leaked into the
   production bundle" - correctly. The harness build writes `dist-harness/`.
 
