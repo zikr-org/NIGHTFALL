@@ -56,6 +56,22 @@ const ATTACK_COOLDOWN = 1.5;
 const NEARBY_NOTICE = 4.5;
 
 /**
+ * How far he sees, in the two light states, measured against the torch's own curve.
+ *
+ * The torch is 1.8 intensity at a 17 m range on a linear falloff, so a surface ten metres out
+ * receives 41% of what it does at the lens and one fifteen metres out receives 12%. Fifteen was
+ * the old lit range, which is the beam at an eighth of its strength: he was seeing the player at
+ * a distance where the frames show form and no face, and the sighting read as unfair rather than
+ * tense. Ten metres is where the beam still names a silhouette, so ten is the lit range.
+ *
+ * The dark range keeps the ratio the pair already had (9.5 / 15 = 0.63), so switching the torch
+ * off costs the player the same fraction of his attention as before: 6.5 / 10 = 0.65. It stays
+ * above NEARBY_NOTICE, so at arm's length in the dark the close sense still fires first.
+ */
+const SIGHT_RANGE_LIT = 10;
+const SIGHT_RANGE_DARK = 6.5;
+
+/**
  * The re-place, and the five rules that keep it honest.
  *
  * A straight-line mover cannot come round a wall, so every room off his patrol line is a room he
@@ -220,7 +236,8 @@ export class StalkerAISystem {
     // He hunts, and he cannot get there. This is where he is allowed to arrive somewhere else - and
     // it has to run before the chase and investigate branches, because both of them return.
     this.tryReplace(dt);
-    const canSee = distance <= (awareness.flashlightOn ? 15 : 9.5) && this.hasLineOfSight();
+    const canSee =
+      distance <= (awareness.flashlightOn ? SIGHT_RANGE_LIT : SIGHT_RANGE_DARK) && this.hasLineOfSight();
     const hearingRange = (awareness.playerRunning ? 13 : awareness.flashlightOn ? 5.5 : 0) * noise;
     // Holding her breath is the one thing she can do that Layl cannot: sound stops mattering,
     // sight does not. It is not hiding: standing in the open with a held breath is still fatal.
