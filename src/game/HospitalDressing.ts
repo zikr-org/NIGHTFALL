@@ -75,13 +75,34 @@ export function dressHospital(app: pc.Application, level: GrayboxScene): number 
     const depth = collider.max.z - collider.min.z;
     const height = collider.max.y - collider.min.y;
     if (height < 2 || (width > 0.7 && depth > 0.7)) continue;
+    // A WALL SEGMENT THAT DOES NOT REACH THE FLOOR IS A LINTEL, AND A BAND BUILT FOR A WALL HANGS IN
+    // ITS OPENING. The bands below used to be placed at fixed heights - dado at 0.95, upper wall
+    // centred at 2.35 - for every tall thin collider. Above a doorway the collider starts at the
+    // head, so a 1.8 m band centred at 2.35 reached down to 1.45 and stood at eye height across the
+    // opening with nothing solid under it: the story lane's camera at (0, 1.62, -17.6) was 19 cm
+    // inside one. Dressing follows the collider it was built from, so it starts where that collider
+    // starts and stops where it stops.
+    const baseY = collider.min.y;
+    const topY = collider.max.y;
     const centreX = (collider.min.x + collider.max.x) / 2;
     const centreZ = (collider.min.z + collider.max.z) / 2;
-    d.box("Dado_Band", new pc.Vec3(centreX, 0.95, centreZ), new pc.Vec3(width + 0.04, 0.9, depth + 0.04), dado);
-    d.box("Dado_Edge", new pc.Vec3(centreX, 1.42, centreZ), new pc.Vec3(width + 0.07, 0.06, depth + 0.07), dadoTrim);
-    // Upper wall band: the second tone above the dado.
-    d.box("Wall_Upper", new pc.Vec3(centreX, 2.35, centreZ), new pc.Vec3(width + 0.02, 1.8, depth + 0.02), upperWall);
-    placed += 3;
+    // Only a wall that reaches the floor gets the waist-high dado; a lintel has no waist.
+    if (baseY < 0.6) {
+      const dadoBottom = Math.max(baseY + 0.05, 0.5);
+      const dadoTop = Math.min(topY, 1.4);
+      if (dadoTop > dadoBottom + 0.1) {
+        d.box("Dado_Band", new pc.Vec3(centreX, (dadoBottom + dadoTop) / 2, centreZ), new pc.Vec3(width + 0.04, dadoTop - dadoBottom, depth + 0.04), dado);
+        d.box("Dado_Edge", new pc.Vec3(centreX, dadoTop, centreZ), new pc.Vec3(width + 0.07, 0.06, depth + 0.07), dadoTrim);
+        placed += 2;
+      }
+    }
+    // Upper wall band: the second tone above the dado, or above the head of a lintel.
+    const upperBottom = Math.max(baseY + 0.05, 1.45);
+    const upperTop = topY;
+    if (upperTop > upperBottom + 0.1) {
+      d.box("Wall_Upper", new pc.Vec3(centreX, (upperBottom + upperTop) / 2, centreZ), new pc.Vec3(width + 0.02, upperTop - upperBottom, depth + 0.02), upperWall);
+      placed += 1;
+    }
   }
 
   // 2. Suspended ceiling grid over the main corridor, with missing and hanging panels.
