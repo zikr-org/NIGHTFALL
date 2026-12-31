@@ -1,6 +1,6 @@
 import * as pc from "playcanvas";
 import { resolveMovement, raycastBoxes, type BoxCollider } from "./Collision";
-import { MONSTERS, clipReferenceFor, type MonsterDefinition, type MonsterId } from "./MonsterRoster";
+import { MONSTERS, clipReferenceFor, type MonsterId, type RoamingDefinition } from "./MonsterRoster";
 import { MonsterModelSystem, type MonsterMotion } from "./MonsterModelSystem";
 import { MonsterVoices, type VoiceState } from "./MonsterVoices";
 import { AudioEngine } from "./AudioEngine";
@@ -19,7 +19,7 @@ import { MONSTER_LINE_IDS, type VoicePlayer } from "./VoicePlayer";
 export type DirectorState = "asleep" | "present" | "seek" | "notice" | "hunt" | "scare" | "retreat";
 
 interface MonsterRuntime {
-  definition: MonsterDefinition;
+  definition: RoamingDefinition;
   entity: pc.Entity;
   state: DirectorState;
   timer: number;
@@ -800,7 +800,7 @@ export class MonsterDirector {
   private static readonly FLOOR_SIGHT_LIT = 3.6;
 
   /** The short, light-conditional sight a floor reader has, in one place: notice and hunt both read it. */
-  private floorSight(definition: MonsterDefinition, distance: number, canSee: boolean): boolean {
+  private floorSight(definition: RoamingDefinition, distance: number, canSee: boolean): boolean {
     if (definition.senses !== "floor" || !this.playerLit) return false;
     return distance <= MonsterDirector.FLOOR_SIGHT_LIT && canSee;
   }
@@ -1258,7 +1258,7 @@ export class MonsterDirector {
     void this.voice.play(id, { position, volume: entry.state === "scare" ? 1 : 0.85, duck: false });
   }
 
-  private dispatch(name: string, definition: MonsterDefinition, line: string): void {
+  private dispatch(name: string, definition: RoamingDefinition, line: string): void {
     window.dispatchEvent(new CustomEvent(name, {
       detail: { id: definition.id, name: definition.name, line, at: this.elapsed }
     }));

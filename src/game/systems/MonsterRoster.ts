@@ -200,11 +200,23 @@ export interface MonsterDefinition {
    * wearing a face. Two senses, each with its own counter, is what makes her a creature.
    */
   senses?: "floor";
-  behavior: MonsterBehavior;
   /** Threat line shown when the creature commits. */
   threatLine: string;
   /** Scare line shown when it reaches the player. */
   scareLine: string;
+}
+
+/**
+ * The director's creatures, and only them.
+ *
+ * The behavior block used to sit on every definition, including the antagonist's, where nothing
+ * read it: StalkerAISystem drives the stalker and its sight, hunt and scare distances are that
+ * system's own constants. A number no code drives is worse than no number, because the next person
+ * reads it as a fact - the stalker's entry carried noticeRadius 13 while the game hunted at 15, and
+ * then at 10. Keeping the block on this type means a definition no director drives cannot carry one.
+ */
+export interface RoamingDefinition extends MonsterDefinition {
+  behavior: MonsterBehavior;
 }
 
 /**
@@ -241,16 +253,16 @@ export const STALKER: MonsterDefinition = {
       footfallInterval: 1.15,
       turnRate: atSpeedScale(2.1), acceleration: 6.0, bodyRoll: 3, bodyPitch: 4, bob: 0.025, bobRate: 1.7, sway: 0.02
     },
-    // Unused by the director: StalkerAISystem drives the antagonist. Kept so the
-    // definition stays one shape.
+    // Unused by the director: StalkerAISystem drives the antagonist, and its sight, hunt and scare
+    // distances are that system's constants. He carries no behavior block at all now - the entry
+    // used to hold noticeRadius 13 while the game hunted at 15, which is a fact nobody drove.
     trait: "patrol",
-    behavior: { awakenRadius: 22, noticeRadius: 13, noticeCone: 180, huntRadius: 9, scareRadius: 1.7, resetRadius: 11 },
     threatLine: "الوحش شافك، اجري!",
     scareLine: "وقف قصادي. سمعت نفسه."
 };
 
 /** The five creatures the director roams through the level. The stalker is not one. */
-export const MONSTERS: MonsterDefinition[] = [
+export const MONSTERS: RoamingDefinition[] = [
   {
     id: "crawler",
     name: "الزاحف",
@@ -566,7 +578,7 @@ export const MONSTERS: MonsterDefinition[] = [
   }
 ];
 
-export const MONSTER_BY_ID: Record<MonsterId, MonsterDefinition> = MONSTERS.reduce(
+export const MONSTER_BY_ID: Record<MonsterId, RoamingDefinition> = MONSTERS.reduce(
   (acc, monster) => { acc[monster.id] = monster; return acc; },
-  {} as Record<MonsterId, MonsterDefinition>
+  {} as Record<MonsterId, RoamingDefinition>
 );
