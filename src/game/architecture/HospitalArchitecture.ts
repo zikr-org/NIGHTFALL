@@ -2134,6 +2134,49 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
     doors: [{ center: UNDERCROFT.records, width: CORRIDOR.doorWidth }],
     labels: { 0: ["الأرشيف"] }
   });
+
+  // THE RECORDS ROOM AND THE ISOLATION BAY, clad the way the ward cells are.
+  //
+  // The corridor's own runs above clad the corridor face of this wall and nothing else, so the
+  // room the player walks into was four bare boxes with a ceiling put on one of them - the same
+  // state the ward cells were in before they were clad, and the same fix: skirting, and paint to
+  // the ceiling, on every face that belongs to the room. The service palette has no dado, which is
+  // the point - a basement archive is not a ward, and a tiled dado down here would make it one.
+  //
+  // The west face is the back of the corridor's run, cut for the records door and building no door
+  // set of its own: the corridor's run already put a lining and a leaf in that opening. The same
+  // rule for the isolation partition, whose door and window the level frames itself.
+  const RECORDS_ROOM = { minX: 2.1, maxX: 10.1, minZ: -37.5, maxZ: -31.8, partitionX: 6.6, doorZ: -35, bayDoorZ: -34.6, windowZ: -36.5 };
+  service.wallRun({
+    axis: "z", at: RECORDS_ROOM.minX, from: RECORDS_ROOM.minZ, to: RECORDS_ROOM.maxZ, inward: 1,
+    height: CORRIDOR.wallHeight, baseY: UNDERCROFT_DROP,
+    doors: [{ center: RECORDS_ROOM.doorZ, width: CORRIDOR.doorWidth }], noDoorSet: true
+  });
+  service.wallRun({
+    axis: "z", at: RECORDS_ROOM.maxX, from: RECORDS_ROOM.minZ, to: RECORDS_ROOM.maxZ, inward: -1,
+    height: CORRIDOR.wallHeight, baseY: UNDERCROFT_DROP, doors: []
+  });
+  service.wallRun({
+    axis: "x", at: RECORDS_ROOM.minZ, from: RECORDS_ROOM.minX, to: RECORDS_ROOM.maxX, inward: 1,
+    height: CORRIDOR.wallHeight, baseY: UNDERCROFT_DROP, doors: []
+  });
+  service.wallRun({
+    axis: "x", at: RECORDS_ROOM.maxZ, from: RECORDS_ROOM.minX, to: RECORDS_ROOM.maxX, inward: -1,
+    height: CORRIDOR.wallHeight, baseY: UNDERCROFT_DROP, doors: []
+  });
+  // The partition, clad from both sides: the archive side and the bay side are two different
+  // rooms and each one needs its own skin, exactly as a divider between two wards does.
+  for (const inward of [-1, 1] as const) {
+    service.wallRun({
+      axis: "z", at: RECORDS_ROOM.partitionX, from: RECORDS_ROOM.minZ, to: RECORDS_ROOM.maxZ, inward,
+      height: CORRIDOR.wallHeight, baseY: UNDERCROFT_DROP,
+      doors: [
+        { center: RECORDS_ROOM.bayDoorZ, width: 0.95 },
+        { center: RECORDS_ROOM.windowZ, width: 1.3 }
+      ],
+      noDoorSet: true
+    });
+  }
   // The threshold from the service passage, with the doorway the player comes through.
   // The mouth of the undercroft, open to the full height of the dropped room. Built as two side
   // pieces rather than one run with a door in it: the kit's doorway is 2.0 m tall, and a 2.0 m
