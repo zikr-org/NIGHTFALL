@@ -776,7 +776,11 @@ assert.ok((game.match(/monsters\.setLure\(/g) ?? []).length === 1,
   "The lure is set from more than one place.");
 assert.ok(read("src/game/systems/MonsterDirector.ts").includes("setLure(") && read("src/game/systems/MonsterDirector.ts").includes('case "lure"'),
   "Nothing walks to a lure.");
-assert.ok(/id: "warden"[\s\S]{0,2000}?trait: "lure"/.test(rosterSource), "The warden does not follow the light.");
+// The window is a proxy for "inside the warden's own definition", and the per-clip reference table
+// made that definition longer: trait: "lure" now sits 2,307 characters after id: "warden" instead
+// of under 2,000. Widened rather than moved, because the assertion is about the trait belonging to
+// the warden and not about how many lines his gait takes.
+assert.ok(/id: "warden"[\s\S]{0,4000}?trait: "lure"/.test(rosterSource), "The warden does not follow the light.");
 // A drawn slope whose collider is the untilted box it was cut from lies flat across the room at
 // whatever height the mesh centre has. The ramp is built as stepped colliders now; if it goes back
 // to one box, the garage fills with an invisible slab again.
