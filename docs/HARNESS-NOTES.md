@@ -79,6 +79,11 @@ Every case in this file would have been caught by that assertion:
   2b74c5c: `--write` produced 446 strings and the register held the same 446, a zero delta, so the
   register was complete on that head. A report of ~200 unregistered strings did not reproduce here
   and most likely came from a tree with content this one does not have.
+- **`check-strings --write` is a proposal, never the fix.** It regenerates the register from the
+  tree, so running it to make a red gate green is the register approving itself - and one of the
+  strings it would approve is scripture. The register is a human approval; a regeneration is a
+  proposal that a person reads. Same rule for any `--write`/`--fix` flag on a gate that certifies
+  content rather than formatting.
 - **A harness build in `dist/`.** `verify:content` fails with "The debug harness leaked into the
   production bundle" - correctly. The harness build writes `dist-harness/`.
 
