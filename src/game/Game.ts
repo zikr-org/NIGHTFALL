@@ -2020,6 +2020,9 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
         position: stalkerPosition.clone(),
         motion: stalkerState === "chase" ? "hunt" : stalkerState === "dormant" || stalkerState === "stunned" ? "idle" : "move",
         footfallInterval: STALKER.gait.footfallInterval,
+        // His cadence is the clip's, not the table's: measured contacts at 0.42/1.42 on the Shamble
+        // and 0.25/0.75/1.583 on the Prowl, read off the animation's own clock.
+        contacts: stalkerModel.takeContacts(STALKER.id),
         distance: stalkerDistance,
         active: stalkerState !== "dormant"
       };

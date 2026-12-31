@@ -145,6 +145,12 @@ interface LoadedMonster {
   model: pc.Entity;
   /** The head joint itself, when the rig has one: the presence and the stalker turn it. */
   head?: pc.Entity;
+  /** Foot-contact phases of the clip that is playing, as fractions of its cycle. */
+  contactPhases: number[];
+  /** Clip progress at the last contact read, so a crossing is counted exactly once. */
+  contactProgress: number;
+  /** Contacts the animation has crossed and the voice has not consumed yet. */
+  contactsPending: number;
   /** Time accumulated between post-animation floor checks. */
   groundingElapsed: number;
   /** Keep floor-correction telemetry to one info line per model. */
@@ -374,6 +380,9 @@ export class MonsterModelSystem {
         noticeBlend: 0,
         noticeTarget: 0,
         noticeSeconds: NOTICE_SECONDS,
+        contactPhases: [],
+        contactProgress: 0,
+        contactsPending: 0,
         groundingElapsed: 0,
         groundingCorrections: 0,
         groundBaseY: model.getLocalPosition().y,
@@ -717,6 +726,46 @@ export class MonsterModelSystem {
     } else {
       layer.play(clipName);
     }
+    // A new clip starts its own contact cycle. The phases come from this clip's measurement, and the
+    // clock restarts, so the first contact after a change is the new clip's and not the old one's.
+    const contacts = motion === "hunt" ? definition.gait.footContacts?.hunt
+      : motion === "move" ? definition.gait.footContacts?.move
+        : undefined;
+    entry.contactPhases = contacts ? contacts.at.map((at) => at / contacts.cycle) : [];
+    entry.contactProgress = 0;
+    entry.contactsPending = 0;
+  }
+
+  /**
+   * Foot contacts the animation has crossed since the last call.
+   *
+   * The gait owns the cadence, not a timer: the clip says when a foot is down, so a retimed clip, a
+   * slowed body or a playback rate scaled by speed moves the sound with it. Only creatures whose
+   * contacts were measured return anything; every other creature returns 0 and keeps the voice
+   * scheduler's interval, which is the honest state of a gait nobody has measured.
+   */
+  takeContacts(id: string): number {
+    const entry = this.loaded.get(id);
+    if (!entry || !entry.contactPhases.length) return 0;
+    const layer = entry.anim.baseLayer;
+    if (!layer) return 0;
+    const progress = layer.activeStateProgress;
+    // A state that is not running reports -1: no clock, so no contacts to read.
+    if (!(progress >= 0)) return 0;
+    const previous = entry.contactProgress;
+    for (const phase of entry.contactPhases) {
+      // Between two reads the clip can wrap, so a contact counts if it sits after the old progress
+      // or at or before the new one.
+      if (progress >= previous
+        ? phase > previous && phase <= progress
+        : phase > previous || phase <= progress) {
+        entry.contactsPending += 1;
+      }
+    }
+    entry.contactProgress = progress;
+    const pending = entry.contactsPending;
+    entry.contactsPending = 0;
+    return pending;
   }
 
   /**

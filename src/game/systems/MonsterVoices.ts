@@ -26,6 +26,11 @@ export interface VoiceState {
   motion: "idle" | "move" | "hunt" | "scare";
   /** Seconds until the next footfall, owned by the caller's gait. */
   footfallInterval: number;
+  /**
+   * Foot contacts the animation reported this frame, where the gait has measured contacts.
+   * Present means the clip owns the cadence; absent means the interval above does.
+   */
+  contacts?: number;
   /** How far the player is, in metres. */
   distance: number;
   active: boolean;
@@ -35,6 +40,8 @@ interface VoiceChannel {
   panner: PannerNode;
   gain: GainNode;
   nextStep: number;
+  /** Seconds since the animation last reported a contact, for the timer fallback. */
+  contactSilence: number;
   nextBreath: number;
   /** Footfalls since the creature woke, so a one-legged drag can land on every second step. */
   steps: number;
@@ -189,12 +196,18 @@ export class MonsterVoices {
     }
     last.connect(panner);
     panner.connect(master);
-    const channel: VoiceChannel = { panner, gain, nextStep: 0, nextBreath: 3, steps: 0, drone: null };
+    const channel: VoiceChannel = { panner, gain, nextStep: 0, contactSilence: 0, nextBreath: 3, steps: 0, drone: null };
     this.channels.set(id, channel);
     return channel;
   }
 
-  /** Move the listener with the player's ears, not the camera's origin. */
+  /**
+   * Move the listener to where the player is heard from. The caller decides what that is, and it is
+   * the camera (MonsterDirector passes the camera's position and forward), not the body: in first
+   * person that is the same thing, and in third person it is deliberate. This comment used to say
+   * "the player's ears, not the camera's origin", which was the opposite of what the game does and
+   * is how a wrong statement about the listener got written down twice.
+   */
   setListener(position: pc.Vec3, forward: pc.Vec3, up: pc.Vec3): void {
     const context = this.engine.context;
     if (!context) return;
@@ -273,7 +286,31 @@ export class MonsterVoices {
       const interval = state.motion === "idle"
         ? state.footfallInterval * 2.4
         : Math.min(3.2, Math.max(0.4, scaled));
-      if (now >= channel.nextStep) {
+      if (typeof state.contacts === "number") {
+        // The clip says when the foot is down, so the sound cannot drift from the body. The interval
+        // is still advanced underneath as the fallback for a frame where the animation reports
+        // nothing - a clip change, a stalled state - so silence never becomes a gap.
+        const fired = Math.min(3, Math.max(0, Math.floor(state.contacts)));
+        if (fired > 0) {
+          for (let i = 0; i < fired; i += 1) {
+            this.step(state, channel);
+            channel.steps += 1;
+          }
+          channel.contactSilence = 0;
+          channel.nextStep = now + interval;
+        } else {
+          // A clip that stops reporting contacts must not turn the creature silent: a model that
+          // failed to load, an animation that stalled, a state that is not running all report zero
+          // while the body still moves. After two and a half seconds of that the timer takes over,
+          // because a creature the player cannot hear coming is the one thing this cannot be.
+          channel.contactSilence += dt;
+          if (channel.contactSilence > 2.5 && now >= channel.nextStep) {
+            this.step(state, channel);
+            channel.steps += 1;
+            channel.nextStep = now + interval;
+          }
+        }
+      } else if (now >= channel.nextStep) {
         this.step(state, channel);
         channel.steps += 1;
         const jitter = reducedMotion() ? 0 : (Math.random() - 0.5) * interval * 0.18;

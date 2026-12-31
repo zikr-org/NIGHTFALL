@@ -64,6 +64,16 @@ export type MonsterId = "stalker" | "crawler" | "presence" | "nurse" | "patient"
  */
 export type MonsterTrait = "skitter" | "gaze" | "patrol" | "relentless" | "interceptor" | "lure";
 
+/**
+ * Where a creature's feet actually touch, measured from the clip file rather than assumed from the
+ * loop length: seconds from clip start where a foot is down, and the cycle those times were
+ * measured over.
+ */
+export interface FootContacts {
+  at: number[];
+  cycle: number;
+}
+
 export interface MonsterGait {
   /** Metres per second while unaware / while hunting. */
   patrolSpeed: number;
@@ -88,6 +98,11 @@ export interface MonsterGait {
   clipSpeeds?: Record<string, number>;
   /** Sound of one cycle, in seconds, used by the voice scheduler. */
   footfallInterval: number;
+  /**
+   * Measured foot contacts per clip. Present only where someone measured the clip; absent means the
+   * voice scheduler's interval is all there is, and it says so by staying a constant.
+   */
+  footContacts?: { move: FootContacts; hunt: FootContacts };
   /**
    * The rest of the walk, which is what a player actually reads.
    *
@@ -251,6 +266,14 @@ export const STALKER: MonsterDefinition = {
       clipSpeedReference: atSpeedScale(1.5),
       clipSpeeds: { Shamble: 0.350, Stalker_Prowl_Loop: 0.504 },
       footfallInterval: 1.15,
+      // Measured from the clip files themselves - foot bone within 12 mm of its lowest point in the
+      // cycle - not approximated to a loop length. Shamble (2.000 s): left down 0.417-1.042, right
+      // 1.417-2.000. Prowl (2.667 s): right 0.250-0.500 and again at 0.750, left 1.583-1.750. The
+      // drag-and-scuff belongs on those contacts; the 1.15 above is what the sound used to do.
+      footContacts: {
+        move: { at: [0.42, 1.42], cycle: 2.0 },
+        hunt: { at: [0.25, 0.75, 1.583], cycle: 2.667 }
+      },
       turnRate: atSpeedScale(2.1), acceleration: 6.0, bodyRoll: 3, bodyPitch: 4, bob: 0.025, bobRate: 1.7, sway: 0.02
     },
     // Unused by the director: StalkerAISystem drives the antagonist, and its sight, hunt and scare
