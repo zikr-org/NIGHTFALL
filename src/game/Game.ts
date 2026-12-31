@@ -511,6 +511,22 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
    * what happened, and it is the only thing the closing line consults.
    */
   let yassinOutcome: "unmet" | "waiting" | "carried" | "left" = "unmet";
+  /**
+   * THE CARRY IS THE LOUDEST THING HE DOES, AND UNTIL NOW NOTHING KNEW IT.
+   *
+   * `isCarrying` was read by the controller and by nothing else, so a man carrying another man
+   * through a hospital that has been listening to him all night changed his speed and nothing
+   * else. The room's note promises three leave or nobody does; the price of keeping that promise
+   * is that the building can hear it. This is the price, as a number the stalker already reads:
+   * between a quiet walk (1) and a slammed door (3), because he is not being reckless, he is
+   * being heavy.
+   */
+  const CARRY_NOISE = 1.8;
+  let carryNoiseMultiplier = 1;
+  /** The line fires once, on his first step under the weight - not at the lift. */
+  let carryLineFired = false;
+  let carryLineText = "";
+  let carryLineTimer = 0;
   /** He has tried the exit and been told to open the lower-store door. */
   let yassinRequired = false;
   /** When the exit warning went up, so a second press can be told from a hurried double-tap. */
@@ -1935,6 +1951,26 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
         const blocked = span > 0.6 && raycastBoxes(from, dir, span - 0.4, level.colliders) !== null;
         audio.setCreatureOcclusion(blocked ? 1 : 0);
       }
+      // THE CARRY, AS THE BUILDING HEARS IT. Set before the stalker reads it, so the step that
+      // lifted him is not the step that is quiet.
+      carryNoiseMultiplier = controller.isCarrying ? CARRY_NOISE : 1;
+      if (carryLineTimer > 0) {
+        carryLineTimer -= dt;
+        const line = document.querySelector<HTMLElement>("#threat-warning");
+        if (carryLineTimer <= 0 && line && line.textContent === carryLineText) line.hidden = true;
+      }
+      if (controller.isCarrying && !carryLineFired && controller.isMoving) {
+        // Once, on the first step under the weight. He recites, he remembers God, and he does not
+        // get a quip: what he says is the mechanic, in his own voice, with nothing explained.
+        carryLineFired = true;
+        carryLineText = "شايله. وكل خطوة بقت صوتين.";
+        carryLineTimer = 4.5;
+        const line = document.querySelector<HTMLElement>("#threat-warning");
+        if (line) {
+          line.hidden = false;
+          line.textContent = carryLineText;
+        }
+      }
       if (!blackout.active) stalkerAI.update(dt, {
         playerHidden: hiding?.isHidden ?? false,
         playerRunning: controller.isRunning,
@@ -1943,7 +1979,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
         // stalker will ever act on, which is the same as being out of earshot while it lasts.
         // A slam is the loudest thing he can do, and it is loud for the two and a half seconds
         // after it: the door buys distance from the Patient and pays for it in noise.
-        playerNoise: (breathActive() ? 0.05 : 1) * dhikr.noiseFactor * (inWind(player.getPosition()) ? 0.6 : 1) * (slamNoiseRemaining > 0 ? 3 : 1)
+        playerNoise: (breathActive() ? 0.05 : 1) * dhikr.noiseFactor * (inWind(player.getPosition()) ? 0.6 : 1) * (slamNoiseRemaining > 0 ? 3 : 1) * carryNoiseMultiplier
       });
       characterRigs.update(dt, controller.isMoving, controller.isRunning);
       // The body decides how the survivor looks: procedural pivots today, an imported
@@ -2214,6 +2250,13 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
          * leaves behind, and the closing body that outcome produces. A probe can drive this without
          * a key press, which is the one part of the interaction path it cannot reach.
          */
+        carry: {
+          noise: () => carryNoiseMultiplier,
+          fired: () => carryLineFired,
+          line: () => carryLineText,
+          /** Harness only: the lift without a walk to the bed. */
+          lift: () => liftYassin()
+        },
         breath: {
           left: () => breathLeft,
           holding: breathActive,
