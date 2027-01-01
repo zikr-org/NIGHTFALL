@@ -960,12 +960,21 @@ class Kit {
 
     if (label) {
       // A plate on the wall beside the door, facing into the room.
+      //
+      // IT SITS AT 1.92 m, NOT 1.62. At hand height it landed in the band the services own: on the
+      // east wall a conduit drops straight through the nurses' station plate and the fire call point
+      // box overlaps its lower edge, so the sign read as something a pipe had been run through. A
+      // room sign belongs above that band - above the call point, at the height a fitter can read
+      // without stooping - and 1.92 puts the 0.2 m plate between 1.82 and 2.02, clear of the call
+      // point and under the door head at 2.1. Raised rather than slid along the wall: sliding only
+      // moves which service it collides with.
       const signYaw = alongX ? (inward > 0 ? 0 : 180) : inward > 0 ? 90 : -90;
       const plateOffset = inward * (wallThickness / 2 + 0.03);
       const alongSign = door.center + half + 0.34;
+      const plateY = baseY + 1.92;
       const position = alongX
-        ? new pc.Vec3(alongSign, baseY + 1.62, at + plateOffset)
-        : new pc.Vec3(at + plateOffset, baseY + 1.62, alongSign);
+        ? new pc.Vec3(alongSign, plateY, at + plateOffset)
+        : new pc.Vec3(at + plateOffset, plateY, alongSign);
       this.sign(label, position, signYaw, { w: 0.46, h: 0.2 }, { invert: true });
     }
   }
