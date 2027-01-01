@@ -70,6 +70,21 @@ const NEARBY_NOTICE = 4.5;
  */
 const SIGHT_RANGE_LIT = 10;
 const SIGHT_RANGE_DARK = 6.5;
+/**
+ * The wake. A man standing in the corridor with his back to you becomes a man looking at you: he
+ * turns, one boot lands, the breathing comes up. Nothing moves him and nothing can strike during
+ * it - the turn returns before movement and before the attack branch - so the first thing that
+ * happens after the rules change is never a hit out of nowhere.
+ *
+ * One second, because a turn the player can watch has to be slow enough to read and short enough
+ * that he is not standing still waiting for it. The cue fires on the first frame, so the tell
+ * carries when the player is not looking at him - which is most of the time.
+ */
+const WAKE_TELL_SECONDS = 1.0;
+/** How much harder he chases once the chapter 2 sighting has played. Measured before it is quoted. */
+const ESCALATION_CHASE = 1.2;
+/** How much longer he keeps searching the floor once escalated, instead of giving it back. */
+const ESCALATION_SEARCH = 2.5;
 
 /**
  * The re-place, and the five rules that keep it honest.
@@ -123,6 +138,13 @@ export class StalkerAISystem {
   /** How long the player has gone without having him in view, and the wait between arrivals. */
   private unseen = 0;
   private replaceCooldown = 0;
+  /** Seconds left of the wake turn, the yaw it started from, and whether its cue has fired. */
+  private tellRemaining = 0;
+  private tellYawFrom = 0;
+  private tellYawTo = 0;
+  private tellCued = false;
+  /** True once the chapter 2 sighting has tightened him: faster chase, longer search. */
+  private escalated = false;
 
   constructor(
     private readonly player: pc.Entity,
@@ -155,6 +177,42 @@ export class StalkerAISystem {
     this.stalker.enabled = true;
     this.setState("patrol");
     this.setThreat("خطوات ورا البوابة");
+  }
+
+  /**
+   * Wake him with the tell: the first time the player has a light, the corridor stops being
+   * furniture. He turns to face the player over WAKE_TELL_SECONDS with one boot and his breath
+   * coming up, and he cannot move or strike until the turn has finished.
+   *
+   * This is the first wake, and it is deliberately not the sighting. A monster that stands in the
+   * first corridor and cannot notice you teaches the player that monsters are scenery, and that
+   * lesson is worse than any scare it protects.
+   */
+  wakeWithTell(): void {
+    if (this.started) return;
+    this.started = true;
+    this.stalker.enabled = true;
+    const angles = this.stalker.getEulerAngles();
+    this.tellYawFrom = angles.y;
+    const here = this.stalker.getPosition();
+    const there = this.player.getPosition();
+    let delta = (Math.atan2(there.x - here.x, there.z - here.z) * 180) / Math.PI - this.tellYawFrom;
+    while (delta > 180) delta -= 360;
+    while (delta < -180) delta += 360;
+    this.tellYawTo = this.tellYawFrom + delta;
+    this.tellRemaining = WAKE_TELL_SECONDS;
+    this.tellCued = false;
+    this.setState("patrol");
+  }
+
+  /**
+   * The chapter 2 sighting tightens him rather than starting him. He was awake from the torch,
+   * minutes earlier; this is the second escalation - he chases harder and stops giving up the
+   * floor. If he is somehow still dormant here (a player who never took the torch), it wakes him.
+   */
+  escalate(): void {
+    this.escalated = true;
+    if (!this.started) this.wakeWithTell();
   }
 
   /**
@@ -200,6 +258,20 @@ export class StalkerAISystem {
   update(dt: number, awareness: StalkerAwareness): void {
     if (!this.started || this.state === "dormant") return;
     this.attackCooldownRemaining = Math.max(0, this.attackCooldownRemaining - dt);
+
+    // THE WAKE TELL, before anything can move him or strike: the turn is the whole of what he does
+    // until it is finished, and it returns here so the attack branch below cannot run during it.
+    if (this.tellRemaining > 0) {
+      this.tellRemaining = Math.max(0, this.tellRemaining - dt);
+      if (!this.tellCued) {
+        this.tellCued = true;
+        this.onAudioEvent("investigate");
+      }
+      const t = 1 - this.tellRemaining / WAKE_TELL_SECONDS;
+      this.stalker.setEulerAngles(0, this.tellYawFrom + (this.tellYawTo - this.tellYawFrom) * t, 0);
+      if (this.tellRemaining <= 0) this.setThreat("خطوات ورا البوابة");
+      return;
+    }
 
     if (this.state === "stunned") {
       this.animateStunned(dt);
@@ -273,7 +345,7 @@ export class StalkerAISystem {
       if (!canSee && !canHear) this.lostSightRemaining += dt;
       // Close to inside his own reach. Walking to the last known position while the attack is
       // gated at 1.6 m is how he parked outside it and could never hurt anyone.
-      this.moveToward(this.lastKnown, CHASE_SPEED, dt, ATTACK_REACH * 0.6);
+      this.moveToward(this.lastKnown, CHASE_SPEED * (this.escalated ? ESCALATION_CHASE : 1), dt, ATTACK_REACH * 0.6);
       const attackDistance = this.stalker.getPosition().distance(this.player.getPosition());
       const hasAttackLineOfSight = this.hasLineOfSight();
       if (attackDistance <= ATTACK_REACH && hasAttackLineOfSight) {
@@ -296,7 +368,7 @@ export class StalkerAISystem {
         this.attackWindupRemaining = 0;
       }
       if (this.lostSightRemaining > 3.2) {
-        this.searchRemaining = 5;
+        this.searchRemaining = 5 * (this.escalated ? ESCALATION_SEARCH : 1);
         this.attackWindupRemaining = 0;
         this.setState("search");
         this.setThreat("ضيّعته… بس لسه قريب");

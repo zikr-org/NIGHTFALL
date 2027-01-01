@@ -1041,9 +1041,11 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   let crossingClock = 0;
   const passageDirection = new pc.Vec3();
   const playerForward = new pc.Vec3();
+  // THE SIGHTING IS THE ESCALATION, NOT THE FIRST WAKE. He woke on the torch, in the first minute,
+  // because a threat the player cannot be hurt by until chapter 2 is not a threat. What the crossing
+  // buys him is an escalation: harder chase, and he stops giving the floor back.
   const startStalker = (): void => {
-    if (stalkerAI.currentState !== "dormant") return;
-    stalkerAI.start();
+    stalkerAI.escalate();
   };
   const updateFirstSighting = (dt: number, at: pc.Vec3): void => {
     if (crossingPhase === "off" || crossingPhase === "done") return;
@@ -1892,6 +1894,9 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     }
   };
 
+  /** The torch wakes the stalker once, on the first frame the player has light of his own. */
+  let stalkerWokeOnTorch = false;
+
   const SUBSTEP = 1 / 60;
   const MAX_FRAME_SIM = 0.25;
   const simulate = (dt: number): void => {
@@ -2013,6 +2018,15 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       }
       level.playerBody.setOpacity(followCamera.rigOpacity);
       flashlight.update(dt);
+      // THE STALKER WAKES ON THE TORCH. He has no light before it, and a thing that kills a player
+      // who cannot see it coming breaks the one rule this game does not break. The torch is the
+      // first objective, minutes away, and from that moment the player can see what hunts him.
+      // AND ONLY WHILE THE PLAYER HAS CONTROL: if the torch's first frame lands during a beat where
+      // he cannot act, the turn would happen behind his back and read as a cutscene.
+      if (!stalkerWokeOnTorch && flashlight.isOn && !controllingCompanion && !health.isDead) {
+        stalkerWokeOnTorch = true;
+        stalkerAI.wakeWithTell();
+      }
       if (!hiding?.isHidden) interactions?.update();
       hiding?.update();
       defense?.update(dt, hiding?.isHidden ?? false);
