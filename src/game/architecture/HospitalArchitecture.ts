@@ -959,19 +959,20 @@ class Kit {
     this.swing(this.mats.stainless, roseSize, hinge, openAngle, alongX ? new pc.Vec3(leafCentre + 0.32, 1.02, 0) : new pc.Vec3(0, 1.02, leafCentre + 0.32));
 
     if (label) {
-      // A plate on the wall beside the door, facing into the room.
+      // A plate on the wall above the door, facing into the room.
       //
-      // IT SITS AT 1.92 m, NOT 1.62. At hand height it landed in the band the services own: on the
-      // east wall a conduit drops straight through the nurses' station plate and the fire call point
-      // box overlaps its lower edge, so the sign read as something a pipe had been run through. A
-      // room sign belongs above that band - above the call point, at the height a fitter can read
-      // without stooping - and 1.92 puts the 0.2 m plate between 1.82 and 2.02, clear of the call
-      // point and under the door head at 2.1. Raised rather than slid along the wall: sliding only
-      // moves which service it collides with.
+      // ON THE DOORWAY'S OWN CENTRE LINE, ABOVE THE HEAD - not beside the door at hand height. Beside
+      // the door the plate landed in the band the services own: a conduit drop crossed it and the
+      // fire call point overlapped its lower edge, so the sign read as something a pipe had been run
+      // through. A vertical conduit crosses every height, so sliding along the wall only trades one
+      // service for another and pushes the sign away from the door it names. The band over the head
+      // is the one piece of wall no service runs through, it is where a room number belongs, and it
+      // is the first thing you see when you face the door. The station plate takes the same path, so
+      // it hangs over the counter's opening - the thing it names, not the counter itself.
       const signYaw = alongX ? (inward > 0 ? 0 : 180) : inward > 0 ? 90 : -90;
       const plateOffset = inward * (wallThickness / 2 + 0.03);
-      const alongSign = door.center + half + 0.34;
-      const plateY = baseY + 1.92;
+      const alongSign = door.center;
+      const plateY = baseY + CORRIDOR.doorHeight + 0.2;
       const position = alongX
         ? new pc.Vec3(alongSign, plateY, at + plateOffset)
         : new pc.Vec3(at + plateOffset, plateY, alongSign);
