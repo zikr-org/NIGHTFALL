@@ -415,7 +415,7 @@ function addCeilingLight(
   const light = new pc.Entity(name);
   light.addComponent("light", {
     type: "point",
-    color: new pc.Color(0.82, 0.9, 1),
+    color: new pc.Color(0.95, 0.97, 1),
     intensity,
     range: fittingRangeFor(name),
     castShadows: false
@@ -694,7 +694,7 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   const wellLight = new pc.Entity("ServicePassage_WellLight");
   wellLight.addComponent("light", {
     type: "point",
-    color: new pc.Color(0.82, 0.9, 1),
+    color: new pc.Color(0.95, 0.97, 1),
     intensity: 0.85,
     range: 13,
     castShadows: false
@@ -707,7 +707,7 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   const flightLight = new pc.Entity("ServicePassage_FlightLight");
   flightLight.addComponent("light", {
     type: "point",
-    color: new pc.Color(0.82, 0.9, 1),
+    color: new pc.Color(0.95, 0.97, 1),
     intensity: 0.6,
     range: 13,
     castShadows: false
@@ -1978,7 +1978,7 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   // floor. The room's own row governs the ceiling fitting; this one is a bedside lamp with its own
   // value, because the whole point of it is that it is not the room's level - the store stays dark
   // and he is a pale head and the shape of a man on a bed, which is the bar.
-  const BEDSIDE_LAMP = { intensity: 0.5, range: 3.2 };
+  const BEDSIDE_LAMP = { intensity: 0.9, range: 3.2 };
   const bedLamp = new pc.Entity("LowerStore_BedLamp");
   bedLamp.addComponent("light", {
     type: "point",

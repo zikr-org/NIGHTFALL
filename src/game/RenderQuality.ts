@@ -281,7 +281,7 @@ export class CinematicRender {
         } else if (name.startsWith("WardLight")) {
           light.color = new pc.Color(0.88, 0.95, 1);
         } else {
-          light.color = new pc.Color(0.78, 0.88, 1);
+          light.color = new pc.Color(0.95, 0.97, 1); // same hue shift as the corridor practical, see HospitalArchitecture
         }
         light.falloffMode = pc.LIGHTFALLOFF_INVERSESQUARED;
       }

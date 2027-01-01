@@ -1571,7 +1571,11 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
       const lamp = new pc.Entity(`Corridor_Practical_${z}`);
       lamp.addComponent("light", {
         type: "point",
-        color: new pc.Color(0.78, 0.86, 1),
+        // 0.78, 0.86, 1 -> 0.95, 0.97, 1 on 1 Jan. Measured: the old literal put blue 28% above red, and a
+        // warm albedo under it loses about a fifth of its red, so skin rendered desaturated and cool -
+        // which the eye reads as grey-green even with no green light in the room. Still cool, no longer
+        // subtracting red from everything warm.
+        color: new pc.Color(0.95, 0.97, 1),
         // 0.26, from 0.35, with the level's own CeilingLight_* taken to 0.45 in HospitalLighting:
         // together that is the 0.75 scale in the measurement there, where the torch stops being a
         // detail on an already-lit corridor and starts being the thing that shows you what is ahead.
@@ -1874,7 +1878,7 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
       const c12Lamp = new pc.Entity(`WardDownlight_${cell.side}_${cell.centre}`);
       c12Lamp.addComponent("light", {
         type: "point",
-        color: new pc.Color(0.8, 0.87, 1),
+        color: new pc.Color(0.95, 0.97, 1),
         intensity: 0.1,
         range: 9,
         castShadows: true,
@@ -1967,7 +1971,7 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
     const lamp = new pc.Entity(`WardDownlight_${cell.side}_${cell.centre}`);
     lamp.addComponent("light", {
       type: "point",
-      color: new pc.Color(0.8, 0.87, 1),
+      color: new pc.Color(0.95, 0.97, 1),
       // 0.55, not 3.0: at 3.0 the housing did nothing (see below) and the room measured 250 under the
       // fitting and 225 on the wall above the dado. At 0.55 the floor under the fitting lifts by
       // about 35 and the wall above the dado by about 35, which is the honest price of a bare point
