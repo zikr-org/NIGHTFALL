@@ -28,7 +28,12 @@ TEXTURE_NAME = "brown_eye"
 
 # Island centres in the atlas, measured from the dark iris discs. Left sphere (x < 0) takes the
 # lower-left eye, right sphere the upper-right one.
-ISLAND = {-1: (0.288, 0.291), 1: (0.704, 0.703)}
+#
+# v is measured with the image's TOP-left origin, which is what glTF UVs use. The iris discs sit at
+# pixel (295, 726) and (721, 304) in a 1024 atlas, so their v values are 0.709 and 0.297 - NOT
+# 1 - y/h. Getting that backwards puts both pupils on blank grey, which is the fault this file
+# exists to fix, so it is written out rather than left as a subtraction someone can flip again.
+ISLAND = {-1: (0.288, 0.709), 1: (0.704, 0.297)}
 R_IRIS = 0.117      # iris radius in uv, measured as the dark disc's extent
 R_MAX = 0.240       # furthest the sclera is allowed to reach from the island centre
 THETA_IRIS = 0.62   # radians of sphere covered by the iris (35 degrees)
