@@ -453,7 +453,9 @@ export class SoundscapeSystem {
     // of its own doorway the sound is coming through a door and along a corridor, and that is the
     // same kind of thing a wall does to it. 0.75 is as dark as it gets: measured, 0.55 took 1.5 dB
     // of level and nothing off the bell, because an 880 Hz bell has no treble to lose - the corner
-    // has to come down under the bell before a door sounds like a door.
+    // has to come down under the bell before a door sounds like a door. The rule underneath the
+    // measurement: a low-pass set above a sound's own fundamental takes nothing off it at all, which
+    // is why this ramp had to come down under the bell rather than stop at a gentler slope.
     const byDistance =
       options.occludeBeyond === undefined
         ? 0
