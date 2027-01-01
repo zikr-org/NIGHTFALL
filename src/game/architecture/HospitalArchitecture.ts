@@ -1476,8 +1476,43 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
   // balanced only two shadow casters are affordable and the torch takes one, so a fitting every 3 m
   // could never have had a shadow under it anyway; every 6 m is the spacing the budget can render.
   let practicals = 0;
+  // DEAD FITTINGS, AND THE EMERGENCY LIGHTING THAT EXPLAINS THEM. A corridor with every fitting
+  // working is a hospital at midday. A hospital that has lost its mains runs on battery, and what a
+  // player actually sees then is a few lit bays, a run of dead ones, and the green of the emergency
+  // fittings doing the work. Three of the five bays are dead - z 6, 0 and -6 - leaving one lit at the
+  // spawn end and one at the far end, so the corridor has a rhythm instead of an even wash and the
+  // torch has something to be for. A dead fitting is a dark panel that still catches light from its
+  // neighbours, never a hole: a black rectangle in a ceiling reads as missing geometry.
+  const DEAD_BAYS = new Set([6, 0, -6]);
+  const deadPanel = new pc.StandardMaterial();
+  deadPanel.diffuse = new pc.Color(0.085, 0.09, 0.095);
+  deadPanel.gloss = 0.22;
+  deadPanel.useMetalness = false;
+  deadPanel.update();
+  const emergencyBody = new pc.StandardMaterial();
+  emergencyBody.diffuse = new pc.Color(0.1, 0.32, 0.16);
+  emergencyBody.emissive = new pc.Color(0.12, 0.75, 0.3);
+  emergencyBody.useMetalness = false;
+  emergencyBody.gloss = 0.3;
+  emergencyBody.update();
   for (let z = end - 3; z > -end + 1; z -= 6) {
     kit.luminaire(new pc.Vec3(0, ceilingY - 0.01, z));
+    if (DEAD_BAYS.has(z)) {
+      kit.piece("Corridor_DeadPanel", new pc.Vec3(0.96, 0.02, 0.30), new pc.Vec3(0, ceilingY - 0.05, z), deadPanel);
+      kit.piece("Corridor_Emergency_Housing", new pc.Vec3(0.07, 0.18, 0.34), new pc.Vec3(-half + 0.06, 2.2, z), emergencyBody);
+      const emergency = new pc.Entity(`Corridor_Emergency_${z}`);
+      emergency.addComponent("light", {
+        type: "point",
+        color: new pc.Color(0.2, 0.95, 0.45),
+        intensity: 0.35,
+        range: 3,
+        castShadows: false
+      });
+      emergency.setLocalPosition(-half + 0.2, 2.2, z);
+      app.root.addChild(emergency);
+      practicals += 1;
+      continue;
+    }
     if (practicals % 1 === 0) {
       const lamp = new pc.Entity(`Corridor_Practical_${z}`);
       lamp.addComponent("light", {
@@ -1498,6 +1533,21 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
     }
     practicals += 1;
   }
+
+  // THE EXIT SIGN, in Arabic. Green, lit, and the one thing in a dark corridor that says which way
+  // is out: مخرج. It is also the place the game's own language appears on a wall where a player will
+  // see it without being told, which is worth more than a label on a door he has to walk up to.
+  signPlate(app, ["مخرج"], new pc.Vec3(0, 2.62, -14.88), 0, { w: 0.86, h: 0.3 }, { arrow: "left" });
+  const exitGlow = new pc.Entity("Corridor_ExitSign_Light");
+  exitGlow.addComponent("light", {
+    type: "point",
+    color: new pc.Color(0.2, 0.95, 0.45),
+    intensity: 0.35,
+    range: 3,
+    castShadows: false
+  });
+  exitGlow.setLocalPosition(0, 2.55, -14.6);
+  app.root.addChild(exitGlow);
 
   // The wards were boxes open to the sky: no ceiling meant a void above the dado, a sightline out of
   // the level, and nowhere to hang a fixture, which is why they were dark rooms with nothing in

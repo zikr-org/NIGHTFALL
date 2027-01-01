@@ -110,6 +110,12 @@
       ]
     },
     {
+      "text": "أبطأ إطار: —",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
       "text": "أزرار اللمس",
       "where": [
         "index.html"
@@ -215,6 +221,12 @@
       "text": "اتحفظ —",
       "where": [
         "src/game/systems/CheckpointSystem.ts"
+      ]
+    },
+    {
+      "text": "اتفتح لوحده. أنا مش قاعد هنا أستنى.",
+      "where": [
+        "src/game/Game.ts"
       ]
     },
     {
@@ -377,6 +389,12 @@
       ]
     },
     {
+      "text": "افتح باب العزل",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
       "text": "افتح باب العنبر",
       "where": [
         "src/game/Game.ts"
@@ -536,6 +554,18 @@
       ]
     },
     {
+      "text": "الإخلاص ١١٢: ١-٤",
+      "where": [
+        "src/game/systems/DhikrController.ts"
+      ]
+    },
+    {
+      "text": "الإطارات: —",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
       "text": "الإعدادات بتتحفظ على الجهاز ده.",
       "where": [
         "index.html"
@@ -578,6 +608,12 @@
       ]
     },
     {
+      "text": "الباب مقفول — محتاج مفتاح الخدمة من محطة التمريض",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
       "text": "البطارية",
       "where": [
         "src/game/systems/InventorySystem.ts"
@@ -615,6 +651,12 @@
     },
     {
       "text": "الجرعة… الجرعة فاتت.",
+      "where": [
+        "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
+      "text": "الجسد",
       "where": [
         "src/game/content/dhikrLines.ts"
       ]
@@ -688,6 +730,18 @@
       ]
     },
     {
+      "text": "الحمرا",
+      "where": [
+        "src/game/architecture/HospitalProps.ts"
+      ]
+    },
+    {
+      "text": "الخضرا",
+      "where": [
+        "src/game/architecture/HospitalProps.ts"
+      ]
+    },
+    {
       "text": "الخط الداخلي ٧ رن الساعة ٠٣:٠٥. الرقم ده في الممر، جنب العنابر، ومفيش عليه تليفون من سنة.\\n\\nرفعت السماعة، سمعت نفس. مفيش كلام، ومفيش صوت خلفية. النفس كان منتظم ومش متعب، وقريب من السماعة قوي، زي حد واقف جنبي مش في آخر الممر.\\n\\nبعدها بشوية كلمت واحد تاني في السماعة. لمبة الممر اللي عند الرقم ده خفت مع الكلام، ورجعت بعد ثانيتين.",
       "where": [
         "src/game/Game.ts"
@@ -706,6 +760,12 @@
       ]
     },
     {
+      "text": "الرسم: —",
+      "where": [
+        "index.html"
+      ]
+    },
+    {
       "text": "الرفيقة",
       "where": [
         "index.html"
@@ -716,6 +776,12 @@
       "where": [
         "src/game/content/dhikrLines.ts",
         "src/game/systems/MonsterRoster.ts"
+      ]
+    },
+    {
+      "text": "الزرقا",
+      "where": [
+        "src/game/architecture/HospitalProps.ts"
       ]
     },
     {
@@ -868,12 +934,6 @@
       ]
     },
     {
-      "text": "الجسد",
-      "where": [
-        "src/game/content/dhikrLines.ts"
-      ]
-    },
-    {
       "text": "الفصل ١ // العنابر",
       "where": [
         "src/game/content/storyBeats.ts"
@@ -913,6 +973,12 @@
       "text": "الفصل ٧ // باب الطوارئ",
       "where": [
         "src/game/content/storyBeats.ts"
+      ]
+    },
+    {
+      "text": "الفلق ١١٣: ١-٥",
+      "where": [
+        "src/game/systems/DhikrController.ts"
       ]
     },
     {
@@ -1094,6 +1160,12 @@
       ]
     },
     {
+      "text": "المس استخدم",
+      "where": [
+        "src/game/systems/InteractionSystem.ts"
+      ]
+    },
+    {
       "text": "المستشفى",
       "where": [
         "src/game/systems/CheckpointSystem.ts"
@@ -1124,6 +1196,12 @@
       ]
     },
     {
+      "text": "الممر ده أطول من اللي فوق، وأنا مشيت نفس المسافة.",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
       "text": "الممر ده بينزل تحت المستشفى. الهوا هنا تقيل، والصوت بيرجع قبل ما أتكلم.",
       "where": [
         "src/game/content/storyBeats.ts"
@@ -1146,6 +1224,12 @@
       "text": "المهمة",
       "where": [
         "index.html"
+      ]
+    },
+    {
+      "text": "الناس ١١٤: ١-٦",
+      "where": [
+        "src/game/systems/DhikrController.ts"
       ]
     },
     {
@@ -1458,6 +1542,12 @@
       ]
     },
     {
+      "text": "تحت",
+      "where": [
+        "src/game/systems/WayfindingSystem.ts"
+      ]
+    },
+    {
       "text": "تحت الحمل",
       "where": [
         "src/game/systems/PerformanceMonitorSystem.ts"
@@ -1645,6 +1735,12 @@
       ]
     },
     {
+      "text": "ده بيتسحب… مش هينفع أكون على الأرض معاه.",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
       "text": "ده هيفتح الباب… الحمد لله.",
       "where": [
         "src/game/content/dhikrLines.ts"
@@ -1652,12 +1748,6 @@
     },
     {
       "text": "دوس E",
-      "where": [
-        "src/game/systems/InteractionSystem.ts"
-      ]
-    },
-    {
-      "text": "المس استخدم",
       "where": [
         "src/game/systems/InteractionSystem.ts"
       ]
@@ -1784,12 +1874,6 @@
       ]
     },
     {
-      "text": "كَشْرُوم… كَشْرُوم…",
-      "where": [
-        "src/game/content/dhikrLines.ts"
-      ]
-    },
-    {
       "text": "سَمْخَر… نَغْثُور… أُوبَال.",
       "where": [
         "src/game/content/dhikrLines.ts"
@@ -1799,6 +1883,12 @@
       "text": "شاشة اللعبة",
       "where": [
         "index.html"
+      ]
+    },
+    {
+      "text": "شايله. وكل خطوة بقت صوتين.",
+      "where": [
+        "src/game/Game.ts"
       ]
     },
     {
@@ -1935,6 +2025,12 @@
       ]
     },
     {
+      "text": "عدّى قدامي… ومشى في حاله.",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
       "text": "عربي إداري + اللسان المكسور",
       "where": [
         "src/game/content/dhikrLines.ts"
@@ -2007,6 +2103,12 @@
       ]
     },
     {
+      "text": "فوق",
+      "where": [
+        "src/game/systems/WayfindingSystem.ts"
+      ]
+    },
+    {
       "text": "فوق… أنا فوق… مش تحت.",
       "where": [
         "src/game/content/dhikrLines.ts"
@@ -2074,9 +2176,33 @@
       ]
     },
     {
+      "text": "قفل الباب. من بره. وأنا اللي جوه.",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
       "text": "قولت اسم قريته على ورق بس.\\n\\nحاجة على الناحية التانية بطلت تتحرك. بعد شوية رد صوت، رفيع، ومن زمان ما اتكلمش.\\n\\nالباب ما فتحتوش.",
       "where": [
         "src/game/Game.ts"
+      ]
+    },
+    {
+      "text": "قُلْ أَعُوذُ بِرَبِّ النَّاسِ",
+      "where": [
+        "src/game/systems/DhikrController.ts"
+      ]
+    },
+    {
+      "text": "قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ",
+      "where": [
+        "src/game/systems/DhikrController.ts"
+      ]
+    },
+    {
+      "text": "قُلْ هُوَ اللَّهُ أَحَدٌ",
+      "where": [
+        "src/game/systems/DhikrController.ts"
       ]
     },
     {
@@ -2116,6 +2242,18 @@
       ]
     },
     {
+      "text": "كمّل.",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
+      "text": "كَشْرُوم… كَشْرُوم…",
+      "where": [
+        "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
       "text": "لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير",
       "where": [
         "src/game/content/dhikrLines.ts"
@@ -2149,6 +2287,12 @@
       "text": "لغة عمل",
       "where": [
         "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
+      "text": "لو تعبت، سيبني. أنا مش هزعل.",
+      "where": [
+        "src/game/Game.ts"
       ]
     },
     {
@@ -2188,6 +2332,12 @@
       ]
     },
     {
+      "text": "م",
+      "where": [
+        "src/game/systems/WayfindingSystem.ts"
+      ]
+    },
+    {
       "text": "ماسكة نفسها — الصوت مش بيوصلها · سيبه وارجع خده",
       "where": [
         "src/game/Game.ts"
@@ -2207,6 +2357,12 @@
     },
     {
       "text": "محطة التمريض",
+      "where": [
+        "src/game/architecture/HospitalArchitecture.ts"
+      ]
+    },
+    {
+      "text": "مخرج",
       "where": [
         "src/game/architecture/HospitalArchitecture.ts"
       ]
@@ -2248,6 +2404,12 @@
       ]
     },
     {
+      "text": "مش قادر أقوم. من إمبارح وأنا بحاول.",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
       "text": "مش موجود",
       "where": [
         "src/game/systems/InventorySystem.ts"
@@ -2257,6 +2419,12 @@
       "text": "مش هبص… أمشي وخلاص، أمشي وخلاص.",
       "where": [
         "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
+      "text": "مش هيفتح. اللي قفله لسه برّه.",
+      "where": [
+        "src/game/Game.ts"
       ]
     },
     {
@@ -2297,6 +2465,12 @@
     },
     {
       "text": "مفتاح الخدمة: —",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
+      "text": "مكان السرير لسه باين في الأرض. C-12 نزل الغسيل.",
       "where": [
         "src/game/Game.ts"
       ]
@@ -2575,6 +2749,12 @@
       ]
     },
     {
+      "text": "ياسين",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
       "text": "ياسين ح. — ٢٠ — اتسجل ١١/١٢ … اتنقل ١٤/١٢ …\\nالمكان والتوقيع مكتوبين بشيفرة مش بعرف أقراها. أخدت الورقة معايا.",
       "where": [
         "src/game/Game.ts"
@@ -2620,183 +2800,6 @@
       "text": "• دوّر على الكشاف",
       "where": [
         "index.html"
-      ]
-    },
-    {
-      "text": "الفلق ١١٣: ١-٥",
-      "where": [
-        "src/game/systems/DhikrController.ts"
-      ]
-    },
-    {
-      "text": "قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ",
-      "where": [
-        "src/game/systems/DhikrController.ts"
-      ]
-    },
-    {
-      "text": "الناس ١١٤: ١-٦",
-      "where": [
-        "src/game/systems/DhikrController.ts"
-      ]
-    },
-    {
-      "text": "قُلْ أَعُوذُ بِرَبِّ النَّاسِ",
-      "where": [
-        "src/game/systems/DhikrController.ts"
-      ]
-    },
-    {
-      "text": "الإخلاص ١١٢: ١-٤",
-      "where": [
-        "src/game/systems/DhikrController.ts"
-      ]
-    },
-    {
-      "text": "قُلْ هُوَ اللَّهُ أَحَدٌ",
-      "where": [
-        "src/game/systems/DhikrController.ts"
-      ]
-    },
-    {
-      "text": "الخضرا",
-      "where": [
-        "src/game/architecture/HospitalProps.ts"
-      ],
-      "note": "Dialect colour name on the power lever plate (the green one), not a general palette word. Matches the interaction prompt word for word."
-    },
-    {
-      "text": "الحمرا",
-      "where": [
-        "src/game/architecture/HospitalProps.ts"
-      ],
-      "note": "Dialect colour name on the power lever plate (the red one), not a general palette word. Matches the interaction prompt word for word."
-    },
-    {
-      "text": "الزرقا",
-      "where": [
-        "src/game/architecture/HospitalProps.ts"
-      ],
-      "note": "Dialect colour name on the power lever plate (the blue one), not a general palette word. Matches the interaction prompt word for word."
-    },
-    {
-      "text": "قفل الباب. من بره. وأنا اللي جوه.",
-      "where": [
-        "src/game/Game.ts"
-      ]
-    },
-    {
-      "text": "اتفتح لوحده. أنا مش قاعد هنا أستنى.",
-      "where": [
-        "src/game/Game.ts"
-      ]
-    },
-    {
-      "text": "عدّى قدامي… ومشى في حاله.",
-      "where": [
-        "src/game/Game.ts"
-      ]
-    },
-    {
-      "text": "افتح باب العزل",
-      "where": [
-        "src/game/Game.ts"
-      ]
-    },
-    {
-      "text": "مش هيفتح. اللي قفله لسه برّه.",
-      "where": [
-        "src/game/Game.ts"
-      ]
-    },
-    {
-      "text": "شايله. وكل خطوة بقت صوتين.",
-      "where": [
-        "src/game/Game.ts"
-      ]
-    },
-    {
-      "text": "مش قادر أقوم. من إمبارح وأنا بحاول.",
-      "where": [
-        "src/game/Game.ts"
-      ]
-    },
-    {
-      "text": "لو تعبت، سيبني. أنا مش هزعل.",
-      "where": [
-        "src/game/Game.ts"
-      ]
-    },
-    {
-      "text": "كمّل.",
-      "where": [
-        "src/game/Game.ts"
-      ]
-    },
-    {
-      "text": "ياسين",
-      "where": [
-        "src/game/Game.ts"
-      ]
-    },
-    {
-      "text": "مكان السرير لسه باين في الأرض. C-12 نزل الغسيل.",
-      "where": [
-        "src/game/Game.ts"
-      ]
-    },
-    {
-      "text": "الباب مقفول — محتاج مفتاح الخدمة من محطة التمريض",
-      "where": [
-        "src/game/Game.ts"
-      ]
-    },
-    {
-      "text": "ده بيتسحب… مش هينفع أكون على الأرض معاه.",
-      "where": [
-        "src/game/Game.ts"
-      ]
-    },
-    {
-      "text": "الإطارات: —",
-      "where": [
-        "index.html: the frame readout's FPS label, shown before the first sample"
-      ]
-    },
-    {
-      "text": "الرسم: —",
-      "where": [
-        "index.html: the frame readout's draw-call label"
-      ]
-    },
-    {
-      "text": "أبطأ إطار: —",
-      "where": [
-        "index.html: the frame readout's worst-frame label"
-      ]
-    },
-    {
-      "text": "تحت",
-      "where": [
-        "src/game/systems/WayfindingSystem.ts: the bearing tape, objective on the floor below him"
-      ]
-    },
-    {
-      "text": "فوق",
-      "where": [
-        "src/game/systems/WayfindingSystem.ts: the bearing tape, objective on the floor above him"
-      ]
-    },
-    {
-      "text": "الممر ده أطول من اللي فوق، وأنا مشيت نفس المسافة.",
-      "where": [
-        "src/game/Game.ts"
-      ]
-    },
-    {
-      "text": "م",
-      "where": [
-        "src/game/systems/WayfindingSystem.ts: metres, after the isolated number on the bearing tape"
       ]
     }
   ]
