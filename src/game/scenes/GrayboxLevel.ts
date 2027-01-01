@@ -2293,7 +2293,7 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   const player = new pc.Entity("Player");
   player.setLocalPosition(0, 0.9, 11.5);
   app.root.addChild(player);
-  const playerBody = createPlayerBody(player);
+  const playerBody = createPlayerBody(player, { app });
   const playerRig = playerBody.rig;
 
   // Lilian waits inside the linen store until the player pries the door open.

@@ -6,6 +6,7 @@ import { resolveClipName } from "./clipNames";
 import { applyOpaqueAlphaPass } from "./alphaPass";
 import { groundModelToFloor } from "./modelBounds";
 import { createLocomotionLayer, type LocomotionLayer } from "./LocomotionLayer";
+import { createTorchProp, type TorchProp } from "./TorchProp";
 import { GAME_CONFIG } from "../config";
 import { assetUrl } from "../assetUrl";
 
@@ -88,7 +89,10 @@ const HAIR_MATERIALS = new Set(["hair_gen", "human.short02", "human.long01", "nf
 
 export function createPlayerBody(
   root: pc.Entity,
-  options: { modelUrl?: string | null; targetHeight?: number } = {}
+  // `app` is here only so a held object can be built: a prop needs a graphics device to make its
+  // meshes, and a rig that reaches for `pc.Application.getApplication()` cannot be built twice in
+  // one page or tested without one. The caller (GrayboxLevel) already has the app in scope.
+  options: { modelUrl?: string | null; targetHeight?: number; app?: pc.Application } = {}
 ): PlayerBody {
   const rig = createProceduralCharacter(root, "player");
   // Everything the procedural body added, so it can be hidden in one move.
@@ -106,6 +110,9 @@ export function createPlayerBody(
   let model: pc.Entity | null = null;
   let anim: pc.AnimComponent | null = null;
   let locomotion: LocomotionLayer | null = null;
+  let torch: TorchProp | null = null;
+  /** Printed once, on the first frame after the model loads. */
+  let torchAngleReported = false;
   /** The last simulation step's inputs, so the render pass can apply the layer without them. */
   let lastMotion = { dt: 0, speed: 0, moving: false, running: false };
   let motion: PlayerMotion | null = null;
@@ -402,6 +409,10 @@ export function createPlayerBody(
       loaded.addComponent("anim", { activate: true });
       anim = loaded.anim as pc.AnimComponent;
       locomotion = createLocomotionLayer(pc, loaded, anim);
+      // The torch in his hand. The beam stays on the camera; this only makes the object exist and
+      // point where the beam goes. The hand bone is the one the skeleton actually animates.
+      const hand = loaded.findByName("mixamorig:RightHand") as pc.GraphNode | null;
+      if (hand && options.app) torch = createTorchProp(options.app.graphicsDevice, hand, root.forward.clone());
       for (const clip of container.animations) {
         const track = clip.resource as pc.AnimTrack;
         const name = track?.name || clip.name;
@@ -442,6 +453,13 @@ export function createPlayerBody(
       material.update();
     }
     for (const material of modelMaterials) {
+      material.opacity = clamped;
+      material.blendType = solid ? pc.BLEND_NONE : pc.BLEND_NORMAL;
+      material.depthWrite = solid;
+      material.update();
+    }
+    // The torch fades with the hand that holds it, or it hangs solid in a hand that is not drawn.
+    for (const material of torch?.materials ?? []) {
       material.opacity = clamped;
       material.blendType = solid ? pc.BLEND_NONE : pc.BLEND_NORMAL;
       material.depthWrite = solid;
@@ -530,7 +548,25 @@ export function createPlayerBody(
     rig.head.setLocalEulerAngles(Math.sin(elapsed * 1.1) * 1.2, Math.sin(elapsed * 0.7) * 1.8, 0);
   }
 
+  /**
+   * The check that turns "the torch points the right way" from a hope into a reading: the angle
+   * between the barrel's world direction and the camera's forward, printed once after load. Near
+   * zero is right; anything else means the alignment at load did not hold.
+   */
+  function reportTorchAngle(): void {
+    if (torchAngleReported || !torch || !options.app) return;
+    const camera = options.app.root.findByName("ThirdPersonCamera");
+    if (!camera) return;
+    torchAngleReported = true;
+    const barrel = torch.barrelDirection(new pc.Vec3());
+    const beam = camera.forward.clone().normalize();
+    const dot = Math.max(-1, Math.min(1, barrel.dot(beam)));
+    const degrees = (Math.acos(dot) * 180) / Math.PI;
+    console.info(`[player] torch barrel ${degrees.toFixed(1)}° off the camera forward`);
+  }
+
   function applyPosture(frame: number): void {
+    reportTorchAngle();
     locomotion?.apply(frame, lastMotion.dt, lastMotion.speed, lastMotion.moving, lastMotion.running);
   }
 
