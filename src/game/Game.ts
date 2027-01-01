@@ -481,6 +481,27 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   });
 
   let voiceStarted = false;
+  /** The survivor's opening lines wait for control, not for the room. */
+  let startBarkPlayed = false;
+  /**
+   * Bring the room up, and only the room.
+   *
+   * It used to happen inside simulate(), which never runs until monsters.rosterReady - so a slow
+   * parse, or one that hangs, meant silence behind a loading screen for as long as it took. The
+   * room does not depend on a single creature model: a building that is already breathing while
+   * the last creature parses is strictly better than a silent one. The caller decides when the
+   * player is ready for his own lines.
+   *
+   * Safe to call every frame and from two places: the flag makes a second start a no-op, and
+   * ambience.start() itself reports false until the audio graph exists.
+   */
+  const startTheRoom = (): boolean => {
+    if (voiceStarted || !soundscape.isReady) return false;
+    if (!ambience.start()) return false;
+    voiceStarted = true;
+    void voice.preload();
+    return true;
+  };
   let previousStalkerVoiceState: StalkerState = "dormant";
   let lastProximity = -1;
   let previousFear = 0;
@@ -1885,9 +1906,8 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     // The room has to be up before he has control: a building that fades its own tone in ten
     // seconds into play is worse than one that was never silent. ambience.start() now reports
     // whether it actually built the beds, so this retries until it does instead of assuming once.
-    if (!voiceStarted && soundscape.isReady && ambience.start()) {
-      voiceStarted = true;
-      void voice.preload();
+    if (voiceStarted && !startBarkPlayed) {
+      startBarkPlayed = true;
       dhikr.notify("start");
     }
     if (playerHidden && !wasHidden) {
@@ -2107,6 +2127,13 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   };
 
   const updateGame = (dt: number): void => {
+    // The room comes up as soon as the audio is unlocked, whether or not the roster is ready: it is
+    // the one part of the first frame that has nothing to wait for. Built is not the same as heard,
+    // though - the beds are built at zero and fade in from update() - so the room is also advanced
+    // here while the gate is shut. Without this line the room exists and stays silent behind the
+    // loading screen, which is the fault it was meant to fix.
+    startTheRoom();
+    if (voiceStarted) ambience.update(Math.min(dt, 0.25), player.getPosition());
     // The call ticks here rather than in the HUD refresh: it is time, not state, and the rule
     // that ends it is checked in the same place so no escape path can miss it.
     c12.update(dt);
