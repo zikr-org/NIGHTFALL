@@ -588,9 +588,17 @@ html[data-threat="chase"] #breath-action { display: inline-block; }
    down rather than being drawn through the card's paragraph. Measured at 480x270: the card's line
    occupied y 114-133 and the vitals y 114-161, a 277 x 19 px overlap of two live readings. */
 html[data-card-shown="true"] #vitals,
-html[data-card-shown="true"] #objective-block,
 html[data-card-shown="true"] #threat-chip,
 html[data-card-shown="true"] #perf-readout {
+  opacity: 0;
+  transition: opacity .25s ease;
+}
+/* THE BEARING TAPE STAYS. The card owns the middle of the screen and the tape is in the objective
+   block's top corner, so they do not compete - and a player who has just been given a chapter card
+   is exactly the player who wants to know which way to go. So the block's CHILDREN stand down and
+   the tape does not: the block's own opacity cannot be used for this, because a child cannot be
+   more opaque than its parent. */
+html[data-card-shown="true"] #objective-block > *:not(#bearing) {
   opacity: 0;
   transition: opacity .25s ease;
 }
