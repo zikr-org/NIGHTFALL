@@ -55,6 +55,7 @@ import { MonsterModelSystem, type MonsterMotion } from "./systems/MonsterModelSy
 import { MONSTER_BY_ID, STALKER } from "./systems/MonsterRoster";
 import { DEBUG_READOUTS } from "./debug";
 import { PerfReadout } from "./systems/PerfReadout";
+import { InjurySystem } from "./systems/InjurySystem";
 
 
 /**
@@ -319,6 +320,9 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   const player = level.player;
   const camera = level.camera;
   const characterRigs = new CharacterRigSystem(level.playerRig);
+  // Damage you can see on the body. Finds the imported body itself, so it is safe to build here,
+  // before the model has loaded.
+  const injuries = new InjurySystem(level.player);
   const companionVoice = new CompanionVoice(voice);
   let persistCheckpoint = (_id: string): boolean => false;
   const companion = new CompanionSystem(level.companion, level.companionRig, player, level.colliders, companionVoice, {
@@ -966,6 +970,8 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     level.colliders,
     (damage) => {
       if (health.takeDamage(damage)) {
+        injuries.flinch();
+        injuries.setHealth(health.currentHealth);
         soundscape.playCue("damage");
         atmosphere.triggerFlicker(0.75);
         dhikr.notify("hurt");
@@ -2101,6 +2107,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       // The body decides how the survivor looks: procedural pivots today, an imported
       // model's clips when PLAYER_MODEL_URL is set. The controller above does not change.
       level.playerBody.update(dt, controller.isMoving, controller.isRunning, controller.speed);
+      injuries.update(dt);
       companion.update(dt, {
         stalkerState: stalkerAI.currentState,
         stalkerPosition: level.stalker.getPosition(),
@@ -2370,7 +2377,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
         securityPuzzle, stalkerAI, checkpoints, inventory, objectives, chapters, soundscape, atmosphere, accessibility, performance, render,
         companion, companionVoice, companionRig: level.companionRig, linenDoor: level.linenDoor, openLinenDoor,
         stalkerRoot: level.stalker,
-        characterRigs, playerRig: level.playerRig, stalkerModel, dhikr, hud, monsters, creatureLines, c12Call: c12, setShutter,
+        characterRigs, injuries, playerRig: level.playerRig, stalkerModel, dhikr, hud, monsters, creatureLines, c12Call: c12, setShutter,
         /**
          * The store beat, for the capture harness: the same lift the reticle calls, the outcome it
          * leaves behind, and the closing body that outcome produces. A probe can drive this without
