@@ -64,6 +64,16 @@ Every case in this file would have been caught by that assertion:
   periodic, drive `app.update(1/60)` by hand with the engine's own frame loop cancelled
   (`cancelAnimationFrame(app.frameRequestId)`) and step the exact dt you mean.
 
+## "Does not apply" is not "is not in the tree"
+
+`git apply` fails on exactly the lines a patch adds when those lines are already there, so a patch
+that will not apply tells you nothing about whether its work landed. On 1 Jan the building-details
+patch failed on four files and read as missing work; every added code line of the commit that carried
+it (a165ec0) was present - Game.ts 2 of 2, AudioEngine.ts 2 of 2, RoomAmbience.ts 5 of 5,
+SoundscapeSystem.ts 100 of 100. Before reporting a patch as needed or as missing, look for its added
+lines in the tree. This is the fourth instrument fault of the same shape in one day: the tool answered
+a different question from the one being asked.
+
 ## HUD layout traps (found on the touch targets, 1 Jan)
 
 - **An RTL flex row runs the other way.** The action dock is a flex row inside an RTL document, so

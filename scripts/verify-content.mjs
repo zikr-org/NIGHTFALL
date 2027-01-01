@@ -361,6 +361,33 @@ assert.ok(
   quranLines.length === 0,
   `voice-lines.json must carry no Quran: ${quranLines.map((line) => line.id).join(", ")}. A synthesised recitation is not shippable; a surah arrives as a recording played by DhikrRecitation.`
 );
+
+// AND THE SAME RULE FOR THE CLIPS THEMSELVES, because the JSON is only one of the two places a
+// generated recitation can hide. This directory is the synthesised voice; a recorded surah lives
+// under public/audio/dhikr and is played by DhikrRecitation. Named explicitly rather than matched on
+// "quran", because a filename will not always say so - the three files that came out of the tree on
+// 29 December were called dhikr-basmala, dhikr-ikhlas and dhikr-hasbi and none of them said "quran"
+// anywhere. Names are transliterations, so both spellings of each are listed.
+const SURAH_AND_VERSE_NAMES = [
+  "fatiha", "fatihah", "faitha", "baqara", "baqarah", "ikhlas", "ikhlaas", "falaq", "nas",
+  "nas_", "tawbah", "tawba", "hasbi", "basmala", "basmalah", "kursi", "ayat", "kahf", "yasin",
+  "rahman", "waqia", "mulk", "duha", "sharh", "asr", "kawthar", "kafirun", "nasr", "masad",
+  "fil", "quraysh", "maun", "humaza", "takathur", "qadr", "zalzala", "adiyat", "qaria", "fajr",
+  "balad", "shams", "layl", "inshirah", "tin", "alaq", "qalam", "muzzammil", "mudathir",
+  "qiyama", "insan", "mursalat", "naba", "naziat", "abasa", "takwir", "infitar", "mutaffifin",
+  "inshiqaq", "buruj", "tariq", "ala", "ghashiya", "fajr", "balad", "lail", "duha"
+];
+const voiceClips = existsSync("public/audio/voice") ? readdirSync("public/audio/voice") : [];
+// Token boundaries, not substrings: "bark-first-sighting" contains "tin" and "sighting" is not
+// At-Tin. A name is a surah here only when the word stands alone between separators.
+const forbiddenClips = voiceClips.filter((name) => {
+  const lower = name.toLowerCase();
+  return SURAH_AND_VERSE_NAMES.some((surah) => new RegExp(`(^|[^a-z])${surah}([^a-z]|$)`).test(lower));
+});
+assert.ok(
+  forbiddenClips.length === 0,
+  `public/audio/voice must carry no surah or verse clip: ${forbiddenClips.join(", ")}. That directory is the synthesised voice; a recorded surah belongs under public/audio/dhikr and is played by DhikrRecitation.`
+);
 for (const line of voiceLines.lines) {
   // Only a generated performance needs a generated clip. A Quran line belongs under
   // public/audio/dhikr and is loaded by the recitation path, so demanding an .ogg here would
