@@ -215,6 +215,18 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   app.scene.fog.end = GAME_CONFIG.fogEnd;
 
   const level = createGrayboxLevel(app);
+  // Ceiling fittings light their rooms; they do not need to cast into them. The corridor's fitting
+  // casting its shadow map cost the first launch about five seconds, measured 47.3/45.9 with
+  // against 40.7/37.8 without, and the frame is unchanged - floor identical to two decimals, upper
+  // wall +0.5, frame +0.3. Ceiling lights sit above everything they would shadow.
+  //
+  // The selector is anchored: it reaches CeilingLight_* only. The ward lights, the undercroft light,
+  // the generator room light and the torch all have their own names, and the one other place that
+  // groups light families by name (RenderQuality's caster collection) lists them separately.
+  app.root.forEach((node) => {
+    const light = (node as unknown as { light?: { castShadows: boolean } }).light;
+    if (/^CeilingLight_/.test(node.name) && light) light.castShadows = false;
+  });
   const yassinSeat = placeYassin(app, UNDERCROFT_FLOOR_Y);
   // The lift is an interaction like any other, so there is no new UI and no new key: the reticle
   // finds him in the room, the prompt says what the verb is, and pressing it is the whole of it.
