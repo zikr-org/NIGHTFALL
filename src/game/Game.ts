@@ -2143,6 +2143,8 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       // model's clips when PLAYER_MODEL_URL is set. The controller above does not change.
       level.playerBody.update(dt, controller.isMoving, controller.isRunning, controller.speed);
       injuries.update(dt);
+      // The body's answer reaches the legs: below 30 health the walk and the sprint both cost more.
+      controller.setInjured(injuries.speedScale);
       companion.update(dt, {
         stalkerState: stalkerAI.currentState,
         stalkerPosition: level.stalker.getPosition(),

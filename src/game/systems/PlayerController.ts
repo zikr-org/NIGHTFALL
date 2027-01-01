@@ -23,6 +23,13 @@ export class PlayerController {
    * his feet land, and both of those are the same system that already exists.
    */
   private carrying = false;
+  /**
+   * How badly hurt he is, as a movement cost: 1 is unhurt. Below 30 health the legs are worse -
+   * walk and sprint both scaled, never to a crawl, and never so far that a chase he could win
+   * becomes one he cannot. Applied through a tuning of its own so it composes with carrying
+   * rather than replacing it.
+   */
+  private injuryScale = 1;
   private readonly carryTuning: MoveTuning = {
     ...MOVE_TUNING,
     walkSpeed: MOVE_TUNING.walkSpeed * 0.72,
@@ -105,6 +112,11 @@ export class PlayerController {
   }
 
   /** He picks a body up, or puts it down. */
+  /** 1 = unhurt. Values below 1 slow the walk and the sprint by the same factor. */
+  setInjured(scale: number): void {
+    this.injuryScale = Math.max(0.6, Math.min(1, scale));
+  }
+
   setCarrying(carrying: boolean): void {
     this.carrying = carrying;
   }
@@ -141,7 +153,13 @@ export class PlayerController {
     // over his shoulder does not get to choose to run.
     this.input.sprint = this.carrying ? false : (shift || (stick?.sprint ?? false));
 
-    const step = stepMovement(this.state, this.input, dt, this.cameraYaw(), this.carrying ? this.carryTuning : MOVE_TUNING);
+    const base = this.carrying ? this.carryTuning : MOVE_TUNING;
+    const tuning = this.injuryScale === 1 ? base : {
+      ...base,
+      walkSpeed: base.walkSpeed * this.injuryScale,
+      sprintMultiplier: base.sprintMultiplier * (0.6 + 0.4 * this.injuryScale)
+    };
+    const step = stepMovement(this.state, this.input, dt, this.cameraYaw(), tuning);
     this.speedValue = step.speed;
     this.sprintAmountValue = step.sprintAmount;
     this.staminaValue = step.stamina;

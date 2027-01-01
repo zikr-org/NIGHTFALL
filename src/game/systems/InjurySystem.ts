@@ -131,10 +131,24 @@ export class InjurySystem {
   private health = 100;
   /** Current health the body is painted for, for the harness and the report. */
   get currentHealth(): number { return this.health; }
+
+  /**
+   * Movement scale for the controller: 1 unhurt, 0.85 below 30 health, 0.78 below 10.
+   *
+   * The constraint is that an injury must never turn a chase he could survive into one he cannot.
+   * A stalker's chase speed is 1.9 m/s and the walk is 1.47; at 0.78 the walk is 1.15, which is
+   * still above the creatures' shamble and still survivable in a corridor he knows. Nothing here
+   * touches the sprint below 0.6, which is the floor set in PlayerController.setInjured.
+   */
+  get speedScale(): number {
+    if (this.health > 30) return 1;
+    return this.health > 10 ? 0.85 : 0.78;
+  }
   private painted = 0;
   private flinchLeft = 0;
   private readonly flinchSeconds = 0.42;
   private restY = 0;
+  private limpPhase = 0;
 
   constructor(root: pc.Entity) {
     this.root = root;
@@ -175,7 +189,16 @@ export class InjurySystem {
   update(dt: number): void {
     if (!this.model) this.findModel();
     if (!this.model) return;
-    if (this.flinchLeft <= 0) return;
+    // THE LIMP. A short bob on the body's own transform, in step with the stride rather than with
+    // the clock, so it reads as a leg that will not take the weight rather than as a vibrating man.
+    // Below 30 health only, and it never touches the height the body stands at when he stops.
+    const hurt = this.speedScale < 1;
+    this.limpPhase = (this.limpPhase + dt * (hurt ? 2.6 : 0)) % (Math.PI * 2);
+    if (this.flinchLeft <= 0) {
+      const bob = hurt ? Math.abs(Math.sin(this.limpPhase)) * 0.022 : 0;
+      this.model.setLocalPosition(0, this.restY - bob, 0);
+      return;
+    }
     this.flinchLeft = Math.max(0, this.flinchLeft - dt);
     // A hit is a flinch away and a sag down, easing back out. Cheap: one entity transform.
     const t = this.flinchLeft / this.flinchSeconds;
