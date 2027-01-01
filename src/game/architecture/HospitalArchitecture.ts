@@ -1814,13 +1814,20 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
   //
   // Do not lift these further without re-shooting the pair: the contrast between a live cell, an
   // abandoned cell and a cell with no light is the whole character of this room.
+  // CUT ON 1 JAN, every level together so the live/abandoned/dead ratio above survives. The ward was
+  // reading twice as bright as it should: frame mean 99.4 with the floor band at 88.9, against a
+  // target of the fifties and forties. That brightness was also the clipping - with the ceiling
+  // thinning paired and the bounce capped at 0.4 of its fitting, 0.73% of the frame was still fully
+  // white, which is the room being over-driven and not the cap being too generous. At 0.33/0.07 the
+  // build measured mean 63.3 and floor 60.5 with the clipped share down to 0.20%, still a band
+  // bright, so the levels came down once more to here.
   const wardFitting: Record<string, { level: number; dead?: boolean }> = {
-    "1:0": { level: 0.65 },
-    "1:-10": { level: 0.14 },
-    "-1:-10": { level: 0.65 },
+    "1:0": { level: 0.26 },
+    "1:-10": { level: 0.11 },
+    "-1:-10": { level: 0.26 },
     "-1:0": { level: 0, dead: true },
-    "-1:10": { level: 0.1 },
-    "1:10": { level: 0.1 }
+    "-1:10": { level: 0.08 },
+    "1:10": { level: 0.08 }
   };
 
   for (const cell of wardCells) {
@@ -1879,7 +1886,8 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
       c12Lamp.addComponent("light", {
         type: "point",
         color: new pc.Color(0.95, 0.97, 1),
-        intensity: 0.1,
+        // halved with the rest of the ward on 1 Jan - see wardFitting for the measurement
+        intensity: 0.05,
         range: 9,
         castShadows: true,
         shadowResolution: 512,
@@ -1909,7 +1917,7 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
       kit.piece("C12_Call_Panel", new pc.Vec3(0.05, 0.2, 0.13), new pc.Vec3(handX, 1.6, cell.centre + 3.66), panelMat);
       continue;
     }
-    const fit = wardFitting[`${cell.side}:${cell.centre}`] ?? { level: 0.1 };
+    const fit = wardFitting[`${cell.side}:${cell.centre}`] ?? { level: 0.05 };
     // A dead fitting keeps its housing and loses its diffuser: a dark rectangle in the grid where a
     // panel should be, which is the single most recognisable thing about a failing ward ceiling.
     if (fit.dead) {
