@@ -1381,10 +1381,19 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
       // Trunking at 2.30 and a conduit above it at 2.52: the two lines that make a wall read as a
       // wall at corridor distance, because they break the pale field along its whole length.
       kit.piece("Corridor_Trunking", new pc.Vec3(0.05, 0.09, len), new pc.Vec3(at(side, 0.05), 2.3, mid), mats.capping);
-      kit.piece("Corridor_Trunking_Lid", new pc.Vec3(0.052, 0.012, len), new pc.Vec3(at(side, 0.052), 2.35, mid), mats.stainless);
-      kit.piece("Corridor_Conduit", new pc.Vec3(0.028, 0.028, len), new pc.Vec3(at(side, 0.028), 2.52, mid), mats.pipe);
+      // THE LID WAS THE DASHED LINE. A 12 mm polished stainless strip running the corridor's whole
+      // length at 2.35 m is under a pixel tall at distance, so it sampled in and out and read as a row
+      // of bright ticks along the wall head. Hiding the stainless batch removed the dashes; hiding the
+      // capping (the trunking body) did not, which is what pointed here. It is now 22 mm and finished
+      // like the trunking it caps, so it reads as a lid with an edge instead of a string of glints.
+      kit.piece("Corridor_Trunking_Lid", new pc.Vec3(0.054, 0.022, len), new pc.Vec3(at(side, 0.054), 2.35, mid), mats.capping);
+      // A 50 mm conduit with clips the same dull metal as the pipe, not a 28 mm one with brighter
+      // stainless saddles every 1.2 m. At 28 mm the conduit was under a pixel wide at corridor
+      // distance and the saddles - 42 mm, polished, and wider than the pipe they held - were the only
+      // part that survived sampling, so the run read as a string of bright ticks.
+      kit.piece("Corridor_Conduit", new pc.Vec3(0.05, 0.05, len), new pc.Vec3(at(side, 0.05), 2.52, mid), mats.pipe);
       for (let z = a + 0.6; z < b - 0.3; z += 1.2) {
-        kit.piece("Corridor_Conduit_Clip", new pc.Vec3(0.042, 0.042, 0.022), new pc.Vec3(at(side, 0.042), 2.52, z), mats.stainless);
+        kit.piece("Corridor_Conduit_Clip", new pc.Vec3(0.058, 0.058, 0.03), new pc.Vec3(at(side, 0.058), 2.52, z), mats.pipe);
       }
       // A socket plate at dado height in the middle of the run, with its own face and screws: the
       // small hard-edged things are what stop a wall reading as a painted plane.
