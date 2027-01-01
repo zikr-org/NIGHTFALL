@@ -29,7 +29,11 @@ const LATIN_ALLOWED = new Set([
   // The game's own name, on the loading screen. It is not a word to translate: the owner asked for
   // it in Latin letters while everything around it is Arabic, and a name rendered in Arabic script
   // is a different name.
-  "NIGHTFALL"
+  "NIGHTFALL",
+  // The @font-face family name in src/styles.css, asked for by name from the sign canvas and by
+  // main.ts before it starts the game. A family name is an identifier, not prose: translating it
+  // would stop matching the face that is actually shipped.
+  "Nightfall Arabic"
 ]);
 
 function walk(path, out = []) {

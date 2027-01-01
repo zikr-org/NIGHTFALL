@@ -32,11 +32,29 @@ if (!canvas) {
 // before the first model load, which is why it is here and not in the level.
 pc.meshoptInitialize({ url: "/wasm/meshopt_decoder.module.js" });
 
-try {
-  const game = createGame(canvas);
-  status!.textContent = "اللعبة جاهزة — دوس عشان تتحكم";
-  window.addEventListener("beforeunload", () => game.destroy(), { once: true });
-} catch (error) {
-  console.error(error);
-  if (status) status.textContent = "اللعبة مشتغلتش — شوف الكونسول";
+/**
+ * THE CANVAS DRAWS SYNCHRONOUSLY. `document.fonts.check()` reports whether a face is loaded at the
+ * moment you ask; it does not make `fillText` wait. Every sign plate is painted on a canvas during
+ * the level build, so without this await the first plate can be drawn before the Arabic webfont has
+ * arrived - the one remaining path to a tofu sign, and a race that would show on a slow phone and
+ * never on a fast one. The face is self-hosted (public/fonts, @font-face in styles.css) and the HUD
+ * has already been using it, so this resolves in milliseconds. If it cannot load, the game still
+ * starts and the signage pass says so out loud rather than drawing marks on a wall.
+ */
+async function boot(): Promise<void> {
+  try {
+    if (document.fonts?.load) await document.fonts.load('bold 64px "Nightfall Arabic"');
+  } catch (error) {
+    console.warn("NIGHTFALL: the Arabic face did not preload; sign plates may draw with a fallback.", error);
+  }
+  try {
+    const game = createGame(canvas!);
+    status!.textContent = "اللعبة جاهزة — دوس عشان تتحكم";
+    window.addEventListener("beforeunload", () => game.destroy(), { once: true });
+  } catch (error) {
+    console.error(error);
+    if (status) status.textContent = "اللعبة مشتغلتش — شوف الكونسول";
+  }
 }
+
+void boot();
