@@ -19,16 +19,32 @@ import * as pc from "playcanvas";
 export const TORCH = {
   BARREL_RADIUS_M: 0.021,
   BARREL_LENGTH_M: 0.155,
-  HEAD_RADIUS_M: 0.031,
-  HEAD_LENGTH_M: 0.038,
-  LENS_RADIUS_M: 0.027,
-  LENS_LENGTH_M: 0.004,
+  /** How much of the barrel sits BEHIND the palm, so the fist closes round it instead of beside it. */
+  GRIP_BACK_M: 0.055,
+  /** The head is wider than the barrel on purpose: a torch reads by silhouette, not by detail. */
+  HEAD_RADIUS_M: 0.040,
+  HEAD_LENGTH_M: 0.045,
+  /** A dark bezel between the head and the lens, so there is a ring around the disc from any angle. */
+  BEZEL_RADIUS_M: 0.037,
+  BEZEL_LENGTH_M: 0.007,
+  LENS_RADIUS_M: 0.030,
+  LENS_LENGTH_M: 0.005,
   SWITCH_SIZE_M: 0.016,
-  /** How far along the barrel axis the prop's origin sits from the palm. */
-  PALM_OFFSET_M: 0.012,
+  /**
+   * The wrist angle, in degrees, that points the barrel along the beam. The beam is on the camera,
+   * so a torch hanging at his side aimed 16 degrees at the floor and you watched a beam leave his
+   * chest. Measured on the shipped pose, a sweep of a constant tilt about the prop's own X:
+   *   0 deg -> 16.2 off, 8 -> 8.9, 12 -> 5.3, 16 -> 1.7, 20 -> 2.0, 24 -> 5.6, -12 -> 27.0
+   * 16 is the minimum. This is a wrist that holds a torch up, which is what a man walking a dark
+   * hospital does, so the pose that reads right and the pose that aims right are the same pose.
+   */
+  AIM_UP_DEG: 16,
+  /** How far along the barrel axis the prop's origin sits from the palm. Zero: it is held, not hung. */
+  PALM_OFFSET_M: 0,
   BODY_COLOUR: [0.055, 0.055, 0.06] as const,
-  LENS_COLOUR: [0.72, 0.74, 0.7] as const,
-  LENS_EMISSIVE: [0.35, 0.34, 0.28] as const
+  HEAD_COLOUR: [0.022, 0.022, 0.024] as const,
+  LENS_COLOUR: [0.78, 0.80, 0.74] as const,
+  LENS_EMISSIVE: [0.5, 0.48, 0.38] as const
 } as const;
 
 function material(colour: readonly number[], emissive: readonly number[]): pc.StandardMaterial {
@@ -68,23 +84,34 @@ export function createTorchProp(device: pc.GraphicsDevice, hand: pc.GraphNode, f
     return e;
   };
 
+  const head = material(TORCH.HEAD_COLOUR, [0, 0, 0]);
+  const barrelCentre = TORCH.BARREL_LENGTH_M * 0.5 - TORCH.GRIP_BACK_M;
+  const headCentre = TORCH.BARREL_LENGTH_M - TORCH.GRIP_BACK_M + TORCH.HEAD_LENGTH_M * 0.5;
+  const bezelCentre = TORCH.BARREL_LENGTH_M - TORCH.GRIP_BACK_M + TORCH.HEAD_LENGTH_M + TORCH.BEZEL_LENGTH_M * 0.5;
+  const lensCentre = TORCH.BARREL_LENGTH_M - TORCH.GRIP_BACK_M + TORCH.HEAD_LENGTH_M + TORCH.BEZEL_LENGTH_M + TORCH.LENS_LENGTH_M * 0.5;
   part(
     "barrel",
     new pc.CylinderGeometry({ radius: TORCH.BARREL_RADIUS_M, height: TORCH.BARREL_LENGTH_M, heightSegments: 10, capSegments: 2 }),
     body,
-    TORCH.BARREL_LENGTH_M * 0.5
+    barrelCentre
   );
   part(
     "head",
-    new pc.CylinderGeometry({ radius: TORCH.HEAD_RADIUS_M, height: TORCH.HEAD_LENGTH_M, heightSegments: 10, capSegments: 2 }),
-    body,
-    TORCH.BARREL_LENGTH_M + TORCH.HEAD_LENGTH_M * 0.5
+    new pc.CylinderGeometry({ radius: TORCH.HEAD_RADIUS_M, height: TORCH.HEAD_LENGTH_M, heightSegments: 12, capSegments: 2 }),
+    head,
+    headCentre
+  );
+  part(
+    "bezel",
+    new pc.CylinderGeometry({ radius: TORCH.BEZEL_RADIUS_M, height: TORCH.BEZEL_LENGTH_M, heightSegments: 12, capSegments: 2 }),
+    head,
+    bezelCentre
   );
   part(
     "lens",
-    new pc.CylinderGeometry({ radius: TORCH.LENS_RADIUS_M, height: TORCH.LENS_LENGTH_M, heightSegments: 10, capSegments: 2 }),
+    new pc.CylinderGeometry({ radius: TORCH.LENS_RADIUS_M, height: TORCH.LENS_LENGTH_M, heightSegments: 12, capSegments: 2 }),
     lens,
-    TORCH.BARREL_LENGTH_M + TORCH.HEAD_LENGTH_M
+    lensCentre
   );
   const sw = new pc.Entity("switch");
   sw.addComponent("render", {
@@ -99,19 +126,21 @@ export function createTorchProp(device: pc.GraphicsDevice, hand: pc.GraphNode, f
       )
     ]
   });
-  sw.setLocalPosition(0, TORCH.BARREL_LENGTH_M * 0.42, TORCH.BARREL_RADIUS_M + TORCH.SWITCH_SIZE_M * 0.4);
+  sw.setLocalPosition(0, barrelCentre + 0.02, TORCH.BARREL_RADIUS_M + TORCH.SWITCH_SIZE_M * 0.4);
   prop.addChild(sw);
 
   // Align the barrel (+Y of the primitives) with the rig's forward axis, expressed in the hand's space.
   const handRot = new pc.Quat().setFromMat4(hand.getWorldTransform());
   const localDir = handRot.clone().invert().transformVector(forward, new pc.Vec3()).normalize();
-  prop.setLocalRotation(new pc.Quat().setFromDirections(new pc.Vec3(0, 1, 0), localDir));
+  const align = new pc.Quat().setFromDirections(new pc.Vec3(0, 1, 0), localDir);
+  const wrist = new pc.Quat().setFromEulerAngles(TORCH.AIM_UP_DEG, 0, 0);
+  prop.setLocalRotation(wrist.mul(align));
   prop.setLocalPosition(localDir.clone().mulScalar(TORCH.PALM_OFFSET_M));
   hand.addChild(prop);
 
   return {
     entity: prop,
-    materials: [body, lens],
+    materials: [body, head, lens],
     barrelDirection(out: pc.Vec3): pc.Vec3 {
       out.copy(prop.up);
       out.normalize();
