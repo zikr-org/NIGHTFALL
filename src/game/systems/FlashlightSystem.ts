@@ -36,14 +36,20 @@ const BEAMS: Record<BeamPreset["id"], BeamPreset> = {
     // above 250 and the door was a soft white patch; at 1.8 that falls to 0.013% and the door reads
     // as a door with a pool of light on it. The wide beam scales with it, 1.3 to 0.85, so the
     // choice between the two presets stays "tight and bright against wide and soft".
-    intensity: 1.8,
+    // 1.8 -> 2.0 WITH THE RANGE CUT 17 -> 12 AND THE PENUMBRA WIDENED 8 -> 14 DEGREES (9/17 ->
+    // 8/22). A linear falloff barely decays: at 1.8/17 the beam still delivers 1.48 at 3 m and 0.74
+    // at 10 m, so it is a disc that reaches the far doorway rather than a torch. Holding the 3 m
+    // value (2.0 x (1 - 3/12) = 1.50) and cutting the range halves the 10 m value (0.33), and the
+    // wider cone turns the rim from a ring into a falloff. Measured on a wall at 2 m: peak 210 both
+    // ways, no clipping either way, p99 128 -> 138, mean 61.4 -> 65.5.
+    intensity: 2.0,
     // The range is the far-field dial and the near field does not notice it. 21 was set when the
     // corridor's fittings were buried and the torch had to carry 20 m on its own. With the fittings
     // working, 17 keeps the beam off the far doorway that was clipping while the floor three metres
     // from the camera is unchanged.
-    range: 17,
-    innerConeAngle: 9,
-    outerConeAngle: 17,
+    range: 12,
+    innerConeAngle: 8,
+    outerConeAngle: 22,
     drainPerSecond: 0.32
   },
   wide: {
