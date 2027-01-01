@@ -758,10 +758,14 @@ export class CinematicRender {
    * every frame it moves puts the whole spike back on the frame a practical also comes due. At 60 fps
    * a torch map one frame old is 16 ms of lag on the shadow of the doorframe in front of him.
    *
-   * What this gives up: a practical's map is now up to (casting practicals) frames old instead of
-   * three, so a creature walking under a room light trails its shadow by about 80 ms at 60 fps. That
-   * is the price of a steady frame, and it is paid by the shadow of something moving, not by the
-   * light the player is standing in.
+   * What this gives up, stated honestly because the first version of this comment understated it: the
+   * torch takes every other slot while it moves, so a practical refreshes once per 2 x (casting
+   * practicals) frames - 10 frames with five practicals, against every 3 frames before. A creature
+   * walking under a room light therefore trails its shadow by 2 x practicals frames: about 166 ms at
+   * 60 fps, and 300-400 ms on a phone running at 25-30 fps. A static corridor does not show it; a
+   * moving creature under a practical does, and if that is reported the answer is the slot ORDER, not
+   * undoing the pacing - give the slot to the nearest casting light so the lag lands where the player
+   * is not looking. That keeps the one-map-per-frame property and is a tie-break change.
    */
   private paceShadows(): void {
     const origin = this.camera.getPosition();
