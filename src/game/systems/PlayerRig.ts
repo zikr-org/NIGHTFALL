@@ -229,6 +229,14 @@ export function createPlayerBody(
       // Keep the model's own materials. A flat tint was the old behaviour and it throws
       // away the only surface detail a scanned or generated body has.
       for (const instance of meshInstancesOf(loaded)) {
+        // NOTHING IN THIS GAME CAST A SHADOW. castShadows was set in fourteen places and every one
+        // was a light or a plane; MeshInstance.castShadow defaults to false, so the survivor was
+        // lit and never blocked light - no shadow under his feet, none across his own chest, none
+        // on the floor beside him. That is what "pasted into the scene" looks like: he does not
+        // change the light he stands in. The player is the body the player looks at for the whole
+        // game, so he casts always; the creature set is gated by distance in MonsterModelSystem.
+        instance.castShadow = true;
+        instance.receiveShadow = true;
         if (instance.material instanceof pc.StandardMaterial) {
           const material = instance.material;
           // THE HAIR'S SPECULAR IS WHAT MAKES THE BACK OF THE HEAD A GREY MASS.

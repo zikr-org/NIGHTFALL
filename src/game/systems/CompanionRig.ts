@@ -223,6 +223,12 @@ function attachModel(root: pc.Entity, primitives: pc.Entity[]): void {
       for (const child of node.children) walk(child as pc.Entity);
     };
     walk(model);
+    // Same fault as the survivor's: an imported body casts no shadow until something says so, and
+    // a companion with no contact shadow reads as a cardboard cut-out standing beside a person.
+    for (const instance of instances) {
+      instance.castShadow = true;
+      instance.receiveShadow = true;
+    }
     let minY = Infinity;
     let maxY = -Infinity;
     for (const instance of instances) {
