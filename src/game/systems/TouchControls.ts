@@ -35,7 +35,10 @@ const LOOK_PITCH_SCALE = 0.45;
 /** Distance from the screen edges where the stick may not be placed. */
 const STICK_EDGE_MARGIN = 8;
 /** Clear space between the resting ring's bottom edge and the dock's top edge. */
-const STICK_REST_GAP = 8;
+// 16, not 8: the dock's buttons went to the 48 px thumb minimum, which ate the gap down to 4 px
+// at 393x851 - a thumb sliding off the bottom of the stick landed on the torch and the corridor
+// went dark while he was walking. A gap has to be bigger than a thumb's overshoot, not smaller.
+const STICK_REST_GAP = 16;
 
 /**
  * Thumbstick and camera-drag layer for touch devices.

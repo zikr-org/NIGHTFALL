@@ -153,6 +153,9 @@ body { color: var(--ink); font-family: Inter, ui-sans-serif, system-ui, sans-ser
 /* ---------------------------------------------------- audio + options, top right */
 
 #hud-controls {
+  /* Below the safe area: with viewport-fit=cover the top 12 px of the glass is the status bar on
+     a phone, and a button drawn there is under the clock. */
+  margin-top: env(safe-area-inset-top, 0px);
   grid-area: controls;
   justify-self: end;
   align-self: start;
@@ -162,7 +165,6 @@ body { color: var(--ink); font-family: Inter, ui-sans-serif, system-ui, sans-ser
   pointer-events: auto;
 }
 #hud-controls button {
-  min-height: 30px;
   padding: 0 10px;
   border: 1px solid rgba(190, 205, 214, .3);
   border-radius: 3px;
@@ -377,6 +379,17 @@ body { color: var(--ink); font-family: Inter, ui-sans-serif, system-ui, sans-ser
 
 /* --------------------------------------------------------------- action dock */
 
+/* The torch is the one dock control needed WHILE walking, so it belongs where the thumb that is
+   not holding the stick can reach it without crossing the screen: leftmost in the dock. The dock
+   is a flex row inside an RTL document, so the first item is the RIGHTMOST one - leftmost is the
+   last item, which is why this is order 1 and not order -1. */
+#flashlight-action {
+  order: 1;
+  /* The dock is a full-width RTL row, so with the torch as the only visible button it would sit at
+     the RIGHT end - the thumb that is not holding the stick. An auto start-margin pushes it to the
+     far end of the row, which in RTL is the left. */
+  margin-inline-start: auto;
+}
 #action-dock {
   grid-area: actions;
   align-self: end;
@@ -829,10 +842,12 @@ html[data-high-contrast="true"] #inventory-panel { background: #000; }
   }
   #touch-controls button {
     /* Sized to its word, never squeezed. `flex: 1 1 0` split the bottom row five ways and left
-       «شغّل الكشاف» a 33 px box, so the label broke onto two lines inside a 44 px button. */
+       «شغّل الكشاف» a 33 px box, so the label broke onto two lines inside a 44 px button.
+       48, not 44: 44 is the desktop convention for a mouse pointer, and a thumb on glass needs
+       48. Measured at 393x851 the torch was 80x44, four pixels short of the target it is hit by. */
     flex: 0 0 auto;
     min-width: 0;
-    min-height: 44px;
+    min-height: 48px;
     padding: 0 9px;
     font-size: 8px;
     letter-spacing: .04em;
@@ -1469,4 +1484,14 @@ html[data-high-contrast="true"] #bearing-floor { color: #fff2a8; }
 @media (max-width: 430px) {
   /* The phone, not a desktop window: 393 CSS px on his screen. */
   #bearing-track { width: clamp(48px, 15vw, 72px); }
+}
+
+/* --------------------------------------------------------------- thumb targets on glass
+   The pause button measured 41x30 at 393x851: the smallest target on the screen, for the one
+   control a player hits in a hurry. 48 square is the thumb minimum, and the two-id selector is
+   deliberate - every `#hud-controls button` rule above sets its own min-height, and those win on
+   specificity over a bare `#pause-action`. */
+#hud-controls #pause-action {
+  min-width: 48px;
+  min-height: 48px;
 }

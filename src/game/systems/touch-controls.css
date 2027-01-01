@@ -34,11 +34,14 @@
 }
 
 /* Right thumb: camera. Full height so a drag can start anywhere that is not a button. */
+/* Full height used to mean the notch strip at the top and the gesture strip at the bottom, which
+   is glass a thumb rests on while it is doing nothing else: a camera that turns when a thumb is on
+   the home indicator is a camera that turns for no reason. Both strips are dead glass now. */
 .nf-touch__zone--look {
   right: 0;
-  top: 0;
+  top: env(safe-area-inset-top, 0px);
   width: 50vw;
-  height: 100%;
+  height: calc(100% - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
 }
 
 .nf-touch__stick {
