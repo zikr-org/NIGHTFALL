@@ -1322,3 +1322,30 @@ html[data-high-contrast="true"] #exit-choice-body { color: #fff; }
   font-size: 1rem;
   opacity: 0.78;
 }
+
+/* The frame readout: readable in a screenshot taken on a phone, so a solid bar and large digits. */
+#perf-readout {
+  position: fixed;
+  top: 0.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.4rem 0.65rem;
+  border-radius: 0.4rem;
+  background: rgba(0, 0, 0, 0.66);
+  color: #eaf2ff;
+  font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
+  font-size: 0.85rem;
+  line-height: 1.25;
+  direction: rtl;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+#perf-readout span {
+  white-space: nowrap;
+}

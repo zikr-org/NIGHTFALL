@@ -2756,6 +2756,24 @@
       "where": [
         "src/game/Game.ts"
       ]
+    },
+    {
+      "text": "الإطارات: —",
+      "where": [
+        "index.html: the frame readout's FPS label, shown before the first sample"
+      ]
+    },
+    {
+      "text": "الرسم: —",
+      "where": [
+        "index.html: the frame readout's draw-call label"
+      ]
+    },
+    {
+      "text": "أبطأ إطار: —",
+      "where": [
+        "index.html: the frame readout's worst-frame label"
+      ]
     }
   ]
 }

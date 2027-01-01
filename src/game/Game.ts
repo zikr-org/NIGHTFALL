@@ -54,6 +54,7 @@ import { CreatureLines } from "./systems/CreatureLines";
 import { MonsterModelSystem, type MonsterMotion } from "./systems/MonsterModelSystem";
 import { MONSTER_BY_ID, STALKER } from "./systems/MonsterRoster";
 import { DEBUG_READOUTS } from "./debug";
+import { PerfReadout } from "./systems/PerfReadout";
 
 
 /**
@@ -313,6 +314,8 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   let rosterAnnounced = false;
   const menu = new MenuSystem((value) => { paused = value; });
   const performance = new PerformanceMonitorSystem();
+  // The readout the phone screenshot is read off: see PerfReadout for why it is not a debug overlay.
+  const perfReadout = new PerfReadout();
   const player = level.player;
   const camera = level.camera;
   const characterRigs = new CharacterRigSystem(level.playerRig);
@@ -2007,6 +2010,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     soundscape.setSpace(ambience.space);
     performance.update(dt);
     render.update(dt, performance.fps);
+    perfReadout.update(dt, app);
     atmosphere.update(dt, stalkerState, playerHidden, dhikr.fearLevel, breath);
     companionVoice.update(dt);
 

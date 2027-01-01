@@ -36,6 +36,16 @@
         another block at any width: the player reads health, fear, threat, the current
         objective and the prompt in front of them, and nothing else.
       -->
+      <!--
+        The frame readout. Arabic, because the person reading it off his own phone reads Arabic, and
+        a solid bar rather than a debug overlay because it has to survive a screenshot.
+      -->
+      <div id="perf-readout" aria-live="off">
+        <span id="perf-fps">الإطارات: —</span>
+        <span id="perf-draws">الرسم: —</span>
+        <span id="perf-worst">أبطأ إطار: —</span>
+      </div>
+
       <div id="hud">
         <div id="objective-block">
           <div id="intro">

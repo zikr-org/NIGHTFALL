@@ -190,6 +190,15 @@ const RIM_HEIGHT = 1.6;
 const RIM_INTENSITY = 0.07;
 /** Short on purpose. This is the number that keeps the light on the man. */
 const RIM_RANGE = 1;
+/** The player's torch: the one caster that moves with the camera, and the one whose lag shows. */
+const TORCH_NAME = "PlayerFlashlightBeam";
+/**
+ * Beyond this, a caster's map is frozen. Nothing it lights is close enough to the player for a
+ * shadow to read, and the light itself is out of range long before here.
+ */
+const SHADOW_PACE_RANGE = 18;
+
+type CasterEntry = { entity: pc.Entity; light: pc.LightComponent };
 
 export class CinematicRender {
   readonly frame: pc.CameraFrame;
@@ -207,6 +216,14 @@ export class CinematicRender {
   private readonly fillPosition = new pc.Vec3();
   private readonly rimPosition = new pc.Vec3();
   private frameIndex = 0;
+  /** Round-robin cursor over the casting practicals: one map per frame, in turn. */
+  private shadowCursor = 0;
+  /** Lights that have just started casting and need their first map before anything else. */
+  private readonly shadowPending: string[] = [];
+  /** Where the torch was when its map was last rendered: a torch that has not moved needs no map. */
+  private readonly torchLastPosition = new pc.Vec3();
+  private readonly torchLastDirection = new pc.Vec3(0, 0, -1);
+  private torchPrimed = false;
   private readonly lightBase = new Map<string, { color: pc.Color; intensity: number; range: number }>();
 
   constructor(
@@ -698,7 +715,12 @@ export class CinematicRender {
 
     for (const { entity, light } of this.casterLights) {
       const cast = wanted.includes(entity);
-      if (light.castShadows !== cast) light.castShadows = cast;
+      if (light.castShadows !== cast) {
+        light.castShadows = cast;
+        // A light that has just been given a slot has no map yet. Without this it waits its turn in
+        // the round-robin - up to a whole rotation of frames with a shadow that is simply missing.
+        if (cast) this.notePendingShadow(entity.name);
+      }
       if (!cast) continue;
       light.shadowResolution = this.shadowResolution;
       light.shadowDistance = 13;
@@ -708,30 +730,89 @@ export class CinematicRender {
     }
   }
 
+  /** A light that has just started casting has no map yet; give it the next frame's slot. */
+  private notePendingShadow(name: string): void {
+    if (!this.shadowPending.includes(name)) this.shadowPending.push(name);
+  }
+
   /**
-   * Throttles the shadow maps instead of re-rendering them every frame.
+   * Shadow maps are paced one per frame, round-robin, never all of them on the same frame.
    *
-   * The rooms do not move, but the survivor and the creatures do, so the maps cannot simply be
-   * frozen - a frozen map leaves a walking creature's shadow behind. What they can do is refresh
-   * every third frame for the light the player is standing under and not at all for the rest. At
-   * 60 fps that is a 50 ms stale shadow on a creature that is barely moving, and it takes the
-   * depth pass from once per light per frame to a third of that.
+   * This used to refresh every casting map on the same frame, one frame in three (`frameIndex % 3`),
+   * and that is a square wave rather than a throttle. Measured 1 Jan on 4d28b46 at the spawn pose,
+   * 873x393, tier high, ten settled frames: the frames that refreshed read 1091 draw calls total /
+   * 712 shadow, the frames that did not read 324 / 0. A 3.4x spike every third frame, forever. On a
+   * phone that is a frame-time hitch that comes and goes while the player walks, which is what he
+   * reported, and no average over the window shows it.
+   *
+   * A hitch is worse than a slow frame. The same six maps spread one per frame cost about one map's
+   * depth pass on every frame (roughly 119 draw calls at this pose) instead of 712 on one frame and
+   * zero on the next two. The total stops swinging and the shadows stay where the player can see
+   * them, which is the trade this makes.
+   *
+   * One slot per frame, in this order:
+   *  1. a light that has just started casting, so its first map is not a hole (see notePendingShadow);
+   *  2. the player's torch, on alternate frames, while it is actually moving;
+   *  3. the next casting practical in rotation.
+   * The torch takes every other frame rather than every frame on purpose: a torch that refreshes on
+   * every frame it moves puts the whole spike back on the frame a practical also comes due. At 60 fps
+   * a torch map one frame old is 16 ms of lag on the shadow of the doorframe in front of him.
+   *
+   * What this gives up: a practical's map is now up to (casting practicals) frames old instead of
+   * three, so a creature walking under a room light trails its shadow by about 80 ms at 60 fps. That
+   * is the price of a steady frame, and it is paid by the shadow of something moving, not by the
+   * light the player is standing in.
    */
   private paceShadows(): void {
     const origin = this.camera.getPosition();
-    for (const { entity, light } of this.casterLights) {
-      if (!light.castShadows || entity.getPosition().distance(origin) > 18) {
+    const casting: CasterEntry[] = [];
+
+    for (const entry of this.casterLights) {
+      const { entity, light } = entry;
+      if (!light.castShadows || entity.getPosition().distance(origin) > SHADOW_PACE_RANGE) {
         if (light.shadowUpdateMode !== pc.SHADOWUPDATE_NONE) light.shadowUpdateMode = pc.SHADOWUPDATE_NONE;
         continue;
       }
-      // PlayCanvas's light constructor defaults shadowUpdateMode to SHADOWUPDATE_REALTIME, which
-      // means "re-render the map every frame". So a frame that writes nothing here does not skip
-      // the map - it renders it at full price. The refresh therefore has to be written as a pair:
-      // THISFRAME on the frame that refreshes, and NONE on the two frames that do not. Without the
-      // NONE the one-in-three refresh in the comment above never happened and the shadow pass cost
-      // the same as no pacing at all.
-      const want = this.frameIndex % 3 === 0 ? pc.SHADOWUPDATE_THISFRAME : pc.SHADOWUPDATE_NONE;
-      if (light.shadowUpdateMode !== want) light.shadowUpdateMode = want;
+      casting.push(entry);
+    }
+    if (casting.length === 0) return;
+
+    const torch = casting.find((entry) => entry.entity.name === TORCH_NAME);
+    const practicals = casting.filter((entry) => entry !== torch);
+
+    // A still torch needs no new map: the room, the geometry and his own shadow are all where they
+    // were. This is what makes standing still cheaper than walking, which is the right way round.
+    let torchMoved = true;
+    if (torch && this.torchPrimed) {
+      torchMoved = torch.entity.getPosition().distanceSq(this.torchLastPosition) > 0.0004
+        || torch.entity.forward.dot(this.torchLastDirection) < 0.99999;
+    }
+
+    let chosen: CasterEntry | undefined;
+    // 1. A light that has just started casting gets the next free frame, ahead of everything else:
+    // it has no map at all yet, and a caster with no map reads as a light that casts nothing.
+    while (this.shadowPending.length > 0 && !chosen) {
+      const name = this.shadowPending.shift();
+      if (name !== undefined) chosen = casting.find((entry) => entry.entity.name === name);
+    }
+    // 2. The torch, every other frame, while it is moving.
+    if (!chosen && torch && torchMoved && this.frameIndex % 2 === 0) chosen = torch;
+    // 3. The next practical in rotation.
+    if (!chosen && practicals.length > 0) {
+      chosen = practicals[this.shadowCursor % practicals.length];
+      this.shadowCursor = (this.shadowCursor + 1) % practicals.length;
+    }
+    if (!chosen) chosen = torch ?? casting[0];
+
+    for (const entry of casting) {
+      const want = entry === chosen ? pc.SHADOWUPDATE_THISFRAME : pc.SHADOWUPDATE_NONE;
+      if (entry.light.shadowUpdateMode !== want) entry.light.shadowUpdateMode = want;
+    }
+
+    if (torch && chosen === torch) {
+      this.torchLastPosition.copy(torch.entity.getPosition());
+      this.torchLastDirection.copy(torch.entity.forward);
+      this.torchPrimed = true;
     }
   }
 
