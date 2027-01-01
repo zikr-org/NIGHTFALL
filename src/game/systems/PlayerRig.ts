@@ -5,6 +5,7 @@ import { createProceduralCharacter, type ProceduralCharacterRig } from "./Charac
 import { resolveClipName } from "./clipNames";
 import { applyOpaqueAlphaPass } from "./alphaPass";
 import { groundModelToFloor } from "./modelBounds";
+import { createLocomotionLayer, type LocomotionLayer } from "./LocomotionLayer";
 import { GAME_CONFIG } from "../config";
 import { assetUrl } from "../assetUrl";
 
@@ -60,6 +61,14 @@ export interface PlayerBody {
    * clip at the rate that speed supports, so the feet plant instead of sliding.
    */
   update(dt: number, moving: boolean, running: boolean, speed?: number): void;
+  /**
+   * The procedural locomotion layer, run once per frame from the render pass rather than from the
+   * simulation. Two reasons: the pose it modifies has to be the one the animation system wrote for
+   * this frame, and a frame that runs several simulation substeps must not run the layer several
+   * times. It is idempotent per frame either way - see LocomotionLayer - but the ordering is now
+   * explicit instead of a property of where the call happened to sit.
+   */
+  applyPosture(frame: number): void;
   setOpacity(value: number): void;
 }
 
@@ -96,6 +105,9 @@ export function createPlayerBody(
 
   let model: pc.Entity | null = null;
   let anim: pc.AnimComponent | null = null;
+  let locomotion: LocomotionLayer | null = null;
+  /** The last simulation step's inputs, so the render pass can apply the layer without them. */
+  let lastMotion = { dt: 0, speed: 0, moving: false, running: false };
   let motion: PlayerMotion | null = null;
   let modelClips: string[] = [];
   let modelMaterials: pc.StandardMaterial[] = [];
@@ -389,6 +401,7 @@ export function createPlayerBody(
 
       loaded.addComponent("anim", { activate: true });
       anim = loaded.anim as pc.AnimComponent;
+      locomotion = createLocomotionLayer(pc, loaded, anim);
       for (const clip of container.animations) {
         const track = clip.resource as pc.AnimTrack;
         const name = track?.name || clip.name;
@@ -498,6 +511,10 @@ export function createPlayerBody(
         const authored = (currentClip ? clipTable[currentClip] : undefined) ?? FALLBACK_GROUND_SPEED;
         anim.speed = clipPlaybackRate(speed, authored, moving && speed > 0.05);
       }
+      // The locomotion layer is not applied here. It runs once per frame from the prerender pass
+      // in Game.ts, after the animation system has written the pose; this is where its inputs are
+      // recorded, because this is where the ground speed lives.
+      lastMotion = { dt, speed, moving, running };
       return;
     }
 
@@ -513,12 +530,17 @@ export function createPlayerBody(
     rig.head.setLocalEulerAngles(Math.sin(elapsed * 1.1) * 1.2, Math.sin(elapsed * 0.7) * 1.8, 0);
   }
 
+  function applyPosture(frame: number): void {
+    locomotion?.apply(frame, lastMotion.dt, lastMotion.speed, lastMotion.moving, lastMotion.running);
+  }
+
   return {
     root,
     rig,
     isModelLoaded: () => model !== null,
     currentMotion: () => motion,
     update,
+    applyPosture,
     setOpacity
   };
 }
