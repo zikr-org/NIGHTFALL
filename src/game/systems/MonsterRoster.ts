@@ -545,7 +545,7 @@ export const MONSTERS: RoamingDefinition[] = [
     signature: "a wet cough that starts before the body does, then a bare heel on concrete",
     movement: "it gets up in stages, and every stage is a decision it has to make again",
     pathOrder: 4, // objective "fuse"
-    modelUrl: "/models/zombie_his_mesh-aa281fdd.glb",
+    modelUrl: "/models/zombie_lurch2-11defb83.glb",
     // The garage, between the columns and the car. It used to stand in the undercroft corridor,
     // which made it a second thing on the walked route with nothing to explain it. The room it
     // belongs to is the one the incident report describes, the undercroft is one storey down so
