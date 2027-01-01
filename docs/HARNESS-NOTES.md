@@ -128,6 +128,12 @@ A guard is proved by making it fail, not by reading it.
   HEAD, and exits non-zero over 2% magenta. `ROOM_BG_ALL=1` runs all six where the runner has the
   headroom for six Chrome boots; this sandbox (1992 MB) does not.
 
+## Probe rules (see docs/HARNESS-PROBE-RULES.md)
+
+A probe that reports "nothing moved" must print `app.frame` at both samples and refuse to
+conclude unless the frame advanced. This harness renders at ~0.1-0.5 fps, so a 600 ms
+wall-clock sample can fall inside one frame and report a still image as frozen animation.
+
 ## The shared `dist-harness`, and what it was built from
 
 `dist-harness/` is one directory every lane shoots from, so a lane that inherits it inherits an
