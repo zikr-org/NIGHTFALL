@@ -42,14 +42,28 @@ const ZONES: AmbienceZone[] = [
  * the same bed decides what it does to everything else. A new room is one line here plus its
  * zone, so the garage and the stairwell need nothing else when their geometry lands.
  */
+/**
+ * The room each zone's tail is built from.
+ *
+ * This table used to put seven of the nine rooms on "corridor", so the laundry sounded like a
+ * hallway and the ward sounded like the corridor outside it. The engine generates five separate
+ * impulses - corridor, undercroft, concrete, stairwell, tile - and three of them were doing nothing.
+ * A tiled laundry, a tiled vestibule and a hard ward are the cheapest realism in the whole building:
+ * the impulse already exists, so this is free at runtime.
+ *
+ * Two impulses are still unused by any bed, and both for a reason worth writing down rather than
+ * leaving to be rediscovered. There is no "generator" impulse, so the generator keeps concrete. And
+ * a stairwell is not a zone the beds know about: the stairwell space has to be chosen by whoever
+ * knows the player is on the stairs, which is the level, not this table.
+ */
 const BED_SPACE: Record<AmbienceBed, ReverbSpace> = {
-  ward: "corridor",
+  ward: "concrete",
   corridor: "corridor",
-  service: "corridor",
-  vestibule: "corridor",
-  laundry: "corridor",
+  service: "concrete",
+  vestibule: "tile",
+  laundry: "laundry",
   records: "corridor",
-  control: "corridor",
+  control: "concrete",
   undercroft: "undercroft",
   generator: "concrete"
 };

@@ -9,7 +9,8 @@ export type HorrorCue =
   | "hiding" | "power"
   | "torch-on" | "torch-off" | "door-locked" | "paper-open" | "paper-close"
   | "hinge" | "door-slam" | "c12-call" | "c12-silence-first" | "c12-silence-final"
-  | "stair-answer" | "stair-door" | "room-pipe" | "room-tile" | "stalker-drop";
+  | "stair-answer" | "stair-door" | "room-pipe" | "room-tile" | "stalker-drop"
+  | "tube-tick" | "drip" | "far-door" | "trolley-wheel" | "trolley-squeak";
 
 /**
  * Cues, breathing and the sound button.
@@ -27,6 +28,18 @@ export class SoundscapeSystem {
   private readonly button = document.querySelector<HTMLButtonElement>("#audio-action");
   private heartbeatRemaining = 0;
   private ambientEventRemaining = 22;
+  /**
+   * The building's own small life, kept on its own timers rather than in the ambient pool: a tube
+   * overhead, water in a pipe, a door shut somewhere else. The pool is two sounds, one of which is
+   * a whisper, and a hospital at night is mostly mundane - so the mundane events get their own
+   * clock and the supernatural one keeps its distance.
+   */
+  private tubeRemaining = 26;
+  private dripRemaining = 14;
+  private farDoorRemaining = 47;
+  private trolleyRemaining = 61;
+  /** A trolley in flight, so a second one cannot start on top of the first. */
+  private trolleyBusy = false;
   private hiddenMuffle = false;
   private readonly placed = new Set<AudioNode>();
   private unsubscribe: (() => void) | null = null;
@@ -332,6 +345,53 @@ export class SoundscapeSystem {
         this.noiseBurst(bus, 0.035, 0.05, 3600);
         this.tone(bus, 2400, 0.09, "sine", 0.018, 1900);
         break;
+      /**
+       * A fluorescent tube striking: the ballast's tick, then a breath of 100 Hz as the gas takes.
+       * Short and dry, and it sits in the band a handset plays, because a fitting overhead is the
+       * one piece of a hospital a phone speaker can actually do.
+       */
+      case "tube-tick":
+        this.noiseBurst(bus, 0.012, 0.65, 5200);
+        this.tone(bus, 2900, 0.02, "square", 0.13, 2600);
+        this.tone(bus, 100, 0.12, "sine", 0.21, 96, 0.03);
+        break;
+      /**
+       * Water finding a pipe: a wet plink with a short tail, and nothing under it. The one sound in
+       * the building that is small rather than ominous, which is what makes a corridor a place.
+       */
+      case "drip":
+        this.tone(bus, 1180, 0.06, "sine", 0.3, 620);
+        this.noiseBurst(bus, 0.008, 0.18, 4200);
+        this.tone(bus, 590, 0.14, "sine", 0.07, 300, 0.02);
+        break;
+      /**
+       * A door somewhere else in the building, shut by somebody who is not here: a low thump with
+       * the room's tail on it, and a hinge a beat later. Placed far away and sent to the room, so it
+       * arrives as weight rather than as a door.
+       */
+      /**
+       * A trolley wheel: hard rubber on a hard floor, one roll, with the little wooden rattle of
+       * whatever is on the trolley over it. Tile is brighter and shorter than the vinyl the corridor
+       * is laid in, and the difference is the point - the same trolley in two rooms is the cheapest
+       * way to say that a building has more than one room in it.
+       */
+      case "trolley-wheel":
+        // Measured at 25 m against the bed in the band a handset plays: at a fifth of these
+        // amplitudes the wheel sat 8 dB under the room and could not be heard on the phone at all.
+        this.noiseBurst(bus, 0.05, 0.3, 1400);
+        this.tone(bus, 220, 0.05, "triangle", 0.15, 140);
+        this.noiseBurst(bus, 0.03, 0.1, 3200);
+        break;
+      /** The bad wheel: a dry squeak, high, short, and only every few metres. */
+      case "trolley-squeak":
+        this.tone(bus, 1750, 0.16, "sawtooth", 0.09, 2300);
+        this.tone(bus, 2600, 0.08, "sine", 0.03, 2800);
+        break;
+      case "far-door":
+        this.noiseBurst(bus, 0.16, 0.21, 240);
+        this.tone(bus, 58, 0.35, "sine", 0.25, 40);
+        this.tone(bus, 320, 0.22, "triangle", 0.05, 210, 0.12);
+        break;
       case "hiding":
         this.noiseBurst(bus, 0.5, 0.02, 900);
         this.tone(bus, 120, 0.5, "sine", 0.04, 96);
@@ -351,7 +411,7 @@ export class SoundscapeSystem {
   playCueAt(
     cue: HorrorCue,
     position: { x: number; y: number; z: number },
-    options: { send?: number; width?: number; creature?: boolean } = {}
+    options: { send?: number; width?: number; creature?: boolean; darken?: number; occludeBeyond?: number } = {}
   ): void {
     const ctx = this.engine.context;
     const bus = this.engine.bus("cues");
@@ -386,7 +446,29 @@ export class SoundscapeSystem {
     trim.gain.value = level;
     const stereo = ctx.createStereoPanner();
     stereo.pan.value = pan;
-    trim.connect(stereo);
+    // A wall does not mostly eat volume, it eats treble. Occlusion therefore darkens the cue rather
+    // than turning it down: the level stays findable, which is what a warning needs, and the sound
+    // goes muffled, which is what tells the player it is in the next room and not this one.
+    // A fixed source in another room has no wall to test against, only a distance: past the far side
+    // of its own doorway the sound is coming through a door and along a corridor, and that is the
+    // same kind of thing a wall does to it. 0.75 is as dark as it gets: measured, 0.55 took 1.5 dB
+    // of level and nothing off the bell, because an 880 Hz bell has no treble to lose - the corner
+    // has to come down under the bell before a door sounds like a door.
+    const byDistance =
+      options.occludeBeyond === undefined
+        ? 0
+        : Math.max(0, Math.min(0.75, (distance - options.occludeBeyond) / 16));
+    const darken = Math.max(0, Math.min(1, options.darken ?? byDistance));
+    if (darken > 0.01) {
+      const wall = ctx.createBiquadFilter();
+      wall.type = "lowpass";
+      wall.frequency.value = 12000 * Math.pow(0.02, darken);
+      wall.Q.value = 0.7;
+      trim.connect(wall);
+      wall.connect(stereo);
+    } else {
+      trim.connect(stereo);
+    }
     if (options.send === undefined) stereo.connect(bus);
     else this.engine.connectPlaced(stereo, options.send, options.creature);
     // Kept referenced until the sound has finished: a node with no reference can be collected
@@ -399,7 +481,7 @@ export class SoundscapeSystem {
     this.playCue(cue, trim);
   }
 
-  update(dt: number, state: StalkerState, playerHidden: boolean, _playerRunning = false, fear = 0.1, breath?: BreathFeedback): void {
+  update(dt: number, state: StalkerState, playerHidden: boolean, _playerRunning = false, fear = 0.1, breath?: BreathFeedback, position?: { x: number; y: number; z: number }): void {
     this.setMuffled(playerHidden);
     this.updateBreathing(dt, breath);
 
@@ -423,6 +505,85 @@ export class SoundscapeSystem {
     if (this.ambientEventRemaining <= 0) {
       this.playCue(Math.random() < 0.55 ? "whisper" : "metal");
       this.ambientEventRemaining = 21 + Math.random() * 18;
+    }
+    if (position) this.updateBuildingDetails(dt, position);
+  }
+
+  /**
+   * A trolley being pushed somewhere else in the building: a wheel every stride, a squeak on the
+   * bad one, and the whole thing drifting past and away.
+   *
+   * It is the best "someone else is here" sound a hospital has, and it is a wheel rather than a
+   * voice or a footstep because a wheel means somebody is pushing something, which is a person
+   * without ever showing you one. Each click is placed at its own point on a line past the player,
+   * so the pass has a bearing that moves, and it goes out through the room's own send so the tail
+   * belongs to the room it is in rather than the room it was authored in.
+   */
+  private pushTrolley(position: { x: number; y: number; z: number }): void {
+    if (this.trolleyBusy) return;
+    this.trolleyBusy = true;
+    const from = Math.random() * Math.PI * 2;
+    const distance = 20 + Math.random() * 10;
+    const length = 9 + Math.random() * 5;
+    const steps = 9 + Math.floor(Math.random() * 4);
+    const spacing = 300 + Math.random() * 120;
+    for (let i = 0; i < steps; i += 1) {
+      window.setTimeout(() => {
+        // A straight line past him: the trolley comes from one side of the bearing and leaves on the
+        // other, which is what makes it a pass rather than a sound that starts and stops.
+        const t = i / (steps - 1) - 0.5;
+        const along = from + Math.PI / 2;
+        const at = {
+          x: position.x + Math.sin(from) * distance + Math.sin(along) * t * length,
+          y: position.y - 0.6,
+          z: position.z + Math.cos(from) * distance + Math.cos(along) * t * length
+        };
+        this.playCueAt("trolley-wheel", at, { send: 0.1, width: 0.8, darken: 0.25 });
+        if (i % 4 === 2) this.playCueAt("trolley-squeak", at, { send: 0.1, width: 0.8, darken: 0.25 });
+        if (i === steps - 1) this.trolleyBusy = false;
+      }, i * spacing);
+    }
+  }
+
+  /**
+   * The building going on around him, placed so it can be walked towards and away from.
+   *
+   * Everything here is mundane and that is the point: the supernatural layer is the whisper on its
+   * own timer, and a corridor that only ever whispers is a corridor with nothing in it. Each sound
+   * is put somewhere he can hear it from the side it comes from - the tube overhead, the pipe at
+   * floor level, the door a long way down the building - because a sound with no bearing is a
+   * soundtrack and a sound with a bearing is a place.
+   */
+  private updateBuildingDetails(dt: number, position: { x: number; y: number; z: number }): void {
+    const bearing = Math.random() * Math.PI * 2;
+    const offset = (distance: number, height: number) => ({
+      x: position.x + Math.sin(bearing) * distance,
+      y: position.y + height,
+      z: position.z + Math.cos(bearing) * distance
+    });
+    this.tubeRemaining -= dt;
+    if (this.tubeRemaining <= 0) {
+      // Overhead, close: a fitting in this corridor rather than one in the next.
+      this.playCueAt("tube-tick", offset(2.5 + Math.random() * 3.5, 1.4), { width: 1.2 });
+      this.tubeRemaining = 24 + Math.random() * 46;
+    }
+    this.dripRemaining -= dt;
+    if (this.dripRemaining <= 0) {
+      // Floor level, in the room he is in: a pipe under the floor or a drain in the corner.
+      this.playCueAt("drip", offset(3 + Math.random() * 6, -1.2), { width: 1.4 });
+      this.dripRemaining = 9 + Math.random() * 21;
+    }
+    this.trolleyRemaining -= dt;
+    if (this.trolleyRemaining <= 0) {
+      this.pushTrolley(position);
+      this.trolleyRemaining = 74 + Math.random() * 76;
+    }
+    this.farDoorRemaining -= dt;
+    if (this.farDoorRemaining <= 0) {
+      // Far enough that it is the building and not this room, and sent to the tail so it arrives
+      // as weight rather than as a door.
+      this.playCueAt("far-door", offset(16 + Math.random() * 14, 0.2), { send: 0.12, width: 0.6, darken: 0.6 });
+      this.farDoorRemaining = 52 + Math.random() * 70;
     }
   }
 

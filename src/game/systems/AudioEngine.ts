@@ -20,7 +20,7 @@ export type AudioBusName = "ambience" | "footsteps" | "monsters" | "voice" | "cu
  * fades up. Measured cost of the idle one is about 3% on top of a single convolver, because
  * a convolver fed silence does almost no work.
  */
-export type ReverbSpace = "corridor" | "undercroft" | "concrete" | "stairwell" | "tile";
+export type ReverbSpace = "corridor" | "undercroft" | "concrete" | "stairwell" | "tile" | "laundry";
 
 interface SpaceShape {
   /** How long the tail lasts. */
@@ -74,6 +74,11 @@ export const REVERB_SPACES: Record<ReverbSpace, SpaceShape> = {
   // C-12: a small empty tiled room with a bell in it. Not a big hard room - tile is bright and
   // tight, and the reflections come back fast off four close walls. The brightness is what makes
   // it a treatment room rather than the corridor with a bed in it.
+  // The laundry: hard surfaces, and bigger than any of the rooms that borrow tile. Measured against
+  // the two it sits between - corridor 1.6 s, concrete 3.4 s - a washing room is longer than the
+  // hallway and much shorter than a garage. The wet top is the water on the floor; the tail has to
+  // stay short enough that the drum still comes through it.
+  laundry: { seconds: 2.2, decay: 3.0, air: 0.9, wet: 1, reflections: [[0.012, 0.5], [0.024, 0.4], [0.044, 0.3], [0.08, 0.2], [0.15, 0.12]] },
   tile: {
     seconds: 1.4,
     decay: 4.4,

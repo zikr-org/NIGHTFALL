@@ -2066,7 +2066,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     updateUndercroftLine(dt, playerPosition);
     updateFirstSighting(dt, playerPosition);
     updateYassinLines(playerPosition);
-    soundscape.update(dt, stalkerState, playerHidden, controller.isRunning, dhikr.fearLevel, breath);
+    soundscape.update(dt, stalkerState, playerHidden, controller.isRunning, dhikr.fearLevel, breath, player.getPosition());
     // The garage wind masks him, and masking works both ways: while it is blowing he hears less
     // of what is coming. The zone and the shutter state both come from `inWind` above, which the
     // interactive shutter already gates, so the mask follows the shutter leaf rather than a
@@ -2558,7 +2558,9 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
           space: "tile" as const
         },
         c12: {
-          ring: () => soundscape.playCueAt("c12-call", { x: 4.2, y: 1.5, z: 0 }),
+          // Heard from inside the ward it is a bell in the room; heard from the corridor it comes
+          // through the door, so it darkens with distance instead of only getting quieter.
+          ring: () => soundscape.playCueAt("c12-call", { x: 4.2, y: 1.5, z: 0 }, { occludeBeyond: 6 }),
           silence: (first: boolean) => soundscape.playCue(first ? "c12-silence-first" : "c12-silence-final")
         },
         colliders: level.colliders, pickups: level.pickups, progress,
