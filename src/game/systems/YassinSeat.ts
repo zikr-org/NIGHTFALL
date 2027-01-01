@@ -47,18 +47,19 @@ export function placeYassin(app: pc.Application, floorY: number): YassinSeat {
   const root = new pc.Entity("Yassin");
   app.root.addChild(root);
 
-  // A light that travels with him. Measured in the lower store on 1 Jan: seated under the room's
-  // three warm lamps he read red 12.7 above green, and with the bedside lamp and the ceiling
-  // fitting lifted he read 19.7 - warmer, but still lit only by a room. He is the man the player
-  // lifts and carries out of that room, and a lit room cannot follow a man down a corridor, so he
-  // carries his own. Dim and short-range on purpose: it is the fill that says a person is there,
-  // not a lamp he is holding. Local -Z is forward (the rig convention the model is reconciled to
-  // below), so the light sits in front of his chest and lights his face, not his back.
+  // A light that travels with him. Measured in the lower store on 1 Jan, seated, face box red over
+  // green: 12.69 with the room as it was, 19.68 with the bedside lamp and the ceiling fitting
+  // lifted, 20.05 with this light as well (the player's own neck reads 27.78). Neutral was tried
+  // first at 0.35 and moved the number by nothing, because a neutral light adds brightness and not
+  // red-green separation - so it is warm, toward the room's own lamps, and it is the colour doing
+  // the work rather than the intensity. He is the man the player lifts and carries out of that
+  // room, and a lit room cannot follow a man down a corridor, so he carries his own. Local -Z is
+  // forward (the rig convention the model is reconciled to below), so it lights his face, not his back.
   const fill = new pc.Entity("Yassin_FillLight");
   fill.addComponent("light", {
     type: "point",
-    color: new pc.Color(0.95, 0.97, 1),
-    intensity: 0.35,
+    color: new pc.Color(1, 0.72, 0.45),
+    intensity: 0.6,
     range: 1.8,
     castShadows: false
   });
