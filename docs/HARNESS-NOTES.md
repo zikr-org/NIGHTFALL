@@ -43,6 +43,52 @@ Every case in this file would have been caught by that assertion:
   browser per pose, one process per pose.
 - **A probe that moved the player and did not say where.** Print the position, the build and the
   variable you varied, in the same output as the result.
+- **A step function that does not drive the game.** `app.tick(1/60)` advances the engine but not
+  `updateGame`, so a probe built on it measured a survivor standing still and reported a 0 mm hip
+  amplitude as if it were a result. It was the second zero-amplitude reading in one day from the same
+  instrument, which is the pattern: **if a probe returns zero amplitude, suspect the probe first.**
+  The correct handle is on the game itself - `__nightfall.step(dt, n)` calls `updateGame` directly
+  (Game.ts), and `app.update(dt)` fires the component systems' `animationUpdate` first and the game's
+  `update` event after it, so the animation writes the pose and the game moves the body in the order
+  the real frame does. Same shape as the loading world and the disabled fitting: something that
+  measures perfectly and is not measuring the thing you meant.
+- **A sampler that steps the simulation between captures.** Two frames of one pose, taken with a
+  `step` in between, came back 4.7 luma apart on the mean and 10 on the floor band - bigger than the
+  differences the probe existed to resolve. Settle the pose once, freeze the torch
+  (`flashlight.update = () => {}`), prime the shadow maps with a few full renders, then capture three
+  frames back to back with nothing in between and print the spread. If the spread is not near zero,
+  the run is void and the probe says so.
+- **An amplitude sampled at the render rate.** This harness renders at ~0.1-0.5 fps, so a 22-second
+  window yields five or six samples; a stride cycle sampled that way aliases and the min/max it
+  reports is noise (369, 561, 558, 496 mm across four windows of one unchanged pose). For anything
+  periodic, drive `app.update(1/60)` by hand with the engine's own frame loop cancelled
+  (`cancelAnimationFrame(app.frameRequestId)`) and step the exact dt you mean.
+
+## The tick recipe for a live page
+
+From the story lane, and the one that works for a page you actually want to render:
+
+```js
+await page.goto(url, { waitUntil: "domcontentloaded" });
+await page.waitForFunction("window.__nightfall && window.__nightfall.player", { timeout: 60000, polling: 300 });
+await page.evaluate(() => window.__nightfall.render.setTier("low"));   // immediately
+// 480x270 viewport, and sample in windows of at least 2 seconds
+```
+
+Do **not** gate on the ready line. At the low tier the clock ratio is about 0.125 s of game per
+second of wall time - an upper bound for the harness, not a property of the game.
+
+## Two measurements that belong next to the code they describe
+
+- **The locomotion layer's bob is not additive to the clip.** The clip's own hips travel 51 mm in the
+  walk, the layer adds +/-15 mm, and the composed walk measures 42 mm - so the bob partly cancels the
+  clip's double bounce rather than adding weight on top of it. The composed figure is *less* than the
+  clip alone. If the walk ever reads as too smooth, the lever is the layer's **phase**, not its
+  amplitude.
+- **`NF_IV_Stand` is one node, not three.** The patient's pole, bag and base all live in that single
+  node, so a by-name lineage check on a new patient file is the node itself plus the unchanged mesh
+  and material counts (9 meshes, 12 materials, 18,340 triangles, 52 joints, 8 clips). Looking for
+  separate pole or bag nodes will find nothing and conclude something went missing.
 - **A `pgrep`/`pkill -f` matching its own command line.** `pkill -f 'http.server 5174'` kills the shell
   that contains that string. Use `[h]ttp.server` and check the pattern against the whole script.
 - **Wall clock is not game time.** Use `nf.step(1/60, n)` for fixed-dt simulation; `nf.step` does not
