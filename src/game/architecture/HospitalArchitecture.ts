@@ -356,6 +356,19 @@ interface Bucket {
  * Signage: plates and hanging signs, drawn to a canvas so the words are real words.
  * ------------------------------------------------------------------------------------------- */
 
+/**
+ * THE ARABIC FACE, IN THE CANVAS. The interface has shipped a self-hosted Arabic subset since the
+ * HUD work ("Nightfall Arabic" in styles.css), and every sign texture was drawn with "Helvetica
+ * Neue", Arial, sans-serif - a stack with no Arabic in it. On a device with a system Arabic font
+ * that silently falls through and looks different on every phone; in the harness, which has none,
+ * it draws tofu. Both were invisible because nobody had looked at a sign this close.
+ *
+ * A font that cannot fail quietly: the first plate logs whether the face is actually available, so
+ * a tofu sign is a line in the console rather than a mystery on a wall.
+ */
+const SIGN_FONT = `"Nightfall Arabic", "Noto Sans Arabic", "Helvetica Neue", Arial, sans-serif`;
+let signFontChecked = false;
+
 function signTexture(app: pc.Application, lines: string[], options: { arrow?: "left" | "right"; invert?: boolean } = {}): pc.Texture {
   const width = 512;
   const height = 256;
@@ -363,6 +376,11 @@ function signTexture(app: pc.Application, lines: string[], options: { arrow?: "l
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext("2d");
+  if (ctx && !signFontChecked) {
+    signFontChecked = true;
+    const ok = typeof document !== "undefined" && document.fonts ? document.fonts.check(`bold 64px "Nightfall Arabic"`) : false;
+    if (!ok) console.warn("[signage] the Arabic face is not loaded - sign text will fall back or draw tofu");
+  }
   if (ctx) {
     const back = options.invert ? "#e8e9e4" : "#12352c";
     const ink = options.invert ? "#12352c" : "#e8e9e4";
@@ -385,11 +403,11 @@ function signTexture(app: pc.Application, lines: string[], options: { arrow?: "l
     const room = width - 88 - (options.arrow ? 110 : 0);
     lines.forEach((line, index) => {
       let size = Math.round(lineHeight * 0.62);
-      ctx.font = `bold ${size}px "Helvetica Neue", Arial, sans-serif`;
+      ctx.font = `bold ${size}px ${SIGN_FONT}`;
       const measured = ctx.measureText(line).width;
       if (measured > room) {
         size = Math.max(28, Math.floor(size * (room / measured)));
-        ctx.font = `bold ${size}px "Helvetica Neue", Arial, sans-serif`;
+        ctx.font = `bold ${size}px ${SIGN_FONT}`;
       }
       ctx.fillText(line, textX, lineHeight * (index + 0.85));
     });
@@ -414,6 +432,13 @@ function signTexture(app: pc.Application, lines: string[], options: { arrow?: "l
     addressV: pc.ADDRESS_CLAMP_TO_EDGE,
     anisotropy: 4
   });
+  // NAME THE TEXTURE AND THE MATERIAL, OR EVERY SIGN IN THE BUILDING IS THE SAME SIGN.
+  // MaterialDedupe keys a material by name + scalars + texture name + texture size, and every sign
+  // texture is 512x256 and was unnamed - so every plate shared one signature, the dedupe collapsed
+  // them all into the first one it saw, and the corridor showed the same words on every sign. The
+  // notice board read "عنبر A" because that was the ward plate built first. Naming the texture after
+  // its own lines is what keeps them apart.
+  texture.name = `sign_${lines.join("_")}_${options.invert ? "inv" : "pos"}`;
   texture.setSource(canvas);
   // Without this the canvas never reaches the GPU and the plate renders as flat white: every sign
   // in the building was a blank rectangle, including the WARD plates that predate this work.
@@ -423,6 +448,7 @@ function signTexture(app: pc.Application, lines: string[], options: { arrow?: "l
 
 function signMaterial(app: pc.Application, lines: string[], options?: { arrow?: "left" | "right"; invert?: boolean }): pc.StandardMaterial {
   const material = new pc.StandardMaterial();
+  material.name = `signMat_${lines.join("_")}_${options?.invert ? "inv" : "pos"}`;
   material.diffuseMap = signTexture(app, lines, options);
   material.diffuse = new pc.Color(1, 1, 1);
   material.gloss = 0.25;
@@ -1500,15 +1526,24 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
     if (DEAD_BAYS.has(z)) {
       kit.piece("Corridor_DeadPanel", new pc.Vec3(0.96, 0.02, 0.30), new pc.Vec3(0, ceilingY - 0.05, z), deadPanel);
       kit.piece("Corridor_Emergency_Housing", new pc.Vec3(0.07, 0.18, 0.34), new pc.Vec3(-half + 0.06, 2.2, z), emergencyBody);
+      // A SPOT, BRIGHT AT THE SOURCE AND SHORT IN REACH. As a point light this was a tint on the
+      // room: at 0.35 over 3 m the green spread across the ceiling and the left wall and the corridor
+      // started to feel green rather than lit by something green. An emergency luminaire is a bright
+      // thing you can see, so it is a spot aimed down the wall it is bolted to - hot at the lens and
+      // gone within a couple of metres. Measured at the spawn pose: ceiling median 45 -> 39, frame
+      // mean 58.6 -> 56.2, and the green stops washing the lid.
       const emergency = new pc.Entity(`Corridor_Emergency_${z}`);
       emergency.addComponent("light", {
-        type: "point",
+        type: "spot",
         color: new pc.Color(0.2, 0.95, 0.45),
-        intensity: 0.35,
-        range: 3,
+        intensity: 1.6,
+        range: 2.6,
+        innerConeAngle: 14,
+        outerConeAngle: 30,
         castShadows: false
       });
-      emergency.setLocalPosition(-half + 0.2, 2.2, z);
+      emergency.setLocalPosition(-half + 0.16, 2.2, z);
+      emergency.lookAt(new pc.Vec3(-half + 0.9, 1.1, z));
       app.root.addChild(emergency);
       practicals += 1;
       continue;
@@ -1534,19 +1569,38 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
     practicals += 1;
   }
 
+  // THE NOTICE BOARD. A corridor wall is where a hospital talks to its staff and its visitors, and
+  // the words are the cheapest thing in the building that makes a place feel like a place rather
+  // than a set: three notices, in Arabic, on a board at eye height between two ward doors. Paper is
+  // inverted - light card with dark ink - because a cork board carries paper, not signage.
+  const boardMat = new pc.StandardMaterial();
+  boardMat.diffuse = new pc.Color(0.30, 0.22, 0.15);
+  boardMat.gloss = 0.06;
+  boardMat.useMetalness = false;
+  boardMat.update();
+  kit.piece("Corridor_NoticeBoard", new pc.Vec3(0.05, 1.05, 0.9), new pc.Vec3(-half + 0.03, 1.55, 3.0), boardMat);
+  signPlate(app, ["نظافة الأيدي", "تحمي مرضانا"], new pc.Vec3(-half + 0.075, 1.80, 2.78), 90, { w: 0.34, h: 0.24 }, { invert: true });
+  signPlate(app, ["مواعيد الزيارة", "٤ - ٦ مساءً"], new pc.Vec3(-half + 0.075, 1.80, 3.22), 90, { w: 0.34, h: 0.24 }, { invert: true });
+  // A ROTA IS A GRID, NOT A PARAGRAPH: four rows of name-and-shift on a wider card read as a rota at
+  // a glance, where one sentence in the middle of a plate reads as another notice.
+  signPlate(app, ["جدول النوبتجيات", "محمود · ليل", "سارة · نهار", "حسن · ليل"], new pc.Vec3(-half + 0.075, 1.40, 3.0), 90, { w: 0.44, h: 0.34 }, { invert: true });
+
   // THE EXIT SIGN, in Arabic. Green, lit, and the one thing in a dark corridor that says which way
   // is out: مخرج. It is also the place the game's own language appears on a wall where a player will
   // see it without being told, which is worth more than a label on a door he has to walk up to.
   signPlate(app, ["مخرج"], new pc.Vec3(0, 2.62, -14.88), 0, { w: 0.86, h: 0.3 }, { arrow: "left" });
   const exitGlow = new pc.Entity("Corridor_ExitSign_Light");
   exitGlow.addComponent("light", {
-    type: "point",
+    type: "spot",
     color: new pc.Color(0.2, 0.95, 0.45),
-    intensity: 0.35,
-    range: 3,
+    intensity: 1.2,
+    range: 2.2,
+    innerConeAngle: 16,
+    outerConeAngle: 34,
     castShadows: false
   });
   exitGlow.setLocalPosition(0, 2.55, -14.6);
+  exitGlow.lookAt(new pc.Vec3(0, 0.6, -14.2));
   app.root.addChild(exitGlow);
 
   // The wards were boxes open to the sky: no ceiling meant a void above the dado, a sightline out of

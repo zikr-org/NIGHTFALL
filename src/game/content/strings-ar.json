@@ -1554,6 +1554,12 @@
       ]
     },
     {
+      "text": "تحمي مرضانا",
+      "where": [
+        "src/game/architecture/HospitalArchitecture.ts"
+      ]
+    },
+    {
       "text": "ترتيب الدايره: أزرق ← أحمر ← أخضر",
       "where": [
         "index.html"
@@ -1614,6 +1620,12 @@
       ]
     },
     {
+      "text": "جدول النوبتجيات",
+      "where": [
+        "src/game/architecture/HospitalArchitecture.ts"
+      ]
+    },
+    {
       "text": "جدول الوردية // محطة التمريض",
       "where": [
         "src/game/Game.ts"
@@ -1629,6 +1641,12 @@
       "text": "حابس نفسك — الصوت مش بيوصله · سيبه وارجع خده",
       "where": [
         "src/game/Game.ts"
+      ]
+    },
+    {
+      "text": "حسن · ليل",
+      "where": [
+        "src/game/architecture/HospitalArchitecture.ts"
       ]
     },
     {
@@ -1817,6 +1835,12 @@
       "text": "زفير طويل قبل الكلمة، ثم سحبها",
       "where": [
         "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
+      "text": "سارة · نهار",
+      "where": [
+        "src/game/architecture/HospitalArchitecture.ts"
       ]
     },
     {
@@ -2362,6 +2386,12 @@
       ]
     },
     {
+      "text": "محمود · ليل",
+      "where": [
+        "src/game/architecture/HospitalArchitecture.ts"
+      ]
+    },
+    {
       "text": "مخرج",
       "where": [
         "src/game/architecture/HospitalArchitecture.ts"
@@ -2532,6 +2562,12 @@
       ]
     },
     {
+      "text": "مواعيد الزيارة",
+      "where": [
+        "src/game/architecture/HospitalArchitecture.ts"
+      ]
+    },
+    {
       "text": "مين عمل اللعبة",
       "where": [
         "index.html"
@@ -2583,6 +2619,12 @@
       "text": "نايتفول — لعبة رعب من أولها لآخرها",
       "where": [
         "index.html"
+      ]
+    },
+    {
+      "text": "نظافة الأيدي",
+      "where": [
+        "src/game/architecture/HospitalArchitecture.ts"
       ]
     },
     {
@@ -2782,6 +2824,12 @@
       "text": "يسمع النفس",
       "where": [
         "src/game/content/dhikrLines.ts"
+      ]
+    },
+    {
+      "text": "٤ - ٦ مساءً",
+      "where": [
+        "src/game/architecture/HospitalArchitecture.ts"
       ]
     },
     {
