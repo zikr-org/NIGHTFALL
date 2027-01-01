@@ -97,6 +97,21 @@ Every case in this file would have been caught by that assertion:
   there is no noise floor" is true across boots and false within one.
 - **A harness build in `dist/`.** `verify:content` fails with "The debug harness leaked into the
   production bundle" - correctly. The harness build writes `dist-harness/`.
+- **A frame counter that has not moved.** `nf.render.frameIndex` is the renderer's own count. Pump the
+  frame loop until it changes before the shutter, or you are filing a still of a canvas that has not
+  drawn - and it looks exactly like a rendered frame. This is the same shape as the entry above it:
+  the instrument reports something true about the wrong thing.
+- **A skinned mesh's AABB is in bind space.** Auto-framing a head shot from the union of mesh AABBs
+  put four shots on empty background: the patient reported 4.76 m tall for a figure that measures
+  1.79 m in a wide shot, 2.7x over, because the rig's bind pose is not the pose that renders. Measure
+  the silhouette in a wide frame and give the close shot its height and distance explicitly. Every
+  entry in this section is the same mistake - a number taken from something that could not have
+  produced that number.
+- **A probe that poses a state the game also computes.** `refreshProgressHud` recomputes the active
+  objective from the real progress flags, so an objective set before a wait-out loop is overwritten
+  and the arrow is honestly pointing at something else - a frame that looks right and answers a
+  different question. Set the state last, and print it AFTER the set as well as before. A posed state
+  is not a state until you read it back at the shutter.
 
 ## Guards, and how to test them
 
