@@ -2,7 +2,7 @@ import * as pc from "playcanvas";
 import { levelFloorAt } from "../scenes/GrayboxLevel";
 import { STALKER } from "./MonsterRoster";
 import { atSpeedScale } from "./MovementModel";
-import { resolveMovement, raycastBoxes, type BoxCollider } from "./Collision";
+import { resolveMovement, raycastBoxes, supportHeight, type BoxCollider } from "./Collision";
 
 export type StalkerState = "dormant" | "patrol" | "investigate" | "chase" | "search" | "stunned";
 export interface StalkerAwareness {
@@ -480,7 +480,23 @@ export class StalkerAISystem {
           playerPosition.z + Math.sin(angle) * ring
         );
         if (this.insideGeometry(candidate)) continue;
+        // Not-in-solid is not the same as somewhere he can stand: a candidate past the records
+        // room's back wall is in open void, passes insideGeometry and leaves him stranded outside
+        // the level. Require a floor collider under his feet.
+        const floor = supportHeight(this.colliders, candidate.x, candidate.z, STALKER_RADIUS, candidate.y - 0.9);
+        if (floor === null || Math.abs(floor - (candidate.y - 0.95)) > 0.4) continue;
+        // A clear straight walk from the candidate to the player: his mover is straight-line, so
+        // a spot behind a wall is a spot he can never leave. Tested along the floor, at knee height.
+        const walkFrom = candidate.clone(); walkFrom.y -= 0.5;
+        const walkTo = playerPosition.clone(); walkTo.y = walkFrom.y;
+        const walkLine = walkTo.clone().sub(walkFrom);
+        const walkLength = walkLine.length();
+        if (walkLength < 0.001) continue;
+        walkLine.normalize();
+        if (raycastBoxes(walkFrom, walkLine, walkLength, this.colliders) !== null) continue;
         // Rule 4: a wall between him and the player, so he is not in the room the player is in.
+        // Kept: dropping it let him replace repeatedly in the same open corridor (measured: back to
+        // 9 m every time he closed to 4.6 m, never reaching the attack).
         const toCandidate = candidate.clone().sub(playerChest);
         const length = toCandidate.length();
         if (length < 0.001) continue;
