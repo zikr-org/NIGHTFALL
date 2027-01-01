@@ -31,7 +31,14 @@ const DT = 1 / FPS;
 const VERBOSE = process.argv.includes("--verbose");
 
 function box(x0: number, x1: number, y0: number, y1: number, z0: number, z1: number): BoxCollider {
-  return { min: new pc.Vec3(x0, y0, z0), max: new pc.Vec3(x1, y1, z1) };
+  // Normalised, so a wall written as (z0 = 2, z1 = -13) - which is natural for a corridor running
+  // along -Z - cannot become a box with min.z > max.z. Every inside-test in the camera ignores such
+  // a box silently, and camera-recovery-sim.mts spent a night measuring an empty level because of
+  // exactly that. These three calls happen to be in ascending order; the helper no longer cares.
+  return {
+    min: new pc.Vec3(Math.min(x0, x1), Math.min(y0, y1), Math.min(z0, z1)),
+    max: new pc.Vec3(Math.max(x0, x1), Math.max(y0, y1), Math.max(z0, z1))
+  };
 }
 
 // A corridor 2.2 m wide running along -Z with a wall BEHIND the start, at z = +1.5. The player
