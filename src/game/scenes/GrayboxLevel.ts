@@ -520,9 +520,16 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
 
   // Floor and corridor inlay.
   addBox(app, "Floor_Main", new pc.Vec3(0, -0.15, 0), new pc.Vec3(outerWallX * 2 + 0.3, 0.3, ROOM_END * 2 + 0.3), concrete, colliders);
-  // colliders passed: this box is the walkable floor of the back half of the corridor. Without it
-  // the only floor collider at y 0 stopped at z -15.2 (Floor_Main) and the player walked past that
-  // point on his last support height.
+  // THIS COLLIDER IS THE INLAY'S TOP SURFACE, NOT A DUPLICATE OF Floor_Main. The inlay is a 0.02 m
+  // slab at y 0.005, so its top is 0.015 and it stands 15 mm proud of Floor_Main's 0.000 - which is
+  // what makes it read as an inlay rather than as a painted stripe. Collision belongs on the surface
+  // the player looks at, so his feet meet the inlay instead of sinking 15 mm into it. Measured at
+  // nine points across the band: support is 0.015 with this box and 0.000 without it, and Floor_Main
+  // covers every one of them, so this box is the only thing keeping him on the visible floor.
+  // (It was added once as a fix for the player walking past z -15.2 on his last support height. That
+  // diagnosis was wrong - the box spans the same -15..15 as Floor_Main and never reached the gap;
+  // what carries the corridor past -15.2 is levelFloorAt in the controller. The box stays because
+  // the reason above is the real one.)
   addBox(app, "Floor_Corridor", new pc.Vec3(0, 0.005, 0), new pc.Vec3(CORRIDOR_HALF_WIDTH * 2, 0.02, ROOM_END * 2), corridorFloor, colliders);
 
   // THE CORRIDOR'S SURFACES, given something to catch light on. The walls are one flat plane of
