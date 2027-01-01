@@ -39,6 +39,11 @@ function creditsPlugin(): Plugin {
 }
 
 export default defineConfig({
+  define: {
+    // The build stamp again, this time compiled in, so every model URL carries it and a WebView
+    // cannot serve an asset from a previous build under the same filename. See src/game/assetUrl.ts.
+    __NF_BUILD_STAMP__: JSON.stringify(buildStamp(process.cwd()))
+  },
   plugins: [
     creditsPlugin(),
     {

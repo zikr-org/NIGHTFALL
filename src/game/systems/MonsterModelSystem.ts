@@ -3,6 +3,7 @@ import type { MonsterDefinition } from "./MonsterRoster";
 import { resolveClipName } from "./clipNames";
 import { applyOpaqueAlphaPassTo } from "./alphaPass";
 import { HEAD_TRACK, trackHead } from "./HeadTracking";
+import { assetUrl } from "../assetUrl";
 
 export type MonsterMotion = "idle" | "move" | "hunt" | "scare";
 
@@ -319,7 +320,7 @@ export class MonsterModelSystem {
       this.failed.add(definition.id);
       console.error(`[monsters] ${definition.id}: model did not load within ${MonsterModelSystem.LOAD_TIMEOUT_MS / 1000} s; counted as failed so the game can start. The creature will be invisible and inert.`);
     }, MonsterModelSystem.LOAD_TIMEOUT_MS);
-    this.app.assets.loadFromUrl(definition.modelUrl, "container", (error, asset) => {
+    this.app.assets.loadFromUrl(assetUrl(definition.modelUrl), "container", (error, asset) => {
       if (settled) return;
       settled = true;
       clearTimeout(giveUp);

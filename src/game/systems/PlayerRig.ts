@@ -6,6 +6,7 @@ import { resolveClipName } from "./clipNames";
 import { applyOpaqueAlphaPass } from "./alphaPass";
 import { groundModelToFloor } from "./modelBounds";
 import { GAME_CONFIG } from "../config";
+import { assetUrl } from "../assetUrl";
 
 /**
  * The survivor's visible body, in one place.
@@ -261,7 +262,7 @@ export function createPlayerBody(
   };
 
   if (modelUrl && app) {
-    app.assets.loadFromUrl(modelUrl, "container", (error, asset) => {
+    app.assets.loadFromUrl(assetUrl(modelUrl), "container", (error, asset) => {
       if (error || !asset?.resource) {
         // Keeping the primitive body is the whole point of the fallback, but a fallback that
         // says nothing is how a character that skins to 549 metres and a decoder that was never

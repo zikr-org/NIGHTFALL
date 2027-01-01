@@ -4,6 +4,7 @@ import { resolveClipName } from "./clipNames";
 import { applyOpaqueAlphaPassTo } from "./alphaPass";
 import { measureMinWorldY } from "./modelBounds";
 import { FLOOR_CHECK_TARGET_ABOVE_M, floorCheck } from "./floorCheck";
+import { assetUrl } from "../assetUrl";
 
 /**
  * Lilian's procedural rig. Same primitive budget and shared-material approach as
@@ -204,7 +205,7 @@ const COMPANION_CATCH_UP_SPEED = 3.1;
 function attachModel(root: pc.Entity, primitives: pc.Entity[]): void {
   const app = pc.Application.getApplication() as pc.Application | null;
   if (!app || !COMPANION_MODEL_URL) return;
-  app.assets.loadFromUrl(COMPANION_MODEL_URL, "container", (error, asset) => {
+  app.assets.loadFromUrl(assetUrl(COMPANION_MODEL_URL), "container", (error, asset) => {
     if (error || !asset?.resource) {
       console.warn(`[companion] ${COMPANION_MODEL_URL} failed to load, keeping the procedural body`, error);
       return;

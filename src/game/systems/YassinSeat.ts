@@ -1,6 +1,7 @@
 import * as pc from "playcanvas";
 
 import { YASSIN_CLIPS, YASSIN_IDLE_CLIP, YASSIN_MODEL_URL, yassinSeatY } from "./YassinRig";
+import { assetUrl } from "../assetUrl";
 
 /**
  * Yassin, seated on the one made-up bed in the lower store.
@@ -46,7 +47,7 @@ export function placeYassin(app: pc.Application, floorY: number): YassinSeat {
   const root = new pc.Entity("Yassin");
   app.root.addChild(root);
 
-  app.assets.loadFromUrl(YASSIN_MODEL_URL, "container", (error, asset) => {
+  app.assets.loadFromUrl(assetUrl(YASSIN_MODEL_URL), "container", (error, asset) => {
     if (error || !asset?.resource) {
       console.warn(`[yassin] ${YASSIN_MODEL_URL} failed to load; the room stays empty`, error);
       return;
