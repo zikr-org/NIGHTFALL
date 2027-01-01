@@ -1,6 +1,7 @@
 import * as pc from "playcanvas";
 import { GAME_CONFIG } from "../config";
 import { BoxCollider, depenetrate, resolveMovement, supportHeight } from "./Collision";
+import { levelFloorAt } from "../scenes/GrayboxLevel";
 import { MOVE_TUNING, MoveInput, MoveState, MoveTuning, createMoveState, stepMovement } from "./MovementModel";
 import type { TouchControls } from "./TouchControls";
 
@@ -185,7 +186,12 @@ export class PlayerController {
     // service stair's 3.2 m descent was walked over at corridor height. A step of up to 0.4 m is a
     // stair and he takes it; anything further is left alone so a ledge cannot drop him.
     const support = supportHeight(this.colliders, position.x, position.z, GAME_CONFIG.playerRadius, position.y - halfHeight);
-    this.player.setPosition(position.x, support !== null ? support + halfHeight : position.y, position.z);
+    // No collider under him is not "stay where you are": keeping the current height switched
+    // gravity off and let the player walk the back half of the corridor on nothing. Ask the level
+    // where its floor is instead, and only take it when it is within the same 0.4 m step.
+    const fallback = levelFloorAt(position.x, position.z);
+    const ground = support !== null ? support : (Math.abs(fallback - (position.y - halfHeight)) <= 0.4 ? fallback : null);
+    this.player.setPosition(position.x, ground !== null ? ground + halfHeight : position.y, position.z);
     this.player.setEulerAngles(0, (this.state.facing * 180) / Math.PI, 0);
   }
 }

@@ -69,6 +69,21 @@ const UNDERCROFT_DROP = -3.2;
 
 /** The dropped storey's floor, for anything placed into it from outside the level builder. */
 export const UNDERCROFT_FLOOR_Y = UNDERCROFT_DROP;
+
+/**
+ * The level's own floor height at a point, analytically. This is what the floor is meant to be;
+ * the collider list is what it is. A ground query that finds no collider asks this instead of
+ * keeping the height it already had, which silently switched gravity off.
+ */
+const GARAGE_BOX = { minX: -14.1, maxX: -2.1, minZ: -27.0, maxZ: -18.0 };
+export function levelFloorAt(x: number, z: number): number {
+  if (x >= GARAGE_BOX.minX && x <= GARAGE_BOX.maxX && z >= GARAGE_BOX.minZ && z <= GARAGE_BOX.maxZ) return UNDERCROFT_DROP;
+  // The exit vestibule's stairs run from the dropped landing up to grade between z -51.2 and
+  // -54.6, so the floor there is a ramp rather than a storey.
+  if (z <= -51.2) return Math.min(0, UNDERCROFT_DROP + ((-51.2 - z) / 3.4) * -UNDERCROFT_DROP);
+  if (z < -23.2) return UNDERCROFT_DROP;
+  return 0;
+}
 /**
  * The storey the room being built stands on. Zero everywhere the wards are; set to
  * UNDERCROFT_DROP around the block that builds a dropped room, so every box, wall, lintel and
@@ -497,7 +512,10 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
 
   // Floor and corridor inlay.
   addBox(app, "Floor_Main", new pc.Vec3(0, -0.15, 0), new pc.Vec3(outerWallX * 2 + 0.3, 0.3, ROOM_END * 2 + 0.3), concrete, colliders);
-  addBox(app, "Floor_Corridor", new pc.Vec3(0, 0.005, 0), new pc.Vec3(CORRIDOR_HALF_WIDTH * 2, 0.02, ROOM_END * 2), corridorFloor);
+  // colliders passed: this box is the walkable floor of the back half of the corridor. Without it
+  // the only floor collider at y 0 stopped at z -15.2 (Floor_Main) and the player walked past that
+  // point on his last support height.
+  addBox(app, "Floor_Corridor", new pc.Vec3(0, 0.005, 0), new pc.Vec3(CORRIDOR_HALF_WIDTH * 2, 0.02, ROOM_END * 2), corridorFloor, colliders);
 
   // THE CORRIDOR'S SURFACES, given something to catch light on. The walls are one flat plane of
   // panels between a dado and a capping, the floor is one value, and the ceiling is one plane: at
@@ -2318,15 +2336,7 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   // so this is a check and not a convention. It runs while the level is built, which means every
   // harness run and every boot catches it rather than a measurement taken once.
   {
-    const GARAGE_BOX = { minX: -14.1, maxX: -2.1, minZ: -27.0, maxZ: -18.0 };
-    const floorAt = (x: number, z: number): number => {
-      if (x >= GARAGE_BOX.minX && x <= GARAGE_BOX.maxX && z >= GARAGE_BOX.minZ && z <= GARAGE_BOX.maxZ) return UNDERCROFT_DROP;
-      // The exit vestibule's stairs run from the dropped landing up to grade between z -51.2 and
-      // -54.6, so the floor there is a ramp rather than a storey.
-      if (z <= -51.2) return Math.min(0, UNDERCROFT_DROP + ((-51.2 - z) / 3.4) * -UNDERCROFT_DROP);
-      if (z < -23.2) return UNDERCROFT_DROP;
-      return 0;
-    };
+    const floorAt = levelFloorAt;
     // Doors live in the same array as pickups because both are interactive, and a door leaf's
     // centre is legitimately two storeys up or three metres up. Select by type, not by membership:
     // a check that cries wolf on a door leaf is a check people learn to skip.
