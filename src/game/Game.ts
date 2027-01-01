@@ -1176,6 +1176,39 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     }
   };
 
+  /**
+   * Chapter 3 has a card, two documents and a generator, and nothing that happens.
+   *
+   * Every other chapter has an event: the sighting, the crawler, the isolation leaf, the call in
+   * the ward. The undercroft - the one space every player walks through on the way to everything
+   * else - had none, so the middle of the game was a corridor with a card at the top of it.
+   *
+   * This is not an explanation and not a mechanic: it is what he notices about the corridor, once,
+   * and it is deliberately wrong in a way he cannot check. No creature, no Quran, nothing that
+   * answers him.
+   */
+  const UNDERCROFT_CORRIDOR = { minX: -2.1, maxX: 2.1, minZ: -37.9, maxZ: -30.0 };
+  let undercroftLineFired = false;
+  let undercroftLineText = "";
+  let undercroftLineTimer = 0;
+  const updateUndercroftLine = (dt: number, at: pc.Vec3): void => {
+    if (undercroftLineTimer > 0) {
+      undercroftLineTimer -= dt;
+      const line = document.querySelector<HTMLElement>("#threat-warning");
+      if (undercroftLineTimer <= 0 && line && line.textContent === undercroftLineText) line.hidden = true;
+    }
+    if (undercroftLineFired) return;
+    if (at.x < UNDERCROFT_CORRIDOR.minX || at.x > UNDERCROFT_CORRIDOR.maxX || at.z < UNDERCROFT_CORRIDOR.minZ || at.z > UNDERCROFT_CORRIDOR.maxZ) return;
+    undercroftLineFired = true;
+    undercroftLineText = "الممر ده أطول من اللي فوق، وأنا مشيت نفس المسافة.";
+    undercroftLineTimer = 4.5;
+    const line = document.querySelector<HTMLElement>("#threat-warning");
+    if (line) {
+      line.hidden = false;
+      line.textContent = undercroftLineText;
+    }
+  };
+
   securityPuzzle = new SecurityPuzzleSystem(
     level.securityDoor,
     level.securityDoorCollider,
@@ -2026,6 +2059,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     updateIsolationBeat(dt, playerPosition);
     updateLaundryBeat(dt, playerPosition);
     updateC12Room(dt, playerPosition);
+    updateUndercroftLine(dt, playerPosition);
     updateFirstSighting(dt, playerPosition);
     updateYassinLines(playerPosition);
     soundscape.update(dt, stalkerState, playerHidden, controller.isRunning, dhikr.fearLevel, breath);
@@ -2455,6 +2489,11 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
             const tag = document.querySelector<HTMLElement>("#companion-line-tag");
             return { shown: box ? !box.hidden : null, text: text ? text.textContent : null, tag: tag ? tag.textContent : null };
           }
+        },
+        undercroftLine: {
+          fired: () => undercroftLineFired,
+          text: () => undercroftLineText,
+          line: () => { const w = document.querySelector<HTMLElement>("#threat-warning"); return w && !w.hidden ? w.textContent : ""; }
         },
         c12RoomLine: {
           fired: () => c12RoomLineFired,

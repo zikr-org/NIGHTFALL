@@ -2788,6 +2788,12 @@
       ]
     },
     {
+      "text": "الممر ده أطول من اللي فوق، وأنا مشيت نفس المسافة.",
+      "where": [
+        "src/game/Game.ts"
+      ]
+    },
+    {
       "text": "م",
       "where": [
         "src/game/systems/WayfindingSystem.ts: metres, after the isolated number on the bearing tape"
