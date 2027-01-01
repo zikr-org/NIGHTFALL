@@ -82,8 +82,14 @@ export interface MonsterStatus {
   playerSpeed: number;
   /** Why a grace window ended early: "run", "beam", or "" if it ran out on its own. */
   graceDrawnBy: string;
-  /** True while the roster's head is aimed at a waypoint because a grace is live. */
-  lookingAtWaypoint: boolean;
+  /**
+   * True while the roster's head is aimed at a waypoint because a grace is live.
+   *
+   * Roster-level, not per-creature: the models take one look target for the whole roster, so during
+   * a grace every row reads true, including a creature asleep in another room. Named for what it is
+   * so it is not read as a fact about the row it sits in.
+   */
+  rosterLookingAtWaypoint: boolean;
 }
 
 /**
@@ -251,7 +257,7 @@ export class MonsterDirector {
       routeIndex: entry.routeIndex,
       playerSpeed: +this.playerSpeed.toFixed(2),
       graceDrawnBy: entry.graceDrawnBy,
-      lookingAtWaypoint: this.lookTargetFromWaypoint
+      rosterLookingAtWaypoint: this.lookTargetFromWaypoint
     }));
   }
 

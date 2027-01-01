@@ -954,7 +954,11 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   const startWardenRound = (): void => {
     if (wardenRoundStarted) return;
     wardenRoundStarted = true;
-    monsters.route("warden", WARDEN_CIRCUIT, { loop: true });
+    // Seven seconds: about one leg of the circuit at his patrol speed, which is the least that
+    // shows the player a man doing his rounds before the room turns. He is not harmless - running,
+    // putting the beam on him or making a noise all end it at once - and the room is eight metres
+    // across, so it buys the beat and not the room.
+    monsters.route("warden", WARDEN_CIRCUIT, { loop: true, graceSeconds: 7 });
   };
   let patientUp = false;
   let patientRiseIn = -1;
@@ -2262,6 +2266,18 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     if (!powerCutFired && progress.substationOnline && voice.isSpeaking && inCutZone(player.getPosition())) {
       powerCutFired = true;
       powerCutCount += 1;
+      // A one-shot scripted beat is fine until the first playtest where it lands on a chase and the
+      // player remembers a monster that froze in the corridor. The roster is held for the length of
+      // the cut, so if anything was hunting or already scaring when it fired, say so here - once,
+      // because the cut itself fires once - and turn a memory into a fact.
+      const caught = monsters.status.filter((entry) => entry.state === "hunt" || entry.state === "scare");
+      if (caught.length > 0) {
+        console.warn(
+          `[power-cut] the generator cut fired while ${caught.length} creature(s) were engaged: ` +
+          caught.map((entry) => `${entry.id} (${entry.state})`).join(", ") +
+          ". The roster is held for the length of the blackout, so they stop where they stand and resume after."
+        );
+      }
       powerCutRestore = 1.5;
       ambience.setPower(false);
       blackout.begin(1.5);
