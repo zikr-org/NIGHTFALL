@@ -1383,8 +1383,22 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
         }
       } else {
         // A door that will not open has to sound like a door that will not open, not like a
-        // dead input: the handle moves, then the weight of it lands.
-        if (target.id === "security-door" && !progress.hasUtilityKey) soundscape.playCueAt("door-locked", target.entity.getPosition());
+        // dead input: the handle moves, the weight of it lands, and then it says what it needs.
+        //
+        // The gate used to do the first two and say nothing at all. A player who reached it before
+        // finding the key pressed it and got an empty HUD - no line, no hint, no note - which reads
+        // as a game that has stopped working rather than as a lock. The emergency exit already
+        // names its requirement in the same situation («الباب مقفول — رجّع كهربا المحطة الأول»),
+        // so this is that sentence for this door, and it names the key rather than the puzzle: the
+        // order is the switches' business and they put it on screen themselves once he has the key.
+        if (target.id === "security-door" && !progress.hasUtilityKey) {
+          soundscape.playCueAt("door-locked", target.entity.getPosition());
+          const warning = document.querySelector<HTMLElement>("#threat-warning");
+          if (warning) {
+            warning.hidden = false;
+            warning.textContent = "الباب مقفول — محتاج مفتاح الخدمة من محطة التمريض";
+          }
+        }
         securityPuzzle?.interact(target.id, progress.hasUtilityKey);
       }
       refreshProgressHud();
