@@ -26,6 +26,7 @@ import {
   PATIENT_WARD_DOOR_HOLD
 } from "./content/creaturePlacements";
 import { ObjectiveSystem } from "./systems/ObjectiveSystem";
+import { WayfindingSystem, type Waypoint } from "./systems/WayfindingSystem";
 import { SoundscapeSystem } from "./systems/SoundscapeSystem";
 import { AudioEngine } from "./systems/AudioEngine";
 import { FootstepSystem } from "./systems/FootstepSystem";
@@ -518,6 +519,40 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   const progress = { hasUtilityKey: false, batteriesCollected: 0, hasGeneratorFuse: false, breakerThrown: false, substationOnline: false };
 
   const objectives = new ObjectiveSystem();
+  /**
+   * WHERE EACH STEP ACTUALLY IS.
+   *
+   * The objective list says what to do; these are the places it means, in level metres. Written
+   * against the level's own constants where they exist (the corridor's half width, the undercroft's
+   * drop) and against the coordinates the level builds its props at where they do not, so a probe
+   * that walks to a waypoint and reads the player's feet back can disagree with this table.
+   *
+   * floor is the height of the floor the player has to be standing on, not the height of the prop:
+   * the exit switch hangs at 1.15 m above a floor of 0, and a table built from the prop's own y
+   * would tell a player at the foot of the flight that the exit is on his floor.
+   */
+  const WAYPOINTS: Record<string, Waypoint> = {
+    // The torch, on the walking line at the near end of the ward corridor.
+    flashlight: { x: 0.05, z: 9.1, floor: 0 },
+    // The service key, on the nurses' station desk inside the right-hand ward at z 0.
+    key: { x: 5.1, z: -0.2, floor: 0 },
+    // The circuit panel: three switches on the west wall of the ward corridor, at z -12.4.
+    power: { x: -1.68, z: -12.42, floor: 0 },
+    // The security gate across the end of the corridor.
+    gate: { x: 0, z: -14.82, floor: 0 },
+    // The generator fuse, on the floor of the generator room, one storey down.
+    fuse: { x: -3.6, z: -41.15, floor: -3.2 },
+    // The main breaker in the control sublevel, east of the generator room.
+    breaker: { x: 7.2, z: -48.55, floor: -3.2 },
+    // The substation console in the generator room.
+    substation: { x: 0.25, z: -40.1, floor: -3.2 },
+    // The emergency exit switch at the top of the vestibule flight: grade, though he arrives from
+    // the dropped floor, so the tape says "above" for the whole climb - which is the way out.
+    escape: { x: 1.72, z: -54.36, floor: 0 },
+    // The lower-store door beside the vestibule, opened from the undercroft side.
+    yassin: { x: -2.52, z: -50.8, floor: -3.2 }
+  };
+  const wayfinding = new WayfindingSystem();
   const chapters = new ChapterSystem();
   const inventorySummary = document.querySelector<HTMLElement>("#inventory-status");
   const puzzleHint = document.querySelector<HTMLElement>("#puzzle-hint");
@@ -2218,6 +2253,9 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       if (patientRiseIn <= 0) risePatient();
     }
     hud.update();
+    // After the HUD, so the tape and the objective line are always the same frame's answer.
+    wayfinding.update(dt, objectives.nextId ? WAYPOINTS[objectives.nextId] ?? null : null,
+      player.getPosition(), camera.forward, GAME_CONFIG.playerHeight);
     // After the HUD, so a line this system is holding for the lane can take it the moment it clears.
     creatureLines.update();
     // NOBODY IS IN THE BUILDING YET, SO THE PLAYER DOES NOT WALK INTO IT.
@@ -2374,7 +2412,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     Object.assign(window, {
       __nightfall: {
         pc, app, player, camera, followCamera, controller, touch, flashlight, health, hiding, defense, interactions,
-        securityPuzzle, stalkerAI, checkpoints, inventory, objectives, chapters, soundscape, atmosphere, accessibility, performance, render,
+        securityPuzzle, stalkerAI, checkpoints, inventory, objectives, wayfinding, waypoints: WAYPOINTS, chapters, soundscape, atmosphere, accessibility, performance, render,
         companion, companionVoice, companionRig: level.companionRig, linenDoor: level.linenDoor, openLinenDoor,
         stalkerRoot: level.stalker,
         characterRigs, injuries, playerRig: level.playerRig, stalkerModel, dhikr, hud, monsters, creatureLines, c12Call: c12, setShutter,
@@ -2520,6 +2558,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       inventory?.destroy();
       checkpoints?.destroy();
       objectives.destroy();
+      wayfinding.destroy();
       chapters.destroy();
       accessibility.destroy();
       hud.destroy();

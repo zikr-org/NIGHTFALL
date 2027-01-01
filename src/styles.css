@@ -589,7 +589,8 @@ html[data-threat="chase"] #breath-action { display: inline-block; }
    occupied y 114-133 and the vitals y 114-161, a 277 x 19 px overlap of two live readings. */
 html[data-card-shown="true"] #vitals,
 html[data-card-shown="true"] #objective-block,
-html[data-card-shown="true"] #threat-chip {
+html[data-card-shown="true"] #threat-chip,
+html[data-card-shown="true"] #perf-readout {
   opacity: 0;
   transition: opacity .25s ease;
 }
@@ -1326,7 +1327,11 @@ html[data-high-contrast="true"] #exit-choice-body { color: #fff; }
 /* The frame readout: readable in a screenshot taken on a phone, so a solid bar and large digits. */
 #perf-readout {
   position: fixed;
-  top: 0.5rem;
+  /* Below the chapter card's band, not on it. Measured on a 873x393 spawn frame with a card up:
+     the readout's top line and the card's title occupied the same strip and neither was readable.
+     It also stands down with the card (see the data-card-shown rule), so this offset only matters
+     during the quarter-second the card is fading. */
+  top: 3.4rem;
   left: 50%;
   transform: translateX(-50%);
   z-index: 40;
@@ -1348,4 +1353,96 @@ html[data-high-contrast="true"] #exit-choice-body { color: #fff; }
 
 #perf-readout span {
   white-space: nowrap;
+}
+
+/* ------------------------------------------------------ the bearing tape, under the objective
+   One hairline, one mark, one distance. It is an instrument, not a compass: no letters, no frame,
+   no card. The ticks are 15 degrees apart over the tape's 120-degree span, so the mark's travel is
+   readable as an angle and not as a slider; the centre index is the player's own forward.
+
+   It sits inside #objective-block on purpose. It is the same question the objective line answers,
+   asked spatially, so it belongs in the same cell - not in a fourth corner of the screen. */
+#bearing {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 7px;
+  max-width: 100%;
+  opacity: .95;
+}
+#bearing[hidden] { display: none; }
+
+#bearing-track {
+  position: relative;
+  flex: 0 0 auto;
+  width: 148px;
+  height: 14px;
+  /* Ticks above, baseline below: a scale a mark can be read against at a glance. 148 px over 120
+     degrees is 1.233 px a degree, so a 15-degree tick lands every 18.5 px. */
+  background:
+    repeating-linear-gradient(90deg, rgba(231, 233, 236, .40) 0 1px, transparent 1px 18.5px),
+    linear-gradient(180deg, transparent 7px, rgba(231, 233, 236, .26) 7px 8px, transparent 8px);
+}
+/* The centre index: where he is looking. Its own line, brighter than a tick, because the mark's
+   whole meaning is its distance from this. */
+#bearing-track::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  margin-left: -.5px;
+  background: rgba(231, 233, 236, .62);
+}
+
+/* The mark: a gold caret sitting on the scale. Pointing up = ahead, sideways = that way. */
+#bearing-mark {
+  position: absolute;
+  top: 2px;
+  left: 50%;
+  width: 9px;
+  height: 10px;
+  margin-left: -4.5px;
+  background: var(--gold);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  filter: drop-shadow(0 0 3px rgba(0, 0, 0, .95));
+}
+#bearing[data-state="right"] #bearing-mark { clip-path: polygon(0 0, 100% 50%, 0 100%); }
+#bearing[data-state="left"] #bearing-mark { clip-path: polygon(100% 0, 0 50%, 100% 100%); }
+
+#bearing-read {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 9px;
+  letter-spacing: .06em;
+  font-weight: 700;
+  color: var(--ink-faint);
+  white-space: nowrap;
+}
+#bearing-distance { color: var(--gold); }
+#bearing-floor { color: var(--pale); }
+#bearing-floor[hidden] { display: none; }
+
+/* The other floor is not a colour: it is a word. Gold on the number, pale on the word, and a
+   separator that only exists when there is something to separate. */
+#bearing[data-floor="below"] #bearing-distance::after,
+#bearing[data-floor="above"] #bearing-distance::after { content: " · "; color: var(--ink-faint); }
+
+html[data-high-contrast="true"] #bearing-mark { background: #fff2a8; }
+html[data-high-contrast="true"] #bearing-track {
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, .55) 0 1px, transparent 1px 18.5px),
+    linear-gradient(180deg, transparent 7px, rgba(255, 255, 255, .4) 7px 8px, transparent 8px);
+}
+html[data-high-contrast="true"] #bearing-distance,
+html[data-high-contrast="true"] #bearing-floor { color: #fff2a8; }
+
+/* On the phone the objective cell is narrower and the tape is the one thing in it that must not
+   wrap. 128 px still resolves 15 degrees to 16 px, which is 44 device pixels at DPR 2.75. */
+@media (max-width: 700px), (pointer: coarse) {
+  #bearing { margin-top: 6px; gap: 6px; }
+  #bearing-track { width: 128px; height: 13px; }
+  #bearing-read { font-size: 8.5px; }
 }

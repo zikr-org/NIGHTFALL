@@ -141,3 +141,18 @@ close each other, so two panels are never open at once.
 
 Screenshots at 390x844 and 1280x720 are checked with a rect audit (`overlaps`, `outOfBounds`,
 `clipped`) rather than by eye. The audit is a one-off harness, not part of CI.
+
+## The bearing tape
+
+Added 1 Jan, under the objective line and inside `#objective-block`, because the objective line said
+what to do and nothing said which way. It is one hairline scale with a gold mark for the objective's
+bearing, the distance in metres, and `تحت` / `فوق` when the objective is on another floor. Full
+account, including why the four alternatives were rejected and what would prove it wrong, is in
+`docs/WAYFINDING.md`.
+
+Two consequences for this document's own rules:
+
+- It inherits the `html[data-card-shown="true"] #objective-block` stand-down, so it is off screen
+  under a chapter card along with the line it belongs to.
+- It is `aria-hidden`: it is the objective line's fact in a spatial form and it is rewritten ten
+  times a second. A screen reader follows the line, not the tape.
