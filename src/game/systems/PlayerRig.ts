@@ -3,6 +3,7 @@ import { clipPlaybackRate } from "./MovementModel";
 
 import { createProceduralCharacter, type ProceduralCharacterRig } from "./CharacterRigSystem";
 import { resolveClipName } from "./clipNames";
+import { applyOpaqueAlphaPass } from "./alphaPass";
 import { groundModelToFloor } from "./modelBounds";
 
 /**
@@ -289,11 +290,7 @@ export function createPlayerBody(
           // keeps its depth write. That is what "short" already did for the shorts; it was simply
           // never applied to anything else. A cutout on a fully opaque map changes nothing.
           const materialName = material.name.toLowerCase();
-          material.blendType = pc.BLEND_NONE;
-          // PlayCanvas 2.x takes the alpha-test threshold as a number; 0 disables the test.
-          material.alphaTest = 0.5;
-          material.opacity = 1;
-          material.depthWrite = true;
+          applyOpaqueAlphaPass(material);
           // THE JACKET IS CHARCOAL AND THE CORRIDOR IS AT 0.48.
           //
           // male_casualsuit05's diffuse map averages 30/255 across the whole sheet, so at the

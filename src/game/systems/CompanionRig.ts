@@ -1,6 +1,7 @@
 import * as pc from "playcanvas";
 
 import { resolveClipName } from "./clipNames";
+import { applyOpaqueAlphaPassTo } from "./alphaPass";
 import { measureMinWorldY } from "./modelBounds";
 import { FLOOR_CHECK_TARGET_ABOVE_M, floorCheck } from "./floorCheck";
 
@@ -229,6 +230,10 @@ function attachModel(root: pc.Entity, primitives: pc.Entity[]): void {
       instance.castShadow = true;
       instance.receiveShadow = true;
     }
+    // The same opaque alpha pass the player gets, for the same reason: an imported body declares
+    // every material BLEND, and a blended garment has no depth write. Keyed on the declaration, so
+    // a material that really is transparent becomes a cutout instead of drawing opaque.
+    applyOpaqueAlphaPassTo(instances);
     let minY = Infinity;
     let maxY = -Infinity;
     for (const instance of instances) {

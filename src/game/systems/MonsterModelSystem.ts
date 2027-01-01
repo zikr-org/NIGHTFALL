@@ -1,6 +1,7 @@
 import * as pc from "playcanvas";
 import type { MonsterDefinition } from "./MonsterRoster";
 import { resolveClipName } from "./clipNames";
+import { applyOpaqueAlphaPassTo } from "./alphaPass";
 import { HEAD_TRACK, trackHead } from "./HeadTracking";
 
 export type MonsterMotion = "idle" | "move" | "hunt" | "scare";
@@ -614,6 +615,11 @@ export class MonsterModelSystem {
     // a downloaded creature look worse than the generated one, so the authored materials are
     // kept and only toned. The generated atlas models below have no authored material and take
     // the old path.
+    // The opaque alpha pass, the same rule the player and the companion get. A creature arrives
+    // declaring its materials BLEND, and a blended limb has no depth write, so the body behind it
+    // can win the sort. Keyed on the declaration: only the three short garments and one ears sheet
+    // in the roster carry any texel under alpha 128, and the ones that do are already cutouts.
+    applyOpaqueAlphaPassTo(instances);
     const authored = instances.filter((instance) => {
       const material = instance.material;
       return material instanceof pc.StandardMaterial && Boolean(material.diffuseMap || material.normalMap);
