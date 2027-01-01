@@ -391,9 +391,28 @@ export function createPlayerBody(
             // the body so the sleeve also reads slightly cooler, which is what separates cloth
             // from cloth when the light cannot.
             const sleeve = materialName.includes("_sleeve");
-            material.emissive = sleeve
-              ? new pc.Color(0.092, 0.084, 0.062)
-              : new pc.Color(0.16, 0.14, 0.09);
+            // THE PADS AND SLEEVES READ AS GREY PLASTIC ON AN OLIVE JACKET.
+            //
+            // Both materials sample the same map (`garment_baked-male_casualsuit05_diffuse`, mean
+            // 26/30/30 - nearly black and slightly cool), so the map is not what separates them. Two
+            // things in the material were: the sleeve's baseColorFactor is [0.6, 0.61, 0.67], a COOL
+            // near-neutral multiplier, and its gloss is 0.9, a plastic sheen rather than a leather one.
+            // Against the jacket's warm emissive lift that read as a separate pale object resting on
+            // him rather than the same garment.
+            //
+            // Leather, on this body, is warm rather than neutral, darker than the vest rather than
+            // lighter, and glossy at about half the value. The diffuse is warm and low so the map's
+            // near-black is not multiplied by a cool 0.6; the emissive stays just under the vest's
+            // 0.16/0.14/0.09 so the arm still separates from the torso at play size - the reason the
+            // split exists at all - but it separates by VALUE now, not by being a different colour.
+            if (sleeve) {
+              material.diffuse = new pc.Color(0.42, 0.34, 0.26);
+              material.emissive = new pc.Color(0.14, 0.12, 0.082);
+              material.gloss = 0.42;
+              material.metalness = 0.05;
+            } else {
+              material.emissive = new pc.Color(0.16, 0.14, 0.09);
+            }
             material.emissiveIntensity = 1;
           }
           material.update();
