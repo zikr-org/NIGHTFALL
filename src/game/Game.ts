@@ -960,18 +960,36 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     { x: 6.4, z: -46.2 }
   ];
   let wardenRoundStarted = false;
+  let wardenNoticeStarted = false;
   const inControlRoom = (position: pc.Vec3): boolean =>
     position.x >= CONTROL.minX && position.x <= CONTROL.maxX &&
     position.z >= CONTROL.minZ && position.z <= CONTROL.maxZ;
+  // The round and the seven seconds are two different things.
+  //
+  // The round is a man doing his job: it starts when the undercroft chapter goes live, which is
+  // when the player steps into the corridor above, and from then on the warden is somewhere on his
+  // circuit at all times. He is not waiting for company - a man standing still until someone
+  // arrives is a card with a model on it, and the player walking in on a round already in progress
+  // is the event the room is built for.
   const startWardenRound = (): void => {
     if (wardenRoundStarted) return;
     wardenRoundStarted = true;
-    // Seven seconds: about one leg of the circuit at his patrol speed, which is the least that
-    // shows the player a man doing his rounds before the room turns. He is not harmless - running,
-    // putting the beam on him or making a noise all end it at once - and the room is eight metres
-    // across, so it buys the beat and not the room.
-    monsters.route("warden", WARDEN_CIRCUIT, { loop: true, graceSeconds: 7 });
+    monsters.route("warden", WARDEN_CIRCUIT, { loop: true, noticeGrace: 7 });
   };
+  // The seven seconds are the notice delay, and they start when the player crosses the threshold -
+  // "he has not noticed you yet", over a round that was already happening. Same grace, same snap,
+  // only the clock that starts it moved. Seven is about one leg of the circuit at his patrol speed.
+  // The seven seconds belong to the notice, not to the threshold: they start wherever he first
+  // sees the player, and the doorway is only one of the places that can happen.
+  const beginWardenNotice = (): void => {
+    if (wardenNoticeStarted) return;
+    wardenNoticeStarted = true;
+    startWardenRound();
+  };
+  // One flicker with no consequence, early, so the generator cut is not the first time the player
+  // learns the lights in this building can go. Nothing else happens: no blackout, no duck, no
+  // creature moves. A dip and back is enough to make every later darkness a thing he is waiting for.
+  let earlyFlickerFired = false;
   let patientUp = false;
   let patientRiseIn = -1;
   const risePatient = (): void => {
@@ -2311,7 +2329,12 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     monsters.setPlayerLit(flashlight.isOn);
     // He is walking his room before the player is in it, and the moment the player crosses the
     // threshold the round is his: no trigger, no wake, just a man already doing his job.
-    if (inControlRoom(player.getPosition())) startWardenRound();
+    if (chapters.hasSeen("chapter-03-undercroft")) startWardenRound();
+    if (inControlRoom(player.getPosition())) beginWardenNotice();
+    if (!earlyFlickerFired && chapters.hasSeen("chapter-01-ward-c")) {
+      earlyFlickerFired = true;
+      atmosphere.triggerFlicker(1.2);
+    }
     if (patientRiseIn > 0) {
       patientRiseIn -= dt;
       if (patientRiseIn <= 0) risePatient();

@@ -24,6 +24,11 @@ export class ChapterSystem {
     return [...this.seen];
   }
 
+  /** True once the player has met this chapter, for anything that has to be live before he arrives. */
+  hasSeen(id: string): boolean {
+    return this.seen.has(id);
+  }
+
   update(dt: number, x: number, z: number): void {
     if (this.remaining > 0) {
       this.remaining -= dt;

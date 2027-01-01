@@ -42,6 +42,10 @@ interface MonsterRuntime {
   graceDrawnBy: string;
   /** Seconds this frame's speed has held above RUN_DRAW; see the grace branch. */
   runFor: number;
+  /** The hold a route asks for when the creature first notices the player, in seconds. */
+  noticeHold: number;
+  /** True once that hold has been spent, so it happens once and not every frame. */
+  noticeHeld: boolean;
   /**
    * Half the widest horizontal extent this creature's own body draws, measured once from its loaded
    * mesh bounds. Used only by the reservation below: two creatures keep their two footprints apart
@@ -66,6 +70,12 @@ export interface RouteOptions {
    * being in the room.
    */
   graceSeconds?: number;
+  /**
+   * Seconds he holds after he first notices the player, wherever the notice happens - the doorway
+   * threshold or a sightline down the corridor. The hold is the beat: he stops, he turns, he looks,
+   * and then he comes. It gates the hunt; it does not run beside it.
+   */
+  noticeGrace?: number;
 }
 
 export interface MonsterStatus {
@@ -213,7 +223,7 @@ export class MonsterDirector {
     for (const definition of MONSTERS) {
       const entity = entities.get(definition.id);
       if (!entity) continue;
-      this.runtime.push({ definition, entity, state: "asleep", timer: 0, speed: 0, lastCueAt: 0, frozen: null, phase: 0, route: [], routeIndex: 0, routeLoop: false, grace: 0, graceDrawnBy: "", runFor: 0, footprint: null });
+      this.runtime.push({ definition, entity, state: "asleep", timer: 0, speed: 0, lastCueAt: 0, frozen: null, phase: 0, route: [], routeIndex: 0, routeLoop: false, grace: 0, graceDrawnBy: "", runFor: 0, noticeHold: 0, noticeHeld: false, footprint: null });
     }
   }
 
@@ -294,6 +304,8 @@ export class MonsterDirector {
     entry.grace = options.graceSeconds ?? 0;
     entry.graceDrawnBy = "";
     entry.runFor = 0;
+    entry.noticeHold = options.noticeGrace ?? 0;
+    entry.noticeHeld = false;
     if (entry.state === "asleep") this.enter(entry, "present");
   }
 
@@ -397,13 +409,18 @@ export class MonsterDirector {
    * which is a models change.
    */
   private graceLookTarget(target: pc.Vec3 | null): pc.Vec3 | null {
-    const inGrace = this.runtime.filter((entry) => entry.grace > 0 && entry.route.length > 0);
+    // A man walking his round looks where he is going. He only looks at the player once he has
+    // noticed him - and from that frame he is holding, so his head is the player's for the whole
+    // hold and the hunt that follows. The waypoint is the round's face, not the grace's.
+    const inGrace = this.runtime.filter(
+      (entry) => entry.route.length > 0 && entry.state === "present" && entry.grace <= 0 && !entry.noticeHeld
+    );
     if (inGrace.length > 1 && !this.graceCollisionWarned) {
       this.graceCollisionWarned = true;
       console.warn(
-        `[monster-director] ${inGrace.length} creatures in grace at once (${inGrace.map((entry) => entry.definition.id).join(", ")}). ` +
+        `[monster-director] ${inGrace.length} creatures on a route at once (${inGrace.map((entry) => entry.definition.id).join(", ")}). ` +
         "The roster takes one look target, so only the first one's waypoint is used and the rest look at the player. " +
-        "A per-creature look override is needed before a second creature gets a grace."
+        "A per-creature look override is needed before a second creature walks a route."
       );
     }
     const held = inGrace[0];
@@ -699,7 +716,9 @@ export class MonsterDirector {
           break;
         }
         case "present":
-          if (entry.route.length > 0) this.walkRoute(entry, dt);
+          // A man who has just seen someone stops walking. The hold is a stop, a turn and a look,
+          // and a hold that keeps patrolling is a man walking past the player he is staring at.
+          if (entry.route.length > 0 && !(entry.noticeHeld && entry.grace > 0)) this.walkRoute(entry, dt);
           // A light is not something to be noticed from inside a cone: it is visible down a dark
           // room from any angle, so a lure creature commits to it without the cone test.
           //
@@ -730,9 +749,40 @@ export class MonsterDirector {
               : 0;
             const ran = entry.runFor >= 0.12;
             const beam = this.playerLit && this.playerLooksAt(entry.entity.getPosition());
-            if (!ran && !beam) break;
+            if (!ran && !beam) {
+              // He is holding because he has seen the player. If he loses him during the hold he
+              // goes back to his round rather than standing in the corridor for the rest of the
+              // night: no notice, no hunt, the hold simply ends and the legs start again.
+              if (!this.noticed(entry, playerPosition, distance, canSee)) {
+                entry.grace = 0;
+                entry.noticeHeld = false;
+                break;
+              }
+              // He turns, and he turns at his own rate rather than snapping: face() is the same
+              // turn the notice and hunt states use, and it is a rate-limited body. The turn takes
+              // as long as it takes inside the hold, and the release is the first step, not a snap.
+              if (entry.noticeHeld) this.face(entry, playerPosition);
+              break;
+            }
             entry.graceDrawnBy = ran ? "run" : "beam";
             entry.grace = 0;
+          }
+          // THE HOLD GATES THE HUNT. A notice can start from the doorway threshold or from a
+          // sightline down the corridor, and the seven seconds belong to the notice, not to the
+          // threshold - otherwise the sightline starts the hunt before the hold starts and the beat
+          // they exist for never happens. He stops where he stands, turns, and looks, and the hold
+          // is what the player spends deciding whether to move.
+          const notices = (definition.trait === "lure" && !!this.lure)
+            || this.noticed(entry, playerPosition, distance, canSee);
+          if (notices && entry.noticeHold > 0 && !entry.noticeHeld) {
+            entry.noticeHeld = true;
+            entry.grace = entry.noticeHold;
+            entry.graceDrawnBy = "";
+            entry.runFor = 0;
+            this.dispatch("nightfall:monster-notice", definition, definition.threatLine);
+            this.voices.cue(definition.id, "notice");
+            this.speakLine(entry);
+            break;
           }
           if (definition.trait === "lure" && this.lure) {
             this.dispatch("nightfall:monster-notice", definition, definition.threatLine);
