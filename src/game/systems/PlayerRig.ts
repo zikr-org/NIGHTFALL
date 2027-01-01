@@ -229,8 +229,13 @@ export function createPlayerBody(
     // authored crown into the driven one once the clips start moving the skeleton.
     const headNode = entity.findOne((node) => node.name === "mixamorig:Head" || node.name === "Head") as pc.Entity | null;
     if (headNode) {
-      bindHeadY = headNode.getPosition().y;
+      // Measured against the model's own origin, so the two numbers are in the same space: the
+      // authored crown is a mesh-local bound and the bone is read in world space while the model
+      // has not been grounded yet.
+      bindHeadY = headNode.getPosition().y - entity.getPosition().y;
       bindCrown = bindMaxY;
+    } else {
+      console.warn(`[player] no head bone on ${entity.name}; the standing height cannot be measured`);
     }
     const posedHeight = posedMaxY - posedMinY;
     const haveBind = Number.isFinite(bindHeight) && bindHeight > 0.01;
@@ -439,15 +444,15 @@ export function createPlayerBody(
    * before the anim component existed. The skinned AABB is deliberately not used: that is the
    * measurement that produced the 1.905 m overshoot the height fit had to be fixed for.
    */
-  function reportStandingHeight(): void {
-    if (!model || bindHeadY === null || bindCrown <= 0) return;
+  function reportStandingHeight(): boolean {
+    if (!model || bindHeadY === null || bindCrown <= 0) return false;
     const head = model.findOne((node) => node.name === "mixamorig:Head" || node.name === "Head") as pc.Entity | null;
-    if (!head) return;
+    if (!head) return false;
     const scale = model.getLocalScale().y;
     const crown = head.getPosition().y + (bindCrown - bindHeadY) * scale;
     const floor = root.getPosition().y - GAME_CONFIG.playerHeight * 0.5;
     const standing = crown - floor;
-    if (!Number.isFinite(standing) || standing < 0.5) return;
+    if (!Number.isFinite(standing) || standing < 0.5) return false;
     const before = GAME_CONFIG.playerHeight;
     const oldHalf = before * 0.5;
     if (Math.abs(standing - before) > 0.005) {
@@ -459,13 +464,15 @@ export function createPlayerBody(
     console.info(
       `[player] standing height ${standing.toFixed(3)} m (bind ${bindBodyHeight.toFixed(3)} m, scale ${scale.toFixed(4)}); playerHeight ${before.toFixed(3)} -> ${GAME_CONFIG.playerHeight.toFixed(3)}`
     );
+    return true;
   }
 
   function update(dt: number, moving: boolean, running: boolean, speed = 0): void {
     elapsed += dt;
+    // The flag is only set when the measurement SUCCEEDS. Setting it first is how a silent early
+    // return becomes a permanent one: the line never prints and nothing says why.
     if (!standingReported && model && anim && elapsed > 0.5) {
-      standingReported = true;
-      reportStandingHeight();
+      standingReported = reportStandingHeight();
     }
 
     if (model) {
