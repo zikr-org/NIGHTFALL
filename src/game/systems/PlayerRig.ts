@@ -32,7 +32,7 @@ import { groundModelToFloor } from "./modelBounds";
  * The import pipeline in scripts/import-character.mjs writes the file; this line is the
  * whole swap. Left null, the procedural body is used, which is what ships today.
  */
-export const PLAYER_MODEL_URL: string | null = "/models/survivor_c19-0fc694d1.glb";
+export const PLAYER_MODEL_URL: string | null = "/models/survivor_backfix_v4-f6ed59cc.glb";
 
 /** Height the body is fitted to, in metres, measured from the feet. */
 export const PLAYER_MODEL_HEIGHT = 1.8;
@@ -137,6 +137,14 @@ export function createPlayerBody(
     // untouched, so the body covers the same ground per cycle. It takes c15's calibrated row rather
     // than a number of its own; the 2.182x calibration is the one recorded in the licence register.
     "/models/survivor_c19-0fc694d1.glb": {
+      Walk_Loop: 1.128,
+      Run_Loop: 2.895
+    },
+    // backfix v4: the same c19 rig, skin and clips with the jacket's back masses pulled in, the
+    // collar lowered and the waist tapered. Garment geometry only - no vertex on a leg moved and no
+    // clip changed - so the c19 row above is the calibration and this row states it rather than
+    // leaving the body to fall through to the 1.0 m/s fallback, which would slide his feet.
+    "/models/survivor_backfix_v4-f6ed59cc.glb": {
       Walk_Loop: 1.128,
       Run_Loop: 2.895
     },
