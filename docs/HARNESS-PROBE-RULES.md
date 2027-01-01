@@ -76,3 +76,17 @@ that would have shown the feature before you conclude it is absent.
 Two runs, two builds, or two tiers is two facts, not a comparison. Shoot the arms back to back in one
 page, and write each frame to disk as it is taken - a run that writes its frames at the end loses
 every one of them when the window closes.
+
+## 13. Dead ends, recorded so they are not retried
+- **Vite dev server instead of a build.** `import.meta.env.DEV` exposes `__nightfall` just as
+  `--mode harness` does, and the server comes up in 6 s - but on-demand transform of 1,505 modules
+  takes over 108 s in this sandbox, longer than the build it replaces. The page never gets the
+  handle inside a call. Not a route.
+- **A background build across calls.** Detached child processes are terminated when the bash call
+  returns, so a build that needs more than the call limit cannot be straddled. It must fit in one
+  call or be produced elsewhere - a built `dist-harness/` can be tarred and handed over, and that
+  is what worked on 1 Jan.
+- **Shooting against whatever bundle is on the box.** Two bundles were to hand; one boots to the
+  title screen and the other is a different tree with a different body. Four frames of a menu look
+  exactly like four frames of a character until someone opens them. Read `dist-harness/HEAD.txt`
+  and check it is the tree you mean.
