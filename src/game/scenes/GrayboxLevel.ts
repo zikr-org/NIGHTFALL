@@ -81,6 +81,14 @@ export function levelFloorAt(x: number, z: number): number {
   // The exit vestibule's stairs run from the dropped landing up to grade between z -51.2 and
   // -54.6, so the floor there is a ramp rather than a storey.
   if (z <= -51.2) return Math.min(0, UNDERCROFT_DROP + ((-51.2 - z) / 3.4) * -UNDERCROFT_DROP);
+  // The service stair: 18 risers from the corridor floor at -16.4 down to the landing at -21.44.
+  // Without this the function said 0 for the whole stair and anything following the floor walked
+  // straight out over the steps. Comes after the garage box, so a point inside both gets the
+  // dropped garage floor.
+  if (z < -16.4 && z >= -21.44) {
+    const step = Math.min(17, Math.floor((-16.4 - z) / 0.28));
+    return -0.178 * (step + 1);
+  }
   if (z < -23.2) return UNDERCROFT_DROP;
   return 0;
 }

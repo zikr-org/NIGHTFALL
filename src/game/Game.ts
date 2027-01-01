@@ -1,6 +1,6 @@
 import * as pc from "playcanvas";
 import { GAME_CONFIG } from "./config";
-import { CONTROL, UNDERCROFT_FLOOR_Y, createGrayboxLevel } from "./scenes/GrayboxLevel";
+import { CONTROL, UNDERCROFT_FLOOR_Y, createGrayboxLevel, levelFloorAt } from "./scenes/GrayboxLevel";
 import { placeYassin } from "./systems/YassinSeat";
 import { BlackoutSystem } from "./systems/BlackoutSystem";
 import { FlashlightSystem } from "./systems/FlashlightSystem";
@@ -1130,7 +1130,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
       if (crossingClock >= CROSSING.lead) {
         crossingPhase = "walk";
         crossingClock = 0;
-        level.stalker.setPosition(CROSSING.fromX, 0.95, CROSSING.z);
+        level.stalker.setPosition(CROSSING.fromX, levelFloorAt(CROSSING.fromX, CROSSING.z) + 0.95, CROSSING.z);
         const warning = document.querySelector<HTMLElement>("#threat-warning");
         if (warning) {
           warning.hidden = false;
@@ -1141,7 +1141,7 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     }
     crossingClock += dt;
     const x = CROSSING.fromX + CROSSING.speed * crossingClock;
-    level.stalker.setPosition(Math.min(x, CROSSING.toX), 0.95, CROSSING.z);
+    level.stalker.setPosition(Math.min(x, CROSSING.toX), levelFloorAt(Math.min(x, CROSSING.toX), CROSSING.z) + 0.95, CROSSING.z);
     stalkerModel.setMotion(STALKER.id, "move");
     if (x >= CROSSING.toX) {
       crossingPhase = "done";

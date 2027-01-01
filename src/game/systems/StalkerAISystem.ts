@@ -1,4 +1,5 @@
 import * as pc from "playcanvas";
+import { levelFloorAt } from "../scenes/GrayboxLevel";
 import { atSpeedScale } from "./MovementModel";
 import { resolveMovement, raycastBoxes, type BoxCollider } from "./Collision";
 
@@ -118,11 +119,15 @@ export class StalkerAISystem {
   private readonly status = document.querySelector<HTMLElement>("#enemy-state");
   private readonly threat = document.querySelector<HTMLElement>("#threat-warning");
   private readonly lastKnown = new pc.Vec3(0, 0.95, -15.8);
+  // HIS HIP HEIGHT FOLLOWS THE LEVEL FLOOR, NOT A CONSTANT 0.95. The patrol runs down the service
+  // stair and into the undercroft, where the floor is -3.2: a waypoint at 0.95 had him walking
+  // four metres above the ground for the back half of his route.
+  private hipY(x: number, z: number): number { return levelFloorAt(x, z) + 0.95; }
   private readonly waypoints = [
-    new pc.Vec3(0, 0.95, -20.7), new pc.Vec3(1.05, 0.95, -18.3),
-    new pc.Vec3(-0.9, 0.95, -18.7), new pc.Vec3(0, 0.95, -25.5),
-    new pc.Vec3(1.2, 0.95, -31.2), new pc.Vec3(-0.8, 0.95, -35.2),
-    new pc.Vec3(1.1, 0.95, -42.3), new pc.Vec3(0, 0.95, -45.1)
+    new pc.Vec3(0, levelFloorAt(0, -20.7) + 0.95, -20.7), new pc.Vec3(1.05, levelFloorAt(1.05, -18.3) + 0.95, -18.3),
+    new pc.Vec3(-0.9, levelFloorAt(-0.9, -18.7) + 0.95, -18.7), new pc.Vec3(0, levelFloorAt(0, -25.5) + 0.95, -25.5),
+    new pc.Vec3(1.2, levelFloorAt(1.2, -31.2) + 0.95, -31.2), new pc.Vec3(-0.8, levelFloorAt(-0.8, -35.2) + 0.95, -35.2),
+    new pc.Vec3(1.1, levelFloorAt(1.1, -42.3) + 0.95, -42.3), new pc.Vec3(0, levelFloorAt(0, -45.1) + 0.95, -45.1)
   ];
   private waypointIndex = 0;
   private searchRemaining = 0;
@@ -279,7 +284,7 @@ export class StalkerAISystem {
       if (this.stunnedRemaining <= 0) {
         this.stalker.setLocalScale(0.9, 1.1, 0.9);
         const recoveredPosition = this.stalker.getPosition().clone();
-        recoveredPosition.y = 0.95;
+        recoveredPosition.y = this.hipY(recoveredPosition.x, recoveredPosition.z);
         this.stalker.setPosition(recoveredPosition);
         this.searchRemaining = 2.6;
         this.setState("search");
@@ -460,7 +465,7 @@ export class StalkerAISystem {
         const angle = (i / 24) * Math.PI * 2;
         const candidate = new pc.Vec3(
           playerPosition.x + Math.cos(angle) * ring,
-          0.95,
+          this.hipY(playerPosition.x + Math.cos(angle) * ring, playerPosition.z + Math.sin(angle) * ring),
           playerPosition.z + Math.sin(angle) * ring
         );
         if (this.insideGeometry(candidate)) continue;
@@ -502,8 +507,13 @@ export class StalkerAISystem {
     const requested = Math.min(speed * dt, distance - stopDistance);
     direction.normalize();
 
-    const feet = position.y - 0.9;
-    const head = position.y + 0.9;
+    // A riser is a step, not a wall: when the floor ahead is up to 0.4 m higher (one tread is
+    // 0.178), test the body at the height it will stand at, the same step rule the player uses.
+    const aheadFloor = levelFloorAt(position.x + direction.x * requested, position.z + direction.z * requested);
+    const climb = Math.max(0, aheadFloor - levelFloorAt(position.x, position.z));
+    const stepping = climb > 0 && climb <= 0.4 ? climb : 0;
+    const feet = position.y - 0.9 + stepping;
+    const head = position.y + 0.9 + stepping;
     const before = position.clone();
     resolveMovement(position, direction.clone().mulScalar(requested), STALKER_RADIUS, feet, head, this.colliders);
     let travelled = before.distance(position);
@@ -536,6 +546,7 @@ export class StalkerAISystem {
       }
     }
 
+    position.y = this.hipY(position.x, position.z);
     this.stalker.setPosition(position);
     this.stalker.lookAt(target.x, position.y, target.z);
     this.animateStride(dt, speed);
@@ -561,7 +572,7 @@ export class StalkerAISystem {
     const running = speed > RUN_SPEED;
     this.animationTime += dt * (running ? 9.5 : 4.2);
     const position = this.stalker.getPosition().clone();
-    position.y = 0.95 + Math.abs(Math.sin(this.animationTime)) * (running ? 0.085 : 0.035);
+    position.y = this.hipY(position.x, position.z) + Math.abs(Math.sin(this.animationTime)) * (running ? 0.085 : 0.035);
     this.stalker.setPosition(position);
     const angles = this.stalker.getEulerAngles().clone();
     this.stalker.setEulerAngles(angles.x, angles.y, Math.sin(this.animationTime * 0.5) * (running ? 5 : 2));

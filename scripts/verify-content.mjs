@@ -307,7 +307,11 @@ assert.match(stalkerAi, /const ATTACK_REACH = 1\.6;/, "Stalker attack reach must
 assert.match(stalkerAi, /attackDistance <= ATTACK_REACH && hasAttackLineOfSight/, "Stalker wind-up must not begin through cover.");
 assert.match(stalkerAi, /attackDistance <= ATTACK_REACH \+ 0\.25 && this\.hasLineOfSight\(\)/, "Stalker impact must re-check line of sight.");
 assert.match(stalkerAi, /crouchedPosition\.y = 0\.45/);
-assert.match(stalkerAi, /recoveredPosition\.y = 0\.95/);
+// The recovered position used to be pinned to a constant 0.95, which was right while every point
+// on his patrol was at floor 0. The patrol now runs down the service stair and into the undercroft,
+// where the floor is -3.2, so the rule is that a recovered position takes its height from the level
+// floor - the guard follows the rule rather than the number.
+assert.match(stalkerAi, /recoveredPosition\.y = this\.hipY\(recoveredPosition\.x, recoveredPosition\.z\)/, "A recovered position must take its height from the level floor, not a constant.");
 const bootClearance = (rootY, rootScaleY, pivotY, angleDegrees) => {
   const radians = angleDegrees * Math.PI / 180;
   const cos = Math.cos(radians);
