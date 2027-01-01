@@ -49,7 +49,13 @@ export interface RoomLight {
 export const ROOM_LIGHTS: Record<RoomId, RoomLight> = {
   // The one room that is lit. Its practicals are the only light the player can navigate by without
   // the torch, and the panels read as fittings that are actually on.
-  corridor: { lit: true, fittingIntensity: 0.48, panelEmissive: 1.1, fittingRange: 8 },
+  // 0.48 -> 1.444 and 8 m -> 7 m on 1 Jan, after the corridor was measured one light family at a
+  // time from the spawn pose. The room was never lit by its ceiling fitting: two wall practicals at
+  // the ends, 24 m apart, were carrying 45 of the corridor's 57 luma, so no fitting could pool and
+  // the ceiling read as an evenly lit lid. With the practicals cut the fitting has to carry the bay
+  // itself. 1.444 is authored, not final: the ceiling thinning multiplies a survivor by 1.8, so this
+  // reads 2.6 in the running scene, and 7 m of range keeps the bay a bay instead of a wash.
+  corridor: { lit: true, fittingIntensity: 1.444, panelEmissive: 1.1, fittingRange: 7 },
   // The service passage had no row, and roomForName sends every "service" name to the corridor, so
   // the stairwell's two fittings were lit at the corridor's 0.24 over its 8 m. That is a fitting
   // authored at less than half the building's own band (0.24 to 0.6), and on a stair it shows: the

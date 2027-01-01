@@ -1578,7 +1578,12 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
         // 0.43 -> 1.15 and 9 m -> 11 m on 1 Jan: the owner's opening frames were a dark ceiling
         // grid, because the first corridor was one 0.43 point light and a 0.15 ambient. The fix is
         // the practicals carrying the room, not more ambient - he called the old look flat grey.
-        intensity: 1.15,
+        // 1.15 -> 0.5 on 1 Jan, with the corridor fitting raised to carry the bay. Measured at the
+        // spawn pose: the two practicals were the room's light source, not its ends' punctuation -
+        // killing them took the frame from 57.6 to 12.8. Halved rather than removed: after the
+        // thinning's 1.8 survivor gain these read 0.9 and 0.5 in the running scene, which is the
+        // pair the owner was shown, and the bright end is still the bright end.
+        intensity: 0.5,
         range: Math.max(11, fittingRangeFor(lamp.name)),
         castShadows: false
       });
