@@ -64,6 +64,19 @@ Every case in this file would have been caught by that assertion:
   periodic, drive `app.update(1/60)` by hand with the engine's own frame loop cancelled
   (`cancelAnimationFrame(app.frameRequestId)`) and step the exact dt you mean.
 
+## HUD layout traps (found on the touch targets, 1 Jan)
+
+- **An RTL flex row runs the other way.** The action dock is a flex row inside an RTL document, so
+  the FIRST item is the rightmost one and leftmost is the last. Moving a control to the left is
+  `order: 1` plus `margin-inline-start: auto`, not `order: -1`. The first attempt at the torch used
+  the -1 and it stayed where it was.
+- **A bare id loses to every rule above it.** `#pause-action { min-height: 48px }` did nothing
+  because `#hud-controls button` sets its own min-height further up and outranks it. The button
+  measured 41x30 again. Check the cascade for a more specific rule before concluding the declaration
+  is wrong.
+- **`env(safe-area-inset-*)` is 0 in headless Chrome**, so a harness frame can never prove the
+  safe-area half of a layout. Say so when quoting one.
+
 ## The tick recipe for a live page
 
 From the story lane, and the one that works for a page you actually want to render:
