@@ -1,5 +1,6 @@
 import * as pc from "playcanvas";
 import { levelFloorAt } from "../scenes/GrayboxLevel";
+import { STALKER } from "./MonsterRoster";
 import { atSpeedScale } from "./MovementModel";
 import { resolveMovement, raycastBoxes, type BoxCollider } from "./Collision";
 
@@ -20,8 +21,9 @@ export type StalkerAudioEvent = "chase" | "investigate" | "search" | "stunned" |
 
 /** The body the collision resolver sees, in metres. The player's is 0.4; he is narrower. */
 const STALKER_RADIUS = 0.32;
-/** How fast he commits once he has the player. Baseline 3.7 m/s at the original 3.2 walk. */
-const CHASE_SPEED = atSpeedScale(3.7);
+/** His pace is tuned in MonsterRoster.ts with every other creature's, not in literals here. */
+const patrolSpeed = (): number => STALKER.gait.patrolSpeed;
+const huntSpeed = (): number => STALKER.gait.huntSpeed;
 
 /** Above this he is running, not walking: the bob, the roll and the leg rate all switch on it. */
 const RUN_SPEED = atSpeedScale(3);
@@ -126,7 +128,16 @@ export class StalkerAISystem {
   private readonly waypoints = [
     new pc.Vec3(0, levelFloorAt(0, -20.7) + 0.95, -20.7), new pc.Vec3(1.05, levelFloorAt(1.05, -18.3) + 0.95, -18.3),
     new pc.Vec3(-0.9, levelFloorAt(-0.9, -18.7) + 0.95, -18.7), new pc.Vec3(0, levelFloorAt(0, -25.5) + 0.95, -25.5),
-    new pc.Vec3(1.2, levelFloorAt(1.2, -31.2) + 0.95, -31.2), new pc.Vec3(-0.8, levelFloorAt(-0.8, -35.2) + 0.95, -35.2),
+    new pc.Vec3(1.2, levelFloorAt(1.2, -31.2) + 0.95, -31.2),
+    // Into the records room and back out: one room he can follow the player into, so a player who
+    // goes in for the ledger or the battery has to come out past him. Records is on the right at
+    // z -35, door 1.8 m wide, room 4.5 m x 5.7 m on the corridor side of its partition.
+    // SOFT-LOCK NOTE: this is fair only while both items in that room are optional (the ledger
+    // note and battery-records). If either becomes a progression gate, this waypoint can trap a
+    // player in there and must be removed or the room made two-door.
+    new pc.Vec3(4.4, levelFloorAt(4.4, -35) + 0.95, -35),
+    new pc.Vec3(0, levelFloorAt(0, -35.2) + 0.95, -35.2),
+    new pc.Vec3(-0.8, levelFloorAt(-0.8, -35.2) + 0.95, -35.2),
     new pc.Vec3(1.1, levelFloorAt(1.1, -42.3) + 0.95, -42.3), new pc.Vec3(0, levelFloorAt(0, -45.1) + 0.95, -45.1)
   ];
   private waypointIndex = 0;
@@ -350,7 +361,7 @@ export class StalkerAISystem {
       if (!canSee && !canHear) this.lostSightRemaining += dt;
       // Close to inside his own reach. Walking to the last known position while the attack is
       // gated at 1.6 m is how he parked outside it and could never hurt anyone.
-      this.moveToward(this.lastKnown, CHASE_SPEED * (this.escalated ? ESCALATION_CHASE : 1), dt, ATTACK_REACH * 0.6);
+      this.moveToward(this.lastKnown, huntSpeed() * (this.escalated ? ESCALATION_CHASE : 1), dt, ATTACK_REACH * 0.6);
       const attackDistance = this.stalker.getPosition().distance(this.player.getPosition());
       const hasAttackLineOfSight = this.hasLineOfSight();
       if (attackDistance <= ATTACK_REACH && hasAttackLineOfSight) {
@@ -382,7 +393,7 @@ export class StalkerAISystem {
     }
 
     if (this.state === "investigate") {
-      this.moveToward(this.lastKnown, 3.1, dt);
+      this.moveToward(this.lastKnown, huntSpeed(), dt);
       if (this.stalker.getPosition().distance(this.lastKnown) < 1.1) {
         this.searchRemaining = 3.5;
         this.setState("search");
@@ -400,7 +411,7 @@ export class StalkerAISystem {
 
   private updatePatrol(dt: number): void {
     const target = this.waypoints[this.waypointIndex];
-    this.moveToward(target, 1.7, dt);
+    this.moveToward(target, patrolSpeed(), dt);
     if (this.stalker.getPosition().distance(target) < 0.65) {
       this.waypointIndex = (this.waypointIndex + 1) % this.waypoints.length;
     }
@@ -413,7 +424,7 @@ export class StalkerAISystem {
       const sweep = this.lastKnown.clone();
       sweep.x += Math.sin(this.animationTime) * 1.05;
       sweep.z += Math.cos(this.animationTime * 0.8) * 0.9;
-      this.moveToward(sweep, 2.1, dt);
+      this.moveToward(sweep, huntSpeed(), dt);
     } else {
       this.setState("patrol");
       this.setThreat("الوحش رجع يلف");
@@ -509,8 +520,18 @@ export class StalkerAISystem {
 
     // A riser is a step, not a wall: when the floor ahead is up to 0.4 m higher (one tread is
     // 0.178), test the body at the height it will stand at, the same step rule the player uses.
-    const aheadFloor = levelFloorAt(position.x + direction.x * requested, position.z + direction.z * requested);
-    const climb = Math.max(0, aheadFloor - levelFloorAt(position.x, position.z));
+    // Look 0.35 m ahead (one frame is 2.8 cm and stays on the same tread) and sample the whole
+    // body radius: a body on a tread touches the higher tread behind it, and that box spans the
+    // passage, blocking every direction until the body is lifted to it.
+    const look = Math.max(requested, 0.35);
+    const aheadFloor = levelFloorAt(position.x + direction.x * look, position.z + direction.z * look);
+    const hereFloor = levelFloorAt(position.x, position.z);
+    let aroundFloor = aheadFloor;
+    for (let i = 0; i < 8; i += 1) {
+      const a = (i / 8) * Math.PI * 2;
+      aroundFloor = Math.max(aroundFloor, levelFloorAt(position.x + Math.cos(a) * STALKER_RADIUS, position.z + Math.sin(a) * STALKER_RADIUS));
+    }
+    const climb = Math.max(0, aroundFloor - hereFloor);
     const stepping = climb > 0 && climb <= 0.4 ? climb : 0;
     const feet = position.y - 0.9 + stepping;
     const head = position.y + 0.9 + stepping;

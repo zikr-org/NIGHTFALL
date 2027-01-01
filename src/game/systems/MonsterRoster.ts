@@ -255,8 +255,10 @@ export const STALKER: MonsterDefinition = {
       // Authored at 0.350 (Shamble) and 0.504 (Prowl) m/s, measured from the foot bones. A
       // reference equal to the authored speed plants his feet at playback 1.0x, so the speeds
       // below are those numbers written in the table's convention (1.45 / 3.2 = 0.453125).
-      patrolSpeed: atSpeedScale(0.772),
-      huntSpeed: atSpeedScale(1.112),
+      // 1.3x his authored clips at most (Shamble 0.350, Prowl 0.504): 0.453 and 0.657 m/s until
+      // the gait lane authors clips for the pace he should actually move at.
+      patrolSpeed: atSpeedScale(1.0),
+      huntSpeed: atSpeedScale(1.45),
       idleClip: "Idle",
       moveClip: "Shamble",
       // He shambles when he is walking and creeps when he is coming: the prowl is the hunt clip, so

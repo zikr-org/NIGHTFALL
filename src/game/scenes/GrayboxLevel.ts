@@ -89,7 +89,8 @@ export function levelFloorAt(x: number, z: number): number {
     const step = Math.min(17, Math.floor((-16.4 - z) / 0.28));
     return -0.178 * (step + 1);
   }
-  if (z < -23.2) return UNDERCROFT_DROP;
+  // Below the foot of the flight (-21.44) the landing is already at the dropped floor.
+  if (z < -21.44) return UNDERCROFT_DROP;
   return 0;
 }
 /**
