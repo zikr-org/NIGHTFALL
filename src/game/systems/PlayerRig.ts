@@ -5,6 +5,7 @@ import { createProceduralCharacter, type ProceduralCharacterRig } from "./Charac
 import { resolveClipName } from "./clipNames";
 import { applyOpaqueAlphaPass } from "./alphaPass";
 import { groundModelToFloor } from "./modelBounds";
+import { GAME_CONFIG } from "../config";
 
 /**
  * The survivor's visible body, in one place.
@@ -99,6 +100,11 @@ export function createPlayerBody(
   let modelMaterials: pc.StandardMaterial[] = [];
   let opacity = 1;
   let elapsed = 0;
+  /** Bind-pose head-bone height and crown, captured before the anim component exists. */
+  let bindHeadY: number | null = null;
+  let bindCrown = 0;
+  let bindBodyHeight = 0;
+  let standingReported = false;
 
   const app = pc.Application.getApplication() as pc.Application | null;
 
@@ -217,6 +223,15 @@ export function createPlayerBody(
       posedMaxY = Math.max(posedMaxY, box.getMax().y);
     }
     const bindHeight = bindMaxY - bindMinY;
+    bindBodyHeight = bindHeight;
+    // THE HEAD BONE IS STILL IN ITS BIND POSE HERE, because the anim component is added after this
+    // call. That is the only moment the bind head height can be read, and it is what turns the
+    // authored crown into the driven one once the clips start moving the skeleton.
+    const headNode = entity.findOne((node) => node.name === "mixamorig:Head" || node.name === "Head") as pc.Entity | null;
+    if (headNode) {
+      bindHeadY = headNode.getPosition().y;
+      bindCrown = bindMaxY;
+    }
     const posedHeight = posedMaxY - posedMinY;
     const haveBind = Number.isFinite(bindHeight) && bindHeight > 0.01;
     const minY = haveBind ? bindMinY : posedMinY;
@@ -416,8 +431,42 @@ export function createPlayerBody(
     root.enabled = clamped > 0.02;
   }
 
+  /**
+   * The game believes the body, not the design intent.
+   *
+   * Runs once, after the clips have had half a second to move the skeleton. The crown is the head
+   * bone plus the skull above it, taken from the authored bounds and the bind head height captured
+   * before the anim component existed. The skinned AABB is deliberately not used: that is the
+   * measurement that produced the 1.905 m overshoot the height fit had to be fixed for.
+   */
+  function reportStandingHeight(): void {
+    if (!model || bindHeadY === null || bindCrown <= 0) return;
+    const head = model.findOne((node) => node.name === "mixamorig:Head" || node.name === "Head") as pc.Entity | null;
+    if (!head) return;
+    const scale = model.getLocalScale().y;
+    const crown = head.getPosition().y + (bindCrown - bindHeadY) * scale;
+    const floor = root.getPosition().y - GAME_CONFIG.playerHeight * 0.5;
+    const standing = crown - floor;
+    if (!Number.isFinite(standing) || standing < 0.5) return;
+    const before = GAME_CONFIG.playerHeight;
+    const oldHalf = before * 0.5;
+    if (Math.abs(standing - before) > 0.005) {
+      GAME_CONFIG.playerHeight = standing;
+      // The entity origin sits half a body above the floor, so a shorter body stands lower. The
+      // model's own offset grows by the same amount or his feet go through the floor.
+      model.setLocalPosition(0, model.getPosition().y + (oldHalf - standing * 0.5), 0);
+    }
+    console.info(
+      `[player] standing height ${standing.toFixed(3)} m (bind ${bindBodyHeight.toFixed(3)} m, scale ${scale.toFixed(4)}); playerHeight ${before.toFixed(3)} -> ${GAME_CONFIG.playerHeight.toFixed(3)}`
+    );
+  }
+
   function update(dt: number, moving: boolean, running: boolean, speed = 0): void {
     elapsed += dt;
+    if (!standingReported && model && anim && elapsed > 0.5) {
+      standingReported = true;
+      reportStandingHeight();
+    }
 
     if (model) {
       // Reduced Motion does NOT touch the locomotion playback rate.

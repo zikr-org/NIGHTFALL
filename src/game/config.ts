@@ -6,6 +6,16 @@ export const GAME_CONFIG = {
   /** Kept in step with MovementModel, which derives it from the run clip. */
   sprintMultiplier: 1.94,
   playerRadius: 0.4,
+  /**
+   * The body's standing height, in metres.
+   *
+   * This is the fallback for the procedural body. Once an imported body loads, PlayerRig measures
+   * the crown off the driven skeleton and overwrites this, because the design height and the body
+   * are two different numbers: the mesh is authored at 1.800 m and the retargeted clips carry 0.9124
+   * of the spine, so the body stands 1.691 m. Every consumer here - the collision capsule, the
+   * camera pivot, the companion's floor reference, the wayfinding tape - wants the body, not the
+   * design, so they all follow the one write and the measurement is printed at load.
+   */
   playerHeight: 1.8,
   cameraDistance: 3.6,
   /**
@@ -159,4 +169,6 @@ export const GAME_CONFIG = {
   cameraFov: 58,
   fogStart: 8,
   fogEnd: 42
-} as const;
+};
+// Deliberately NOT `as const`. playerHeight is the one field written after load, from the body the
+// game actually has rather than the height the design intended; see PlayerRig.reportStandingHeight.
