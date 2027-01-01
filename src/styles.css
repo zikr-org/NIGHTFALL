@@ -1383,10 +1383,14 @@ html[data-high-contrast="true"] #exit-choice-body { color: #fff; }
 #bearing-track {
   position: relative;
   flex: 0 0 auto;
-  width: 148px;
+  /* A width in pixels does not survive a phone. 148 px was 38% of a 393 px viewport and read as a
+     black slab over the doorway the chapter 6 notice happens in, when the whole thing is meant to be
+     a hairline under the objective. Relative width, with the pixel value kept as the ceiling. */
+  width: clamp(96px, 12vw, 148px);
   height: 14px;
   /* Ticks above, baseline below: a scale a mark can be read against at a glance. 148 px over 120
-     degrees is 1.233 px a degree, so a 15-degree tick lands every 18.5 px. */
+     degrees is 1.233 px a degree, so a 15-degree tick lands every 18.5 px. The ticks are tied to
+     that 148 px, so they are dropped where the tape is narrower - see the phone rule below. */
   background:
     repeating-linear-gradient(90deg, rgba(231, 233, 236, .40) 0 1px, transparent 1px 18.5px),
     linear-gradient(180deg, transparent 7px, rgba(231, 233, 236, .26) 7px 8px, transparent 8px);
@@ -1451,6 +1455,18 @@ html[data-high-contrast="true"] #bearing-floor { color: #fff2a8; }
    wrap. 128 px still resolves 15 degrees to 16 px, which is 44 device pixels at DPR 2.75. */
 @media (max-width: 700px), (pointer: coarse) {
   #bearing { margin-top: 6px; gap: 6px; }
-  #bearing-track { width: 128px; height: 13px; }
+  /* The mark and the distance are the information; the tick scale is decoration, and it is the
+     first thing to go when the screen is narrow. 16vw is 63 px at 393 px - 16% of the width
+     instead of 33% - and the ticks go with it, because a 15-degree tick every 18.5 px is a scale
+     that only means anything at the width it was drawn for. */
+  #bearing-track {
+    width: clamp(52px, 16vw, 104px);
+    height: 13px;
+    background: linear-gradient(180deg, transparent 6px, rgba(231, 233, 236, .26) 6px 7px, transparent 7px);
+  }
   #bearing-read { font-size: 8.5px; }
+}
+@media (max-width: 430px) {
+  /* The phone, not a desktop window: 393 CSS px on his screen. */
+  #bearing-track { width: clamp(48px, 15vw, 72px); }
 }
