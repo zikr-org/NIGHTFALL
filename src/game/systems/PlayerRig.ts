@@ -412,7 +412,14 @@ export function createPlayerBody(
       // The torch in his hand. The beam stays on the camera; this only makes the object exist and
       // point where the beam goes. The hand bone is the one the skeleton actually animates.
       const hand = loaded.findByName("mixamorig:RightHand") as pc.GraphNode | null;
-      if (hand && options.app) torch = createTorchProp(options.app.graphicsDevice, hand, root.forward.clone());
+      if (hand && options.app) {
+        // Outward from the body's own centre line, so the prop hangs beside the hip and not inside it.
+        const hp = hand.getPosition();
+        const mp = loaded.getPosition();
+        const outward = new pc.Vec3(hp.x - mp.x, 0, hp.z - mp.z);
+        if (outward.lengthSq() < 1e-6) outward.set(0, 0, 0); else outward.normalize();
+        torch = createTorchProp(options.app.graphicsDevice, hand, root.forward.clone(), outward);
+      }
       for (const clip of container.animations) {
         const track = clip.resource as pc.AnimTrack;
         const name = track?.name || clip.name;
