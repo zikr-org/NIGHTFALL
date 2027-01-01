@@ -59,6 +59,23 @@
             <span id="objective-count">0 / 7</span>
           </div>
           <div id="objective">دوّر على الكشاف</div>
+          <!--
+            THE BEARING TAPE. Where the objective is, relative to where he is looking: a hairline
+            with the objective's own mark on it, the distance in metres, and the word for the other
+            floor when it is not on this one. It replaces nothing - the line above it says what to
+            do, the signs on the walls say what is where, and this says which way to turn.
+
+            aria-hidden, because it is the objective line's own fact in a spatial form and it is
+            rewritten ten times a second: a screen reader that followed it would read a direction
+            over the line that says what the direction is for.
+          -->
+          <div id="bearing" aria-hidden="true" data-state="ahead" data-floor="same">
+            <div id="bearing-track"><span id="bearing-mark"></span></div>
+            <div id="bearing-read">
+              <span id="bearing-distance">—</span>
+              <span id="bearing-floor" hidden></span>
+            </div>
+          </div>
         </div>
 
         <div id="threat-chip" data-threat="dormant">

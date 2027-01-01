@@ -44,8 +44,17 @@ export class ObjectiveSystem {
   private readonly progressElement = document.querySelector<HTMLElement>("#objective-progress");
   private readonly victory = document.querySelector<HTMLElement>("#victory");
   private complete = false;
+  /** The step the player is being pointed at, or null once the chain is done. */
+  private activeStep: ObjectiveStep | null = null;
 
   get isComplete(): boolean { return this.complete; }
+
+  /**
+   * Which step is live, for anything that needs to know where the objective IS and not only what
+   * it is called. The wayfinding tape is the first reader: the line and the arrow have to be the
+   * same step, or the player is told to find the key while the arrow points at the gate.
+   */
+  get nextId(): string | null { return this.activeStep?.id ?? null; }
 
   update(state: ObjectiveState): void {
     const flags: Record<string, boolean> = {
@@ -67,6 +76,7 @@ export class ObjectiveSystem {
     // still points at a step he finished twenty minutes ago is worse than no counter at all.
     const conditionalPending = steps.find((step, index) => Boolean(step.conditional) && !completed[index]);
     const next = conditionalPending ?? steps.find((_, index) => !completed[index]);
+    this.activeStep = next ?? null;
 
     if (this.activeElement) {
       this.activeElement.textContent = next ? next.title.toUpperCase() : "خرجت من المستشفى";

@@ -2774,6 +2774,24 @@
       "where": [
         "index.html: the frame readout's worst-frame label"
       ]
+    },
+    {
+      "text": "تحت",
+      "where": [
+        "src/game/systems/WayfindingSystem.ts: the bearing tape, objective on the floor below him"
+      ]
+    },
+    {
+      "text": "فوق",
+      "where": [
+        "src/game/systems/WayfindingSystem.ts: the bearing tape, objective on the floor above him"
+      ]
+    },
+    {
+      "text": "م",
+      "where": [
+        "src/game/systems/WayfindingSystem.ts: metres, after the isolated number on the bearing tape"
+      ]
     }
   ]
 }
