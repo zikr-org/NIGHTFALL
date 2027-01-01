@@ -192,11 +192,25 @@ export class InjurySystem {
     // THE LIMP. A short bob on the body's own transform, in step with the stride rather than with
     // the clock, so it reads as a leg that will not take the weight rather than as a vibrating man.
     // Below 30 health only, and it never touches the height the body stands at when he stops.
+    // A LIMP IS ASYMMETRIC OR IT IS A HOP. One leg takes the weight and the other does not, so the
+    // cycle has two different halves: a deep dip and a lateral shift on the bad-leg step, a shallow
+    // one on the good. The bad leg is the RIGHT one - the wounds in the frames are on his right
+    // cheek, right jaw and right arm - so the weight goes to the LEFT, which is the side that is not
+    // bleeding, and the body leans that way. The phase is slow on purpose: an injured man does not
+    // step faster.
     const hurt = this.speedScale < 1;
-    this.limpPhase = (this.limpPhase + dt * (hurt ? 2.6 : 0)) % (Math.PI * 2);
+    this.limpPhase = (this.limpPhase + dt * (hurt ? 2.0 : 0)) % (Math.PI * 2);
     if (this.flinchLeft <= 0) {
-      const bob = hurt ? Math.abs(Math.sin(this.limpPhase)) * 0.022 : 0;
-      this.model.setLocalPosition(0, this.restY - bob, 0);
+      if (!hurt) { this.model.setLocalPosition(0, this.restY, 0); return; }
+      const step = Math.sin(this.limpPhase);
+      // step < 0 is the bad (right) leg taking the weight: deeper dip, and the body carried left.
+      const bad = step < 0;
+      const dip = bad ? 0.035 * Math.abs(step) : 0.014 * Math.abs(step);
+      // The model is turned 180 degrees to face -Z, so a positive local x is his LEFT in world terms
+      // only if the yaw is accounted for; the lean is applied in model space and reads correctly
+      // from both the front and the behind camera because it is the body's own axis.
+      const lean = bad ? 0.03 * Math.abs(step) : 0.012 * Math.abs(step);
+      this.model.setLocalPosition(lean, this.restY - dip, 0);
       return;
     }
     this.flinchLeft = Math.max(0, this.flinchLeft - dt);
