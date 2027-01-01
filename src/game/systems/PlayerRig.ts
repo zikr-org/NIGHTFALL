@@ -189,18 +189,43 @@ export function createPlayerBody(
     if (!currentClip) currentClip = name;
   };
 
+  /**
+   * THE HEIGHT FIT WAS MEASURING THE ANIMATED BOUNDS AND SHRINKING HIM FOR THEM.
+   *
+   * The union of the skinned mesh AABBs at load reads 1.905 m on a body whose bind-pose bounds are
+   * exactly 1.800, so a 1.80 m target produced a scale of 0.9447 and put a 1.70 m man in a corridor
+   * built for a taller one. A skinned instance's AABB follows the pose it was last drawn in, and at
+   * load that pose is not the bind pose; the authored mesh AABB is the body as it was built, which
+   * is what a height fit has to divide by. Both are printed so the number can be checked rather
+   * than believed.
+   */
   const fitAndGround = (entity: pc.Entity): void => {
     const before = meshInstancesOf(entity);
-    let minY = Infinity;
-    let maxY = -Infinity;
+    let bindMinY = Infinity;
+    let bindMaxY = -Infinity;
+    let posedMinY = Infinity;
+    let posedMaxY = -Infinity;
     for (const instance of before) {
+      const authored = instance.mesh?.aabb;
+      if (authored) {
+        bindMinY = Math.min(bindMinY, authored.getMin().y);
+        bindMaxY = Math.max(bindMaxY, authored.getMax().y);
+      }
       const box = instance.aabb;
       if (!box) continue;
-      minY = Math.min(minY, box.getMin().y);
-      maxY = Math.max(maxY, box.getMax().y);
+      posedMinY = Math.min(posedMinY, box.getMin().y);
+      posedMaxY = Math.max(posedMaxY, box.getMax().y);
     }
-    if (!Number.isFinite(minY) || !Number.isFinite(maxY) || maxY - minY < 0.01) return;
-    const scale = targetHeight / (maxY - minY);
+    const bindHeight = bindMaxY - bindMinY;
+    const posedHeight = posedMaxY - posedMinY;
+    const haveBind = Number.isFinite(bindHeight) && bindHeight > 0.01;
+    const minY = haveBind ? bindMinY : posedMinY;
+    const height = haveBind ? bindHeight : posedHeight;
+    if (!Number.isFinite(height) || height < 0.01) return;
+    const scale = targetHeight / height;
+    console.info(
+      `[player] height fit: bind ${bindHeight.toFixed(3)} m, posed ${Number.isFinite(posedHeight) ? posedHeight.toFixed(3) : "n/a"} m, target ${targetHeight.toFixed(3)} m, scale ${scale.toFixed(4)}`
+    );
     entity.setLocalScale(scale, scale, scale);
     // The old line spent a world-space AABB minimum as a local offset, the same fault the
     // companion had: it left the body a hip height above the floor. Scaling happens about the

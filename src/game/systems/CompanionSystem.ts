@@ -252,8 +252,10 @@ export class CompanionSystem {
       this.footstepRemaining -= dt;
       if (this.footstepRemaining <= 0 && this.grade !== "silent") {
         this.hooks.onCue("footstep");
-        // The hitch: her right step lands softer, so the cadence is 0.62 then 0.74.
-        this.footstepRemaining = Math.random() < 0.5 ? 0.62 : 0.74;
+        // The hitch: her right step lands softer, so the cadence is 0.484 then 0.577.
+        // Her root is scaled 0.7803 to stand 1.68 m, so her world step is 78% of the clip's:
+        // the same ground covered in shorter steps is the same cadence times 0.7803.
+        this.footstepRemaining = Math.random() < 0.5 ? 0.484 : 0.577;
       }
     } else {
       this.footstepRemaining = 0;
