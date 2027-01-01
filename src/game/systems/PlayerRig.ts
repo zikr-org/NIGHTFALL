@@ -71,6 +71,9 @@ function meshInstancesOf(entity: pc.Entity): pc.MeshInstance[] {
   return instances;
 }
 
+/** Hair materials whose specular is dropped to 0.4; see the note in createPlayerBody. */
+const HAIR_MATERIALS = new Set(["hair_gen", "human.short02", "human.long01", "nf_stalker_hair", "yassin_hair_m"]);
+
 export function createPlayerBody(
   root: pc.Entity,
   options: { modelUrl?: string | null; targetHeight?: number } = {}
@@ -239,6 +242,7 @@ export function createPlayerBody(
         instance.receiveShadow = true;
         if (instance.material instanceof pc.StandardMaterial) {
           const material = instance.material;
+          const materialName0 = material.name.toLowerCase();
           // THE HAIR'S SPECULAR IS WHAT MAKES THE BACK OF THE HEAD A GREY MASS.
           //
           // Measured at 3.46 m behind the rig, torch on, 480x270, one value changed between frames:
@@ -248,9 +252,15 @@ export function createPlayerBody(
           // 0.4 is the middle, and a real hair fibre's F0 is about 0.02-0.05, so under 1 is the
           // physically defensible direction rather than a taste call. Gloss stays at 0.72 - moving it
           // to 0.45 was already tried and bought glitter on the crown.
-          if (material.name === "Hair_gen") {
+          // The name is not Hair_gen: no shipped model has that material, so the original test
+          // matched nothing and the fix applied to nothing. The hair materials that exist are
+          // listed explicitly, and a hair-like name that is not in the list warns in development
+          // rather than being skipped in silence.
+          if (HAIR_MATERIALS.has(materialName0)) {
             material.specular = new pc.Color(0.4, 0.4, 0.4);
             material.update();
+          } else if (/hair/i.test(materialName0) && import.meta.env.DEV) {
+            console.warn(`[player] hair-like material "${material.name}" is not in HAIR_MATERIALS; its specular is untouched`);
           }
           // MAKEHUMAN EXPORTS EVERY MATERIAL AS BLEND AND DOUBLE-SIDED.
           //
@@ -263,18 +273,27 @@ export function createPlayerBody(
           //
           // This is keyed on the material name because it is the MakeHuman naming that carries the
           // information; any MPFB export we load again gets the same treatment.
+          // AND FORCING BLEND_NONE ON EVERYTHING ELSE DISCARDED THE ALPHA THAT MATTERS.
+          //
+          // The survivor's eyes are two concentric shells on one material: the iris, and a cornea
+          // 1.4 mm in front of it that samples a pale corner of brown_eye at alpha 25. With
+          // alphaTest 0 and BLEND_NONE that corner drew OPAQUE - two near-white dots in front of
+          // the iris, in every frame, under every light, and no gloss value or exposure could
+          // bring the iris back because the iris was never drawn. Measured on 1 Jan: the map
+          // decodes correctly (brown_eye-1, 1024x1024, mean 153/147/141, 0% white, 1.3%
+          // transparent), the eye region went dark with all 132 lights disabled (max 50), and
+          // halving the exposure left the dots the brightest thing on the face.
+          //
+          // So every part is an alpha CUTOUT rather than an opaque draw: alpha 1 passes, a
+          // transparent texel is discarded, and the material stays in the opaque pass where it
+          // keeps its depth write. That is what "short" already did for the shorts; it was simply
+          // never applied to anything else. A cutout on a fully opaque map changes nothing.
           const materialName = material.name.toLowerCase();
-          if (materialName.includes("short")) {
-            material.blendType = pc.BLEND_NONE;
-            // PlayCanvas 2.x takes the alpha-test threshold as a number; 0 disables the test.
-            material.alphaTest = 0.5;
-            material.depthWrite = true;
-          } else {
-            material.blendType = pc.BLEND_NONE;
-            material.alphaTest = 0;
-            material.opacity = 1;
-            material.depthWrite = true;
-          }
+          material.blendType = pc.BLEND_NONE;
+          // PlayCanvas 2.x takes the alpha-test threshold as a number; 0 disables the test.
+          material.alphaTest = 0.5;
+          material.opacity = 1;
+          material.depthWrite = true;
           // THE JACKET IS CHARCOAL AND THE CORRIDOR IS AT 0.48.
           //
           // male_casualsuit05's diffuse map averages 30/255 across the whole sheet, so at the
