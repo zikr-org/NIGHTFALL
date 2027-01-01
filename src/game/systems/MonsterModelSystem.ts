@@ -290,12 +290,38 @@ export class MonsterModelSystem {
     return holder;
   }
 
+  /**
+   * How long a single model load may stay unresolved before it counts as failed. See the note in
+   * load(): the alternative is a permanently dead world, which is worse than a missing creature.
+   */
+  private static readonly LOAD_TIMEOUT_MS = 60_000;
+
   private load(definition: MonsterDefinition, root: pc.Entity, offsetY = 0): void {
     // Where the time goes, per model, so the load path can be worked on from numbers instead of
     // from the total. "queued to ready" is the fetch plus the container parse and decode; the rest
     // are the steps this file does afterwards, and they are the ones a change here can move.
     const queued = performance.now();
+    // A LOAD THAT NEITHER SUCCEEDS NOR CALLS BACK STOPS THE WHOLE GAME. The roster gate
+    // (`MonsterDirector.rosterReady`) holds every simulated system shut until each creature is
+    // either loaded or failed, and `simulate()` returns at its first line while the gate is closed -
+    // so one fetch that hangs leaves the world dead on «بيحمّل…» with no timeout, no error and no way
+    // out. On a phone that is indistinguishable from the game freezing.
+    //
+    // The number: 60 s, which is 1.6x the worst parse measured on the box (37.3 s for the nurse) and
+    // far above the 3-7 s the rest of the queue takes. A timeout shorter than a real slow load would
+    // delete a creature that would have arrived; one longer than a minute buys nothing a player can
+    // wait through anyway.
+    let settled = false;
+    const giveUp = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      this.failed.add(definition.id);
+      console.error(`[monsters] ${definition.id}: model did not load within ${MonsterModelSystem.LOAD_TIMEOUT_MS / 1000} s; counted as failed so the game can start. The creature will be invisible and inert.`);
+    }, MonsterModelSystem.LOAD_TIMEOUT_MS);
     this.app.assets.loadFromUrl(definition.modelUrl, "container", (error, asset) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(giveUp);
       const ready = performance.now();
       if (error || !asset?.resource) {
         this.failed.add(definition.id);
