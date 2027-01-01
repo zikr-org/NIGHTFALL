@@ -2120,8 +2120,9 @@ export function installHospitalArchitecture(app: pc.Application, level: GrayboxS
     kit.piece("Isolation_Chair_Leg", new pc.Vec3(0.04, 0.45, 0.04), new pc.Vec3(7.1 + dx, 0.225, -36.0 + dz), steelMat);
   }
   kit.piece("Isolation_Bin", new pc.Vec3(0.3, 0.46, 0.3), new pc.Vec3(9.85, 0.23, -35.0), binMat);
-  // The bay has a number, because the card that names room 2 hangs on its door.
-  kit.sign(["العزل 2"], new pc.Vec3(6.63, 2.35, -34.6), 90, { w: 0.46, h: 0.2 });
+  // No number: the level has one isolation bay and the story names it once, so the plate says the
+  // word and nothing else. A numeral on the door was a second name for the same room.
+  kit.sign(["العزل"], new pc.Vec3(6.63, 2.35, -34.6), 90, { w: 0.46, h: 0.2 });
 
   // The linen store off the undercroft: folded stacks on the shelf unit the level already has, and
   // a linen cart. A store with empty shelves is a cupboard, not a store.

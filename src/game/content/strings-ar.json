@@ -885,7 +885,7 @@
       ]
     },
     {
-      "text": "العزل 2",
+      "text": "العزل",
       "where": [
         "src/game/architecture/HospitalArchitecture.ts"
       ]

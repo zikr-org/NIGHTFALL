@@ -37,6 +37,11 @@ interface MonsterRuntime {
   route: Array<{ x: number; z: number }>;
   routeIndex: number;
   routeLoop: boolean;
+  /** Seconds left in a route's grace window; see RouteOptions.graceSeconds. */
+  grace: number;
+  graceDrawnBy: string;
+  /** Seconds this frame's speed has held above RUN_DRAW; see the grace branch. */
+  runFor: number;
   /**
    * Half the widest horizontal extent this creature's own body draws, measured once from its loaded
    * mesh bounds. Used only by the reservation below: two creatures keep their two footprints apart
@@ -48,6 +53,19 @@ interface MonsterRuntime {
 export interface RouteOptions {
   /** Start again at the first waypoint when the last one is reached. */
   loop?: boolean;
+  /**
+   * Seconds the round runs before this creature can notice the player.
+   *
+   * A set-piece that wants the player to see a man doing his job needs the man to have a job for a
+   * moment. Without this the warden engages on the first frame the player is in the room, so the
+   * four-corner round he was given is never walked and the beat is "he beelines at you" instead of
+   * "he has not seen you yet".
+   *
+   * This is not blindness and it is not a free pass: running, standing in the light with the beam
+   * held on him, or any noise event ends it immediately. It only stops the creature noticing by
+   * being in the room.
+   */
+  graceSeconds?: number;
 }
 
 export interface MonsterStatus {
@@ -56,6 +74,16 @@ export interface MonsterStatus {
   state: DirectorState;
   distance: number;
   modelLoaded: boolean;
+  /** Seconds left before a scripted round may notice the player; 0 for everything else. */
+  grace: number;
+  /** How far round its written circuit it has got. */
+  routeIndex: number;
+  /** What the director thinks the player's ground speed is, in m/s. */
+  playerSpeed: number;
+  /** Why a grace window ended early: "run", "beam", or "" if it ran out on its own. */
+  graceDrawnBy: string;
+  /** True while the roster's head is aimed at a waypoint because a grace is live. */
+  lookingAtWaypoint: boolean;
 }
 
 /**
@@ -179,7 +207,7 @@ export class MonsterDirector {
     for (const definition of MONSTERS) {
       const entity = entities.get(definition.id);
       if (!entity) continue;
-      this.runtime.push({ definition, entity, state: "asleep", timer: 0, speed: 0, lastCueAt: 0, frozen: null, phase: 0, route: [], routeIndex: 0, routeLoop: false, footprint: null });
+      this.runtime.push({ definition, entity, state: "asleep", timer: 0, speed: 0, lastCueAt: 0, frozen: null, phase: 0, route: [], routeIndex: 0, routeLoop: false, grace: 0, graceDrawnBy: "", runFor: 0, footprint: null });
     }
   }
 
@@ -218,7 +246,12 @@ export class MonsterDirector {
       name: entry.definition.name,
       state: entry.state,
       distance: entry.entity.getPosition().distance(this.player.getPosition()),
-      modelLoaded: this.models.isModelLoaded(entry.definition.id)
+      modelLoaded: this.models.isModelLoaded(entry.definition.id),
+      grace: +entry.grace.toFixed(2),
+      routeIndex: entry.routeIndex,
+      playerSpeed: +this.playerSpeed.toFixed(2),
+      graceDrawnBy: entry.graceDrawnBy,
+      lookingAtWaypoint: this.lookTargetFromWaypoint
     }));
   }
 
@@ -252,6 +285,9 @@ export class MonsterDirector {
     entry.route = waypoints.map((point) => ({ x: point.x, z: point.z }));
     entry.routeIndex = 0;
     entry.routeLoop = options.loop ?? false;
+    entry.grace = options.graceSeconds ?? 0;
+    entry.graceDrawnBy = "";
+    entry.runFor = 0;
     if (entry.state === "asleep") this.enter(entry, "present");
   }
 
@@ -331,8 +367,50 @@ export class MonsterDirector {
   }
 
   setLookTarget(target: pc.Vec3 | null): void {
-    this.models.setLookTarget(target);
+    this.models.setLookTarget(this.graceLookTarget(target));
   }
+
+  /**
+   * Where the roster looks while a scripted round still has its grace.
+   *
+   * The player is handed to the models as a look target every frame, unconditionally. That was
+   * fine while every creature noticed the player the moment he was in the room, and it becomes a
+   * fault the moment a round has a grace: the warden would walk his circuit with his head turned
+   * to follow the player, a man staring straight at someone and not noticing him, which reads as a
+   * broken AI rather than as a beat.
+   *
+   * So while the grace is live the head goes to the next waypoint of his own round - looking where
+   * he is going, which is what a man on a round does - and the frame the grace ends it snaps to the
+   * player. That snap is the scare, and it only exists because the head was pointed elsewhere.
+   *
+   * The models take one look target for the whole roster, so if two creatures were ever in grace at
+   * once the first one's waypoint wins and the other keeps its head on the player - which reads as
+   * broken AI on that creature and nothing in the frame says why. Only the warden uses a grace
+   * today, so this cannot happen yet. It must not happen silently when it can: the first frame with
+   * two creatures in grace says so in the log, once. The real fix is a per-creature look override,
+   * which is a models change.
+   */
+  private graceLookTarget(target: pc.Vec3 | null): pc.Vec3 | null {
+    const inGrace = this.runtime.filter((entry) => entry.grace > 0 && entry.route.length > 0);
+    if (inGrace.length > 1 && !this.graceCollisionWarned) {
+      this.graceCollisionWarned = true;
+      console.warn(
+        `[monster-director] ${inGrace.length} creatures in grace at once (${inGrace.map((entry) => entry.definition.id).join(", ")}). ` +
+        "The roster takes one look target, so only the first one's waypoint is used and the rest look at the player. " +
+        "A per-creature look override is needed before a second creature gets a grace."
+      );
+    }
+    const held = inGrace[0];
+    this.lookTargetFromWaypoint = Boolean(held);
+    if (!held) return target;
+    const point = held.route[held.routeIndex % held.route.length];
+    return new pc.Vec3(point.x, held.entity.getPosition().y + 1.4, point.z);
+  }
+
+  /** True when the roster's look target came from a waypoint rather than from the player. */
+  private lookTargetFromWaypoint = false;
+  /** One warning, not one a frame, for the single-look-target limit above. */
+  private graceCollisionWarned = false;
 
   /**
    * Load the creatures the player is close to, and leave the rest as their stand-ins.
@@ -589,6 +667,10 @@ export class MonsterDirector {
         continue;
       }
 
+      // Clamped: a stalled frame must not eat a beat. Without this a single long update - the
+      // first frame after a room loads, say - takes the whole window at once and the round is
+      // never walked, which is the fault this window exists to fix.
+      if (entry.grace > 0) entry.grace = Math.max(0, entry.grace - Math.min(dt, 0.1));
       switch (entry.state) {
         case "asleep":
           // A CREATURE CANNOT WAKE WITHOUT A BODY. Waking on distance alone meant a patroller could
@@ -623,6 +705,29 @@ export class MonsterDirector {
           // drawn to the torch is the one case where he is definitely visible and definitely not
           // expecting it. So the commitment is announced through the same door as every other
           // notice, once, and then he hunts.
+          // THE GRACE COMES FIRST, BEFORE THE LURE, AND THAT ORDER IS THE WHOLE POINT.
+          //
+          // A lure creature commits to the torch without a cone test, and the player always has a
+          // torch on - so with the lure branch ahead of this one the warden hunted on the first
+          // frame the player was in the room, grace 6.75, and the round was never walked. Measured.
+          // The grace is only "he has not seen you yet": the player ends it by showing himself -
+          // moving fast, or standing in his own light with the beam actually on the creature.
+          if (entry.grace > 0) {
+            // Not one frame's speed: playerSpeed is a position delta over dt, and a frame with a
+            // very small dt turns a hair of physics jitter into a sprint. Measured on the first
+            // cut of this check: a player standing dead still in the middle of the room, position
+            // identical at every 250 ms sample, had the grace drawn by "run" one second in - a
+            // single frame's quotient, gone before the next sample. So the gate needs the speed to
+            // HOLD: a sprint trips it in an eighth of a second, a spike never does.
+            entry.runFor = this.playerSpeed > MonsterDirector.RUN_DRAW
+              ? entry.runFor + Math.min(dt, 0.1)
+              : 0;
+            const ran = entry.runFor >= 0.12;
+            const beam = this.playerLit && this.playerLooksAt(entry.entity.getPosition());
+            if (!ran && !beam) break;
+            entry.graceDrawnBy = ran ? "run" : "beam";
+            entry.grace = 0;
+          }
           if (definition.trait === "lure" && this.lure) {
             this.dispatch("nightfall:monster-notice", definition, definition.threatLine);
             this.voices.cue(definition.id, "notice");
@@ -788,6 +893,15 @@ export class MonsterDirector {
    * Baseline 0.35 m/s at the original 3.2 walk, scaled with the walk: 0.159 at 1.45.
    */
   private static readonly FOOTFALL_SPEED = atSpeedScale(0.35);
+  /**
+   * The speed that counts as running away from a scripted round, for the grace window only.
+   *
+   * It has to sit between a walk and the sprint - the walk is 1.45 m/s and the sprint 2.94 - or a
+   * player who simply walks into the room would end the grace on his first step, which is the same
+   * as having no grace at all. Measured on the first cut with FOOTFALL_SPEED here: the warden went
+   * to hunt on the frame after the player arrived, grace 0, round never walked.
+   */
+  private static readonly RUN_DRAW = 2.4;
   /**
    * How far a floor reader can see a lit player. Short on purpose: she is a thing on the floor and
    * her eyes are near it, so this is the range at which a torch is in her face, not a searchlight.
