@@ -649,17 +649,39 @@ export function createGrayboxLevel(app: pc.Application): GrayboxScene {
   // fitting at the bottom lights the landing instead of the flight. This one sits above the treads
   // on the east wall and rakes across the nosings, so the descent reads from the top of the flight.
   // Same colour, intensity and range as the ceiling fittings; count 14 to 15.
+  // TWO FITTINGS ON THE FLIGHT, NOT ONE, AND NOT THE ROOM'S NUMBER. One fitting at the room's 0.35
+  // was the only light on the whole descent, and a single even source down a stairwell reads as a
+  // grey wash rather than as stairs: no gradient, no pool, nothing to tell the eye the treads are
+  // separate surfaces. Two, at 0.85 and 0.6, give the descent a direction - the near flight is lit
+  // and the far flight falls off - without lifting the room's ambient. The intensities are literal
+  // and not `fittingIntensityFor`: the room row is one number for the whole passage and this is a
+  // property of the stair, not of the room. Heights are 0.958 m above the tread under each fitting
+  // (tread at z -19.4 is -1.958, at z -20.6 is -2.848), so both are wall units at the same height
+  // over their own step rather than two boxes at one y.
   const wellLight = new pc.Entity("ServicePassage_WellLight");
   wellLight.addComponent("light", {
     type: "point",
     color: new pc.Color(0.82, 0.9, 1),
-    intensity: fittingIntensityFor("ServicePassage_WellLight"),
+    intensity: 0.85,
     range: 13,
     castShadows: false
   });
   wellLight.setLocalPosition(1.9, UNDERCROFT_DROP + 2.2, -19.4);
   app.root.addChild(wellLight);
   addBox(app, "ServicePassage_WellLight_Housing", new pc.Vec3(1.98, UNDERCROFT_DROP + 2.2, -19.4), new pc.Vec3(0.12, 0.22, 0.34), trim);
+  // The second unit, lower down the flight, at the same colour temperature and dimmer: the far
+  // treads read as a pool that is going out rather than as a wall of grey.
+  const flightLight = new pc.Entity("ServicePassage_FlightLight");
+  flightLight.addComponent("light", {
+    type: "point",
+    color: new pc.Color(0.82, 0.9, 1),
+    intensity: 0.6,
+    range: 13,
+    castShadows: false
+  });
+  flightLight.setLocalPosition(1.9, UNDERCROFT_DROP + 1.31, -20.6);
+  app.root.addChild(flightLight);
+  addBox(app, "ServicePassage_FlightLight_Housing", new pc.Vec3(1.98, UNDERCROFT_DROP + 1.31, -20.6), new pc.Vec3(0.12, 0.22, 0.34), trim);
   // One fitting at the bottom of the well, still on: a stair you cannot see the bottom of is not a
   // descent, and a light left burning in a place somebody left in a hurry is the right story for it.
   addCeilingLight(app, "ServicePassage_Light", 0, -21.5, ceilingPanel, fittingIntensityFor("ServicePassage_Light"), UNDERCROFT_DROP);
