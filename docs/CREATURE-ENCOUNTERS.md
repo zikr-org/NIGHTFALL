@@ -156,3 +156,20 @@ The four things he can do, and who answers each one:
 | goes dark | الغفير | الزاحف, المريض |
 | closes a door | المريض | الغفير, الصاحي |
 | runs | none of them for long | nothing |
+
+## Damage, and which of it has been seen
+
+`MonsterDirector.onAttack` is wired to the same `health.takeDamage` the Stalker uses, with a
+per-creature damage and a per-creature cooldown. Before this, one creature in six could hurt him.
+
+| Creature | Damage | Cooldown | Evidence |
+|---|---|---|---|
+| الغفير warden | 35 | 2.6 s | hunt, d 1.97; health 100 → 65 → 30 → 0; cooldown 2.22 → 0.22 → 0.83 → 2.6. It kills. |
+| الممرضة nurse | 20 | 2.0 s | health 100 → 80; cooldown 1.48 → 1.33 → 1.17 → 1.00 → 0.83 → 0.67 → 0.50 → 0.33. |
+| المريض patient | 15 | 1.6 s | 85 → 70, cooldown 1.5 → 1.2, after waking on its chart as designed. |
+| الزاحف crawler | 12 | 1.2 s | **unproven.** It wakes on a footfall, and the harness can only teleport the player or drive the controller into geometry, neither of which produces one. His phone proves it the first time one crawls at him; if one never does, the wake rule is the thing to look at, not the damage. |
+| الصاحي zombie | 18 | 1.8 s | 100 → 82, cooldown 1.50 → 1.17, after waking on its shutter as designed. |
+| الحاضر presence | 0 | — | hunt at 2.0 flat, health 100 across every sample: inert, which is the design. |
+| الوحش stalker | 25 | unchanged | its own path in StalkerAISystem, proven earlier. |
+
+Five of six proven with traces; the crawler reasoned and named as such rather than counted.

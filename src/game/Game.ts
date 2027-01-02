@@ -373,7 +373,16 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     companion.rescue();
     console.info("[debug] ending walk: companion forced present, the lower-store door branch can run");
   }
-  const monsters = new MonsterDirector(app, player, camera, level.colliders, audio, voice);
+  const monsters = new MonsterDirector(app, player, camera, level.colliders, audio, voice, (_id, damage) => {
+    if (health.takeDamage(damage)) {
+      injuries.flinch();
+      injuries.setHealth(health.currentHealth);
+      soundscape.playCue("damage");
+      atmosphere.triggerFlicker(0.75);
+      dhikr.notify("hurt");
+      refreshProgressHud();
+    }
+  });
   /**
    * The presence walks her own corridor.
    *

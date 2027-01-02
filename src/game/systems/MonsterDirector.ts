@@ -18,6 +18,16 @@ import { MONSTER_LINE_IDS, type VoicePlayer } from "./VoicePlayer";
  */
 export type DirectorState = "asleep" | "present" | "seek" | "notice" | "hunt" | "scare" | "retreat";
 
+/** Per-creature damage and repeat interval. A blow needs a cooldown or it lands every frame. */
+const STRIKES: Record<string, { damage: number; cooldown: number }> = {
+  warden: { damage: 35, cooldown: 2.6 },
+  nurse: { damage: 20, cooldown: 2.0 },
+  patient: { damage: 15, cooldown: 1.6 },
+  crawler: { damage: 12, cooldown: 1.2 },
+  zombie: { damage: 18, cooldown: 1.8 },
+  presence: { damage: 0, cooldown: 0 }
+};
+
 interface MonsterRuntime {
   definition: RoamingDefinition;
   entity: pc.Entity;
@@ -25,6 +35,8 @@ interface MonsterRuntime {
   timer: number;
   speed: number;
   lastCueAt: number;
+  /** Seconds until this creature may strike again. */
+  attackCooldown: number;
   /** Capture-only: hold the creature still so a screenshot can be framed. */
   frozen: MonsterMotion | null;
   /** Seconds spent in the current state, for the trait-specific approach cycles. */
@@ -215,7 +227,9 @@ export class MonsterDirector {
     private readonly camera: pc.Entity,
     private readonly colliders: BoxCollider[],
     engine: AudioEngine,
-    private readonly voice: VoicePlayer
+    private readonly voice: VoicePlayer,
+    /** A landed blow. The caller applies the damage; the director owns when and how hard. */
+    private readonly onAttack: (id: string, damage: number) => void = () => {}
   ) {
     this.voices = new MonsterVoices(engine);
     this.models = new MonsterModelSystem(app, MONSTERS);
@@ -223,7 +237,7 @@ export class MonsterDirector {
     for (const definition of MONSTERS) {
       const entity = entities.get(definition.id);
       if (!entity) continue;
-      this.runtime.push({ definition, entity, state: "asleep", timer: 0, speed: 0, lastCueAt: 0, frozen: null, phase: 0, route: [], routeIndex: 0, routeLoop: false, grace: 0, graceDrawnBy: "", runFor: 0, noticeHold: 0, noticeHeld: false, footprint: null });
+      this.runtime.push({ definition, entity, state: "asleep", timer: 0, speed: 0, lastCueAt: 0, attackCooldown: 0, frozen: null, phase: 0, route: [], routeIndex: 0, routeLoop: false, grace: 0, graceDrawnBy: "", runFor: 0, noticeHold: 0, noticeHeld: false, footprint: null });
     }
   }
 
@@ -843,6 +857,15 @@ export class MonsterDirector {
           // moves while nobody is looking at it. So it arrives behind him and the scare fires on the
           // moment he turns round - the one beat in the game that is delivered by the player's own
           // action rather than by a cue he might not have heard.
+          // A blow lands when he is inside arm's reach (distance is stalker-to-player position,
+          // centre to centre, the same point the stalker's 0.96 m hit was measured on) and the
+          // cooldown has run out.
+          entry.attackCooldown = Math.max(0, entry.attackCooldown - dt);
+          const strike = STRIKES[definition.id];
+          if (strike && strike.damage > 0 && entry.attackCooldown <= 0 && distance <= definition.behavior.scareRadius + 0.4) {
+            entry.attackCooldown = strike.cooldown;
+            this.onAttack(definition.id, strike.damage);
+          }
           const scareNeedsEyes = definition.trait === "gaze";
           const scareReady = scareNeedsEyes ? this.playerLooksAt(entry.entity.getPosition()) : canSee;
           if (distance <= definition.behavior.scareRadius && scareReady) {
