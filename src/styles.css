@@ -1452,8 +1452,18 @@ html[data-high-contrast="true"] #exit-choice-body { color: #fff; }
 #bearing-floor { color: var(--pale); }
 #bearing-floor[hidden] { display: none; }
 
-/* The other floor is not a colour: it is a word. Gold on the number, pale on the word, and a
-   separator that only exists when there is something to separate. */
+/* THE OTHER FLOOR IS AN ARROW, NOT A WORD.
+   «فوق» and «تحت» cost 15.8 px of a 110 px row, and at 393 px that row is exact at 55 m and 23 px
+   over at 123 m - the failure only appears late in a level, which is the worst place for it. An
+   arrow is about 8 px, it still says there is another floor (the thing that stops him searching a
+   corridor with nothing in it), and up and down need no mirroring in an RTL layout.
+   The word stays in the DOM for screen readers: the element keeps its text, the glyph is painted
+   by ::before, and the text itself is set to zero size rather than removed. */
+#bearing-floor { font-size: 0; }
+#bearing[data-floor="above"] #bearing-floor::before { content: "▲"; font-size: 9px; }
+#bearing[data-floor="below"] #bearing-floor::before { content: "▼"; font-size: 9px; }
+
+/* The separator that only exists when there is something to separate. */
 #bearing[data-floor="below"] #bearing-distance::after,
 #bearing[data-floor="above"] #bearing-distance::after { content: " · "; color: var(--ink-faint); }
 
@@ -1479,7 +1489,9 @@ html[data-high-contrast="true"] #bearing-floor { color: #fff2a8; }
     height: 13px;
     background: linear-gradient(180deg, transparent 6px, rgba(231, 233, 236, .26) 6px 7px, transparent 7px);
   }
-  #bearing-read { font-size: 8.5px; }
+  /* 10 px, not 8.5: the arrow freed the width the word was using, and two digits at 8.5 px are a
+     puzzle at arm's length. Measured at 393x851 with the arrow present at 55 m and 123 m. */
+  #bearing-read { font-size: 10px; }
 }
 @media (max-width: 430px) {
   /* The phone, not a desktop window: 393 CSS px on his screen. */
