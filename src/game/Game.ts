@@ -2369,7 +2369,17 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     // on the first frame the player can move.
     if (!monsters.rosterReady) {
       monsters.pumpLoads();
-      if (statusLine) statusLine.textContent = "بيحمّل…";
+      if (statusLine) {
+        // A COUNT, NOT A WORD. The line said «بيحمّل…» for the whole gate, which on the phone is
+        // forty-eight seconds while the corridor is drawn behind it and the story card is already
+        // up - a HUD that says the game is loading while the player is looking at the game. The
+        // honest statement is that the world is here and the creatures are still arriving, and it
+        // also tells him the wait is finite.
+        // The approved «بيحمّل…» with the count beside it, rather than a new sentence: the register
+        // guards every Arabic literal that reaches a player, and a count is digits, not prose.
+        const progress = monsters.rosterProgress;
+        statusLine.textContent = "بيحمّل… " + progress.loaded + "/" + progress.total;
+      }
       return;
     }
     if (!rosterAnnounced) {

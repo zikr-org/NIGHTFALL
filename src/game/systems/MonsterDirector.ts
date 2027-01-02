@@ -258,6 +258,22 @@ export class MonsterDirector {
   }
 
   /**
+   * How much of the roster is in, for the status line.
+   *
+   * The line used to say «بيحمّل…» for the whole gate - forty-eight seconds on the phone - while the
+   * corridor was drawn and the story card was already up, which reads as a game that is loading
+   * while the player is looking at it. A count is the true statement: the world is there, and six
+   * creatures are still arriving. A failed load counts as settled, because the gate treats it that
+   * way and a line that waits for a file that will never arrive is the same lie in a different tense.
+   */
+  get rosterProgress(): { loaded: number; total: number } {
+    const total = this.runtime.length;
+    const loaded = this.runtime.filter((entry) =>
+      this.models.isModelLoaded(entry.definition.id) || this.models.hasFailed(entry.definition.id)).length;
+    return { loaded, total };
+  }
+
+  /**
    * Run the parse queue without running the game.
    *
    * The queue is advanced from update(), which is inside the simulation - so a game that waits for

@@ -1340,11 +1340,45 @@ html[data-high-contrast="true"] #exit-choice-body { color: #fff; }
   filter: drop-shadow(0 2px 22px rgba(0, 0, 0, 0.9));
 }
 
+/* THE LOADING SCREEN HAD NO MOVING PARTS, and that is what «بتهنج» meant. Packaging sampled the
+   boot at 0, 5, 15, 30 and 44 seconds on 0.60.0: the frames at 0 and 5 seconds are PIXEL-IDENTICAL,
+   the chapter card is already up at 15, and the readout at 30 reads 60 fps / 465 draw calls / worst
+   frame 17 ms - the game is running the whole time. So the fifteen seconds he waits are a still
+   image, and a still image for fifteen seconds is indistinguishable from a freeze. This file had one
+   @keyframes in it and it belonged to the HUD; the loading screen now has a sweep and a breathe.
+   Both die under the Reduce Motion setting, which is the global rule above. */
 .loading-line {
   position: relative;
   z-index: 1;
   font-size: 1rem;
   opacity: 0.78;
+  overflow: hidden;
+}
+
+/* A line that sweeps under the word, the way a progress indicator does when it has nothing honest
+   to measure. The server hands over a bundle and the creature roster loads behind the card, so a
+   percentage would be a guess; motion is the thing that is true. */
+.loading-line::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -0.55rem;
+  height: 2px;
+  background: linear-gradient(90deg, transparent 0%, rgba(217, 194, 140, .85) 45%, rgba(217, 194, 140, .85) 55%, transparent 100%);
+  transform: translateX(-100%);
+  animation: loadingSweep 1.9s cubic-bezier(.45, 0, .55, 1) infinite;
+}
+
+@keyframes loadingSweep {
+  from { transform: translateX(-100%); }
+  to   { transform: translateX(100%); }
+}
+
+/* The wordmark breathes on the HUD's own pulse rather than a second new keyframes: same curve, slow
+   enough to read as waiting rather than as an alarm. */
+.loading-wordmark {
+  animation: threatPulse 2.4s ease-in-out infinite alternate;
 }
 
 /* The frame readout: readable in a screenshot taken on a phone, so a solid bar and large digits. */
