@@ -326,6 +326,8 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
   let paused = false;
   /** True once the roster has been parsed and control has been handed over. */
   let rosterAnnounced = false;
+  /** The splash is hidden once, on the first frame the built world is actually on screen. */
+  let worldShown = false;
   const menu = new MenuSystem((value) => { paused = value; });
   const performance = new PerformanceMonitorSystem();
   // The readout the phone screenshot is read off: see PerfReadout for why it is not a debug overlay.
@@ -2367,6 +2369,18 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     // while control is held. The gate costs the tail of the queue at the moment of the tap and
     // buys the one thing a horror room cannot be without: everything that should be in it is in it
     // on the first frame the player can move.
+    // THE SPLASH GOES WHEN THE WORLD IS DRAWABLE, NOT WHEN THE ROSTER IS COMPLETE.
+    //
+    // It used to hide on the frame the roster gate opened, which on the phone is forty-eight seconds
+    // - so he stared at a wordmark for the length of the whole creature load while the corridor had
+    // been drawn behind it since the first second. The level is built synchronously during setup
+    // (createGrayboxLevel at :217, installHospitalArchitecture at :305), so three drawn frames is
+    // the point at which the world exists and is on screen. The creatures finish behind him, which
+    // is what a roster gate is for, and the status line counts them while they do.
+    if (!worldShown && app.frame >= 3) {
+      worldShown = true;
+      if (loadingScreen) loadingScreen.hidden = true;
+    }
     if (!monsters.rosterReady) {
       monsters.pumpLoads();
       if (statusLine) {
@@ -2385,10 +2399,9 @@ export function createGame(canvas: HTMLCanvasElement): NightfallGame {
     if (!rosterAnnounced) {
       rosterAnnounced = true;
       if (statusLine) statusLine.textContent = "اللعبة جاهزة — دوس عشان تتحكم";
-      // The loading screen goes on the frame the gate opens, not on a timer: the gate is the only
-      // moment the game is known to be ready, and a screen that lies about being finished is worse
-      // than no screen at all.
-      if (loadingScreen) loadingScreen.hidden = true;
+      // The splash is already gone by now - it goes when the world is drawable, above. What is left
+      // here is the invitation to tap, which is the one thing that is only true once the roster is in.
+
     }
     // The pause menu stops the simulation but not the HUD or the renderer.
     if (paused) return;
